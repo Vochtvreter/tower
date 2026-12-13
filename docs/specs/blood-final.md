@@ -124,3 +124,13 @@ What the figures say, and what they do not:
   `final.blood.hp` 180 from the figures above. R7 and R8 left.
 - 2026-12-13: R8's figure and rig built after the owner asked for a new look;
   scene and tune still shared. R7 left.
+- 2026-12-13, measured again on main with the Pentagram starting empty (PR 41)
+  and set two's doubled gold prices (PR 42), new door saves, seed 1, an
+  attempt every 15 game minutes, `final.blood.hp` 180 unchanged. An attempt
+  at the Blood Needle's clear takes (whole board / no pact / tier III /
+  empty): Knight 85 / 41 / 84 / 31%, Spellwright 67 / 42 / 56 / 20%, Hunter
+  82 / 47 / 76 / 17%. Hours to its fall: Knight 5.2 / 19.3 / 9.0 / not in
+  40; Spellwright 12.2 / 21.1 / not in 40 / not in 40; Hunter 0.9 / 12.2 /
+  0.4 / 21.1. The soft requirement holds and the pact now counts for more
+  (7 to 14 hours where it was 3 to 6). These replace the tables above. One
+  seed, and attempts still swing widely.

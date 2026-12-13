@@ -232,9 +232,12 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
 export const BAND_GOLD: Record<ClassId, number[]> = {
   // The Blood Moon's bands (VI to X): sized with scripts/blood.cjs so that each runs short somewhere in its tower
   // (the Knight ran out in the Blood Ziggurat, the Spellwright in the Beacon), one seed each (blood-moon.md, B12).
-  knight: [40e3, 322e3, 580e3, 3.0e6, 8.2e6, 12e6, 26e6, 55e6, 110e6, 240e6],
-  spellwright: [46e3, 295e3, 760e3, 4.6e6, 11.0e6, 12e6, 26e6, 55e6, 120e6, 260e6],
-  hunter: [43e3, 308e3, 670e3, 3.8e6, 9.6e6, 12e6, 26e6, 55e6, 115e6, 250e6],
+  // Doubled since (the owner's call, 2026-12-13): sized from the bot, which never leaves, they ran short only for a
+  // player at the game all day. One who checks in spends two to five times the game hours in a tower, so owned
+  // every band and still held up to 2.7 times its gold (scripts/calendar.cjs --towers); doubled, that is 0.55.
+  knight: [40e3, 322e3, 580e3, 3.0e6, 8.2e6, 24e6, 52e6, 110e6, 220e6, 480e6],
+  spellwright: [46e3, 295e3, 760e3, 4.6e6, 11.0e6, 24e6, 52e6, 110e6, 240e6, 520e6],
+  hunter: [43e3, 308e3, 670e3, 3.8e6, 9.6e6, 24e6, 52e6, 110e6, 230e6, 500e6],
 };
 /**
  * What each class gathers of every common on the way up through its tower

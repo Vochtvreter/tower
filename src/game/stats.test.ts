@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_CRIT, CLASSES, CRIT_OVER, ENRAGE_AFTER, GEAR_LINES, HASTE_CAP, HASTE_OVER, MAX_CRIT, FURY_GRACE, HIT_SIZE, LEVEL_CAP, POINT_SHARE, POINTS_PER_LEVEL, SKILLS, TEMPO_POWER, blockShare, furyOf, growthAt, growthNext, xpToNext } from './data';
+import { BASE_CRIT, CLASSES, CRIT_OVER, ENRAGE_AFTER, GEAR_LINES, HASTE_CAP, HASTE_OVER, MAX_CRIT, FURY_GRACE, HIT_SIZE, LEVEL_CAP, POINT_SHARE, POINTS_PER_LEVEL, SKILLS, SWING_KNEE, TEMPO_POWER, blockShare, swingHead, swingOf, furyOf, growthAt, growthNext, xpToNext } from './data';
 import { pastCap } from './sim';
 import { allocate, beginClimb, chooseClass, enterTower, gearTotals, hero, heroStats, levelProblem, levelUp, levelsReady, newGame, skillCooldown, step, unspentPoints, xpEarned } from './sim';
 import { STAT_IDS } from './types';
@@ -361,5 +361,55 @@ describe('capped gear lines', () => {
     expect(s.critOver).toBeCloseTo((crit - MAX_CRIT) * CRIT_OVER, 2);
     expect(s.fx.haste).toBe(HASTE_CAP);
     expect(s.fx.spellPower).toBeCloseTo(gearTotals(c).fx.spellPower + (gearTotals(c).fx.haste - HASTE_CAP) * HASTE_OVER, 5);
+  });
+});
+
+describe('speed past the knee makes swings heavier, not sooner', () => {
+  it('keeps the swing rate times the heft at the speed, and the rate low', () => {
+    expect(swingOf(SWING_KNEE * 0.8)).toEqual({ rate: SWING_KNEE * 0.8, heft: 1 });
+    for (const speed of [1.3, 2, 7, 30, 60, 250]) {
+      const { rate, heft } = swingOf(speed);
+      expect(rate * heft).toBeCloseTo(speed, 9);
+      expect(rate).toBeLessThan(speed);
+      expect(rate).toBeLessThan(4);
+      expect(rate).toBeGreaterThan(swingOf(speed * 0.9).rate);
+    }
+  });
+
+  it('a fast climber swings at the rate and does a speed\'s worth of damage', () => {
+    // Two knights alike but for speed: the damage done in a while follows the speed, the swings the rate.
+    const fight = (speedPoints: number) => {
+      const g = knight(40);
+      const c = hero(g);
+      c.points = { health: unspentPoints(c) + c.points.health - speedPoints, armor: 0, power: 0, speed: speedPoints, wisdom: 0, luck: 0 };
+      intoFight(g);
+      const run = g.run!;
+      run.hp = 1e12;
+      const e = run.enemy!;
+      const hits = run.hits;
+      const from = e.hp;
+      for (let t = 0; t < 40; t += 0.05) {
+        run.hp = 1e12;
+        step(g, 0.05);
+      }
+      return { speed: heroStats(c).speed, swings: run.hits - hits, dealt: from - run.enemy!.hp };
+    };
+    const slow = fight(0);
+    const fast = fight(30);
+    expect(fast.speed).toBeGreaterThan(slow.speed * 1.5);
+    expect(fast.swings / 40).toBeCloseTo(swingOf(fast.speed).rate, 0);
+    expect(fast.swings / slow.swings).toBeLessThan(fast.speed / slow.speed);
+    // Power and health are the same, so damage a second is in step with speed (crits and the spread aside).
+    const perSpeed = (r: { dealt: number; speed: number }) => r.dealt / r.speed;
+    expect(perSpeed(fast) / perSpeed(slow)).toBeGreaterThan(0.85);
+    expect(perSpeed(fast) / perSpeed(slow)).toBeLessThan(1.15);
+  });
+
+  it('lets the first swing on a new enemy land when it always did', () => {
+    const speed = 12;
+    const { rate } = swingOf(speed);
+    // The swing is `head` of the way there, so it lands after (1 - head) / rate seconds: 1 / speed.
+    expect((1 - swingHead(speed)) / rate).toBeCloseTo(1 / speed, 9);
+    expect(swingHead(1)).toBe(0);
   });
 });

@@ -8,8 +8,9 @@ import type { RoomDef, TowerDef } from '../../game/data';
 import { Sprite } from '../Sprite';
 import { css } from '../css';
 import { CHEST_BOX } from '../chestArt';
-import { CHAIN, LIGHT_PICS, ROOM_SETS, dressFor } from '../scenery/sets';
-import type { LightAt, LightKind, Prop } from '../scenery/sets';
+import { CHAIN, LIGHT_PICS, MOON_SETS, ROOM_SETS, dressFor } from '../scenery/sets';
+import { FLOOR_Y, shaftFloor } from '../scenery/sets';
+import type { LightAt, LightKind, MoonDress, Prop } from '../scenery/sets';
 
 /** A piece of the room's dressing on the wall (scenery/sets.ts), with the tower's sign in it if it carries one. */
 function PropView({ p, sign }: { p: Prop; sign: string }) {
@@ -68,6 +69,23 @@ function LightView({ kind, at }: { kind: LightKind; at: LightAt }) {
   );
 }
 
+/**
+ * The red moonlight through a rebuilt blood room's own window: a still shaft down to the floor and the pool it
+ * makes there (the dust turning in it is on the canvas, `moonRoomFx`). It falls to the right, as the light on the
+ * figures does, and to the left in a mirrored room.
+ */
+function MoonShaft({ w }: { w: MoonDress['window'] }) {
+  if (w.x1 <= w.x0) return null;
+  const { f0, f1 } = shaftFloor(w);
+  const poly = `polygon(${w.x0}px ${w.y}px, ${w.x1}px ${w.y}px, ${f1}px ${FLOOR_Y}px, ${f0}px ${FLOOR_Y}px)`;
+  return (
+    <>
+      <div class="moonshaft" style={css({ clipPath: poly })} />
+      <div class="moonpool" style={css({ left: f0 - 24, top: FLOOR_Y - 6, width: f1 - f0 + 48, height: 56 })} />
+    </>
+  );
+}
+
 interface SceneryProps {
   tower: TowerDef;
   room: RoomDef;
@@ -92,12 +110,15 @@ export function RoomScenery({ tower, room, floor, hasLadder, chestOpen }: Scener
       </>
     );
   }
-  const dress = dressFor(tower.theme, room.type, room.name);
-  const set = ROOM_SETS[tower.theme];
+  const dress = dressFor(tower.theme, room.type, room.name, !!tower.moon);
+  const set = (tower.moon && MOON_SETS[tower.theme]) || ROOM_SETS[tower.theme];
   return (
     <>
       <div class="ceiling" />
       <div class="floor" />
+      {dress.moon?.ground.map((p, i) => (
+        <PropView key={`g${i}`} p={p} sign={set.sign} />
+      ))}
       {dress.props.map((p, i) => (
         <PropView key={i} p={p} sign={set.sign} />
       ))}
@@ -110,6 +131,7 @@ export function RoomScenery({ tower, room, floor, hasLadder, chestOpen }: Scener
           <Sprite name="bell" size={96} />
         </div>
       )}
+      {dress.moon && <MoonShaft w={dress.moon.window} />}
       <div class="pillar left" />
       <div class="pillar right" />
       <div class={`doorway ${room.type === 'gate' ? 'gate' : ''}`} />

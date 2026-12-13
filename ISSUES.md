@@ -33,21 +33,23 @@ each (iPhone 13, both final bosses; seen 2026-12-13 while checking the
 Reborn's new figure). The words and buttons are fine. It needs a composition
 of its own for an upright screen (one over the other).
 
-## The Blood Moon's final boss: the pact is a help, not yet a need
+## The Blood Moon's final boss: sized on one seed, and its hours are a lottery
 
 The Unsealed Reborn (docs/specs/blood-final.md) is sized so the Pentagram's
 power wins it, with no lock. Measured with `node scripts/bloodfinal.cjs`
 (seed 1 of each class, an attempt every 15 game minutes, `final.blood.hp`
-180): with an empty board the Knight and the Spellwright do not win in 40
-hours of the Blood Needle, so the board is needed; without a pact they win
-in 12.2 and 14.2 hours against 9.2 and 10.3 with one, so the pact is 3 to 4
-hours, not a wall. Stone tiers III against V are inside the luck (a small
-stone is 7% against 14% of a stat). One class's attempts swing 20 to 40
-points of the boss's health from one to the next, so the hours are a
-lottery; the Hunter won his first try on a 6% chance. Pyrestone, Soulstone
-and Gravestone do nothing in a one-room fight, and the bot never rerolls a
-pact. Not measured: more seeds, real players, the calendar. Meditation's
-boss goal does not cover it, and it has no face-off scene or tune of its own (the figure is its own).
+180, on main with the Pentagram starting empty): hours of the Blood Needle to
+its fall with the whole board / no pact / an empty board are Knight 5.2 /
+19.3 / not in 40, Spellwright 12.2 / 21.1 / not in 40, Hunter 0.9 / 12.2 /
+21.1. So the board is needed and the pact is 7 to 14 hours. Open: stone
+tiers III against V are inside the luck (the Hunter was quicker at tier
+III); one class's attempts swing 20 to 40 points of the boss's health from
+one to the next, so the hours are a lottery and the Hunter can win within
+the hour; the classes are far apart. Pyrestone, Soulstone and Gravestone do
+nothing in a one-room fight, and the bot never rerolls a pact. Not measured:
+more seeds, real players, the calendar. Meditation's boss goal does not
+cover it, and it has no face-off scene or tune of its own (the figure is its
+own).
 
 ## The alchemist: what is left (docs/specs/alchemy.md)
 
@@ -1310,6 +1312,15 @@ a sweep finishes it) rises over the one in front (`anchor` in `floats.ts`).
 The front's own kill is placed right since playtest round 3 (its words and
 gold rise beside the member that steps up, `steppedUp`). Naming the member on
 the `Fx` would let the floats stand it over its own plate.
+
+## `scripts/bench.cjs --save` stops at a save with no warp running
+
+Found 2026-12-13 (Blood Moon audit thread). `node scripts/bench.cjs <url> --save <a save at the Blood Spire>`
+times out waiting for the "Speed 4x" button: with no warp running the save shows no speed buttons, and the
+script only gives a warp to the save it makes itself. So a drawing change in a blood tower cannot be benched
+with it as CLAUDE.md asks; the Blood Spire's rooms were measured with a one-off script instead (frames and
+Chrome's task time over 20 s under a 4x throttle). `frame-steps.cjs` and `neighbours.cjs` look for the same
+button. Fix: give a loaded save a running warp too, or bench at 1x when there is none.
 
 ## The Pentagram page after the owner's design: what is left (2026-12-13)
 

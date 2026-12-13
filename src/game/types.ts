@@ -243,7 +243,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 19;
+  version: 20;
   classId: ClassId | null;
   /** The climbers, one a class. Gold, towers and every other kind of progress are each climber's own (docs/specs/character-progress.md). */
   chars: Record<ClassId, Character>;
@@ -505,6 +505,8 @@ export interface Run {
   /** Progress to the next basic hit, 0..1. */
   swing: number;
   hits: number;
+  /** The plain hits the climb's swings have stood for (`swingOf`): what comes every nth hit counts these. Missing until the first swing; the same as `hits` under the knee. */
+  plain?: number;
   /** Hits counted towards the next Cleave (a form can bring it a fraction of a hit sooner). Missing in older saves. */
   cleave?: number;
   cds: Record<string, number>;

@@ -11,6 +11,8 @@ import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
 import { MOTION_FPS } from '../frameRate';
 import { bulwarkAura, chestFx, chestGold, foeFx, motes, moveFx, wardAura } from '../render/effects';
 import { heroMoonFx, moonMoveFx } from '../render/moonFx';
+import { moonRoomFx } from '../render/moonRoom';
+import { dressFor } from './scenery/sets';
 import type { HeroMoon } from '../render/moonFx';
 import { drawFx, playFx, startFx } from '../render/fx';
 import { addFloats, drawFloats, fadeFloats, newFloats, plateBand } from './floats';
@@ -375,6 +377,12 @@ export function FxLayer() {
         g.setTransform(px, 0, 0, px, (slide?.x ?? 0) * px, 0);
         const alpha = slide?.o ?? 1;
         if (dusty) drawFx(g, motes(still), now / 1000, 1, px, { o: alpha, b: 1, glow: 0, gray: 0 }, 'plain');
+        // a rebuilt blood room's own motion: dust in the moonlight, drips, swinging cages, the rune's lights
+        const room = currentRoom(run);
+        const tower = TOWERS[run.towerId];
+        const moonDress = tower?.moon && dusty ? dressFor(tower.theme, room.type, room.name, true).moon : undefined;
+        const ladder = !!tower && run.room === tower.floors[run.floor].rooms.length - 1 && run.floor < tower.floors.length - 1;
+        if (moonDress) drawFx(g, moonRoomFx(moonDress, still, ladder), now / 1000, 1, px, { o: alpha, b: 1, glow: 0, gray: 0 }, 'plain');
         if (scene) scene.paint(g, now, px, still, alpha);
       }
       // the authored space: 1.5x, offset into the room

@@ -186,8 +186,9 @@ by the red moon, climbed by the same climber with everything it has.
 - **B16** The Pentagram, its stones and dust, as the design page has them
   (built; the demons' pacts are B20). The win gives the board: ten places
   (five points, each for its own large stone, and five crossings for any
-  small one), twenty lines, ten tier I stones with four shards each in five
-  colours (one in 25 prismatic, matching any). A line lights where the two
+  small one), twenty lines, and no stones (the owner's call, 2026-12-13;
+  the design page's ten tier I stones were given until then). A stone has
+  four shards in five colours (one in 25 prismatic, matching any). A line lights where the two
   shards on it match; the shards turn by themselves to light the most. A
   stone burns at 40%, and 15% more for every lit line it meets. Large
   stones: Hourstone (fury builds 6% a tier slower, at most 60%), Pyrestone
@@ -216,7 +217,7 @@ by the red moon, climbed by the same climber with everything it has.
   pact is bound at a time and works only while all twenty lines are lit.
   Soul power comes from every kill in a blood tower (1 to 5 by tower, a
   boss twice that; Tithe adds to it), live and in time away; a reroll
-  costs 50 a tier of the demon, a bind 25 a tier, the first bind free
+  costs 50 a tier of the demon, a bind is free (`PACT_BIND` 0, as the design page has it; it was 25 a tier, the first free)
   (the design page said only "the first pact is free"). Requiem's speed,
   Tidebound's power and the Soulstone's growth last the climb (or the
   seconds) and are kept on the run; the rest are in `pactPowers`. Dirge,
@@ -549,6 +550,42 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   (`wornOf`, `src/ui/moonCast.ts`). The Blood Fangs and Blood Beacon have
   moonlit colours of their own on the Towers screen; a pack of four stands
   inside the room (`packGap`).
+- 2026-12-13: audit against the owner's design page (thread "Audit Blood
+  Moon against the design"). Fixed: every moon-touched monster has its
+  moon name (`MOON_NAMES`, `monsterName`); binding a pact is free; Dirge
+  and Stillness hold every enemy in the room, the pack included; the Blood
+  Moon card lists what the moon brings; monsters keep their own colours
+  with only their glows burned red, grow a crest of spines and wear the
+  red rim on the light-facing side; the demons have the design's titles
+  and colours again ("a piece of the Unsealed" is in the name's tip).
+  Bands VI to X cost twice the gold (the owner's call): sized from the
+  bot they ran short only for a player at the game all day, and a
+  check-in player held up to 2.7 times a band's gold with every band
+  owned (`calendar.cjs --towers`, which now prints gold held over the
+  band's gold). Not built yet, approved by the owner: each blood tower's
+  own room pieces and moving parts, the Towers screen's blood art, moon
+  move poses and sounds, the cutscene's fall and replay.
+  Measured with the doubled bands, seed 1 from the win: the bot's set two
+  is 79.7 game hours for the Knight (45.4 before), 77.2 for the
+  Spellwright (49.0) and 49.9 for the Hunter (27.9); a player at the game
+  all day clears it in 3.6, 4.0 and 3.0 days (2.3, 2.4, 2.0) holding under
+  0.02 of a band's gold; one who checks in twice a day in 6.0, 5.5 and 4.5
+  days (5.5, 4.5, 4.0) holding at most 0.55. The hour figures under
+  "Pacing" are from before this. One seed a class.
+- 2026-12-13: the Blood Spire's rooms rebuilt after the design page, not
+  tinted (`MOON_SETS`, `scenery/towers/bloodspire.ts`,
+  `render/moonRoom.ts`): the Crooked Spire's own stone, floor and torches,
+  with a shattered window on the bleeding moon, glowing cracks and veins,
+  holes where bricks fell, the banner in shreds, bones, candles and a rune
+  circle; moonlight from the room's own window; on the canvas dust in the
+  shaft, drips, swinging cages and the rune's lights. Three halls (and
+  their mirrors), the boss's hall and the corridor. Frame cost in a hall
+  at 1920x1080 under a 4x CPU throttle, no GPU: about 5% more main-thread
+  work than main (two runs each), frame rate within the runs' noise. Not
+  built: a figure's rim picked each frame from where it stands in the
+  light (it is worn everywhere), the candles' flicker and the rune's
+  pulse. The other four blood towers and the Towers screen are still the
+  stained pale ones.
 - 2026-12-13: the Pentagram page rebuilt after the design page's look (the
   owner asked where the design had gone: the rules were built from it on
   2026-12-12, the page as a plain diagram). The board is pixel art on one
@@ -562,3 +599,13 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   junk box; "what it gives" sums the board; a pact's rolls show how good
   they are. No rule changed (`afterSet` only reads). What is not built is
   in `ISSUES.md`.
+- 2026-12-13: the Pentagram starts empty (the owner's call: a player builds
+  it up from the blood towers' drops and learns it on the way). `newPenta`
+  gives no stones; a save from before `EMPTY_BOARD_SINCE` (version 20) has
+  its board taken back whole, with its pouch, dust, soul power and pacts.
+  `fullPenta` is the old starting board, for tests. Pacing with the bot
+  (`blood.cjs`, seed 1), all five blood towers, full board then empty:
+  Knight 49.7 to 51.1 game hours, Spellwright 53.1 to 46.7, Demon Hunter
+  29.2 to 34.4; every tower cleared. One seed moves single towers by
+  hours, so this shows no wall, not a pacing figure. The bot recuts only a
+  dark line between two stones now.
