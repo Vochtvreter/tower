@@ -76,9 +76,10 @@ import { heroStats } from './stats';
 import { givePenta, tideAfter } from './pentagram';
 import { noteCleared } from './save';
 
-export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false) {
+export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false, unit?: LogLine['unit']) {
   const line: LogLine = { id: run.seq++, text, tone, at: run.time };
   if (minor) line.minor = true;
+  if (unit) line.unit = unit;
   if (run.enemy?.uid !== undefined) line.foe = run.enemy.uid;
   run.log.push(line);
   if (run.log.length > 40) run.log.splice(0, run.log.length - 40);

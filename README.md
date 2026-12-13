@@ -94,6 +94,12 @@ you shop.
     late in the game swings two or three times a second, not fifty, and every
     swing can be seen. Skills come back a little sooner too, by the fourth
     root of how much faster you are than your class's base speed.
+  - The health and damage you see are on a smaller scale than the fights are
+    played on, so they stay readable late in the game: a new climber sees
+    what is really there, a climber at the last tower about two thousand
+    health and hits in the hundreds and thousands instead of millions.
+    Everything in a fight shrinks together, so the numbers still add up and
+    nothing about how a climb goes changes.
   - **Wisdom** and **luck** take points too but do not fight: wisdom adds to
     the experience you gain, luck to your gold and to how often materials
     drop (not a boss's). Each point adds less than the one before, up to 25%

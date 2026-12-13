@@ -350,6 +350,14 @@ export function swingHead(speed: number): number {
   const { rate } = swingOf(speed);
   return speed > 0 ? SWING_HEAD * (1 - rate / speed) : 0;
 }
+/**
+ * The scale health and damage are shown on (`shown.ts`; no fight reads these): what is shown is the plain number
+ * over `SHOWN_DIV` for a level 1 climber, and grows from there by the power `SHOWN_POWER` of what the plain number
+ * grows. At 2 and 0.45 a climber has about 90 health at level 1 and about 2,500 at the Blood Needle, where it had
+ * 180 and 300,000. 1 and 1 show the plain numbers.
+ */
+export let SHOWN_POWER = 0.45;
+export let SHOWN_DIV = 2;
 /** The cap on cooldown haste. */
 export let HASTE_CAP = 0.6;
 /**
@@ -394,6 +402,8 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   HIT_SIZE: { family: 'stats', get: () => HIT_SIZE, set: (v) => (HIT_SIZE = v) },
   USUAL_HIT: { family: 'stats', get: () => USUAL_HIT, set: (v) => (USUAL_HIT = v) },
   HASTE_CAP: { family: 'stats', get: () => HASTE_CAP, set: (v) => (HASTE_CAP = v) },
+  SHOWN_POWER: { family: 'stats', get: () => SHOWN_POWER, set: (v) => (SHOWN_POWER = v) },
+  SHOWN_DIV: { family: 'stats', get: () => SHOWN_DIV, set: (v) => (SHOWN_DIV = v) },
   SWING_KNEE: { family: 'stats', get: () => SWING_KNEE, set: (v) => (SWING_KNEE = v) },
   SWING_CURVE: { family: 'stats', get: () => SWING_CURVE, set: (v) => (SWING_CURVE = v) },
   SWING_HEAD: { family: 'stats', get: () => SWING_HEAD, set: (v) => (SWING_HEAD = v) },

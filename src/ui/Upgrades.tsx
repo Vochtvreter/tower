@@ -4,6 +4,8 @@
  * bought on the spot while the climb goes on behind it.
  */
 
+import { shownPart } from '../game/sim';
+import { lens } from './lens';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { PACTS, SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
@@ -358,7 +360,9 @@ function PointButtons({ name, points, left, place }: { name: string; points: num
 /** "+52 health, +7 armor, +6 power and +0.02 speed" */
 function growthWords(classId: Parameters<typeof growthNext>[0], level: number): string {
   const g = growthNext(classId, level);
-  const parts = STAT_IDS.map((s) => `+${statText(s, g[s])} ${STAT_INFO[s].name.toLowerCase()}`);
+  // Each on the climber's scale, as the stats beside it are (`shown.ts`).
+  const by = lens();
+  const parts = STAT_IDS.map((s) => `+${statText(s, shownPart(s, g[s], by))} ${STAT_INFO[s].name.toLowerCase()}`);
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
