@@ -1822,6 +1822,12 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .alc-time.on { color: var(--alc); font-weight: 700; }
 .alc-recipe .warn { color: #ff8a7a; }
 /* The still: the brew under way with its bar (a transform, drawn in the climb's frames), and the queue after it. */
+/* Research: the first towers' materials to pick from (a batch each), and the one under way. */
+.alc-research { display: flex; flex-direction: column; gap: 8px; }
+.alc-mats { display: flex; flex-wrap: wrap; gap: 4px; }
+.alc-mat { width: 34px; height: 34px; display: grid; place-items: center; background: var(--night); border: 2px solid #262248; padding: 0; cursor: pointer; }
+.alc-mat.on { border-color: var(--alc); background: #1d2a44; }
+.alc-mat.short { opacity: 0.4; cursor: default; }
 .alc-cond { display: flex; flex-direction: column; gap: 4px; --alc: #6fb6ff; }
 .alc-cond:empty { display: none; }
 .alc-still .alc-bar { position: relative; height: 10px; background: #14112a; border: 2px solid #262248; overflow: hidden; }
@@ -2063,6 +2069,7 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-main > .alc { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .portrait .alc-recipes { overflow: visible; }
 .portrait .alc-acts .upg-btn { min-height: 54px; }
+.portrait .alc-mat { width: 54px; height: 54px; }
 .portrait .pg-pacts > .pg-demon.shut { position: static; margin-bottom: 0; padding: 8px 0 0; }
 .portrait .pg-board { flex: none; width: 100%; }
 .portrait .pg-chip { width: 54px; height: 54px; }

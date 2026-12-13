@@ -8,7 +8,7 @@
 
 import { CLASS_SKILLS, FINAL_PHASES, GEAR_LINES, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, SET_ONE_ORDER, alterationsOf, trainCost, xpToNext } from './data';
 import type { PactId, PerkId, SkillId } from './data';
-import { POTION_IDS } from './data';
+import { POTIONS, POTION_IDS, RESEARCH_BATCH } from './data';
 import {
   activateWarp,
   allocate,
@@ -49,6 +49,8 @@ import {
   bindProblem,
   charOf,
   alchemyOpen,
+  discoveries,
+  research,
   brew,
   brewCost,
   brewProblem,
@@ -315,6 +317,8 @@ export function manage(g: Game) {
   }
 }
 
+/** The recipes the bot researches and brews: those that fight (`brewSpare`). */
+const BOT_BREWS = POTION_IDS.filter((id) => !['drops', 'gold', 'xp'].includes(POTIONS[id].gives));
 /** Potions the bot keeps on the shelf of each recipe, those brewing counted, before it stops brewing it. */
 const BOT_SHELF = 4;
 /** The share of its gold the bot spends on knowledge at the cap. */
@@ -338,9 +342,20 @@ function brewSpare(c: Character) {
     if (n > 0) condense(c, n);
   }
   const needs = gearNeeds(c);
-  for (const id of POTION_IDS) {
+  const spare = (m: string) => (c.mats[m] ?? 0) - (needs[m] ?? 0);
+  // The bot reads the book's table (a player researches by guess and hint): it researches each recipe it lacks
+  // once that recipe's reagents are spare, one research at a time. It leaves the drinks for drops, gold and
+  // experience alone: they speed what a climber earns rather than how it fights, and the pacing is tuned without
+  // them (with them the Hunter's all-speed split beat an even one, splits.test.ts).
+  if (!c.alchemy?.research) {
+    const known = c.alchemy?.known ?? [];
+    const next = BOT_BREWS.find((id) => discoveries(known, Object.keys(POTIONS[id].mats)).includes(id) && Object.keys(POTIONS[id].mats).every((m) => spare(m) >= RESEARCH_BATCH));
+    if (next) research(c, Object.keys(POTIONS[next].mats));
+  }
+  for (const id of BOT_BREWS) {
     const cost = brewCost(id);
-    while ((c.alchemy?.shelf[id] ?? 0) + brewing(c, id) < BOT_SHELF && (c.mats[cost.mat] ?? 0) - (needs[cost.mat] ?? 0) >= cost.n && !brewProblem(c, id)) brew(c, id);
+    const enough = () => Object.entries(cost.mats).every(([m, n]) => spare(m) >= n);
+    while ((c.alchemy?.shelf[id] ?? 0) + brewing(c, id) < BOT_SHELF && enough() && !brewProblem(c, id)) brew(c, id);
     if ((c.alchemy?.shelf[id] ?? 0) > 0 && !c.alchemy?.keep[id]) setKeep(c, id, true);
   }
 }
