@@ -26,6 +26,7 @@ import {
   roomWallDark,
   shingleTile,
 } from './pieces';
+import { MOON_TOWERS, moonTowerPic } from './moonTowers';
 import type { SceneryTheme } from './pieces';
 import { SCENERY } from './themes';
 import { bloodNeedlePics } from './towers/bloodneedle';
@@ -183,6 +184,8 @@ export function moonSceneryCss(toUrl: (p: Pic) => string): string {
     vars.push(...Object.entries(sceneryColors(t)).map(([name, c]) => `--${name}: ${c};`));
     blocks.push(`.room-view.theme-${theme}.moonlit.rebuilt { ${vars.join(' ')} }`);
   }
+  // What the moon did to each tower's silhouette on the Towers screen (`moonTowers.ts`).
+  for (const theme of Object.keys(MOON_TOWERS) as (keyof typeof MOON_TOWERS)[]) blocks.push(`.t-blood.theme-${theme} { background-image: url(${toUrl(moonTowerPic(theme))}); }`);
   return blocks.join('\n');
 }
 
