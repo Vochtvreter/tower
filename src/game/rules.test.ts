@@ -189,7 +189,6 @@ describe('the forecast', () => {
         c.points = classId === 'knight' ? { health: 12, armor: 9, power: 6, speed: 2, wisdom: 0, luck: 0 } : { health: 8, armor: 3, power: 13, speed: 5, wisdom: 0, luck: 0 };
         const one = forecast(g.save, { climbs: 1, towerId: id });
         g.save.seed = Math.imul(1, 0x9e3779b1) >>> 0;
-        g.save.autoClimb = false;
         enterTower(g, id);
         beginClimb(g);
         while (g.run!.phase !== 'gate') step(g, 0.05);

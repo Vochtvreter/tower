@@ -13,7 +13,7 @@ import { earn } from './away';
 import { cleaveEvery } from './stats';
 import { pactPowers } from './pentagram';
 import { alchemyBusy, tickAlchemy, tickPotions } from './alchemy';
-import { ACT_LIFE, stepUp, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
+import { ACT_LIFE, stepUp, beginClimb, enterRoom, enterTower, onwardTower, seeClear, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy, wearOff } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
@@ -28,7 +28,7 @@ export * from './character';
 export { awayWindow, earningSeconds, rateAfter, earnRate } from './away';
 export { rand } from './random';
 export * from './save';
-export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, ruleOf, attemptFinal, finalOpen, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, wardTop } from './run';
+export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, ruleOf, attemptFinal, finalOpen, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, setOnward, onwardTower, wardTop } from './run';
 export { seaMends } from './combat';
 export { levelUp, chooseClass, classProblem, newClassWaiting, seeClasses, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
 export * from './upgrades';
@@ -159,7 +159,15 @@ export function step(g: Game, dt: number) {
   if (run.phase === 'gate') {
     if (!idleAtGate(g)) {
       run.timer -= dt;
-      if (run.timer <= 0) beginClimb(g);
+      if (run.timer <= 0) {
+        // A climber who moves on sets off in the tower this one's clear opened; moving on answers the clear's card.
+        const next = onwardTower(g);
+        if (next) {
+          seeClear(g);
+          enterTower(g, next);
+        }
+        beginClimb(g);
+      }
     }
     return;
   }

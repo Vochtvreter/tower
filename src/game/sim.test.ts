@@ -61,6 +61,7 @@ import {
   UP_PAY,
   UP_PAY_RANKS,
   VENOM_TIME,
+  AWAY_GRACE_MINUTES,
 } from './data';
 import {
   CLIMBS_KEPT,
@@ -135,6 +136,8 @@ import {
   towerPay,
   upgradesReady,
   pieceUpgradesReady,
+  onwardTower,
+  setOnward,
 } from './sim';
 import { applyTuning, resetTuning } from './tuning';
 import type { Build, ClassId, ClimbRecord, Game } from './types';
@@ -185,19 +188,13 @@ describe('the gate', () => {
     expect(g.save.runCount).toBe(0);
   });
 
-  it('starts the next climb by itself after a fall, unless auto-climb is off', () => {
+  it('starts the next climb by itself after a fall', () => {
     const g = climbing();
     runUntil(g, (x) => x.run!.phase === 'gate');
     expect(g.run!.result).not.toBeNull();
     const runs = g.save.runCount;
     runUntil(g, (x) => x.run!.phase !== 'gate', T_GATE + 1);
     expect(g.save.runCount).toBe(runs + 1);
-
-    const h = climbing();
-    h.save.autoClimb = false;
-    runUntil(h, (x) => x.run!.phase === 'gate');
-    runUntil(h, () => false, T_GATE * 3);
-    expect(h.run!.phase).toBe('gate');
   });
 
   it('counts down at a gate with no result for a climber who has climbed before (the game opened again, another tower)', () => {
@@ -213,6 +210,52 @@ describe('the gate', () => {
   });
 });
 
+describe('moving on', () => {
+  it('sets off in the tower a clear opened, only when asked, never from time away, and the save keeps the choice', () => {
+    const next = TOWER_ORDER[1];
+    const cleared = () => {
+      const g = climbing();
+      g.run!.phase = 'victory';
+      endClimb(g);
+      hero(g).towers[CROOKED_SPIRE.id].cleared = true;
+      return g;
+    };
+    // Farming (the default): the climbs stay in the tower cleared.
+    const farm = cleared();
+    expect(onwardTower(farm)).toBeNull();
+    runUntil(farm, (x) => x.run!.phase !== 'gate', T_GATE + 1);
+    expect(farm.run!.towerId).toBe(CROOKED_SPIRE.id);
+
+    const g = cleared();
+    setOnward(g, true);
+    expect(onwardTower(g)).toBe(next);
+    // A climber left alone past the away grace stays where it is, and moves on once the player is back.
+    g.away = AWAY_GRACE_MINUTES * 60;
+    expect(onwardTower(g)).toBeNull();
+    g.away = 1;
+    // The gate rests first, with the clear's result on it, then the climb sets off next door; the clear is answered.
+    expect(g.run!.towerId).toBe(CROOKED_SPIRE.id);
+    runUntil(g, (x) => x.run!.phase !== 'gate', T_GATE + 1);
+    expect(g.run!.towerId).toBe(next);
+    expect(hero(g).towerId).toBe(next);
+    expect(hero(g).newClear).toBeUndefined();
+    // There, with nothing cleared, it climbs on in place.
+    runUntil(g, (x) => x.run!.phase === 'gate');
+    expect(onwardTower(g)).toBeNull();
+    const save = migrateSave(JSON.parse(JSON.stringify(g.save)))!;
+    expect(save.chars.knight.onward).toBe(true);
+    setOnward(g, false);
+    expect('onward' in hero(g)).toBe(false);
+  });
+
+  it('does not move on from a tower not cleared', () => {
+    const g = climbing();
+    setOnward(g, true);
+    runUntil(g, (x) => x.run!.phase === 'gate');
+    expect(onwardTower(g)).toBeNull();
+  });
+});
+
 describe('a first clear', () => {
   it('is shown until the player has seen it, and holds nothing up; a later clear is not', () => {
     const g = climbing();
@@ -220,7 +263,7 @@ describe('a first clear', () => {
     expect(endClimb(g)).toBe(true);
     expect(g.run!.result!.outcome).toBe('cleared');
     expect(hero(g).newClear).toBe(CROOKED_SPIRE.id);
-    // Auto-climb counts down as after any climb, and the news stays through the climbs that follow.
+    // The gate counts down as after any climb, and the news stays through the climbs that follow.
     expect(idleAtGate(g)).toBe(false);
     runUntil(g, () => g.run!.phase !== 'gate', T_GATE * 3);
     expect(g.run!.phase).not.toBe('gate');
@@ -1441,13 +1484,14 @@ describe('stored saves', () => {
     }
     const raw = JSON.parse(JSON.stringify(g.save));
     expect(raw.version).toBe(SAVE_VERSION);
-    delete raw.autoClimb;
+    // A save from before climbs looped by themselves: its switch is dropped.
+    raw.autoClimb = false;
     delete raw.chars.knight.towerId;
     delete raw.chars.knight.towers.fangs;
     raw.speed = 3;
     const save = migrateSave(raw)!;
     expect(save.version).toBe(SAVE_VERSION);
-    expect(save.autoClimb).toBe(true);
+    expect('autoClimb' in save).toBe(false);
     expect(save.chars.knight.towerId).toBe('crooked');
     expect(save.chars.knight.towers.fangs).toEqual({ best: 0, cleared: false, lastDeath: null });
     expect(save.speed).toBe(1);

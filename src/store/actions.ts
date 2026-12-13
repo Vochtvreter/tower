@@ -1,12 +1,12 @@
 /**
  * What the player does outside the Upgrades window: screens, picking a class,
- * travelling, setting off and retreating, speed and auto-climb, settings and
+ * travelling, setting off and retreating, speed, settings and
  * a progress reset. Also what the store notes as a climb sets off and comes
  * back (`markClimbStart`, `backAtGate`), which the loop calls too.
  */
 
 import { AWAY_GRACE_MINUTES, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
-import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, classProblem, climbing, seeClasses, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
+import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, classProblem, climbing, seeClasses, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, setOnward, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import type { AbsencePay } from '../game/absence';
@@ -114,7 +114,7 @@ function leaveClimb() {
 /**
  * Once, when this tab starts playing a loaded save: the climb that was
  * underway when the game closed ends where it stood and is noted, so the
- * gate has its result and auto-climb counts down from it.
+ * gate has its result and the next climb counts down from it.
  */
 let underwayOwed = true;
 export function settleUnderway() {
@@ -275,6 +275,11 @@ export function huntArrive(towerId: string): boolean {
     setHunt(game, towerId, true);
   });
   return true;
+}
+
+/** Farm the tower the climber stands at, or move on by itself when the next tower is open: it counts from the next gate. */
+export function chooseOnward(on: boolean) {
+  act(() => setOnward(game, on));
 }
 
 export function startClimb() {
@@ -457,12 +462,6 @@ export function markClimbStart() {
   ui.milestones = [];
   if (!game.run || !game.save.classId) return;
   ui.climbStart = { level: game.save.chars[game.save.classId].level, usage: climbSetOff() };
-}
-
-export function toggleAuto() {
-  act(() => {
-    game.save.autoClimb = !game.save.autoClimb;
-  });
 }
 
 export function resetProgress() {

@@ -8,6 +8,8 @@ import { FINAL_BOSS, TOWERS } from '../game/data';
 import { climbing, finalOpen, hero, isAttempt } from '../game/sim';
 import { changeCount, doRetreat, game, go, setCamera, tipProps, ui } from '../store';
 import type { Camera } from '../store';
+import { meditationInvites, openMeditation } from '../meditating';
+import { chores } from './chores';
 import { Coin, compact, fmt } from './common';
 import { goldTipProps } from './goldTip';
 import { Hold, Keep } from './Hold';
@@ -45,10 +47,24 @@ function Hud() {
             {ui.layout.portrait ? compact(hero(game).gold) : fmt(hero(game).gold)}
           </span>
         </div>
-        {out && run.phase !== 'dead' && run.phase !== 'victory' && (
-          <button type="button" class="btn small hud-retreat" onClick={doRetreat} {...tipProps('Retreat', 'Walk back to the gate now. You still get the gold reward for the floor you reached.')}>
+        {/* Climbs loop by themselves, so the one way to stop them is to meditate; an attempt on the final boss is walked away from. */}
+        {out && isAttempt(run) && run.phase !== 'dead' && run.phase !== 'victory' ? (
+          <button type="button" class="btn small hud-retreat" onClick={doRetreat} {...tipProps('Retreat', 'Walk away from the fight now.')}>
             Retreat
           </button>
+        ) : (
+          (run.result || out || game.save.runCount > 0) && (
+            <button
+              type="button"
+              // A ring while it is worth pointing at (ux T10): emphasis, not words.
+              class={`btn small hud-retreat meditate-btn ${meditationInvites(chores().length) ? 'todo' : ''}`}
+              data-track="hud-meditate"
+              onClick={openMeditation}
+              {...tipProps('Meditate', `${hero(game).name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, and weighs every upgrade (points, levels, gear, tiers and skills) for the goal you pick. Free. ${out ? 'This climb ends where it stands, as a retreat (its floor reward is paid), and the' : 'The'} next climb sets off when ${hero(game).name} rises.`)}
+            >
+              Meditate
+            </button>
+          )
         )}
         <SpeedControl />
         <button type="button" class={`btn small ${bossWaits ? 'boss-waits' : ''}`} data-track="towers" onClick={() => go('towers')} {...(bossWaits ? tipProps('Towers', `${FINAL_BOSS.name} waits above the Needle. Face it from here.`) : {})}>

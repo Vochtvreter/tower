@@ -60,7 +60,6 @@ describe('sounds of a climb', () => {
 
   it('do not replay when the climber is carried back to the gate', () => {
     const g = atGate('knight');
-    g.save.autoClimb = false;
     beginClimb(g);
     listen(g, (x) => x.run!.phase === 'dead');
     const heard = listen(g, (x) => x.run!.phase === 'gate');
