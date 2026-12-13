@@ -973,8 +973,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   kept up drinks the next when one runs out, live and away (`tickPotions`,
   which `step` and `payAbsence` both call; the absence pays the share of the
   stretch the potions cover with them and the rest without). Brews master a
-  recipe (`masteryOf`). What the potions give is `potionPowers`, read in
-  `heroStats` (the alchemy's `rev` is an input: bump it on any change to
+  recipe (`masteryOf`). A recipe is brewed only once research has put it in
+  the climber's book (`known`, `research`, `discoveries`; a save from before
+  the book keeps what it could brew then, `repairAlchemy`). What the potions give is `potionPowers`, read in
+  `heroStats` (and the drinks for drops, gold and experience in
+  `dropMaterials`, the kill and floor gold and `gainXp`) (the alchemy's `rev` is an input: bump it on any change to
   what works). The bot brews only from what nothing else of its wants
   (`brewSpare` in `bot.ts`), so set one's pacing does not count potions.
   Under the Blood Moon a warp spent in a first-set tower goes back in time
