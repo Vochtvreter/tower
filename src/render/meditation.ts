@@ -23,6 +23,7 @@ import swBook from '../ui/meditation/sw-book.png';
 import swTip from '../ui/meditation/sw-tip.png';
 import swUpper from '../ui/meditation/sw-upper.png';
 import { reducedMotion } from './loop';
+import { img } from './images';
 
 /**
  * The meditation screen's scene: the terrace on top of the Crooked Spire at
@@ -88,16 +89,6 @@ const FIREFLIES: { x: number; y: number; path: Path; secs: number; delay: number
   { x: 215, y: 85, path: PATH_B, secs: 11, delay: 5, teal: false },
 ];
 
-const images = new Map<string, HTMLImageElement>();
-function img(src: string): HTMLImageElement | null {
-  let im = images.get(src);
-  if (!im) {
-    im = new Image();
-    im.src = src;
-    images.set(src, im);
-  }
-  return im.complete && im.naturalWidth > 0 ? im : null;
-}
 
 /** Start loading everything, so the first frames are not empty. */
 export function preloadMeditation(): void {

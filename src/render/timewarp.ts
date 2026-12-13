@@ -13,6 +13,7 @@ import tallFilling from '../ui/timewarp/tall/filling.webp';
 import tallReady from '../ui/timewarp/tall/ready.webp';
 import tallWarping from '../ui/timewarp/tall/warping.webp';
 import { reducedMotion } from './loop';
+import { img } from './images';
 
 /**
  * The rift's state as the scene shows it (docs/specs/time-magic.md, R13b):
@@ -39,17 +40,6 @@ const FRAME_S = 0.15;
 
 const SHEETS: Record<RiftScene, string> = { dormant, filling, ready, warping };
 const TALL_SHEETS: Record<RiftScene, string> = { dormant: tallDormant, filling: tallFilling, ready: tallReady, warping: tallWarping };
-const images = new Map<string, HTMLImageElement>();
-
-function img(src: string): HTMLImageElement | null {
-  let im = images.get(src);
-  if (!im) {
-    im = new Image();
-    im.src = src;
-    images.set(src, im);
-  }
-  return im.complete && im.naturalWidth > 0 ? im : null;
-}
 
 /** Start loading every state's sheet, so a change of state never shows an empty frame. */
 export function preloadRift(tall = false): void {

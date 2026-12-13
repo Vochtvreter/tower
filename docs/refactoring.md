@@ -66,6 +66,16 @@ Done while two large branches were open (the progression rework,
 | `scripts/golden.cjs`: the fingerprints above, as a script | The check was described here but not kept in the repository |
 | `stamp` and `recolor` in `scenery/paint.ts` removed | Nothing used them |
 
+Then, with both branches on `main`:
+
+| Change | Why |
+| --- | --- |
+| `TOWER_SETS` in `data/towers.ts` (and `setOf`): the sets of towers as a table. The Towers screen's switch shows every open set, and the gear ladder's stretch after a set's last band reads the table | The switch was written for two sets by number, and the ladder found a set's end from `requires`. A third set is one entry and its towers |
+| `wearOff` in `combat.ts` | The enemy in front (`sim.ts`) and the pack behind it (`stepPack`) each counted down the same timers and stun guard |
+| `PointButtons` on the Character page; `render/images.ts` for the two small pixel canvases' image loader; `calendar.cjs` on `lib.cjs` | Each was written twice |
+
+Each step left all 69 golden fingerprints as they were.
+
 The code has little left to cut by copy: `jscpd` finds 0.35% of lines
 duplicated, and `knip` two dead functions. What is left is structure, and
 most of it is in the files the two branches change. The next steps below
@@ -115,41 +125,33 @@ these before reaching for anything new.
 Each is its own branch and merge, checked as above. The ones that touch
 files other sessions are working in wait until those land.
 
-1. **Tower sets as data.** The towers come in sets (`SET_ONE_ORDER`,
-   `SET_TWO_ORDER`, made by `bloodTower`), and a third set is likely. Code
-   names the sets one by one: the Towers screen's switch is `1 | 2`
-   (`ui.towersSet`), the Pentagram reads `SET_TWO_ORDER`, and the bot, the
-   Hunt, the final boss and every report assume the first set. A `SETS`
-   table (id, towers, what opens it, its skin: `moon` for the blood towers'
-   red stain, rim and tune, now spread over 30 files as `moon` checks)
-   would make a third set one entry, a skin and its towers' data. Do the
-   skin first: list each `moon` check outside `src/game/` and move it
-   behind the set's skin.
-2. **One enemy tick.** `combat.ts` (the pack behind the enemy in front) and
-   `sim.ts` (the enemy in front) count down the same seven timers and the
-   stun guard in two copies; one `tickTimers(e, dt)` in `combat.ts`.
+1. **The moon as a skin.** The sets are a table now (above), but what makes
+   a blood tower look and play as one is `tower.moon`, checked in about 30
+   files (`.moonlit`, the red rim, `moon-<theme>` tunes, packs, twin
+   drops). When a third set is designed, decide whether it is a skin over
+   the first towers too; if so, turn `moon` into a named skin on the set
+   and move each check behind it.
+2. **Scripts and reports for any set.** The balance report, the calendar
+   and `blood.cjs` each name the set they play; one `--set-of-towers`
+   option over `TOWER_SETS` would cover a third.
 3. **Scalar dials (for the owner to decide, below).** About 140 lines of
    `get`/`set` pairs in `data/*.ts`.
-4. **The Character page's stat and boon rows** (`Upgrades.tsx`) are one row
-   written twice (57 lines alike); one `PointRow`.
-5. **One small pixel canvas.** `render/meditation.ts` and
-   `render/timewarp.ts` set up their scaled, unsmoothed canvas the same way.
-6. **Long components split into parts:** `Meditation`'s `Vision` (270), the Gear page's `OnePiece` (150) and
+4. **Long components split into parts:** `Meditation`'s `Vision` (270), the Gear page's `OnePiece` (150) and
    `Bag` (130), the Skills and Character pages (130 to 140), `TowerView`'s
    gate card. Each has sections that read as components of their own.
-7. **`progression.ts` split** (1300 lines): journeys, sweeps, checks and the
+5. **`progression.ts` split** (1300 lines): journeys, sweeps, checks and the
    Markdown report are four jobs.
-8. **The pixel art in its own layer.** The canvas renderer reads figures
+6. **The pixel art in its own layer.** The canvas renderer reads figures
    from `src/ui/lantern.ts`, `src/ui/sprites.ts` and `src/ui/meditation/`:
    art that both the UI and the renderer use, living in the UI's folder. A
    `src/art/` folder under both would make the layers honest; it moves many
    files, so do it when no branch is changing figures.
-9. **Run and enemy fields always present.** `Run` and `Enemy` have optional
+7. **Run and enemy fields always present.** `Run` and `Enemy` have optional
    fields read everywhere as `x ?? 0` (220 in `src/game/`). A run is never
    saved, so `freshRun` and `spawnEnemy` can set them all and the `?? 0`s
    go. (The golden frame hashes are then taken on a copy with the new
    fields' zeros left out.)
-10. **Exports only where used.** `knip` lists about 60 exports and types
+8. **Exports only where used.** `knip` lists about 60 exports and types
     used only in their own file; drop the `export` (dials stay exported:
     that is how they are set).
 
@@ -164,8 +166,8 @@ files other sessions are working in wait until those land.
   per-frame UI work was in that file.
 - **Tower sets** (step 1): whether a third set would also be "the pale
   towers again, stained" (a skin over set one, as the blood towers are)
-  or towers of its own. The table works for both, but a skin is much less
-  to build.
+  or towers of its own. Not decided (2026-12-12); `TOWER_SETS` works for
+  both.
 
 ## Working alongside other sessions
 

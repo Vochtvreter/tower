@@ -1,8 +1,8 @@
 /** The Towers screen: every tower's silhouette, its rule and whether it is open. */
 
-import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, TOWER_RULES, TOWER_TUNE, floorExtent, ruleText } from '../game/data';
+import { CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, TOWER_SETS, setOf, TOWER_RULES, TOWER_TUNE, floorExtent, ruleText } from '../game/data';
 import { useLayoutEffect } from 'preact/hooks';
-import { bloodMoon, climbing, finalOpen, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
+import { climbing, finalOpen, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
 import { forecastFor } from '../forecasting';
 import { act, attemptBoss, game, go, playEnding, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
@@ -250,11 +250,11 @@ export function TowerSelect() {
   const where = game.run?.towerId ?? hero(game).towerId;
   // The newest tower open to the climber: the way on.
   const newest = [...TOWER_ORDER].reverse().find((id) => towerOpen(game, id));
-  // Once the Blood Moon has risen the screen shows one set of five at a time: the blood towers, unless the
-  // climber stands in the first five after the blood towers were entered (docs/specs/blood-moon.md, B14).
-  const moon = bloodMoon(game);
-  const set = !moon ? 1 : (ui.towersSet ?? (SET_TWO_ORDER.includes(where) || c.towers[SET_TWO_ORDER[0]].best === 0 ? 2 : 1));
-  const shown = set === 2 ? SET_TWO_ORDER : SET_ONE_ORDER;
+  // Once a second set is open (the Blood Moon has risen) the screen shows one set at a time, counted from 1: the
+  // newest until the climber has entered it, then the one the climber stands in (docs/specs/blood-moon.md, B14).
+  const open = TOWER_SETS.filter((s) => towerOpen(game, s.towers[0])).length;
+  const set = Math.min(open, ui.towersSet ?? (c.towers[TOWER_SETS[open - 1].towers[0]].best === 0 ? open : setOf(where) + 1));
+  const shown = TOWER_SETS[set - 1].towers;
   // Escape goes back, as it closes the windows; the settings window, when it is open over this screen, closes first.
   useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !ui.settingsOpen && !ui.notice && back();
@@ -281,20 +281,17 @@ export function TowerSelect() {
           </div>
 
           {/* Once the final boss has fallen, the five towers again under the Blood Moon, and a switch between the sets. */}
-          {moon && (
+          {open > 1 && (
             <div class="t-sets" role="tablist">
-              {[
-                [1, 'Towers I–V'],
-                [2, 'Blood Moon VI–X'],
-              ].map(([n, label]) => (
-                <button type="button" role="tab" aria-selected={set === n} class={`btn small ${set === n ? 'on' : ''} ${n === 2 ? 'blood' : ''}`} data-track={`towers-set-${n}`} onClick={() => act(() => (ui.towersSet = n as number))} key={n}>
-                  {label}
+              {TOWER_SETS.slice(0, open).map((s, i) => (
+                <button type="button" role="tab" aria-selected={set === i + 1} class={`btn small ${set === i + 1 ? 'on' : ''} ${s.style ?? ''}`} data-track={`towers-set-${i + 1}`} onClick={() => act(() => (ui.towersSet = i + 1))} key={s.id}>
+                  {s.name} {TOWERS[s.towers[0]].numeral}–{TOWERS[s.towers.at(-1)!].numeral}
                 </button>
               ))}
             </div>
           )}
-          {finalOpen(game) && set === 1 && <FinalCard />}
-          {set === 2 && c.towers[SET_TWO_ORDER.at(-1)!]?.cleared && <EndingCard />}
+          {finalOpen(game) && shown.includes(SUMMIT.requires!) && <FinalCard />}
+          {shown === SET_TWO_ORDER && c.towers[SET_TWO_ORDER.at(-1)!]?.cleared && <EndingCard />}
 
           <div class="t-row">
             {shown.map((id) => {
