@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HUD_H, MAX_H, MIN_H, MIN_W, PORTRAIT_MAX_SCALE, PORTRAIT_MAX_W, SIDE_H, PORTRAIT_ROOM_ZOOM, PORTRAIT_STAGE_H, PORTRAIT_W, ROOM_CHROME, ROOM_H, ROOM_W, TOWER_H, TOWER_GAP, TOWER_SIDE, TOWER_W, computeLayout, isPortrait, isSideways } from './stage';
+import { HUD_H, MAX_H, MIN_H, MIN_W, PORTRAIT_MAX_SCALE, PORTRAIT_MAX_W, SIDE_H, PORTRAIT_ROOM_ZOOM, PORTRAIT_STAGE_H,
+  PORTRAIT_FULL_H, PORTRAIT_W, ROOM_CHROME, ROOM_H, ROOM_W, TOWER_H, TOWER_GAP, TOWER_SIDE, TOWER_W, computeLayout, isPortrait, isSideways } from './stage';
 
 const WINDOWS: [number, number][] = [
   [900, 600],
@@ -151,6 +152,21 @@ describe('a tablet held upright', () => {
     expect(l.width * l.scale).toBeGreaterThan(w - l.scale);
     expect(l.panel).toBe(l.width);
     expect(l.stageW).toBe(l.width);
+    // The room grows with the column and still fits across; the stage grows by what the scene did.
+    expect(l.roomZoom).toBeGreaterThanOrEqual(PORTRAIT_ROOM_ZOOM);
+    expect(ROOM_W * l.roomZoom).toBeLessThanOrEqual(l.width - 16);
+    expect(l.stageH - ROOM_H * l.roomZoom).toBeGreaterThanOrEqual(280);
+    expect(TOWER_H * l.towerZoom + 96).toBeLessThanOrEqual(l.stageH);
+  });
+
+  it('gives a wide phone a taller page, not bigger type (the owner\'s folding phone, 669 x 951)', () => {
+    const l = computeLayout(669, 951);
+    expect(l.portrait).toBe(true);
+    // Scaled by its width alone it was 634 design pixels tall at 1.5: the menus took half the screen.
+    expect(l.height).toBeGreaterThanOrEqual(PORTRAIT_FULL_H - 1);
+    expect(l.scale).toBeGreaterThanOrEqual(1);
+    expect(l.scale).toBeLessThan(1.2);
+    expect(l.height - HUD_H - l.stageH).toBeGreaterThan(150);
   });
 });
 

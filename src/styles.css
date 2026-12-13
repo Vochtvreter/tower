@@ -2012,32 +2012,36 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .bb-btn { height: 50px; font-size: 13px; }
 .portrait .chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .portrait .block.progress { flex: none; height: 400px; }
-/* The Upgrades window: the header wraps (purse and Close, then the climb's strip), the systems are tabs along the top with
-   the forecast and Meditate under them, and each page is one column that scrolls. */
+/* The Upgrades window: the header is one row (the purse in two lines, the climb's strip in two, Close), the systems are
+   tabs along the top with the forecast and Meditate under them, and each page is one column that scrolls. The menus
+   are kept short (the owner: they took half the screen): the page is what the window is for. */
 .portrait .upg { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
-.portrait .upg-head { flex-wrap: wrap; gap: 6px 10px; padding: 6px 8px; }
+.portrait .upg-head { flex-wrap: wrap; gap: 4px 8px; padding: 4px 8px; border-bottom-width: 2px; }
 .portrait .upg-head h1 { display: none; }
-.portrait .upg-live { order: 5; flex: 1 1 100%; gap: 8px; padding: 4px 8px; }
-.portrait .upg-live-room { flex: 1; min-width: 0; }
+.portrait .upg-live { order: 2; flex: 1 1 0; flex-wrap: wrap; gap: 3px 8px; padding: 4px 8px; }
+.portrait .upg-live .upg-lbl { font-size: 9px; letter-spacing: 1px; }
+.portrait .upg-live.gate .upg-live-room { white-space: normal; font-size: 13px; line-height: 1.1; }
+.portrait .upg-live-room { order: 9; flex: 1 1 100%; min-width: 0; font-size: 15px; line-height: 1.1; }
 .portrait .upg-live > .dim { display: none; }
-.portrait .upg-live-bar { width: 54px; }
-.portrait .upg-clear { order: 4; flex: 1 1 100%; min-height: 44px; }
-.portrait .upg-purse { margin-left: 0; gap: 14px; font-size: 20px; }
-.portrait .upg-head > .upg-btn { margin-left: auto; min-height: 50px; padding: 0 16px; font-size: 12px; }
-.portrait .upg-nav { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0 0 6px; border-right: 0; border-bottom: 2px solid var(--panel-2); }
-/* Six pages share one row as icons, their names kept for screen readers and the usage data (Blood Moon round 1, Pia:
+.portrait .upg-live-bar { width: 44px; }
+.portrait .upg-clear { order: 5; flex: 1 1 100%; min-height: 44px; }
+.portrait .upg-purse { order: 1; margin-left: 0; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 17px; line-height: 1.1; }
+.portrait .upg-purse .dim { font-size: 13px; }
+.portrait .upg-head > .upg-btn { order: 3; margin-left: auto; min-height: 50px; padding: 0 12px; font-size: 11px; }
+.portrait .upg-nav { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0 0 4px; border-right: 0; border-bottom: 2px solid var(--panel-2); }
+/* The pages (up to seven) share one row as icons, their names kept for screen readers and the usage data (Blood Moon round 1, Pia:
    the sixth wrapped, and the header took over a third of the screen); the forecast and Meditate share the next. */
-.portrait .upg-navbtn { position: relative; width: auto; flex: 1 1 15%; min-width: 0; min-height: 56px; flex-direction: column; justify-content: center; gap: 5px; padding: 6px 2px; border-left: 0; border-bottom: 4px solid transparent; }
+.portrait .upg-navbtn { position: relative; width: auto; flex: 1 1 13%; min-width: 0; min-height: 54px; flex-direction: column; justify-content: center; gap: 0; padding: 2px; border-left: 0; border-bottom: 4px solid transparent; }
 .portrait .upg-navbtn.on { border-bottom-color: var(--amber); }
 .portrait .upg-navname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The page shown names itself under its icon, in the row (playtest Blood Moon round 2: "I had to guess the gravestone is The Hunt"). */
-.portrait .upg-navbtn.on .upg-navname { position: static; width: auto; height: auto; clip-path: none; overflow: visible; font-family: inherit; font-size: 12px; letter-spacing: 0; line-height: 1; }
+.portrait .upg-navbtn.on .upg-navname { position: static; width: auto; height: auto; clip-path: none; overflow: visible; font-family: inherit; font-size: 12px; letter-spacing: 0; line-height: 1; margin-top: -3px; }
 .portrait .upg-ico > i:first-child { transform: scale(.8); }
-.portrait .upg-fc { flex: 1 1 55%; min-width: 0; margin: 6px 8px 0; padding: 6px 9px; gap: 3px; }
-.portrait .upg-btn.upg-med { flex: none; margin: 6px 8px 0 0; }
+.portrait .upg-fc { flex: 1 1 55%; min-width: 0; margin: 4px 8px 0; padding: 4px 9px; gap: 2px; }
+.portrait .upg-btn.upg-med { flex: none; margin: 4px 8px 0 0; }
 /* mid-climb its words are longer: they wrap beside the forecast rather than take a row of their own (Blood Moon round 2, Pia: the header grew to 37%) */
 .portrait .upg-btn.upg-med[aria-pressed] { flex: 0 1 34%; min-height: 54px; white-space: normal; line-height: 1.25; }
-.portrait .upg-main { padding: 10px 8px 28px; overflow: hidden auto; overflow-x: clip; }
+.portrait .upg-main { padding: 6px 8px 28px; overflow: hidden auto; overflow-x: clip; }
 .portrait .upg-main > * { height: auto; }
 /* Buttons a thumb presses: 54 design pixels, 44 CSS pixels on a 360 wide phone. */
 .portrait .upg-btn { min-height: 54px; padding: 0 14px; font-size: 12px; letter-spacing: 1px; }
@@ -2067,8 +2071,9 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-two { grid-template-columns: minmax(0, 1fr); }
 .portrait .upg .row.upg-alts { flex-direction: column; }
 /* Gear: the piece's lines first, its figure and looks under them. */
-.portrait .upg .row.upg-tabs { flex-wrap: wrap; }
-.portrait .upg-tab { flex: 1 1 auto; min-height: 50px; justify-content: center; padding: 6px 8px; font-size: 10px; letter-spacing: 1px; }
+/* a page's tabs share one row, each its icon over its name (the gear's four wrapped to two rows of 50) */
+.portrait .upg .row.upg-tabs { flex-wrap: nowrap; align-items: stretch; }
+.portrait .upg-tab { flex: 1 1 0; min-width: 0; min-height: 50px; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 10px; letter-spacing: 0; line-height: 1.2; text-align: center; }
 .portrait .upg-one { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .portrait .upg-one > .upg-col { order: -1; overflow: visible; }
 .portrait .upg-one > .upg-card .upg-stage { height: 270px; flex: none; }
