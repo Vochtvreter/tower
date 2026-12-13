@@ -67,6 +67,10 @@ export interface MoonDress {
   cocoons?: { x: number; len: number }[];
   /** Egg sacs on the wall that pulse: the top left corner of each (its picture is `eggs`). */
   eggs?: { x: number; y: number; flip?: boolean }[];
+  /** A tentacle reaching in through a stove-in porthole, swaying: where it comes out of the wall and how far it hangs. */
+  tentacles?: { x: number; y: number; len: number; flip?: boolean }[];
+  /** What drips, where it is not blood (the Blood Beacon's sea water). */
+  drip?: string;
   /** The ceiling's underside, where it hangs lower than a hall's (a corridor). */
   top?: number;
 }
@@ -455,6 +459,7 @@ function mirrored(d: RoomDress, light: LightKind): RoomDress {
       drips: d.moon.drips.map((x) => ROOM_WIDTH - x),
       cocoons: d.moon.cocoons?.map((c) => ({ ...c, x: ROOM_WIDTH - c.x })),
       eggs: d.moon.eggs?.map((e) => ({ ...e, x: ROOM_WIDTH - e.x - EGGS_W, flip: !e.flip })),
+      tentacles: d.moon.tentacles?.map((e) => ({ ...e, x: ROOM_WIDTH - e.x, flip: !e.flip })),
     },
     props: d.props.map((q) => ({ ...q, x: ROOM_WIDTH - q.x - q.w, flip: q.sign !== undefined ? q.flip : !q.flip })),
     lights: d.lights.map((l) => ({ ...l, x: ROOM_WIDTH - l.x - lw })),
@@ -486,6 +491,12 @@ export function shaftFloor(w: MoonDress['window']): { f0: number; f1: number } {
 const win = (x: number, y = 84): MoonDress['window'] => ({ x0: x + 12, x1: x + 60, y: y + 30 });
 /** The breach's place in a blood hall of the Fangs, for its moonlight. */
 const breachWin = (x: number, y: number): MoonDress['window'] => ({ x0: x + 30, x1: x + 120, y: y + 36 });
+/** The glass of a porthole at (x, y), for the shaft. */
+const portWin = (x: number, y: number): MoonDress['window'] => ({ x0: x + 12, x1: x + 54, y: y + 36 });
+/** A stove-in porthole at (x, y): the hole, the wet under it, and the tentacle that reaches through. */
+const burst = (x: number, y: number): Prop[] => [p('stain', x + 15, y + 54, 36, 120), p('porthole-burst', x, y, 66, 66)];
+const arm = (x: number, y: number, len = 150) => ({ x: x + 33, y: y + 42, len });
+const SEA = '#3a6a70';
 const RUNE = (x: number): Prop => p('rune', x, 380, 312, 60);
 
 /**
@@ -661,6 +672,107 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
       props: [p('thorn-short', 280, 120, 30, 102), p('thorn', 560, 120, 36, 138, { flip: true }), p('eggs', 400, 250, 60, 54), p('spikes', 150, 353, 42, 27), p('spikes', 640, 353, 42, 27, { flip: true })],
       lights: [{ x: 410, y: 190 }],
       moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [], cages: [], drips: [], cocoons: [{ x: 200, len: 60 }, { x: 680, len: 84 }], eggs: [{ x: 400, y: 250 }], top: 138 },
+    },
+  },
+
+  /** The Drowned Beacon, the sea further in: portholes on a red sea, one stove in with something reaching through, barnacles over the brick, weed from the beams, wrack on the planks. */
+  beacon: {
+    light: 'lantern',
+    sign: 'waveSign',
+    hall: {
+      props: [
+        p('barnacles', 60, 206, 132, 60),
+        p('barnacles-b', 420, 236, 132, 60),
+        p('barnacles', 650, 150, 132, 60, { flip: true }),
+        ...burst(198, 120),
+        p('porthole-blood', 576, 120, 66, 66),
+        p('net', 360, 27, 120, 48),
+        p('weed', 110, 24, 36, 102),
+        p('weed', 690, 24, 36, 102, { flip: true }),
+        p('barrel', 128, 332, 36, 48),
+        p('wrack', 176, 362, 60, 18),
+        p('wrack', 640, 362, 60, 18, { flip: true }),
+      ],
+      lights: [{ x: 300, y: 104 }, { x: 510, y: 104 }],
+      moon: { window: portWin(576, 120), ground: [], cages: [], drips: [150, 420, 730], drip: SEA, tentacles: [arm(198, 120)] },
+    },
+    more: [
+      {
+        // a store: the moon in the one porthole, nets and weed overhead, crates under barnacles
+        props: [
+          p('barnacles-b', 80, 180, 132, 60),
+          p('barnacles', 560, 226, 132, 60),
+          p('porthole-blood', 387, 110, 66, 66),
+          p('net', 160, 27, 120, 48),
+          p('net', 560, 27, 120, 48),
+          p('weed', 300, 24, 36, 102),
+          p('weed', 500, 24, 36, 102, { flip: true }),
+          p('crate', 128, 338, 42, 42),
+          p('crate', 140, 296, 42, 42),
+          p('barrel', 680, 332, 36, 48),
+          p('wrack', 600, 362, 60, 18),
+        ],
+        lights: [{ x: 250, y: 104 }, { x: 560, y: 104 }],
+        moon: { window: portWin(387, 110), ground: [], cages: [], drips: [120, 330, 700], drip: SEA },
+      },
+      {
+        // a row of portholes on the red sea: the moon in the first, the last stove in
+        props: [
+          p('barnacles', 250, 216, 132, 60),
+          p('barnacles-b', 470, 170, 132, 60, { flip: true }),
+          p('porthole-blood', 150, 120, 66, 66),
+          p('porthole-red', 387, 120, 66, 66),
+          ...burst(624, 120),
+          p('weed', 320, 24, 36, 102),
+          p('barrel', 128, 332, 36, 48),
+          p('wrack', 520, 362, 60, 18),
+        ],
+        lights: [{ x: 280, y: 104 }, { x: 530, y: 104 }],
+        moon: { window: portWin(150, 120), ground: [], cages: [], drips: [240, 470], drip: SEA, tentacles: [arm(624, 120, 132)] },
+      },
+      {
+        // nets and weed everywhere overhead, the brick thick with barnacles
+        props: [
+          p('barnacles', 300, 190, 132, 60),
+          p('barnacles-b', 520, 246, 132, 60),
+          p('barnacles-b', 90, 250, 132, 60, { flip: true }),
+          p('net', 90, 27, 120, 48),
+          p('net', 360, 27, 120, 48),
+          p('net', 630, 27, 120, 48),
+          p('weed', 240, 24, 36, 102),
+          p('weed', 520, 24, 36, 102, { flip: true }),
+          p('porthole-blood', 186, 126, 66, 66),
+          p('porthole-red', 600, 126, 66, 66),
+          p('barrel', 660, 332, 36, 48),
+          p('wrack', 128, 362, 60, 18),
+          p('wrack', 440, 362, 60, 18, { flip: true }),
+        ],
+        lights: [{ x: 300, y: 104 }, { x: 500, y: 104 }],
+        moon: { window: portWin(186, 126), ground: [], cages: [], drips: [330, 480, 720], drip: SEA },
+      },
+    ],
+    named: ROOM_SETS.beacon.named,
+    boss: {
+      props: [
+        p('barnacles', 330, 180, 132, 60),
+        p('barnacles-b', 60, 240, 132, 60),
+        p('barnacles', 660, 236, 132, 60, { flip: true }),
+        p('porthole-blood', 222, 120, 66, 66),
+        ...burst(552, 120),
+        p('net', 360, 27, 120, 48),
+        p('weed', 150, 24, 36, 102),
+        p('weed', 480, 24, 36, 102, { flip: true }),
+        p('weed', 720, 24, 36, 102),
+        p('wrack', 128, 362, 60, 18),
+        p('wrack', 600, 362, 60, 18, { flip: true }),
+      ],
+      lights: [{ x: 150, y: 96 }, { x: 660, y: 96 }],
+      moon: { window: portWin(222, 120), ground: [], cages: [], drips: [100, 420, 760], drip: SEA, tentacles: [arm(552, 120, 168)] },
+    },
+    corridor: {
+      props: [p('barnacles', 380, 250, 132, 60), ...burst(240, 190), p('barrel', 560, 332, 36, 48), p('wrack', 600, 362, 60, 18)],
+      lights: [{ x: 405, y: 170, from: 132 }],
+      moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [], cages: [], drips: [330, 520], drip: SEA, tentacles: [arm(240, 190, 108)], top: 132 },
     },
   },
 };

@@ -93,7 +93,7 @@ describe('scenery', () => {
           expect(f0).toBeGreaterThanOrEqual(0);
           expect(f1).toBeLessThanOrEqual(840);
           expect(f1 - f0).toBeGreaterThan(100);
-          expect(dress.props.some((p) => /^(window|breach|slit)/.test(p.pic) && p.x <= w.x0 && p.x + p.w >= w.x1), `${id}: moonlight from no window`).toBe(true);
+          expect(dress.props.some((p) => /^(window|breach|slit|porthole)/.test(p.pic) && p.x <= w.x0 && p.x + p.w >= w.x1), `${id}: moonlight from no window`).toBe(true);
         }
         // what moves is built once for each room, and holds still when motion is reduced
         expect(moonRoomFx(dress.moon!, false)).toBe(moonRoomFx(dress.moon!, false));
@@ -108,7 +108,7 @@ describe('scenery', () => {
       const own = new Set(Object.keys(moonPics(theme)));
       expect(set.hall.props.filter((p) => own.has(p.pic)).length).toBeGreaterThan(set.hall.props.length / 2);
       // its rooms' pictures are painted unstained, after the stained ones the map still wears
-      const room = rules.indexOf(`.room-view.theme-${theme}.moonlit {`);
+      const room = rules.indexOf(`.room-view.theme-${theme}.moonlit.rebuilt {`);
       expect(room).toBeGreaterThan(rules.indexOf(`.theme-${theme}.moonlit {`));
       for (const name of own) expect(rules.slice(room), `${id}: --sc-${name}`).toContain(`--sc-${name}:`);
     }

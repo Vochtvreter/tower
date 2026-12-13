@@ -47,13 +47,13 @@ function dust(w: MoonDress['window'], still: boolean): FxNode[] {
 }
 
 /** The drips: a stub of blood under the ceiling at each place, and a drop that falls from it to the floor and is gone. */
-function drips(xs: number[], still: boolean, top: number): FxNode[] {
+function drips(xs: number[], still: boolean, top: number, ink = BLOOD): FxNode[] {
   if (!xs.length) return [];
-  const stubs: FxNode = { box: [xs[0], top, 3, 9], paint: { squares: xs.map((x) => [x - xs[0], 0, BLOOD] as [number, number, string]) } };
+  const stubs: FxNode = { box: [xs[0], top, 3, 9], paint: { squares: xs.map((x) => [x - xs[0], 0, ink] as [number, number, string]) } };
   if (still) return [stubs];
   const fall = FLOOR_Y - top - 12;
   const keys: Keys = [[0, { y: 0, o: 0 }], [0.05, { o: 1 }], [0.2, { y: fall * 0.08 }], [0.4, { y: fall * 0.36 }], [0.58, { y: fall, o: 1 }], [0.6, { y: fall, o: 0 }], [1, { y: fall, o: 0 }]];
-  return [stubs, ...xs.map((x, i): FxNode => ({ box: [x, top + 9, 3, 6], paint: { fill: BLOOD }, clip: loop(2.6 + hash(i, 61) * 1.8, 'linear', keys, { delay: hash(i, 62) * 3 }) }))];
+  return [stubs, ...xs.map((x, i): FxNode => ({ box: [x, top + 9, 3, 6], paint: { fill: ink }, clip: loop(2.6 + hash(i, 61) * 1.8, 'linear', keys, { delay: hash(i, 62) * 3 }) }))];
 }
 
 /** A cage on its chain, a skull in it, swinging from the ceiling. */
@@ -88,6 +88,30 @@ function cocoon(x: number, len: number, i: number, still: boolean, top: number):
       { box: [-9, len + 6, 3, 3], paint: { squares: [...[1, 4, 7].flatMap((r) => [0, 1, 2, 3, 4].map((k) => [k * 3, r * 3, r === 7 ? '#a8a4c0' : '#8a86a6'] as [number, number, string])), ...[0, 1, 2, 3, 4, 5, 6].map((r) => [15, r * 3, '#8a86a6'] as [number, number, string])] } },
     ],
   };
+}
+
+/**
+ * A tentacle reaching in through a stove-in porthole and hanging down the wall: four lengths, each thinner than
+ * the one it hangs from and swaying a little later, pale suckers down one side.
+ */
+function tentacle(t: { x: number; y: number; len: number; flip?: boolean }, i: number, still: boolean): FxNode {
+  const L = Math.round(t.len / 4 / 3) * 3;
+  const k = t.flip ? -1 : 1;
+  const part = (n: number): FxNode => {
+    const w = [15, 12, 9, 6][n];
+    return {
+      box: [0, n ? L : 0, 0, 0],
+      rest: { rot: (n ? 7 : -10) * k },
+      clip: still ? undefined : loop(4.2, 'ease-in-out', [[0, { rot: ((n ? 7 : -10) - 5) * k }], [1, { rot: ((n ? 7 : -10) + 5) * k }]], { alternate: true, delay: i * 1.3 + n * 0.45 }),
+      kids: [
+        { box: [-w / 2, 0, w, L + 3], paint: { fill: '#4a2c5e' } },
+        { box: [k > 0 ? -w / 2 : w / 2 - 3, 0, 3, L + 3], paint: { fill: '#2d1a3a' } },
+        { box: [k > 0 ? w / 2 - 3 : -w / 2, 3, 3, 3], paint: { squares: Array.from({ length: Math.floor(L / 9) }, (_, j) => [0, j * 9, j % 2 ? '#5a3a6a' : '#c9b8d8'] as [number, number, string]) } },
+        ...(n < 3 ? [part(n + 1)] : []),
+      ],
+    };
+  };
+  return { box: [t.x, t.y, 0, 0], kids: [part(0)] };
 }
 
 /** The eggs of a sac, lit from inside on a slow pulse: one node over each sac's four eggs. */
@@ -128,9 +152,10 @@ export function moonRoomFx(m: MoonDress, still: boolean, ladder = false): FxNode
   if (!node) {
     node = {
       box: [0, 0, 0, 0],
-      kids: [...dust(m.window, still), ...drips(m.drips, still, top), ...m.cages.filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => cage(c.x, c.len, i, still, top)), ...m.ground.filter((p) => p.pic === 'rune').flatMap((p) => runeLights(p, still)),
+      kids: [...dust(m.window, still), ...drips(m.drips, still, top, m.drip), ...m.cages.filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => cage(c.x, c.len, i, still, top)), ...m.ground.filter((p) => p.pic === 'rune').flatMap((p) => runeLights(p, still)),
         ...(m.cocoons ?? []).filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => cocoon(c.x, c.len, i, still, top)),
         ...(m.eggs ?? []).flatMap((e, i) => eggGlow(e, i, still)),
+        ...(m.tentacles ?? []).filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => tentacle(c, i, still)),
       ],
     };
     ways.set(key, node);
