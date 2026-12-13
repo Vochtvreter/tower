@@ -22,9 +22,12 @@ Until now a room's chest held gold only (six floor rewards).
   the room's own luck after its fights, so no fight moves with it. What it
   held is left on the run (`run.chest`) for the room to show.
 - **C2 (must).** Gold, always, as before (`CHEST_GOLD` floor rewards).
-- **C3 (must).** Commons, always: one of its tower's commons, as many as
-  `CHEST_COMMON_KILLS` (12) ordinary kills on that floor drop (the floor's
-  weight, luck and a potion of plenty counted, `dropWeight`). None on a hunt.
+- **C3 (must).** Commons: one of its tower's commons, as many as
+  `CHEST_COMMON_KILLS` (8) ordinary kills on that floor drop (the floor's
+  weight, luck and a potion of plenty counted, `dropWeight`; a count past a
+  whole number is a chance of one more, so a chest low in a tower often holds
+  none). None on a hunt. Kills gave up the share: `DROP_COMMON` went from 4
+  to 4.6, so a tower's commons in all are about what they were.
 - **C4 (must).** Each tower has a material only its chests hold
   (`TOWER_MATS[tower].chest`: Sealing Wax, Antivenom, Whale Oil, Myrrh, Moon
   Prism; a twin for each blood tower). A chest holds one with chance
@@ -76,4 +79,14 @@ Until now a room's chest held gold only (six floor rewards).
 
 ## Progress log
 
-- 2026-12-13: C1 to C12 built with tests (`chest.test.ts`); measured below.
+- 2026-12-13: C1 to C12 built with tests (`chest.test.ts`).
+- 2026-12-13: measured. With one common in every chest (the first build, 12 kills' worth and at least one) `npm run
+  balance` failed twice (the Needle's parity 1.54x; the Hunter's speed dump) and set one fell to 34.9 / 28.7 / 26.5
+  hours (Knight / Spellwright / Hunter; main 34.9 / 31.9 / 31.0): every short climb opens the low chests, and one
+  common each was about a third more commons in the Needle. With empty chests the branch plays exactly as main
+  (`scripts/tune.cjs run`, same seeds). Settled: commons drop as kills do (`CHEST_COMMON_KILLS` 8, often none low
+  down) and `DROP_COMMON` 4 to 4.6. `npm run balance`, 12 seeds: no rule fails, 35.4 / 29.6 / 29.4 hours (target
+  27.5 to 46). The Spellwright's Needle stays about a tenth quicker (864 to 750 minutes): a chest's common is any of
+  the tower's three, which eases the one she is short of. The tier's chest cost never held the bot back (the same
+  hours with `TIER_CHEST` 0). Set two (`scripts/blood.cjs --from` the three saves at the win, one seed a class, where
+  a tower moves by hours on luck): 85.7 / 77.5 / 50.7 hours on main, 79.5 / 81.9 / 52.6 here, every tower cleared.

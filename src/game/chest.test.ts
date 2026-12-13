@@ -29,7 +29,7 @@ function open(g: Game, n: number): ChestLoot[] {
 }
 
 describe('a chest\'s loot table', () => {
-  it('always holds gold and a handful of one of its tower\'s commons, and pays them to the climber and the climb', () => {
+  it('always holds gold and often one of its tower\'s commons, and pays them to the climber and the climb', () => {
     const g = climbing();
     const c = hero(g);
     const before = { gold: c.gold, run: g.run!.gold };
@@ -38,14 +38,14 @@ describe('a chest\'s loot table', () => {
     expect(commons).toEqual(['iron', 'hide', 'gel', 'wick']);
     for (const loot of loots) {
       expect(loot.gold).toBeGreaterThanOrEqual(chestGoldAt('crooked', 2));
-      expect(Object.keys(loot.mats).filter((m) => commons.includes(m)).length).toBe(1);
+      expect(Object.keys(loot.mats).filter((m) => commons.includes(m)).length).toBeLessThanOrEqual(1);
     }
     // Every common comes up, none far more than the others.
-    for (const m of commons) expect(loots.filter((l) => l.mats[m]).length, m).toBeGreaterThan(25);
+    for (const m of commons) expect(loots.filter((l) => l.mats[m]).length, m).toBeGreaterThan(12);
     const gold = loots.reduce((n, l) => n + l.gold, 0);
     expect(c.gold - before.gold).toBe(gold);
     expect(g.run!.gold - before.run).toBe(gold);
-    for (const m of commons) expect(c.mats[m]).toBe(loots.reduce((n, l) => n + (l.mats[m] ?? 0), 0));
+    for (const m of commons) expect(c.mats[m] ?? 0).toBe(loots.reduce((n, l) => n + (l.mats[m] ?? 0), 0));
     expect(g.run!.chest).toEqual(loots[loots.length - 1]);
   });
 

@@ -317,8 +317,11 @@ export let TIER_BOSS = 1;
 export let TIER_CHEST = 2;
 /** Each tier makes the piece's lines this much bigger. */
 export let TIER_BONUS = 0.1;
-/** A monster drops its common on 1 kill in this many. */
-export let DROP_COMMON = 4;
+/**
+ * A monster drops its common on 1 kill in this many. It was 4 until the chests held commons too (chests.md, C3):
+ * kills gave up the share the chests now carry, so a tower's commons in all are about what they were.
+ */
+export let DROP_COMMON = 4.6;
 /**
  * A monster that carries a rare drops it on 1 kill in this many (always by
  * the this-many-th kill without one). Each is set from how many of the

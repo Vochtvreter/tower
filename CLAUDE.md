@@ -1011,7 +1011,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   loot table (`CHEST_TABLE` in `data/chests.ts`, family 'chest') by its one
   owner, `openChest` in `chest.ts`, in the loot phase on the room's own luck
   (after its fights, so no fight moves with it): gold, a handful of one of
-  the tower's commons (as `CHEST_COMMON_KILLS` kills there drop), the
+  the tower's commons (as `CHEST_COMMON_KILLS` kills there drop, often none
+  low in a tower; `DROP_COMMON` gave up that share, so retune the two
+  together), the
   material only that tower's chests hold (`TOWER_MATS[tower].chest`, kind
   `chest`: about every other chest, never more than `CHEST_ONLY_DRY` dry),
   under the Blood Moon sometimes a stone (through `dropStone`, at

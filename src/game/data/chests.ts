@@ -16,8 +16,14 @@ export type ChestBonus = 'rare' | 'potion' | 'jackpot' | 'chisel';
  * a drop or a price the game already has, so a rescale of those carries the chests with it.
  */
 export let CHEST_GOLD = 6;
-/** The commons a chest holds, of one of its tower's commons: what this many ordinary kills on its floor drop (`DROP_COMMON`, the floor's weight, luck and a potion of plenty counted). */
-export let CHEST_COMMON_KILLS = 12;
+/**
+ * The commons a chest holds, of one of its tower's commons: what this many ordinary kills on its floor drop
+ * (`DROP_COMMON`, the floor's weight, luck and a potion of plenty counted), a count past a whole number being a
+ * chance of one more. Low in a tower that is often none. Sized with `DROP_COMMON` (4 to 4.6) so that set one's
+ * hours stay about where they were: every short climb opens the low chests, and one common in each was a third
+ * more commons in the Needle.
+ */
+export let CHEST_COMMON_KILLS = 8;
 /** The chance a chest holds its tower's chest-only material (luck counted), and the chest that always does after this many without. */
 export let CHEST_ONLY = 0.5;
 export let CHEST_ONLY_DRY = 2;

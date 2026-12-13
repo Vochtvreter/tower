@@ -88,8 +88,14 @@ export function openChest(g: Game, run: Run): ChestLoot {
         // A hunt brings trophies in place of commons (perks.md, P11): its chests hold none either.
         const from = chestCommons(towerId);
         const pick = rand(g);
+        const more = rand(g);
         if (run.hunt || !from.length) break;
-        give(from[Math.min(from.length - 1, Math.floor(pick * from.length))], Math.max(1, Math.round((CHEST_COMMON_KILLS * dropWeight(c, run) * (1 + potionPowers(c).drops)) / DROP_COMMON)));
+        // As kills drop them: a count past a whole number is a chance of one more, so a chest low in a tower, where
+        // little drops, often holds none (a common in every chest was a third more of them in the Needle, whose
+        // chests every short climb opens: its hours fell a tenth).
+        const count = (chance * CHEST_COMMON_KILLS * dropWeight(c, run) * (1 + potionPowers(c).drops)) / DROP_COMMON;
+        const n = Math.floor(count) + (more < count % 1 ? 1 : 0);
+        if (n > 0) give(from[Math.min(from.length - 1, Math.floor(pick * from.length))], n);
         break;
       }
       case 'only': {

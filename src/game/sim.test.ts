@@ -809,7 +809,12 @@ describe('gear', () => {
     expect(tierProblem(g, 'weapon')).toMatch(/Brood Silk/);
     expect(tierUp(g, 'weapon')).toBe(false);
     c.mats[TOWER_MATS.beacon.boss] = TIER_BOSS;
+    // The same goes for what the chests hold: the Spire's wax never pays for the Fangs' tier, the Beacon's oil does.
+    c.mats.wax = 99;
+    expect(tierProblem(g, 'weapon')).toMatch(/Antivenom/);
+    c.mats[TOWER_MATS.beacon.chest] = TIER_CHEST;
     expect(tierUp(g, 'weapon')).toBe(true);
+    expect(c.mats.wax).toBe(99);
     expect(c.tiers.weapon).toBe(2);
     c.tiers.weapon = tiersOf();
     expect(tierProblem(g, 'weapon')).toMatch(/as high as it goes/);
@@ -986,7 +991,7 @@ describe('drops', () => {
     for (const [m, n] of Object.entries(a.run!.result!.mats)) expect(hero(a).mats[m]).toBe((held[m] ?? 0) + n);
   });
 
-  it('rolls a chest on its loot table: gold, commons of its tower, and sometimes what only chests hold', () => {
+  it('rolls a chest on its loot table: gold, and what else it held goes to the climber and the climb', () => {
     const g = atGate('knight', 5);
     const c = hero(g);
     c.level = 40;
@@ -1001,11 +1006,10 @@ describe('drops', () => {
     expect(hero(g).gold).toBe(before.gold + loot.gold);
     // Everything it held went to the climber and the climb's tally, and nothing else did.
     const commons = chestCommons('crooked');
-    expect(Object.keys(loot.mats).some((m) => commons.includes(m))).toBe(true);
     for (const m of new Set([...Object.keys(c.mats), ...Object.keys(before.mats)])) expect((c.mats[m] ?? 0) - (before.mats[m] ?? 0), m).toBe(loot.mats[m] ?? 0);
     for (const m of Object.keys(loot.mats)) expect((g.run!.mats[m] ?? 0) - (before.found[m] ?? 0), m).toBe(loot.mats[m]);
     for (const m of Object.keys(loot.mats)) expect([...commons, TOWER_MATS.crooked.chest, TOWER_MATS.crooked.rare]).toContain(m);
-    expect(g.run!.log.some((l) => /^The chest holds [\d,]+ gold.* and .+\.$/.test(l.text))).toBe(true);
+    expect(g.run!.log.some((l) => /^The chest holds [\d,]+ gold( and .+|, .+)?\.$/.test(l.text))).toBe(true);
   });
 });
 
