@@ -111,12 +111,13 @@ function HuntGo({ towerId, from }: { towerId: string; from: string }) {
     : at
       ? `Press to hunt: your climbs in ${name} will seek out the tainted, from the next one. Far stronger, no common materials, a trophy each.`
       : `Press to go to ${name} and hunt the tainted there: far stronger, no common materials, a trophy each. It asks first.`;
-  // A quiet link, the tower's own name (the owner's call: no boxed button); lilac with "hunting" while it is on.
+  // The tower's own name, as plain as a label (the owner's call, twice: more subtle): a faint arrow says it goes
+  // somewhere, the underline comes on hover, and while the hunt is on the name is lilac behind the Hunt's mark.
   return (
     <button type="button" class={`hunt-go ${on ? 'on' : ''}`} aria-pressed={on} data-track="hunt-go" onClick={() => huntIn(towerId, from)} {...tipProps(on ? 'Hunting the tainted' : `Hunt in ${name}`, what)}>
-      <Sprite name="grave" size={14} />
+      {on && <Sprite name="grave" size={14} />}
       <u>{name}</u>
-      {on && <i>hunting</i>}
+      {!on && <i>⤳</i>}
     </button>
   );
 }
