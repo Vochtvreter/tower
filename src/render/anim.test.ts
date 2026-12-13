@@ -3,7 +3,7 @@ import { clip, ease, play, playAll, poseAt, progress } from './anim';
 import { FOE_RIGS } from './foes';
 import { attackLeftmost, attackShift } from './figure';
 import { ART, FOE_PARTS } from '../ui/sprites';
-import { ENEMIES, FINAL_WEARS } from '../game/data';
+import { BLOOD_FINAL_WEARS, ENEMIES, FINAL_WEARS } from '../game/data';
 
 describe('easing', () => {
   it('matches the CSS curves at their ends and middle', () => {
@@ -94,9 +94,11 @@ describe('CSS timing features', () => {
 describe('canvas rigs', () => {
   it('cover every enemy', () => {
     expect(Object.keys(FOE_RIGS).sort()).toEqual(Object.keys(FOE_PARTS).sort());
-    for (const type of [...Object.keys(ENEMIES), FINAL_WEARS]) expect(FOE_RIGS[type], type).toBeDefined();
-    expect(FOE_RIGS[FINAL_WEARS].parts.map((p) => p.art)).toEqual(FOE_PARTS[FINAL_WEARS].map((p) => `${FINAL_WEARS}${p}`));
-    for (const part of FOE_RIGS[FINAL_WEARS].parts) expect(ART[part.art], part.art).toBeDefined();
+    for (const type of [...Object.keys(ENEMIES), FINAL_WEARS, BLOOD_FINAL_WEARS]) expect(FOE_RIGS[type], type).toBeDefined();
+    for (const wears of [FINAL_WEARS, BLOOD_FINAL_WEARS]) {
+      expect(FOE_RIGS[wears].parts.map((p) => p.art)).toEqual(FOE_PARTS[wears].map((p) => `${wears}${p}`));
+      for (const part of FOE_RIGS[wears].parts) expect(ART[part.art], part.art).toBeDefined();
+    }
   });
 
   it('draw only parts that exist, back to front as FOE_PARTS lists them', () => {

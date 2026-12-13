@@ -1,7 +1,7 @@
 /** The class select screen: each class on a pedestal, showing off its moves, with what its climber has earned so far. */
 
 import { useEffect, useState } from 'preact/hooks';
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, FINAL_BOSS, SKILLS, STAT_INFO, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
+import { BLOOD_FINAL_BOSS, BLOOD_SUMMIT, CLASSES, CLASS_IDS, CLASS_SKILLS, FINAL_BOSS, SKILLS, STAT_INFO, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
 import type { Character, ClassId } from '../game/types';
 import { PIECES, STAT_IDS } from '../game/types';
 import { game, go, pickClass, tipProps, ui } from '../store';
@@ -45,7 +45,7 @@ export function ownProgress(c: Character): string | null {
   if (!id) return null;
   const at = c.towers[id];
   const where = at.cleared ? `${TOWERS[id].name} cleared` : `${TOWERS[id].name}, floor ${at.best}`;
-  return [where, `${fmt(c.gold)} gold`, ...(c.towers[SUMMIT.id].cleared ? [`${FINAL_BOSS.name} beaten`] : [])].join(' · ');
+  return [where, `${fmt(c.gold)} gold`, ...(c.towers[BLOOD_SUMMIT.id]?.cleared ? [`${BLOOD_FINAL_BOSS.name} beaten`] : c.towers[SUMMIT.id].cleared ? [`${FINAL_BOSS.name} beaten`] : [])].join(' · ');
 }
 
 function ClassCard({ classId }: { classId: ClassId }) {

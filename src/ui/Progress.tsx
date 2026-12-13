@@ -493,7 +493,7 @@ export function ProgressView() {
       {isAttempt(game.run) ? (
         <section class="block progress">
           <h2>The summit</h2>
-          <FinalCard inPanel />
+          <FinalCard inPanel summit={game.run!.towerId} />
         </section>
       ) : (
         <ProgressBody forecast={forecast} />
