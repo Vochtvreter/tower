@@ -29,6 +29,7 @@ import {
 import type { SceneryTheme } from './pieces';
 import { SCENERY } from './themes';
 import { bloodSpirePics } from './towers/bloodspire';
+import { bloodFangsPics } from './towers/bloodfangs';
 
 /** The moon's five steps, darkest first, under the Blood Moon. */
 const BLOOD_MOON: [string, string, string, string, string] = ['#2a0a14', '#5a1020', '#8a2432', '#c22a3a', '#ff7a6a'];
@@ -153,7 +154,7 @@ export function moonPic(p: Pic): Pic {
 }
 
 /** The painters of each rebuilt blood tower's own pieces (`MOON_SETS` in sets.ts says where they stand). */
-const MOON_PICS: Partial<Record<keyof typeof SCENERY, (t: SceneryTheme) => Record<string, Pic>>> = { spire: bloodSpirePics };
+const MOON_PICS: Partial<Record<keyof typeof SCENERY, (t: SceneryTheme) => Record<string, Pic>>> = { spire: bloodSpirePics, fangs: bloodFangsPics };
 
 /** A rebuilt blood tower's own pieces, by name; none for a tower still only stained. */
 export function moonPics(theme: keyof typeof SCENERY): Record<string, Pic> {
