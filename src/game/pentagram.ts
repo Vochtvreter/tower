@@ -63,10 +63,20 @@ function newShard(p: Penta): number {
 }
 
 /**
- * The board the Blood Moon gives (the design page: the Eclipse's ten tier I stones): every point's own large
- * stone and five small ones, with colours at random. `seed` is its own luck from then on.
+ * The board the Blood Moon gives: empty (the owner's call, 2026-12-13: a player builds it up stone by stone from
+ * what the blood towers drop, and learns it on the way). `seed` is its own luck from then on.
  */
 export function newPenta(seed: number): Penta {
+  const p: Penta = { stones: [], board: PLACES.map(() => null), dust: 0, next: 1, seed: seed >>> 0, rev: 1 };
+  answer(p);
+  return p;
+}
+
+/**
+ * A board with a tier I stone in every place (each point's own large stone and five small ones, colours at
+ * random): what the Blood Moon gave before boards started empty. Tests and the measuring scripts start from it.
+ */
+export function fullPenta(seed: number): Penta {
   const p: Penta = { stones: [], board: PLACES.map(() => null), dust: 0, next: 1, seed: seed >>> 0, rev: 1 };
   PLACES.forEach((place, i) => {
     const kind = place.kind ?? SMALL_STONES[Math.floor(randOf(p) * SMALL_STONES.length)];
@@ -913,6 +923,14 @@ export function litAfterSet(p: Penta, place: number, id: number): number {
   return litAfter(p, (q) => setStone(q, place, id));
 }
 
+/** What a Set would leave: the lines lit on the whole board, and of the four that meet the place. */
+export function afterSet(p: Penta, place: number, id: number): { board: number; here: number } {
+  const copy = structuredClone(p);
+  const q = setStone(copy, place, id) ? copy : p;
+  const { lit } = settle(q);
+  return { board: lit.filter(Boolean).length, here: PLACE_LINES[place].filter((line) => lit[line]).length };
+}
+
 /**
  * Where a stone from the pouch is best put: a large stone on its own point; a small one, in this order, on a
  * crossing that holds its own kind at a lower tier (the lowest first), on an empty crossing, on a crossing of its own
@@ -1022,11 +1040,12 @@ export function botPenta(p: Penta) {
   // Light what is dark: recut a shard on a dark line, the cheaper stone's, while the dust lasts (a few tries a gate).
   for (let tries = 0; tries < 12 && litCount(p) < LINES.length; tries++) {
     const { lit, shard } = settle(p);
-    const line = lit.indexOf(false);
+    // A dark line between two stones: one that ends at an empty place waits for a stone.
+    const line = lit.findIndex((on, i) => !on && LINES[i].every((place) => p.board[place] != null));
+    if (line < 0) break;
     const [a, b] = LINES[line];
-    const sa = stoneById(p, p.board[a]);
-    const sb = stoneById(p, p.board[b]);
-    if (!sa || !sb) break;
+    const sa = stoneById(p, p.board[a])!;
+    const sb = stoneById(p, p.board[b])!;
     const [s, place] = sa.tier <= sb.tier ? [sa, a] : [sb, b];
     const colour = shard[place][PLACE_LINES[place].indexOf(line)];
     const i = Math.max(0, s.shards.indexOf(colour ?? -1));

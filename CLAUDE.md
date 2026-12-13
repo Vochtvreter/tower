@@ -544,7 +544,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   clip them). The room's DOM motion that is left (plates and shadows
   following their figures) is in the last section of `styles.css`. The room
   itself does not shake (the owner dropped it: each jolt gave the whole room a
-  layer and had it rasterised again). Outside the room, `HeroFigure` draws a climber
+  layer and had it rasterised again). The treasure room's chest is static art in the DOM (`src/ui/chestArt.ts`, which also says
+  where it stands); what it gives pops out on the canvas (`chestFx`, `chestGold` in `effects.ts`), started by
+  `FxLayer` from the loot phase and the climb's gold, for as long as the loot lasts (`T_LOOT`) and no longer. Outside the room, `HeroFigure` draws a climber
   from its rig on a small canvas of its own (the class select pedestals).
 - Class animations: the simulation only reports what happened (`run.acts`, one
   entry per move). The climber is a rig in `src/render/hero.ts` (stance loops,
@@ -939,14 +941,21 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climber when the player is there to see it (`endingDue`, `playEnding` in
   `store/actions.ts`, `ending` in `c.firsts`; again from the Towers
   screen): a clear made away stays credited away (the away rule), and the
-  ending waits for the player instead. The win also gives the climber the Pentagram
+  ending waits for the player instead. The win also gives the climber the Pentagram,
+  empty (`newPenta`; the owner's call: it is built up from the blood towers' drops;
+  `fullPenta`, a stone in every place, is for tests)
   (`c.penta`, B16): numbers in `data/pentagram.ts` (family `moon`), every
   rule in `pentagram.ts`, which is the one owner of them (settling the
   shards, `stonePowers`, drops live and away, dust, `repairPenta`,
   `givePenta` at the win and for saves past it). Small stones are in
   `heroStats` (the board's `rev` is an input); large stones act in
   `combat.ts`. The board has its own luck (`randOf(p)`), so drops do not
-  move a climb's dice. The bot uses `botPenta`, never the UI. A demon
+  move a climb's dice. The bot uses `botPenta`, never the UI. The page
+  (`src/ui/UpgradesPentagram.tsx`) follows the owner's design page: the
+  board is pixel art on one small canvas (`src/render/pentagram.ts`, 240
+  art pixels square, 20 frames a second and only while the page is open),
+  with a button over each place; a new stone kind needs its rune and
+  colour there (`STONE_GLYPH`, `STONE_INK`). A demon
   (`DEMONS` in `data/pacts.ts`) answers when all twenty lines are lit and
   every stone is at its tier (`calling`, `answer`, run on every change to
   the board), offering three pacts with rolled figures (`Pact.q`); one is

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CROOKED_SPIRE, GEAR_LINES, SET_ONE_ORDER, STONES, SUMMIT } from './data';
 import { buildKey, changed, compareOver, differs, forecast, merge, placeAt, simulate, summarize } from './forecast';
-import { beginClimb, bind, chooseClass, enterTower, graft, hero, newGame, noteReached, pouchOf, recut, setStone, step, takeOut } from './sim';
+import { beginClimb, bind, chooseClass, enterTower, fullPenta, graft, hero, newGame, noteReached, pouchOf, recut, setStone, step, takeOut } from './sim';
 import type { Build, ClassId, Game } from './types';
 
 const ROOMS = CROOKED_SPIRE.floors.reduce((n, f) => n + f.rooms.length, 0);
@@ -303,7 +303,8 @@ describe('buildKey', () => {
     for (const id of SET_ONE_ORDER) hero(g).towers[id].cleared = true;
     noteReached(g, SUMMIT.id, SUMMIT.floors.length, true);
     const c = hero(g);
-    const p = c.penta!;
+    c.penta = fullPenta(3);
+    const p = c.penta;
     p.dust = 1e6;
     p.soul = 1e6;
     // Every line lit, so a demon answers and a pact can work.

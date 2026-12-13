@@ -183,8 +183,9 @@ by the red moon, climbed by the same climber with everything it has.
 - **B16** The Pentagram, its stones and dust, as the design page has them
   (built; the demons' pacts are B20). The win gives the board: ten places
   (five points, each for its own large stone, and five crossings for any
-  small one), twenty lines, ten tier I stones with four shards each in five
-  colours (one in 25 prismatic, matching any). A line lights where the two
+  small one), twenty lines, and no stones (the owner's call, 2026-12-13;
+  the design page's ten tier I stones were given until then). A stone has
+  four shards in five colours (one in 25 prismatic, matching any). A line lights where the two
   shards on it match; the shards turn by themselves to light the most. A
   stone burns at 40%, and 15% more for every lit line it meets. Large
   stones: Hourstone (fury builds 6% a tier slower, at most 60%), Pyrestone
@@ -269,7 +270,8 @@ by the red moon, climbed by the same climber with everything it has.
   (`c.penta`, with its own luck). The small stones are in `heroStats`
   (the board's `rev` is one of its inputs); the large ones act in
   `combat.ts` (`heroDeals`, `enemyHits`, `enemyDies`, `tickBleed`) and
-  `roomCleared`. The page is `src/ui/UpgradesPentagram.tsx`; the store's
+  `roomCleared`. The page is `src/ui/UpgradesPentagram.tsx`, its board
+  painted by `src/render/pentagram.ts`; the store's
   `penta*` actions note each change (`notePenta`).
 
 ## Checks
@@ -545,3 +547,26 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   (`wornOf`, `src/ui/moonCast.ts`). The Blood Fangs and Blood Beacon have
   moonlit colours of their own on the Towers screen; a pack of four stands
   inside the room (`packGap`).
+- 2026-12-13: the Pentagram page rebuilt after the design page's look (the
+  owner asked where the design had gone: the rules were built from it on
+  2026-12-12, the page as a plain diagram). The board is pixel art on one
+  small canvas (`src/render/pentagram.ts`: the black stone disc and its
+  runes, sockets, cut stones wearing their shards, lit lines as red rifts,
+  the eclipse that opens an eye at twenty lines, a mood word), with a
+  button over each place for taps, tips and the keyboard. The stone card
+  has the stone's art, tier plates, a small pentagram of where it fits, its
+  figure by lines lit and its shards; the pouch is shelves by tier with a
+  capacity bar, a filter by the place picked and by shard colour, and the
+  junk box; "what it gives" sums the board; a pact's rolls show how good
+  they are. No rule changed (`afterSet` only reads). What is not built is
+  in `ISSUES.md`.
+- 2026-12-13: the Pentagram starts empty (the owner's call: a player builds
+  it up from the blood towers' drops and learns it on the way). `newPenta`
+  gives no stones; a save from before `EMPTY_BOARD_SINCE` (version 20) has
+  its board taken back whole, with its pouch, dust, soul power and pacts.
+  `fullPenta` is the old starting board, for tests. Pacing with the bot
+  (`blood.cjs`, seed 1), all five blood towers, full board then empty:
+  Knight 49.7 to 51.1 game hours, Spellwright 53.1 to 46.7, Demon Hunter
+  29.2 to 34.4; every tower cleared. One seed moves single towers by
+  hours, so this shows no wall, not a pacing figure. The bot recuts only a
+  dark line between two stones now.
