@@ -2243,4 +2243,9 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait:not(.side) .upg-main > .hunt { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 /* Six perks stand in a row of the tree: each keeps to its own column and its name wraps (UX pass: the names ran into each other). */
 .portrait:not(.side) .hunt-node { width: 68px; margin-left: -34px; }
-.portrait:not(.side) .hunt-node b { font-size: 12px; line-height: 1; white-space: normal; text-align: center; }
+/* Names read over the tree's lines: larger, on the card's own colour, two words on two lines, and the rows further apart
+   to make room (the owner: the labels were hard to read). */
+.portrait:not(.side) .hunt-node b { font-size: 14px; line-height: 1.05; white-space: normal; text-align: center; padding: 1px 3px 2px; background: #171430; text-shadow: none; }
+.portrait:not(.side) .hunt-graph { min-height: 560px; }
+/* a keystone's frame stands on its corner, which reaches under its name */
+.portrait:not(.side) .hunt-node.keystone b { margin-top: 10px; }
