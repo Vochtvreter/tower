@@ -89,8 +89,11 @@ you shop.
     the hit's damage as its size, so big hits (power, crits, Cleave, Meteor
     Verse) punch through Bone Guards, Gargoyles and bosses where quick small
     hits glance off.
-  - **Speed**: hits per second, and skills come back a little sooner too, by the
-    fourth root of how much faster you are than your class's base speed.
+  - **Speed**: how much your hits do each second. Early on that is more hits;
+    past a little over one a second it is mostly heavier ones, so a climber
+    late in the game swings two or three times a second, not fifty, and every
+    swing can be seen. Skills come back a little sooner too, by the fourth
+    root of how much faster you are than your class's base speed.
   - **Wisdom** and **luck** take points too but do not fight: wisdom adds to
     the experience you gain, luck to your gold and to how often materials
     drop (not a boss's). Each point adds less than the one before, up to 25%
