@@ -12,7 +12,8 @@ import { foeLook } from '../../render/looks';
 import { game, tipProps, useFrame } from '../../store';
 import { moonTip } from '../moonWords';
 import { WINDUP, enemyLeftOf, enemySizeOf, foeStatusWords, foesOf } from '../climbView';
-import { Bar, compact } from '../common';
+import { Bar } from '../common';
+import { dmgText, hpText } from '../lens';
 import { css } from '../css';
 import { FoeFigure } from '../FoeFigure';
 import { FOE_PARTS } from '../sprites';
@@ -89,13 +90,13 @@ export function FoeSpot({ uid }: { uid?: number }) {
           <>
             <div class="row-between plate-text shadowed">
               <span>{e.name}</span>
-              {foes.length === 1 && <span>{compact(Math.max(0, Math.ceil(e.hp)))}</span>}
+              {foes.length === 1 && <span>{dmgText(Math.max(0, e.hp))}</span>}
             </div>
             {/* In a pack the health figure stands in the bar, so the name has the whole row (Blood Moon round 2, Ada: "CHAINED M…"). */}
             {foes.length > 1 ? (
               <div class="plate-hp">
                 <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
-                <span class="plate-text">{compact(Math.max(0, Math.ceil(e.hp)))}</span>
+                <span class="plate-text">{dmgText(Math.max(0, e.hp))}</span>
               </div>
             ) : (
               <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
@@ -114,7 +115,7 @@ export function FoeSpot({ uid }: { uid?: number }) {
 function foeTip(e: Enemy) {
   const moon = moonTip(e);
   const kind = e.boss ? 'The tower\'s boss' : e.elite ? 'An elite: tougher and harder-hitting than its kind' : 'A monster of this tower';
-  const blows = `Strikes for about ${compact(e.power)} every ${e.interval.toFixed(1)} s.`;
+  const blows = `Strikes for about ${hpText(e.power)} every ${e.interval.toFixed(1)} s.`;
   return tipProps(moon ? `${e.name} · ${moon.title}` : e.name, `${kind}${e.tainted ? ', tainted' : ''}. ${blows}${moon ? `\n${moon.body}` : ''}`);
 }
 

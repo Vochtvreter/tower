@@ -23,6 +23,7 @@ export * from './rift';
 export * from './pentagram';
 export * from './perks';
 export * from './stats';
+export * from './shown';
 export * from './skills';
 export * from './character';
 export { awayWindow, earningSeconds, rateAfter, earnRate } from './away';

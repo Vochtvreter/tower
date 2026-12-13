@@ -96,7 +96,7 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   if (crit && !e.mirrored && !e.veil && moveOf(e)?.name === MOON_MOVES.glass.name) mirror(g, run, stats, e);
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   // The figure before the name, so a line cut short in the feed keeps it (R2 ux T4).
-  if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`);
+  if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`, 'plain', false, 'dmg');
   if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon)));
   // Blood Tithe: the hunter's hits heal, more on the moon-touched and the tainted.
   if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(dmg * (unholy(c, e) ? n.titheHoly : n.tithe))));
@@ -114,7 +114,7 @@ export function lastRites(g: Game, run: Run): number {
   run.enemyHurtSeq++;
   pushFx(run, 'enemy', 'big', `${left}`);
   pushFx(run, 'enemy', 'status', 'Last Rites');
-  pushLog(run, `Last Rites ${left} · ${e.name}`);
+  pushLog(run, `Last Rites ${left} · ${e.name}`, 'plain', false, 'dmg');
   enemyDies(g, run);
   return left;
 }
@@ -638,7 +638,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
   run.heroHurtSeq++;
   run.lastHit = { enemy: e.name, enemyType: e.type, damage: taken, blocked };
   pushFx(run, 'hero', 'hurt', heavy ? `${taken}!` : `${taken}`);
-  if (heavy) pushLog(run, `Heavy blow −${taken} · ${e.name}`, 'bad');
+  if (heavy) pushLog(run, `Heavy blow −${taken} · ${e.name}`, 'bad', false, 'hp');
   if (parried) pushFx(run, 'hero', 'block', 'Parried');
   else if (blocked > 0) pushFx(run, 'hero', 'block', `Blocked ${blocked}`);
   // In the Fangs a parried bite leaves no poison (dodged, blocked and warded ones never do).
@@ -708,7 +708,7 @@ export function tickPact(g: Game, run: Run, stats: HeroStats, dt: number) {
     e.hp -= dmg;
     run.enemyHurtSeq++;
     pushFx(run, 'enemy', 'big', `${dmg}`);
-    pushLog(run, `Judgement ${dmg} · ${e.name}`);
+    pushLog(run, `Judgement ${dmg} · ${e.name}`, 'plain', false, 'dmg');
     if (e.final) notePhase(g, run, e);
     if (e.hp <= 0) enemyDies(g, run);
   } else if (pact.undertow[0]) {

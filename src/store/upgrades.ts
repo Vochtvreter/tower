@@ -4,6 +4,7 @@
  * opened, for "what this visit has changed".
  */
 
+import { shownTotal } from '../game/sim';
 import { CLASS_SKILLS } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { PERKS } from '../game/data';
@@ -24,9 +25,9 @@ import { toast } from './tips';
 import { noteAlchemy, notePenta, noteRift } from './usage';
 import type { GearTab, UpgradesPage, UpgradesView } from './state';
 
-/** A stat as the Upgrades window shows it: health is the climber's most. */
+/** A stat as the Upgrades window shows it: health is the climber's most, and health, power and armor are on the shown scale (`shown.ts`). */
 export function shownStat(stats: HeroStats, stat: StatId): number {
-  return stat === 'health' ? stats.maxHp : stats[stat];
+  return shownTotal(stat, stat === 'health' ? stats.maxHp : stats[stat]);
 }
 
 /** The page and tab the window last showed, so it opens where the player left it. */

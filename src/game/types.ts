@@ -396,6 +396,8 @@ export interface LogLine {
   tone: 'plain' | 'good' | 'bad' | 'gold';
   /** A routine line (an ordinary kill) that only repeats what the scene and the tallies already show. */
   minor?: boolean;
+  /** Its first number is an amount of the climber's damage ('dmg') or of its health ('hp'): the feed shows it on the climber's scale (`shown.ts`). */
+  unit?: 'dmg' | 'hp';
   /** Run time (seconds) it was said, and the number of the enemy in front then (`Enemy.uid`): the feed dims what is past. */
   at?: number;
   foe?: number;
