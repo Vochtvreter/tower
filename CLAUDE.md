@@ -992,7 +992,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the win, `--from` it). The Blood Needle's boss is the act's last fight, in
   three phases at marks of its health (`MOON_MOVES.eclipse`, blood-moon.md
   B21: the moon called down, the shards it withdraws behind, Totality), and
-  the Blood Needle's first clear plays the act's ending once for each
+  the fall of the Blood Moon's final boss (below) plays the act's ending once for each
   climber when the player is there to see it (`endingDue`, `playEnding` in
   `store/actions.ts`, `ending` in `c.firsts`; again from the Towers
   screen): a clear made away stays credited away (the away rule), and the
@@ -1025,6 +1025,27 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   bound (`bind`, `reroll` with soul power, `gainSoul`), and
   `pactPowers(c)` is what it does, nothing unless every line is lit: read
   it there, never the bound pact directly.
+- The Blood Moon's final boss (`docs/specs/blood-final.md`): the Unsealed
+  Reborn, on a summit of its own over the Blood Needle (`BLOOD_SUMMIT`,
+  `BLOOD_FINAL_BOSS`, `BLOOD_FINAL_DEPTH` in `data/`; dials `final.blood.*`).
+  The summits are a list (`SUMMITS`; `isSummit`, `finalOf(towerId)` for a
+  summit's boss and depth, `summitNow(g)` for the one a climber faces): code
+  that means "an attempt on a final boss" asks those, and code that means
+  the first one (the Hunt showing itself, the Blood Moon rising) says
+  `SUMMIT` and `finalOpen`. It is the first boss's fight (`e.final`, the
+  five phases, the keystones the climber already holds), moon-touched, far
+  stronger. It wears its own figure (`BLOOD_FINAL_WEARS`, `reborn` in the
+  summit's two files), drawn bigger than a boss: a figure's own box is
+  `size` on its look (`FINAL_LOOKS` in `looks.ts`), which `enemySizeOf` asks
+  first. Nothing locks it (the owner's call, 2026-12-13: not a lock like
+  the Hunt's keystones): it is sized so that a burning Pentagram and a pact
+  bound for the fight are the power that wins it. Never add a guard or a
+  phase that asks for a pact. `node scripts/bloodfinal.cjs` measures it
+  with the bot (`autofinal` in `bot.ts`): what an attempt takes at the
+  Blood Needle's clear and the hours to its fall, with the whole Pentagram,
+  with no pact, with no stone over tier III and with an empty board. Rerun
+  it after changing `final.blood.*`, the stones, the pacts or set two's
+  pacing. Meditation's boss goal is the first boss's only.
 - The alchemist (`docs/specs/alchemy.md`, the owner's answer to the late
   piles of experience and gold): every rule in `src/game/alchemy.ts`, numbers
   in `data/alchemy.ts` (family 'alchemy'), the page `src/ui/UpgradesAlchemy.tsx`.
