@@ -1866,6 +1866,25 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .hunt-line.short b { color: #ff9a8a; }
 .hunt-line i { font-style: normal; font-size: 15px; }
 .hunt-buy { align-self: flex-start; }
+/* Starting a hunt from the page: the button on a trophy's price line and on each tower's shelf (lit like the gate's while it is on). */
+.hunt-go { display: inline-flex; align-items: center; gap: 6px; }
+.hunt-go.on { background: #4a2a80; border-color: #d9b3ff; color: #fff; box-shadow: 0 0 10px rgba(176, 84, 255, .45); }
+.hunt-go.shut { opacity: .6; }
+.hunt-line { align-items: center; }
+.hunt-line .hunt-go { margin-left: auto; }
+.hunt-what { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.hunt-what > span { display: flex; flex-direction: column; line-height: 1.05; }
+.hunt-what em { font-style: normal; font-size: 14px; color: var(--muted); }
+.hunt-shelf { padding: 3px 8px 5px; border: 1px solid transparent; gap: 2px; }
+.hunt-shelf.hunt-here { border-color: #3a3566; background: var(--night); }
+.hunt-shelf.shut { color: var(--muted); }
+.hunt-shelf-name { color: var(--soft); }
+.hunt-shelf.shut .hunt-shelf-name { color: var(--muted); }
+.hunt-shelf-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hunt-chip.none { opacity: .45; }
+.hunt-chip.none b { color: var(--muted); }
+.hunt-chip.none.wanted { opacity: .8; }
+.hunt-price .leave-ask, .hunt-shelf .leave-ask { margin: 2px 0 4px; justify-content: space-between; }
 .hunt-ico { display: grid; place-items: center; width: 40px; }
 .gains.none { display: none; }
 .trophy-chip { padding: 1px 6px; font-size: 15px; color: #e7c8ff; background: #2a1a40; border: 2px solid #4a2f6a; }

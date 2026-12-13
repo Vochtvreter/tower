@@ -1,16 +1,18 @@
 /**
  * The Upgrades window's Hunt page (docs/specs/perks.md): the tree of perks
  * against the tainted, the chosen perk in words with its price against the
- * trophies held, and the trophies with where each is found.
+ * trophies held, and the hunting grounds: every tower's trophies, with a
+ * button that starts the hunt there (and one on each trophy a price is short of).
  */
 
-import { PERKS, PERK_BRANCHES, PERK_IDS, TOWERS, TOWER_ORDER, TROPHIES } from '../game/data';
+import { PERKS, PERK_BRANCHES, PERK_IDS, SET_ONE_ORDER, TOWERS, TROPHIES } from '../game/data';
 import type { EnemyType, PerkId } from '../game/data';
-import { finalOpen, hero, perkOpen, perkPrice, perkProblem, perkRank, perkText, trophyHome, trophySource } from '../game/sim';
+import { finalOpen, hero, huntProblem, hunting, perkOpen, perkPrice, perkProblem, perkRank, perkText, trophyHome, trophySource } from '../game/sim';
 import type { Character } from '../game/types';
-import { buyPerkRank, game, tipProps, viewUpgrades } from '../store';
+import { buyPerkRank, closeUpgrades, game, huntArrive, huntIn, tipProps, ui, viewUpgrades } from '../store';
 import type { UpgradesView } from '../store';
 import { CoinGlyph, fmt } from './common';
+import { LeaveAsk } from './gate';
 import { PERK_ICON, PERK_PLACE } from './huntArt';
 import { Sprite } from './Sprite';
 import { iconOf } from './sprites';
@@ -83,6 +85,48 @@ function TreeLines({ c }: { c: Character }) {
   );
 }
 
+/** The tower the climber stands at. */
+const here = () => game.run?.towerId ?? hero(game).towerId;
+
+/**
+ * Start the hunt where a trophy is found (the owner's ask: farming starts from the page that shows what is short).
+ * In the tower the climber stands at it is the gate's switch, lit while the hunt is on; for another tower one
+ * press asks (`HuntAsk`) and the answer travels, switches the hunt on and closes the window, so the next climb
+ * is the hunt. A tower not yet cleared shows a lock and says why. `from` tells its question from another's.
+ */
+function HuntGo({ towerId, from }: { towerId: string; from: string }) {
+  const name = TOWERS[towerId].name;
+  const problem = huntProblem(game, towerId);
+  if (problem)
+    return (
+      <span class="hunt-go shut" tabIndex={0} {...tipProps(name, problem)}>
+        <Sprite name="lock" size={16} />
+      </span>
+    );
+  const at = here() === towerId;
+  const on = at && hunting(game, towerId);
+  const what = on
+    ? `Your climbs in ${name} seek out the tainted. Press to stop: it counts from the next climb.`
+    : at
+      ? `Your climbs in ${name} will seek out the tainted, from the next one: far stronger, no common materials, a trophy each.`
+      : `Go to ${name} and hunt the tainted there: far stronger, no common materials, a trophy each. It asks first.`;
+  return (
+    <button type="button" class={`upg-btn small hunt-go ${on ? 'on' : ''}`} aria-pressed={on} data-track="hunt-go" onClick={() => huntIn(towerId, from)} {...tipProps(on ? 'Hunting the tainted' : `Hunt in ${name}`, what)}>
+      <Sprite name="grave" size={14} />
+      {on ? 'Hunting' : 'Hunt'}
+    </button>
+  );
+}
+
+/** The question a hunt elsewhere asks, under the control that asked it; "Go" travels, makes the climbs there hunts and closes the window. */
+function HuntAsk({ towerId, from }: { towerId: string; from: string }) {
+  if (ui.confirmTravel !== towerId || ui.confirmFrom !== from) return null;
+  const arrived = () => {
+    if (huntArrive(towerId)) closeUpgrades();
+  };
+  return <LeaveAsk towerId={towerId} track="hunt-travel" from={from} upg row after={arrived} />;
+}
+
 function Detail({ c, id }: { c: Character; id: PerkId }) {
   const def = PERKS[id];
   const rank = perkRank(c, id);
@@ -116,13 +160,25 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
         <div class="hunt-price">
           {price.trophies.map(([type, n]) => {
             const held = c.trophies[type] ?? 0;
+            const home = trophyHome(type);
+            const from = `hunt-line-${type}`;
             return (
-              <div key={type} class={`hunt-line ${held >= n ? 'ok' : 'short'}`} {...tipProps(TROPHIES[type], `From ${trophySource(type)}, on a hunt.`)}>
-                <span>{TROPHIES[type]}</span>
-                <b>
-                  {fmt(held)} / {fmt(n)}
-                </b>
-              </div>
+              <>
+                <div key={type} class={`hunt-line ${held >= n ? 'ok' : 'short'}`} {...tipProps(TROPHIES[type], `From ${trophySource(type)}, on a hunt.`)}>
+                  <span class="hunt-what">
+                    <Sprite name={iconOf(type)} size={24} />
+                    <span>
+                      {TROPHIES[type]}
+                      {home && <em>{TOWERS[home.towerId].name}</em>}
+                    </span>
+                  </span>
+                  {held < n && home && <HuntGo towerId={home.towerId} from={from} />}
+                  <b>
+                    {fmt(held)} / {fmt(n)}
+                  </b>
+                </div>
+                {home && <HuntAsk towerId={home.towerId} from={from} />}
+              </>
             );
           })}
           <div class={`hunt-line ${hero(game).gold >= price.gold ? 'ok' : 'short'}`}>
@@ -143,34 +199,50 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
   );
 }
 
-/** The trophies held, a chip each, grouped by the tower they come from; the tip says where and what wants it. */
+/** A tower's trophies, by the monster that drops each, in the order they are met on the way up. */
+function trophiesOf(towerId: string): EnemyType[] {
+  return (Object.keys(TROPHIES) as EnemyType[]).filter((t) => trophyHome(t)?.towerId === towerId).sort((a, b) => trophyHome(a)!.from - trophyHome(b)!.from);
+}
+
+/**
+ * The hunting grounds: a shelf for each tower with its trophies, held or not (one not held yet is dim), and the
+ * button that starts the hunt there. A tower not yet cleared is named with a lock and keeps its trophies to itself.
+ * The tip on a trophy says where it is found and what wants it.
+ */
 function Trophies({ c, wanted }: { c: Character; wanted: EnemyType[] }) {
-  const held = Object.keys(c.trophies) as EnemyType[];
-  const towers = [...new Set(held.map((t) => trophyHome(t)?.towerId).filter((t): t is string => !!t))].sort((a, b) => TOWER_ORDER.indexOf(a) - TOWER_ORDER.indexOf(b));
   return (
     <div class="upg-card hunt-trophies">
-      <span class="upg-lbl">Trophies</span>
-      {held.length === 0 && <span class="dim fs16">None yet. Press Hunt at the gate of a tower you have cleared.</span>}
-      {towers.map((towerId) => (
-        <div key={towerId} class="hunt-shelf">
-          <span class="dim fs14">{TOWERS[towerId].name}</span>
-          <div class="hunt-chips">
-            {held
-              .filter((t) => trophyHome(t)?.towerId === towerId)
-              .map((type) => {
-                const home = trophyHome(type)!;
-                const wants = PERK_IDS.filter((id) => PERKS[id].takes.includes(type)).map((id) => PERKS[id].name);
-                const where = home.from === home.to ? `floor ${home.from}` : `floors ${home.from} to ${home.to}`;
-                return (
-                  <span key={type} class={`hunt-chip ${wanted.includes(type) ? 'wanted' : ''}`} tabIndex={0} {...tipProps(TROPHIES[type], `From ${trophySource(type)} (${where}). Wanted by ${wants.join(' and ')}.`)}>
-                    <Sprite name={iconOf(type)} size={24} />
-                    <b>{fmt(c.trophies[type])}</b>
-                  </span>
-                );
-              })}
+      <span class="upg-lbl" tabIndex={0} {...tipProps('Trophies', 'The tainted drop them, on a hunt in a tower you have cleared. Hunt starts one from here.')}>
+        Trophies
+      </span>
+      {SET_ONE_ORDER.map((towerId) => {
+        const from = `hunt-shelf-${towerId}`;
+        const shut = !!huntProblem(game, towerId);
+        return (
+          <div key={towerId} class={`hunt-shelf ${shut ? 'shut' : ''} ${here() === towerId ? 'hunt-here' : ''}`}>
+            <span class="hunt-shelf-name fs15">{TOWERS[towerId].name}</span>
+            <div class="hunt-shelf-row">
+              <div class="hunt-chips">
+                {!shut &&
+                  trophiesOf(towerId).map((type) => {
+                    const home = trophyHome(type)!;
+                    const held = c.trophies[type] ?? 0;
+                    const wants = PERK_IDS.filter((id) => PERKS[id].takes.includes(type)).map((id) => PERKS[id].name);
+                    const where = home.from === home.to ? `floor ${home.from}` : `floors ${home.from} to ${home.to}`;
+                    return (
+                      <span key={type} class={`hunt-chip ${wanted.includes(type) ? 'wanted' : ''} ${held ? '' : 'none'}`} tabIndex={0} {...tipProps(TROPHIES[type], `From ${trophySource(type)} (${where}). Wanted by ${wants.join(' and ')}.`)}>
+                        <Sprite name={iconOf(type)} size={24} />
+                        <b>{fmt(held)}</b>
+                      </span>
+                    );
+                  })}
+              </div>
+              <HuntGo towerId={towerId} from={from} />
+            </div>
+            <HuntAsk towerId={towerId} from={from} />
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

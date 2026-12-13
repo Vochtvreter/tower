@@ -435,3 +435,12 @@ still pass.
   (she won 100%). `hunt.cjs --seeds 3`: the boss falls after 23.4 to 24.3 h
   (Knight) and 22.7 to 24.7 h (Spellwright); something every 11 to 12
   minutes at the median.
+- 2026-12-13: hunting starts from the Hunt page (the owner's ask). Each
+  trophy a perk's price is short of has a Hunt button on its line, and the
+  Trophies card is a shelf for every first-set tower with all its trophies
+  (one not held yet is dim) and the same button. In the tower the climber
+  stands at it is the gate's switch; elsewhere it asks as every way of
+  travelling does (`LeaveAsk`), and "Go" travels, makes the climbs there
+  hunts and closes the window (`huntIn`, `huntArrive` in `store/actions.ts`).
+  A tower not yet cleared shows a lock with why. Driven in a browser at
+  1920x1080, 1280x720 and an iPhone 13 upright and on its side.
