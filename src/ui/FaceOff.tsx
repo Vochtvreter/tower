@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef } from 'preact/hooks';
-import { CLASSES, FINAL_BOSS, FINAL_PHASES, FINAL_WEARS, SUMMIT } from '../game/data';
+import { BLOOD_SUMMIT, CLASSES, FINAL_BOSS, FINAL_PHASES, FINAL_WEARS, SUMMIT, finalOf } from '../game/data';
 import { hero, wornOf } from '../game/sim';
 import { beginAttempt, game, leaveFaceoff, notifySoon, skipFaceoff, ui } from '../store';
 import { FACE_BEATS, FACE_H, FACE_W, beatAt, paintFaceoff } from '../render/faceoff';
@@ -46,13 +46,16 @@ export function FaceOff() {
   if (!f) return null;
   const { width, height } = ui.layout;
   const s = Math.max(Math.ceil(width / FACE_W), Math.ceil(height / FACE_H));
-  const record = hero(game).towers[SUMMIT.id];
+  const summit = f.summit ?? SUMMIT.id;
+  const blood = summit === BLOOD_SUMMIT.id;
+  const boss = finalOf(summit)?.boss ?? FINAL_BOSS;
+  const record = hero(game).towers[summit];
   const best = record?.attempts ? `Best so far: ${Math.floor((record.share ?? 0) * 100)}% of its health, phase ${record.phase ?? 1} of ${FINAL_PHASES.length}.` : 'No one has faced it yet.';
   const words = WORDS[beat];
   return (
-    <div class={`faceoff ${vs ? 'vs' : 'play'}`} role="dialog" aria-label={`Facing ${FINAL_BOSS.name}`} onClick={vs ? undefined : skipFaceoff} data-track="faceoff-skip">
+    <div class={`faceoff ${vs ? 'vs' : 'play'}`} role="dialog" aria-label={`Facing ${boss.name}`} onClick={vs ? undefined : skipFaceoff} data-track="faceoff-skip">
       <canvas ref={canvas} class="face-scene" width={FACE_W} height={FACE_H} aria-hidden="true" style={css({ width: FACE_W * s, height: FACE_H * s, left: Math.round((width - FACE_W * s) / 2), top: Math.round((height - FACE_H * s) / 2) })} />
-      {words === 'line' && <p class="face-line">The last seal is broken. On the Needle's summit, under a pale moon, the glass begins to crack.</p>}
+      {words === 'line' && <p class="face-line">{blood ? "The red moon is coming down. On the Blood Needle's summit, inside the ring of shards, what fell takes its shape again." : "The last seal is broken. On the Needle's summit, under a pale moon, the glass begins to crack."}</p>}
       {words === 'card' && (
         <div class="face-card">
           <b class="pix18">{cls.name}</b>
@@ -61,8 +64,8 @@ export function FaceOff() {
       )}
       {words === 'name' && (
         <div class="face-name">
-          <span class="eyebrow">THE THING BENEATH THE TOWERS</span>
-          <h1>{FINAL_BOSS.name}</h1>
+          <span class="eyebrow">{blood ? 'THE THING BENEATH THE TOWERS, WHOLE AGAIN' : 'THE THING BENEATH THE TOWERS'}</span>
+          <h1>{boss.name}</h1>
         </div>
       )}
       {vs && (
@@ -72,7 +75,7 @@ export function FaceOff() {
             <span>Level {c.level}</span>
           </div>
           <div class="face-side right">
-            <b class="pix18">{FINAL_BOSS.name}</b>
+            <b class="pix18">{boss.name}</b>
             <span>{FINAL_PHASES.length} phases</span>
           </div>
           <b class="face-vs" aria-hidden="true">

@@ -24,6 +24,22 @@ about 5% of his damage). Next: the class gap under the moon (the Hunter's
 speed). Not every tower is longer than the one before: the Knight's Needle
 (8.8) is shorter than his Ziggurat (15.9).
 
+## The Blood Moon's final boss: the pact is a help, not yet a need
+
+The Unsealed Reborn (docs/specs/blood-final.md) is sized so the Pentagram's
+power wins it, with no lock. Measured with `node scripts/bloodfinal.cjs`
+(seed 1 of each class, an attempt every 15 game minutes, `final.blood.hp`
+180): with an empty board the Knight and the Spellwright do not win in 40
+hours of the Blood Needle, so the board is needed; without a pact they win
+in 12.2 and 14.2 hours against 9.2 and 10.3 with one, so the pact is 3 to 4
+hours, not a wall. Stone tiers III against V are inside the luck (a small
+stone is 7% against 14% of a stat). One class's attempts swing 20 to 40
+points of the boss's health from one to the next, so the hours are a
+lottery; the Hunter won his first try on a 6% chance. Pyrestone, Soulstone
+and Gravestone do nothing in a one-room fight, and the bot never rerolls a
+pact. Not measured: more seeds, real players, the calendar. Meditation's
+boss goal does not cover it, and it has no figure, scene or tune of its own.
+
 ## The alchemist: what is left (docs/specs/alchemy.md)
 
 - Meditation does not weigh brewing or drinking a potion: they are not

@@ -5,7 +5,7 @@
  */
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { PACTS, SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { PACTS, isSummit, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { clearsShown, diffSentence, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
@@ -86,8 +86,8 @@ function focusOnce(el: HTMLButtonElement | null) {
 /** What a bare percentage in the corner's change counts: the share of climbs that clear, the health a sure clear keeps, or a share of a room. */
 function unitOf(now: Forecast, start: Forecast): string {
   if (now.clears === now.climbs && start.clears === start.climbs) return ' health';
-  if (clearsShown(now) || clearsShown(start)) return now.towerId === SUMMIT.id ? ' wins' : ' clears';
-  return now.towerId === SUMMIT.id ? ' of its health' : ' of a room';
+  if (clearsShown(now) || clearsShown(start)) return isSummit(now.towerId) ? ' wins' : ' clears';
+  return isSummit(now.towerId) ? ' of its health' : ' of a room';
 }
 
 function Corner({ start }: { start: Forecast | null }) {

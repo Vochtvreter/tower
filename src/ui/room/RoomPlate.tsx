@@ -5,7 +5,7 @@
  */
 
 import { useRef } from 'preact/hooks';
-import { FINAL_BOSS, FINAL_PHASES, PERKS, TOWERS } from '../../game/data';
+import { FINAL_BOSS, FINAL_PHASES, PERKS, TOWERS, finalOf } from '../../game/data';
 import type { Run } from '../../game/types';
 import { currentRoom, firstBossFight, hasKeystone, hero } from '../../game/sim';
 import { game, tipProps, useFrame } from '../../store';
@@ -103,7 +103,7 @@ export function BossPlate() {
   return (
     <div ref={box} class="room-plate boss-plate">
       <div class="room-title">
-        <span class="pix16b shadowed">{FINAL_BOSS.name}</span>
+        <span class="pix16b shadowed">{finalOf(run.towerId)?.boss.name ?? FINAL_BOSS.name}</span>
         <span class="boss-hp">{e ? compact(Math.max(0, Math.ceil(e.hp))) : ''}</span>
       </div>
       <div class="boss-bar">

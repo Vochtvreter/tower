@@ -344,7 +344,11 @@ you shop.
   the Upgrades window shows what a change does in the tower ahead. More on the rules, and what forecasts show they do, is in
   `docs/tower-mechanics.md`.
 - **The Blood Moon.** Beating the final boss raises the Blood Moon, and
-  nothing is taken back. Five blood towers (VI to X) open one after another:
+  nothing is taken back. It ends with a final boss of its own: once the
+  Blood Needle is cleared, the Unsealed Reborn waits on its summit, the
+  first final boss whole again and far stronger. Nothing locks that fight;
+  it takes the power of a burning Pentagram and a demon's pact to win, and
+  its fall plays the act's ending. Five blood towers (VI to X) open one after another:
   the Blood Spire, Fangs, Beacon, Ziggurat and Needle, the first five again
   deeper, under red light, with their rules and their monsters, every one
   moon-touched (drawn red; the Hunt's perks count against them all). Their

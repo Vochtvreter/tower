@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef } from 'preact/hooks';
-import { DEMONS, SUMMIT, TOWER_ORDER } from '../game/data';
+import { BLOOD_FINAL_BOSS, BLOOD_SUMMIT, DEMONS, SUMMIT, TOWER_ORDER } from '../game/data';
 import { answered, hero, wornOf } from '../game/sim';
 import { game, passEnding, ui } from '../store';
 import { FACE_H, FACE_W, WANE_END, paintMoonwane } from '../render/faceoff';
@@ -20,6 +20,7 @@ function summary(): [string, string][] {
   const rows: [string, string][] = [
     ['Towers cleared', `${cleared} of ${TOWER_ORDER.length}`],
     ['The Unsealed', c.towers[SUMMIT.id]?.cleared ? 'Beaten' : 'Standing'],
+    [BLOOD_FINAL_BOSS.name.replace(/^The Unsealed /, 'And '), c.towers[BLOOD_SUMMIT.id]?.cleared ? 'Beaten' : 'Standing'],
     ['Level', `${c.level}`],
     ['Demons answered', `${c.penta ? answered(c.penta) : 0} of ${DEMONS.length}`],
   ];
@@ -56,7 +57,7 @@ export function MoonWane() {
       <canvas ref={canvas} class="face-scene" width={FACE_W} height={FACE_H} aria-hidden="true" style={css({ width: FACE_W * s, height: FACE_H * s, left: Math.round((width - FACE_W * s) / 2), top: Math.round((height - FACE_H * s) / 2) })} />
       {done ? (
         <div class="face-name">
-          <span class="eyebrow">THE ECLIPSE HAS FALLEN</span>
+          <span class="eyebrow">THE UNSEALED REBORN HAS FALLEN</span>
           <h1>The Blood Moon wanes</h1>
           <p>The red drains from the moon, and the Needle's shards go dark. The towers are quiet, for now.</p>
           <dl class="ending-run">

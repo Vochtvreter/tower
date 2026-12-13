@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { game, ui } from '../store';
 import { awayNews, clearOpened, resultLine } from './gate';
 import { chooseClass, enterTower, hero, newGame } from '../game/sim';
-import { SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS } from '../game/data';
+import { BLOOD_FINAL_BOSS, BLOOD_SUMMIT, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS } from '../game/data';
 import type { RunResult } from '../game/types';
 
 describe('the gate after time away', () => {
@@ -26,7 +26,7 @@ describe('the gate after time away', () => {
 });
 
 describe('the gate under the Blood Moon (playtest Blood Moon round 1)', () => {
-  it('never says the summit waits once it has fallen, and closes the act at the Blood Needle', () => {
+  it('never says the first summit waits once it has fallen, and closes the act when the Blood Moon\'s final boss falls', () => {
     const g = newGame(1);
     chooseClass(g, 'knight');
     enterTower(g);
@@ -35,6 +35,9 @@ describe('the gate under the Blood Moon (playtest Blood Moon round 1)', () => {
     expect(clearOpened(SUMMIT.requires!)).toMatch(/waits at the summit/);
     hero(game).towers[SUMMIT.id].cleared = true;
     expect(clearOpened(SUMMIT.requires!)).toBe(`The Blood Moon has risen: ${TOWERS[SET_TWO_ORDER[0]].name} is open.`);
+    // The Blood Needle's clear points at the Blood Moon's own final boss, and never at the one already beaten.
+    expect(clearOpened(SET_TWO_ORDER.at(-1)!)).toBe(`${BLOOD_FINAL_BOSS.name} waits at the summit.`);
+    hero(game).towers[BLOOD_SUMMIT.id].cleared = true;
     expect(clearOpened(SET_TWO_ORDER.at(-1)!)).not.toMatch(/summit/);
     expect(clearOpened(SET_TWO_ORDER.at(-1)!)).toMatch(/The Blood Moon wanes/);
   });

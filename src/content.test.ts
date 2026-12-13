@@ -20,6 +20,7 @@ import {
   TOWERS,
   STAGES,
   SUMMIT,
+  SUMMITS,
   TOWER_MATS,
   TOWER_ORDER,
   SET_ONE_ORDER,
@@ -188,9 +189,10 @@ describe('every tower', () => {
   });
 
   it('is in the order, opened by the tower before it', () => {
-    // `TOWERS` also knows the summit, where the final boss is fought: a place, not a tower in the order.
-    expect([...TOWER_ORDER, SUMMIT.id].sort()).toEqual(Object.keys(TOWERS).sort());
-    expect(STAGES).toEqual([...TOWER_ORDER, SUMMIT.id]);
+    // `TOWERS` also knows the summits, where the final bosses are fought: places, not towers in the order.
+    expect([...TOWER_ORDER, ...SUMMITS.map((s) => s.id)].sort()).toEqual(Object.keys(TOWERS).sort());
+    expect(STAGES).toEqual([...TOWER_ORDER, ...SUMMITS.map((s) => s.id)]);
+    expect(SUMMITS.at(-1)!.requires).toBe(SET_TWO_ORDER.at(-1));
     expect(SUMMIT.requires).toBe(SET_ONE_ORDER[SET_ONE_ORDER.length - 1]);
     expect(TOWER_ORDER).toEqual([...SET_ONE_ORDER, ...SET_TWO_ORDER]);
     TOWER_ORDER.forEach((id, i) => {

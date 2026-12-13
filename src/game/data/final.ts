@@ -9,6 +9,7 @@ import type { ScalarDial } from './dials';
 import type { EnemyDef } from './enemies';
 import type { PerkId } from './perks';
 import type { TowerRule } from './rules';
+import { BLOOD_SUMMIT, SUMMIT } from './towers';
 
 /**
  * The boss itself: the thing beneath the towers, named the Unsealed (the owner left the name to pick, 2026-12-10). Its health makes the fight a race against
@@ -19,6 +20,24 @@ import type { TowerRule } from './rules';
 export const FINAL_BOSS: EnemyDef = { id: 'beneath', name: 'The Unsealed', hp: 24, power: 0.6, interval: 1.2, armor: [80, 0], xp: 0, boss: true };
 /** The figure, rig and attack effects it wears (`src/ui/towers/summit.ts`, `src/render/towers/summit.ts`): the Eclipse's shapes in its own colours with the five seals, until it has a figure drawn from nothing (F24). */
 export const FINAL_WEARS = 'unsealed';
+
+/**
+ * The final boss of the Blood Moon (docs/specs/blood-final.md): the Unsealed come back down out of the red moon,
+ * whole, and fought on the Blood Needle's summit. The same fight (the five phases, the keystones a climber already
+ * holds, the clock), at its own depth and with its own health and blows. Nothing locks it: it is sized so that the
+ * power of a burning Pentagram and its pact is what carries a climber through (the owner's call, 2026-12-13: a soft
+ * requirement, not a lock like the Hunt's keystones).
+ */
+export const BLOOD_FINAL_BOSS: EnemyDef = { id: 'reborn', name: 'The Unsealed Reborn', hp: 180, power: 0.6, interval: 1.2, armor: [80, 0], xp: 0, boss: true };
+/** The depth the Unsealed Reborn fights at (the Blood Needle's top is 105). */
+export let BLOOD_FINAL_DEPTH = 108;
+
+/** A summit's final boss: its numbers and the depth it fights at, or nothing for a place that is no summit. */
+export function finalOf(towerId: string | undefined): { boss: EnemyDef; depth: number } | undefined {
+  if (towerId === SUMMIT.id) return { boss: FINAL_BOSS, depth: FINAL_DEPTH };
+  if (towerId === BLOOD_SUMMIT.id) return { boss: BLOOD_FINAL_BOSS, depth: BLOOD_FINAL_DEPTH };
+  return undefined;
+}
 
 /** The depth it fights at, counted like a tower floor's (the Needle's top is 49). GUESS. */
 export let FINAL_DEPTH = 52;
@@ -88,6 +107,7 @@ export const FINAL_PHASES: FinalPhase[] = [
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
 export const FINAL_DIALS: Record<string, ScalarDial> = {
   FINAL_DEPTH: { family: 'final', get: () => FINAL_DEPTH, set: (v) => (FINAL_DEPTH = v) },
+  BLOOD_FINAL_DEPTH: { family: 'final', get: () => BLOOD_FINAL_DEPTH, set: (v) => (BLOOD_FINAL_DEPTH = v) },
   FINAL_ENRAGE: { family: 'final', get: () => FINAL_ENRAGE, set: (v) => (FINAL_ENRAGE = v) },
   FINAL_TIMEOUT: { family: 'final', get: () => FINAL_TIMEOUT, set: (v) => (FINAL_TIMEOUT = v) },
   FINAL_FURY: { family: 'final', get: () => FINAL_FURY, set: (v) => (FINAL_FURY = v) },
