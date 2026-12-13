@@ -203,7 +203,7 @@ export const STAT_INFO: Record<BonusStat | BoonId, { name: string; hint: string;
   health: { name: 'Health', hint: 'You fall when it reaches 0. Every heal and ward is a share of it, and it carries you through the big hits armor cannot stop.', color: '#e5484d' },
   armor: { name: 'Armor', hint: 'Blocks a share of each hit you take: most of small, quick bites, little of big slams.', color: '#6c9bf0' },
   power: { name: 'Power', hint: 'Damage each of your hits deals. Big hits punch through enemy armor; small ones glance off it. Enemies hit harder the longer a fight lasts, so a quick kill is a defense too.', color: '#ffb84a' },
-  speed: { name: 'Speed', hint: 'How often you act: hits per second, and, half as strongly, how fast your skills come back.', color: '#8be05c' },
+  speed: { name: 'Speed', hint: 'How much your hits do each second: more hits at first, then heavier ones. Skills come back a little faster too.', color: '#8be05c' },
   crit: { name: 'Crit', hint: 'Chance for a hit to deal double damage. Comes from gear.', color: '#ffd166' },
   regen: { name: 'Regen', hint: 'Health restored every second while climbing. Comes from gear.', color: '#3fe0c5' },
   wisdom: { name: 'Wisdom', hint: 'More experience from every kill. It does not fight.', color: '#b08cff' },
@@ -317,6 +317,39 @@ export let CRIT_OVER = 0.005;
  * rest in `SKILL_NUMBERS`).
  */
 export let TEMPO_POWER = 0.25;
+/**
+ * How speed becomes swings (the owner's call, 2026-12-13: late climbers swung
+ * 30 to 50 times a second, 200 on a warp, and nothing could be seen). Up to
+ * `SWING_KNEE` swings a second, speed is the swing rate as it always was.
+ * Past it the rate rises only with the logarithm of speed, `SWING_CURVE` of
+ * the knee for each e-fold, and every swing is as heavy as the swings it
+ * stands for (`swingOf`), so damage a second is what speed alone made it.
+ */
+export let SWING_KNEE = 1.2;
+export let SWING_CURVE = 0.35;
+/**
+ * How much of the longer wait for a first swing on a new enemy is skipped (0
+ * none, 1 all: the first lands when it did at one swing a `speed`th of a
+ * second). All of it: a climber far above a tower still fells its monsters as
+ * fast as before, and on 24 seeds each tower's hours stayed where they were
+ * (at a half, the first three towers ran about 4% long).
+ */
+export let SWING_HEAD = 1;
+/**
+ * The climber's swings for a speed: `rate` a second, each `heft` plain swings
+ * heavy (`rate x heft` is the speed). The one rule for it: the fight reads it
+ * here (`stepFight`) and so do the words about speed.
+ */
+export function swingOf(speed: number): { rate: number; heft: number } {
+  if (speed <= SWING_KNEE || SWING_KNEE <= 0) return { rate: speed, heft: 1 };
+  const rate = SWING_KNEE * (1 + SWING_CURVE * Math.log(speed / SWING_KNEE));
+  return { rate, heft: speed / rate };
+}
+/** Where a fresh enemy finds the climber's swing, 0..1 (`SWING_HEAD`): nothing under the knee, where swings are as they were. */
+export function swingHead(speed: number): number {
+  const { rate } = swingOf(speed);
+  return speed > 0 ? SWING_HEAD * (1 - rate / speed) : 0;
+}
 /** The cap on cooldown haste. */
 export let HASTE_CAP = 0.6;
 /**
@@ -361,6 +394,9 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   HIT_SIZE: { family: 'stats', get: () => HIT_SIZE, set: (v) => (HIT_SIZE = v) },
   USUAL_HIT: { family: 'stats', get: () => USUAL_HIT, set: (v) => (USUAL_HIT = v) },
   HASTE_CAP: { family: 'stats', get: () => HASTE_CAP, set: (v) => (HASTE_CAP = v) },
+  SWING_KNEE: { family: 'stats', get: () => SWING_KNEE, set: (v) => (SWING_KNEE = v) },
+  SWING_CURVE: { family: 'stats', get: () => SWING_CURVE, set: (v) => (SWING_CURVE = v) },
+  SWING_HEAD: { family: 'stats', get: () => SWING_HEAD, set: (v) => (SWING_HEAD = v) },
   HASTE_OVER: { family: 'stats', get: () => HASTE_OVER, set: (v) => (HASTE_OVER = v) },
   HIT_SPREAD: { family: 'stats', get: () => HIT_SPREAD, set: (v) => (HIT_SPREAD = v) },
 

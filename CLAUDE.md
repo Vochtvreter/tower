@@ -326,7 +326,18 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   up to the second tower's top, then 7% more per depth, because gear tiers
   and points keep piling on armor and it would otherwise stop nearly every
   hit, and Iron Will would make the knight untouchable), enemy armor against the
-  hit's damage, speed also shortens cooldowns through `tempo`, and fury
+  hit's damage, speed is swings a second only up to `SWING_KNEE` and past
+  it makes each swing heavier instead (`swingOf` in `data/classes.ts`, the
+  one rule: the rate rises with the logarithm of speed and a swing stands
+  for `heft` plain ones, weighed by armor as those, so damage a second is
+  still power times speed; the owner's call after late climbers swung 30
+  to 50 times a second: never tie anything new to the number of swings
+  without scaling it by `heft`; what comes every nth hit counts the plain
+  hits swings stand for, `run.plain` and `count` in `stepFight`, and lands
+  as its own hit beside the plain ones, so Cleave, Hallowed Bolt and Storm
+  Canto come as often and get through armor as they did), speed also
+  shortens cooldowns through
+  `tempo`, and fury
   (`furyOf`) makes long fights costly, which is the one thing health cannot
   fix. Experience is banked and a level is bought with it (`levelUp` in
   `actions.ts`, `levelProblem` in `character.ts`; the price is `xpToNext`, with
@@ -912,14 +923,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   stained red by `installMoonScenery` the first time the moon is seen, and
   a static shaft of moonlight with its pool on the floor, `.moonlight`,
   where the climber wears a red rim, `moonlit` on its look; a blood tower
-  with an entry in `MOON_SETS` (`scenery/sets.ts`: the Blood Spire so far)
+  with an entry in `MOON_SETS` (`scenery/sets.ts`: the Blood Spire and the Blood Fangs so far)
   is rebuilt, not tinted, as the owner's design page has it: its rooms keep
   the pale tower's stone, floor and lights, unstained
   (`.room-view.theme-<theme>.moonlit`, `.rebuilt`), and have pieces of their
   own painted by `scenery/towers/blood<tower>.ts` (`moonPics`), a still
   shaft of moonlight from the room's own window (`MoonShaft`, `shaftFloor`)
   and, on the room's canvas behind the figures, what moves: dust in the
-  shaft, drips, swinging cages, the rune's lights (`moonRoomFx` in
+  shaft, drips, swinging cages, the rune's lights, swaying cocoons, an egg sac's glow (`moonRoomFx` in
   `render/moonRoom.ts`, few nodes on purpose: each costs every frame; a test
   checks every rebuilt room's pieces, light and motion), its
   pale tower's tune a step lower and slower (`moon-<theme>`, `moonTune`),

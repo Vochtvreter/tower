@@ -4,7 +4,7 @@
  */
 
 import { AwayNotice } from './AwayNotice';
-import { CLASSES, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
+import { CLASSES, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, xpToNext } from '../game/data';
 import { hero, hitHere, potionShare, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
 import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
@@ -163,7 +163,10 @@ function armorText(armor: number): string {
 function speedText(stats: HeroStats): string {
   const faster = Math.round((stats.tempo - 1) * 100);
   const skills = faster > 0 ? `skills come back ${faster}% faster than at your class's base speed` : faster < 0 ? `skills come back ${-faster}% slower than at your class's base speed` : "skills come back at your class's usual pace";
-  return `${stats.speed.toFixed(2)} hits per second; ${skills}.`;
+  // Past the knee, speed makes each swing heavier rather than sooner (`swingOf`): say both.
+  const { rate, heft } = swingOf(stats.speed);
+  const hits = heft > 1.005 ? `${rate.toFixed(2)} hits per second, each ${heft.toFixed(heft < 10 ? 1 : 0)} times as heavy (${stats.speed.toFixed(2)} hits' worth a second)` : `${stats.speed.toFixed(2)} hits per second`;
+  return `${hits}; ${skills}.`;
 }
 
 export function Panel() {

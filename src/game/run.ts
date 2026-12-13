@@ -59,6 +59,7 @@ import {
   PACK_TRIO_FROM,
   PACK_TRIO_LATE,
   MOON_MOVES,
+  swingHead,
   GORE_DROPLET,
   monsterName,
 } from './data';
@@ -762,6 +763,7 @@ export function enterRoom(g: Game, run: Run) {
   run.phase = 'fight';
   run.timer = 0;
   const stats = statsAt(g);
+  run.swing = swingHead(stats.speed);
   // Mirror Page puts up a ward as the room begins.
   const roomWard = doorWard(hero(g), stats);
   if (roomWard > 0) run.ward = Math.max(run.ward, Math.round(stats.maxHp * roomWard));

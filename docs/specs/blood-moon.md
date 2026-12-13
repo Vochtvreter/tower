@@ -589,6 +589,20 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   light (it is worn everywhere), the candles' flicker and the rune's
   pulse. The other four blood towers and the Towers screen are still the
   stained pale ones.
+- 2026-12-13: the Blood Fangs' rooms rebuilt the same way
+  (`MOON_SETS.fangs`, `scenery/towers/bloodfangs.ts`): the Twin Fangs' own
+  fieldstone, floor and witch-light, with the breach and the slits on a red
+  night and the bleeding moon, thorned vines for the ivy, webs in the
+  corners (none over a ladder), egg sacs and thorns through the floor; on
+  the canvas swaying cocoons, the eggs' pulse and dust in the shaft. Three
+  halls and their mirrors, the boss's hall and the corridor; seen in a
+  browser: the gate, five halls and ladder rooms, and a phone upright (the
+  boss's hall and the corridor only by the scenery test). `moonRoomFx` no
+  longer reads the dress through every frame to find its tree (a
+  `JSON.stringify` a frame, the Blood Spire's too). Frame cost in a hall at
+  1920x1080 under a 4x CPU throttle, no GPU, three runs each: about 4% more
+  main-thread work than main, inside the runs' spread. The Beacon, Ziggurat
+  and Needle and the Towers screen are still the stained pale ones.
 - 2026-12-13: the Pentagram page rebuilt after the design page's look (the
   owner asked where the design had gone: the rules were built from it on
   2026-12-12, the page as a plain diagram). The board is pixel art on one
