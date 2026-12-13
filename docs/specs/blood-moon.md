@@ -200,7 +200,7 @@ by the red moon, climbed by the same climber with everything it has.
   2% a tier of its health falls, a boss under half that, never the final
   boss). Small stones: 2% a tier of health, armor, power or speed, or 1
   crit a tier. Stones drop in the blood towers: 1 in 80 kills, four times that
-  from elites, every boss; 40% are large. A stone's tier is rolled round
+  from elites, one boss in four (`STONE_BOSS`); 40% are large. A stone's tier is rolled round
   the tower's own (I in VI to V in X; the owner's call, 2026-12-13): each
   tier above it a quarter as likely as the one before (`STONE_TIER_UP`),
   each tier below it half as likely (`STONE_TIER_DOWN`), so every tower
@@ -690,3 +690,23 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   the Beacon, 6 to 11 of the Ziggurat and 12 of the Needle. Pacing: Knight
   74.2 game hours, Spellwright 73.9, Demon Hunter 55.6; every tower
   cleared.
+- 2026-12-13: the owner, playing it live, found the board surprisingly easy
+  to fill and asked for a meditation of the Pentagram's own that costs
+  souls. Two changes. (1) A boss's stone is no longer certain: one in four
+  (`STONE_BOSS`). A geared climber beats the Blood Spire's boss sixty times
+  an hour, which was half of that tower's stones. For a climber new to the
+  moon it changes nothing: the bot (`stones.cjs --fill on`, seed 1) has its
+  first stone 2 to 17 minutes into the Blood Spire, five places set after
+  about half an hour and all ten after 83 (Knight), 163 (Hunter) and 184
+  (Spellwright) minutes, all before it first beats that boss. (2) The
+  vision (the page's third tab): for soul power (`VISION_SOUL`, 150 for
+  each tier of the highest stone held) the moon searches the stones held,
+  set and in the pouch, for the arrangement worth the most (`arrange`,
+  `worthOf`: each stone's tier at the game's curve times the share it burns
+  at; with a pact bound, all twenty lines first), a little each frame
+  (`arranging`, `stepVision`), and shows it: lines lit and power now and
+  then, and each place it changes. "Lay it" sets the board so, free; the
+  soul is paid when the vision lands, whatever it shows. A crossing keeps
+  the kind of stone it holds (another kind is a different stat, which is
+  the player's to choose); it never recuts, grafts or transmutes. It is a
+  climbing search, not a proof.

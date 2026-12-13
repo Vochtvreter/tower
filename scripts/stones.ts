@@ -67,3 +67,37 @@ export function stoneReport(set: Tuning, save: Save, farmHours: number, boards: 
   }
   return lines.join('\n');
 }
+
+/** How soon a new board fills for one save at the win: the bot climbs the blood towers until every place holds a stone. */
+export function fillReport(set: Tuning, save: Save, giveUpHours = 40): string {
+  applyTuning(set);
+  const g: Game = { save: migrateSave(JSON.parse(JSON.stringify(save)))!, run: null };
+  const c = hero(g);
+  if (!bloodMoon(g)) return `${c.classId}: the save is not past the final boss`;
+  let before = 0;
+  let now = 0;
+  let first = -1;
+  let half = -1;
+  let full = -1;
+  let where = '';
+  const dt = 0.05;
+  for (const id of SET_TWO_ORDER) {
+    now = 0;
+    const r = autoplay(g, (giveUpHours * 3600 - before) | 0, id, undefined, undefined, () => {
+      now += dt;
+      if (full >= 0) return;
+      const p = hero(g).penta!;
+      const set = p.board.filter((x) => x != null).length;
+      if (first < 0 && p.next > 1) first = before + now;
+      if (half < 0 && set >= 5) half = before + now;
+      if (set >= p.board.length) {
+        full = before + now;
+        where = TOWERS[id].name;
+      }
+    });
+    before += r.seconds;
+    if (full >= 0 || !r.cleared) break;
+  }
+  const h = (s: number) => (s < 0 ? 'never' : `${(s / 60).toFixed(0)} min`);
+  return `${c.classId}: first stone after ${h(first)}, five places set after ${h(half)}, every place set after ${h(full)}${where ? ` (in ${where})` : ''}`;
+}

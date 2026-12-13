@@ -1904,6 +1904,17 @@ button.pg-port:not(.off):hover { border-color: var(--blood-hi); }
 .pg-junkhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pg-sp { flex: 1; }
 .pg-junk .pg-cell { opacity: .7; }
+/* The vision: the board's own meditation. */
+.pg-seek { display: grid; gap: 8px; padding: 10px; background: var(--pgink); border: 2px solid var(--pgline); }
+.pg-seek > i { display: block; height: 8px; background: var(--pgline); overflow: hidden; }
+.pg-seek > i b { display: block; height: 100%; background: var(--blood-hi); transform-origin: 0 50%; will-change: transform; }
+.pg-vsum { gap: 18px; flex-wrap: wrap; }
+.pg-vsum b.good { color: var(--good, #7fd37f); }
+.pg-vmoves { display: grid; gap: 6px; }
+.pg-vmove { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 10px; background: var(--pgink); border: 2px solid var(--pgline); }
+.pg-vswap { gap: 10px; flex-wrap: wrap; align-items: center; }
+.pg-vmove > .pg-none { flex: 0 0 150px; }
+.pg-vstone { display: inline-flex; align-items: center; gap: 6px; }
 /* The demons' pacts. */
 .pg .upg-card.pg-pacts { flex: 1; min-height: 0; overflow: auto; gap: 10px; scrollbar-width: thin; scrollbar-color: var(--pgline) transparent; }
 .pg-dust { font-size: 17px; color: var(--soft); white-space: nowrap; }
