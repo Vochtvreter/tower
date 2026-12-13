@@ -87,8 +87,10 @@ export let STONE_LINE = 0.15;
 /** The chance that a new shard is prismatic. */
 export let PRISM_CHANCE = 0.04;
 /** The chance an ordinary kill in a blood tower drops a stone; an elite's is `STONE_ELITE` times it, a boss's is `STONE_BOSS`.
- * One in 80 (the owner's call, 2026-12-13: at one in 20 a climber found 16 to 290 stones an hour and a tier V board took two to four hours; stones are part of the grind). */
-export let STONE_DROP = 0.0125;
+ * One in 80 (the owner's call, 2026-12-13: at one in 20 a climber found 16 to 290 stones an hour and a tier V board took two to four hours; stones are part of the grind).
+ * One in 250 since the owner's second call that day ("Slowly yes": a climber new to the moon had all ten places set in
+ * one and a half to three hours, in the first blood tower; now the board fills over the first towers). */
+export let STONE_DROP = 0.004;
 export let STONE_ELITE = 4;
 /** The chance a blood tower's boss drops a stone (the owner's call, 2026-12-13: a boss always dropped one, and a climber who beats the Blood Spire's sixty times an hour filled the board in minutes). */
 export let STONE_BOSS = 0.25;

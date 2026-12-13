@@ -199,7 +199,7 @@ by the red moon, climbed by the same climber with everything it has.
   tier harder and blows taken as much softer), Gravestone (an enemy under
   2% a tier of its health falls, a boss under half that, never the final
   boss). Small stones: 2% a tier of health, armor, power or speed, or 1
-  crit a tier. Stones drop in the blood towers: 1 in 80 kills, four times that
+  crit a tier. Stones drop in the blood towers: 1 in 250 kills, four times that
   from elites, one boss in four (`STONE_BOSS`); 40% are large. A stone's tier is rolled round
   the tower's own (I in VI to V in X; the owner's call, 2026-12-13): each
   tier above it a quarter as likely as the one before (`STONE_TIER_UP`),
@@ -730,3 +730,14 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   the captions), since the game's scene tells the Unsealed's power going
   up into the moon (final-boss.md, F22). Left of the audit: moon move
   poses and sounds.
+- 2026-12-13: a new board fills slowly (the owner's answer, "Slowly yes",
+  to whether ten places in one and a half to three hours was too fast): an
+  ordinary kill drops a stone one time in 250 (`STONE_DROP`, from one in
+  80). The bot from the win (`stones.cjs --fill on`, seed 1), before and
+  after: first stone after 2 to 17 minutes, now 3 to 92; five places set
+  after about half an hour, now 83 to 158 minutes; all ten after 83 to 184
+  minutes in the Blood Spire, now 260 (Spellwright, still in the Spire),
+  628 (Hunter) and 1031 (Knight) minutes, the last two in the Blood Fangs.
+  At one in 400 the same seed gave 270, 642 and 1284: with so few stones
+  one seed is mostly luck, so these are a range, not a figure. Chest
+  stones were not on main when this was measured.
