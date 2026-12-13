@@ -6,9 +6,10 @@
  * and the room and tower drawn at a larger zoom step.
  *
  * A phone or tablet held upright gets its own layout (`portrait`): at least
- * PORTRAIT_W design pixels wide, scaled to the window's width (a tablet's
- * column is wider, not magnified past PORTRAIT_MAX_SCALE), with the room on top
- * at PORTRAIT_ROOM_ZOOM and the panel stacked under it (styles.css, "A phone
+ * PORTRAIT_W design pixels wide, scaled to the window's width (a tablet's or a
+ * folding phone's column is wider and at least PORTRAIT_FULL_H tall, not
+ * magnified past PORTRAIT_MAX_SCALE), with the room on top at
+ * PORTRAIT_ROOM_ZOOM or more and the panel stacked under it (styles.css, "A phone
  * held upright"). A phone on its side gets the same parts side by side
  * (`side`). Everything else, a tablet on its side included, is the wide layout.
  */
@@ -36,10 +37,17 @@ export const TOWER_GAP = 28;
 export const PORTRAIT_W = 440;
 /** A window narrower than this and taller than wide gets the portrait layout (a phone or a tablet held upright). */
 export const PORTRAIT_MAX_W = 1100;
-/** The room's zoom in portrait: the 840x440 scene drawn 420x220. */
+/** The room's zoom in portrait at PORTRAIT_W: the 840x440 scene drawn 420x220. A wider column draws it larger, up to PORTRAIT_ROOM_ZOOM_MAX. */
 export const PORTRAIT_ROOM_ZOOM = 0.5;
-/** Height of the portrait stage: the room's plate, its scene and its readouts (two rows) under it. */
+export const PORTRAIT_ROOM_ZOOM_MAX = 0.75;
+/** Height of the portrait stage at PORTRAIT_ROOM_ZOOM: the room's plate, its scene and its readouts (two rows) under it. */
 export const PORTRAIT_STAGE_H = 530;
+/**
+ * Design height a wide upright window is given before its design pixels grow past one CSS pixel: a small tablet or
+ * a folding phone (669x951) scaled by its width alone was 634 design pixels tall, and the Upgrades window's menus
+ * took half of it (the owner's report). It gets a wider column and a larger room instead of bigger type.
+ */
+export const PORTRAIT_FULL_H = 860;
 /** A window shorter than this and wider than tall is a phone on its side: the portrait column's stage and panel side by side (`side`). */
 export const SIDE_MAX_H = 500;
 /** Design height of a phone on its side: the portrait top bar and stage, so the room shows whole. */
@@ -127,13 +135,15 @@ export function computeLayout(windowW: number, windowH: number): Layout {
  * the top bar; the panel takes the rest and scrolls.
  */
 function portraitLayout(windowW: number, windowH: number): Layout {
-  const scale = Math.min(PORTRAIT_MAX_SCALE, windowW / PORTRAIT_W);
+  const scale = Math.min(PORTRAIT_MAX_SCALE, windowW / PORTRAIT_W, Math.max(1, windowH / PORTRAIT_FULL_H));
   const width = Math.floor(windowW / scale);
   const height = Math.floor(windowH / scale);
-  const stageH = PORTRAIT_STAGE_H;
+  // A wider column draws the room larger, in steps of a twentieth, and the stage grows by what the scene did.
+  const roomZoom = clamp(Math.floor(((width - 20) / ROOM_W) * 20 + 1e-6) / 20, PORTRAIT_ROOM_ZOOM, PORTRAIT_ROOM_ZOOM_MAX);
+  const stageH = Math.round(PORTRAIT_STAGE_H + (roomZoom - PORTRAIT_ROOM_ZOOM) * ROOM_H);
   const towerZoom = Math.floor(Math.min((width - 24) / TOWER_W, (stageH - 96) / TOWER_H) * 20) / 20;
   const towerLeft = Math.round((width - TOWER_W * towerZoom) / 2);
-  return { portrait: true, side: false, scale, width, height, panel: width, extra: 0, stageW: width, stageH, roomZoom: PORTRAIT_ROOM_ZOOM, towerZoom, towerLeft };
+  return { portrait: true, side: false, scale, width, height, panel: width, extra: 0, stageW: width, stageH, roomZoom, towerZoom, towerLeft };
 }
 
 /**
@@ -146,7 +156,7 @@ function sideLayout(windowW: number, windowH: number): Layout {
   const scale = windowH / SIDE_H;
   const width = Math.floor(windowW / scale);
   const height = SIDE_H;
-  const stageH = PORTRAIT_STAGE_H;
   const portrait = portraitLayout(PORTRAIT_W, PORTRAIT_W * 2);
+  const stageH = portrait.stageH;
   return { ...portrait, side: true, scale, width, height, panel: width - PORTRAIT_W, stageW: PORTRAIT_W, stageH };
 }
