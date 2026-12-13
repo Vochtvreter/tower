@@ -32,86 +32,31 @@
 //
 // Days are counted from the first session's start. About 2 seconds a journey
 // today; longer the longer the towers take.
-const { Worker, isMainThread, parentPort } = require('node:worker_threads');
-const os = require('node:os');
 const fs = require('node:fs');
-const path = require('node:path');
+const { opt, flag, tuningSet, WORKERS, workerScript, playAll, median, fromRoot } = require('./lib.cjs');
 
-const MODULE = path.join(__dirname, 'calendar.ts');
-
-async function load() {
-  const { runnerImport } = await import('vite');
-  return (await runnerImport(MODULE)).module;
-}
-
-if (!isMainThread) {
-  load().then((m) => {
-    parentPort.on('message', (job) => parentPort.postMessage(m.playCalendar(job.player, job.classId, job.seed, job.rift, job.opt)));
-    parentPort.postMessage('ready');
-  });
-} else {
-  main().catch((err) => {
-    console.error(err);
-    process.exit(2);
-  });
-}
-
-function median(xs) {
-  const s = [...xs].sort((a, b) => a - b);
-  return s.length ? (s[Math.floor((s.length - 1) / 2)] + s[Math.ceil((s.length - 1) / 2)]) / 2 : NaN;
-}
+workerScript(fromRoot('scripts', 'calendar.ts'), (m, job) => m.playCalendar(job.player, job.classId, job.seed, job.rift, job.opt), main);
 
 async function main() {
-  const args = process.argv.slice(2);
-  const opt = (name, dflt) => (args.includes(name) ? args[args.indexOf(name) + 1] : dflt);
   const players = opt('--players', 'marathon,engaged,casual,evening,sitdown').split(',');
   const classes = opt('--class', 'knight,spellwright').split(',');
   const rifts = opt('--rift', 'on').split(',').map((r) => r === 'on');
   const seeds = +opt('--seeds', 2);
-  const set = opt('--set', '{}');
-  const tuning = JSON.parse(set.trim().startsWith('{') ? set : fs.readFileSync(set, 'utf8'));
-  const options = { tuning, maxDays: +opt('--days', 60) };
+  const options = { tuning: tuningSet(), maxDays: +opt('--days', 60) };
   const from = opt('--from', null);
   const saves = from ? [].concat(JSON.parse(fs.readFileSync(from, 'utf8'))) : null;
   const numerals = from ? ['VI', 'VII', 'VIII', 'IX', 'X'] : ['I', 'II', 'III', 'IV', 'V'];
-  if (saves && !args.includes('--class')) classes.splice(0, classes.length, ...new Set(saves.map((s) => s.classId)));
+  if (saves && !flag('class')) classes.splice(0, classes.length, ...new Set(saves.map((s) => s.classId)));
 
   const jobs = [];
   for (const player of players) for (const rift of rifts) for (const classId of classes) {
     if (saves) {
       // One journey a save of the class, up to --seeds of them.
-      const own = saves.filter((s) => s.classId === classId).slice(0, args.includes('--seeds') ? seeds : Infinity);
+      const own = saves.filter((s) => s.classId === classId).slice(0, flag('seeds') ? seeds : Infinity);
       own.forEach((save, n) => jobs.push({ player, classId, seed: n + 1, rift, opt: { ...options, from: save } }));
     } else for (let n = 0; n < seeds; n++) jobs.push({ player, classId, seed: (n + 1) * 7919, rift, opt: options });
   }
-  const count = Math.max(1, Math.min(jobs.length, +opt('--workers', os.availableParallelism?.() ?? os.cpus().length)));
-  const workers = await Promise.all(
-    Array.from({ length: count }, () => new Promise((resolve) => {
-      const w = new Worker(__filename);
-      w.once('message', () => resolve(w));
-    })),
-  );
-  const results = new Array(jobs.length);
-  let next = 0;
-  let finished = 0;
-  await Promise.all(
-    workers.map((w) => new Promise((resolve, reject) => {
-      const take = () => {
-        if (next >= jobs.length) return resolve();
-        const at = next++;
-        w.once('message', (r) => {
-          results[at] = r;
-          process.stderr.write(`\rjourneys ${++finished}/${jobs.length}`);
-          take();
-        });
-        w.postMessage(jobs[at]);
-      };
-      w.once('error', reject);
-      take();
-    })),
-  );
-  process.stderr.write('\n');
-  for (const w of workers) w.terminate();
+  const results = await playAll(__filename, jobs, 'journeys', WORKERS);
 
   const json = opt('--json', null);
   if (json) fs.writeFileSync(json, JSON.stringify(results));
@@ -129,7 +74,7 @@ async function main() {
     console.log(`| ${player} | ${rift ? 'fed' : 'none'} | ${classId} | ${days.join(' / ')} | ${median(rs.map((r) => r.activeHours)).toFixed(1)} | ${median(rs.map((r) => r.gameHours)).toFixed(0)} | ${median(rs.map((r) => r.warps)).toFixed(0)} | ${Math.max(...rs.map((r) => r.jump)).toFixed(2)} |`);
   }
 
-  if (args.includes('--towers')) {
+  if (flag('towers')) {
     console.log(`\nEach tower as the climber left it (${players[0]}, rift ${rifts[0] ? 'fed' : 'none'}; medians):\n`);
     console.log('| Class | Tower | Game hours | To the clear | Climbs | Level | Trainings | Gear ranks | Tiers | Longest wait for a floor |');
     console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');

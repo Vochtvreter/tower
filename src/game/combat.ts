@@ -170,16 +170,7 @@ export function stepPack(g: Game, run: Run, stats: HeroStats, dt: number): boole
       continue;
     }
     e.age = (e.age ?? 0) + dt;
-    if (e.slow > 0) e.slow -= dt;
-    if (e.weak > 0) e.weak -= dt;
-    if (e.frozen > 0) e.frozen -= dt;
-    if ((e.steady ?? 0) > 0) e.steady! -= dt;
-    if ((e.stone ?? 0) > 0) e.stone! -= dt;
-    if (e.stun > 0) {
-      e.stun -= dt;
-      if (e.stun <= 0) e.steady = STUN_GUARD;
-      continue;
-    }
+    if (wearOff(e, dt)) continue;
     e.timer -= dt * paceOf(run, e) * (1 - pactPowers(hero(g)).snare);
     if (e.timer <= 0) {
       e.timer += e.interval;
@@ -187,6 +178,22 @@ export function stepPack(g: Game, run: Run, stats: HeroStats, dt: number): boole
     }
   }
   return run.phase !== 'fight' || !run.enemy;
+}
+
+/**
+ * What holds an enemy wears off by `dt`: chill, weakness, frost, the stun guard and stone. Says whether it is
+ * stunned, and so does nothing else this tick; a stun that ends leaves its guard (`STUN_GUARD`).
+ */
+export function wearOff(e: Enemy, dt: number): boolean {
+  if (e.slow > 0) e.slow -= dt;
+  if (e.weak > 0) e.weak -= dt;
+  if (e.frozen > 0) e.frozen -= dt;
+  if ((e.steady ?? 0) > 0) e.steady! -= dt;
+  if ((e.stone ?? 0) > 0) e.stone! -= dt;
+  if (e.stun <= 0) return false;
+  e.stun -= dt;
+  if (e.stun <= 0) e.steady = STUN_GUARD;
+  return true;
 }
 
 /**

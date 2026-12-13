@@ -5,7 +5,7 @@
  * code outside `src/game/` may use, so everything there imports from `./sim`.
  */
 
-import { FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, STUN_GUARD, SEAR_TIME } from './data';
+import { FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, SEAR_TIME } from './data';
 import type { Enemy, Game, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
@@ -14,7 +14,7 @@ import { cleaveEvery } from './stats';
 import { pactPowers } from './pentagram';
 import { tickPotions } from './alchemy';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
-import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy } from './combat';
+import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy, wearOff } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
@@ -120,16 +120,7 @@ function stepFight(g: Game, run: Run, dt: number) {
   const e: Enemy = run.enemy;
   e.age = (e.age ?? 0) + dt;
   if (sealCloses(g, run)) return;
-  if (e.slow > 0) e.slow -= dt;
-  if (e.weak > 0) e.weak -= dt;
-  if (e.frozen > 0) e.frozen -= dt;
-  if ((e.steady ?? 0) > 0) e.steady! -= dt;
-  if ((e.stone ?? 0) > 0) e.stone! -= dt;
-  if (e.stun > 0) {
-    e.stun -= dt;
-    if (e.stun <= 0) e.steady = STUN_GUARD;
-    return;
-  }
+  if (wearOff(e, dt)) return;
   // The final boss's Echo: its last blow lands again, at part strength (less with Stillness).
   if (e.echoAt !== undefined && run.time >= e.echoAt) {
     e.echoAt = undefined;
