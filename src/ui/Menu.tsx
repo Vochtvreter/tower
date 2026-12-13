@@ -76,7 +76,7 @@ export function menuGroups(): Group[] {
     const still = a?.still.length ?? 0;
     const making = !!a?.condensing;
     camp.push(page('alchemy', 'Alchemist', still ? plural(still, 'brew at the still', 'brews at the still') : working ? plural(working, 'potion working', 'potions working') : making ? 'Condensing knowledge' : 'The still is empty'));
-  } else camp.push({ id: 'alchemy', name: 'Alchemist', status: 'Comes with your first tower cleared', locked: true, icon: (size) => <Sprite name="potionVoid" size={Math.round(size * 0.75)} />, run: () => {} });
+  } else camp.push({ id: 'alchemy', name: 'Alchemist', status: 'After your first clear', locked: true, icon: (size) => <Sprite name="potionVoid" size={Math.round(size * 0.75)} />, run: () => {} });
   camp.push(page('rift', 'Timewarp', c.rift.warps ? plural(c.rift.warps, 'warp ready', 'warps ready') : `Rift ${Math.floor(c.rift.gauge)}%`, riftCalls(c)));
   if (pageOpen('hunt')) {
     const perks = perksReady(game);
