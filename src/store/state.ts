@@ -11,8 +11,8 @@ import { RIFT_SINCE, enterTower, hero, heroStats, newSave, ruleHere } from '../g
 import type { Upgrade, WeighKind } from '../game/sim';
 import type { BoonId, ClassId, Game, HeroStats, Piece, Save, StatId } from '../game/types';
 import type { Milestone } from '../milestones';
-import { readSettings } from '../settings';
-import type { Settings, View } from '../settings';
+import { MENU_STYLES, readSettings } from '../settings';
+import type { MenuStyle, Settings, View } from '../settings';
 import { backUp, readSave } from '../persist';
 import type { SaveStorage } from '../persist';
 import type { TabState } from '../tabLock';
@@ -34,6 +34,19 @@ export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
 export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt' | 'pentagram' | 'alchemy';
+/** The two halves the menus split the Upgrades window's pages into: what grows the climber, and the places with a loop of their own. */
+export type PageGroup = 'climber' | 'camp';
+/** The Codex's pages, and the window while it is open: the tower, monster and floor the Bestiary shows, the stat the Handbook explains. */
+export type CodexTab = 'bestiary' | 'handbook' | 'towers' | 'materials';
+export interface CodexView {
+  tab: CodexTab;
+  tower: string;
+  monster: string;
+  /** The floor (1-based) the monster's numbers are worked out for. */
+  floor: number;
+  stat: string;
+  book: 'stats' | 'effects';
+}
 export type GearTab = Piece | 'bag';
 export type BagKind = 'all' | 'common' | 'rare' | 'boss';
 export type BagSort = 'tower' | 'name' | 'held';
@@ -47,6 +60,8 @@ export type MeditationSort = 'value' | 'soon' | 'big';
  */
 export interface UpgradesView {
   page: UpgradesPage;
+  /** With a menu (`menuStyle`), the half of the pages the window shows; missing for all of them. */
+  group?: PageGroup | null;
   gear: GearTab;
   /** The skill the Skills page describes (one of the class's five). */
   skill: string;
@@ -186,6 +201,21 @@ function loadSettings(): Settings {
 /** Preferences for this browser (see settings.ts). They outlive a progress reset. */
 export const settings: Settings = loadSettings();
 
+/** `?menu=hub` (or drawer, dock, classic) on the address picks the menu for this page load, over the setting: for trying the designs side by side. */
+const menuAsked = ((): MenuStyle | null => {
+  try {
+    const asked = new URLSearchParams(location.search).get('menu');
+    return MENU_STYLES.includes(asked as MenuStyle) ? (asked as MenuStyle) : null;
+  } catch {
+    return null;
+  }
+})();
+
+/** How the game's pages are reached right now. */
+export function menuStyle(): MenuStyle {
+  return menuAsked ?? settings.menu;
+}
+
 const loaded = load();
 
 export const game: Game = { save: loaded.save ?? freshSave(), run: null };
@@ -273,6 +303,10 @@ export const ui = {
   layout: computeLayout(MIN_W, MIN_H),
   /** The Upgrades window, or null while it is closed. */
   upgrades: null as UpgradesView | null,
+  /** The menu (the hub or the drawer) is open. */
+  menu: false,
+  /** The Codex window, or null while it is closed. */
+  codex: null as CodexView | null,
   /** The settings window is open. */
   settingsOpen: false,
   /**

@@ -255,6 +255,17 @@ export function SettingsWindow() {
         />
         <Slider id="musicVolume" title="Music volume" hint={settings.music ? 'How loud the music plays under the sound effects.' : 'Music is switched off.'} off={!settings.music} />
         <Choice
+          id="menu"
+          title="Menu (trial)"
+          hint="Three menus are being tried. Classic keeps every page in the Upgrades window. Hub: a Menu button opens a page of tiles. Drawer: the same as a panel over the climb. Tabs: every section always on screen."
+          options={[
+            { value: 'classic', label: 'Classic' },
+            { value: 'hub', label: 'Hub' },
+            { value: 'drawer', label: 'Drawer' },
+            { value: 'dock', label: 'Tabs' },
+          ]}
+        />
+        <Choice
           id="defaultView"
           title="Default view"
           hint="The view a climb opens on until you pick one with the Map and Room buttons. After that the camera stays where you put it, at the gate too."

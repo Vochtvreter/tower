@@ -44,12 +44,13 @@ import {
 import type { Character, PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastForBuild } from '../forecasting';
-import { act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
+import { GROUP_PAGES, act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
 import { looksOf, navIconStyle } from './gearArt';
+import { MenuBack, groupTitle } from './Menu';
 import { ClimberArt } from './ClimberArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
@@ -152,7 +153,7 @@ export function Upgrades() {
   return (
     <section class="upg" role="dialog" aria-modal="true" aria-label="Upgrades">
       <header class="upg-head">
-        <h1>Upgrades</h1>
+        <h1>{groupTitle(u.group)}</h1>
         <LiveStrip />
         {/* A first clear not yet answered shows here too, drawn with the window (R2 ux T1); its card is in the panel. */}
         {hero(game).newClear && TOWERS[hero(game).newClear!] && (
@@ -170,6 +171,7 @@ export function Upgrades() {
             {fmt(hero(game).gold)} <span class="dim">gold</span>
           </span>
         </span>
+        <MenuBack />
         <button type="button" class="upg-btn" onClick={closeUpgrades} ref={focusOnce}>
           Close
         </button>
@@ -241,10 +243,12 @@ function Body({ u }: { u: UpgradesView }) {
   const now = forecastFor(null);
   if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
+  // With a menu, the window shows one half of its pages (the climber's, or the camp's): the menu leads to the other.
+  const inGroup = (page: UpgradesPage) => !u.group || GROUP_PAGES[u.group].includes(page);
   return (
     <>
-      <nav class="upg-nav" aria-label="Upgrade systems">
-        {nav.map((n) => (
+      <nav class={`upg-nav ${u.group ? 'grouped' : ''}`} aria-label="Upgrade systems">
+        {nav.filter((n) => inGroup(n.id)).map((n) => (
           <button type="button" key={n.id} class={`upg-navbtn ${u.page === n.id ? 'on' : ''}`} aria-current={u.page === n.id ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = n.id))}>
             <span class="upg-ico">
               <i aria-hidden="true" style={navIconStyle(c.classId, n.icon)} />
@@ -254,6 +258,7 @@ function Body({ u }: { u: UpgradesView }) {
             {n.ready > 0 && <span class="sr">{n.ready === 1 ? '1 upgrade ready' : `${n.ready} upgrades ready`}</span>}
           </button>
         ))}
+        {inGroup('rift') && (
         <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>
           <span class="upg-ico upg-tw-ico">
             <Glass size={34} sand={riftCalls(c) ? '#ffe9a8' : '#1f6f67'} />
@@ -262,8 +267,9 @@ function Body({ u }: { u: UpgradesView }) {
           <b class="upg-navname">Timewarp</b>
           {riftCalls(c) && <span class="sr">A warp is ready</span>}
         </button>
+        )}
         {/* The Hunt shows itself with the first trophy, so it arrives as a find and never as an empty page (P23). */}
-        {huntOpen(c) && (
+        {inGroup('hunt') && huntOpen(c) && (
           <button type="button" class={`upg-navbtn ${u.page === 'hunt' ? 'on' : ''}`} aria-current={u.page === 'hunt' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'hunt'))}>
             <span class="upg-ico hunt-ico">
               <Sprite name="grave" size={30} />
@@ -274,7 +280,7 @@ function Body({ u }: { u: UpgradesView }) {
           </button>
         )}
         {/* The alchemist sets up with the first clear, so it is never an empty page. */}
-        {alchemyOpen(c) && (
+        {inGroup('alchemy') && alchemyOpen(c) && (
           <button type="button" class={`upg-navbtn ${u.page === 'alchemy' ? 'on' : ''}`} aria-current={u.page === 'alchemy' ? 'page' : undefined} data-track="nav-alchemy" onClick={() => viewUpgrades((v) => (v.page = 'alchemy'))}>
             <span class="upg-ico">
               <Sprite name="potionVoid" size={30} />
@@ -283,7 +289,7 @@ function Body({ u }: { u: UpgradesView }) {
           </button>
         )}
         {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
-        {c.penta && (
+        {inGroup('pentagram') && c.penta && (
           <button
             type="button"
             class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`}

@@ -9,7 +9,8 @@ import { changed, compareOver, differs, placeAt } from '../game/forecast';
 import type { Change, Compared, Forecast } from '../game/forecast';
 import { forecastFor, forecastForBuild, forecastsAvailable } from '../forecasting';
 import { hero } from '../game/sim';
-import { changeCount, game, lastUpgradesPage, openUpgrades, saveShown, tipProps, ui } from '../store';
+import { changeCount, game, lastUpgradesPage, saveShown, tipProps, ui } from '../store';
+import { menuButton } from './Menu';
 import { choreCount, chores } from './chores';
 import { compact, fmt } from './common';
 import { Hold } from './Hold';
@@ -318,6 +319,8 @@ export function Diff({ r }: { r: { diff?: string; tone: string } }) {
  */
 function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; before?: Forecast; updating: boolean; pending: boolean }) {
   const todo = chores();
+  // The button opens the menu where one is being tried; the tab bar needs no button at all.
+  const way = menuButton();
   const shown = value ? readings(value, before) : null;
   const read = (id: Reading['id']) => shown!.find((r) => r.id === id)!;
   const compared = before ? ' The small figure is the change since you last altered your build.' : '';
@@ -361,10 +364,12 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
         )}
       </div>
       <div class="bb-plan">
-        <button type="button" class="btn primary bb-btn" onClick={() => openUpgrades(todo.length && !todo.some((t) => t.page === lastUpgradesPage()) ? todo[0].page : undefined)} {...tipProps('Upgrades', `Where your climber grows: buy levels and place stat points, train and rank up skills, raise your gear. Bought on the spot; the climb keeps going.${todo.length ? ` Ready now: ${todo.map((t) => t.short).join(', ')}.` : ''}`)}>
-          Upgrades
-          {todo.length > 0 && <span class="badge">{choreCount(todo)}</span>}
-        </button>
+        {way && (
+          <button type="button" class="btn primary bb-btn" data-track={way.label === 'Menu' ? 'menu-open' : undefined} onClick={() => way.open(todo.length && !todo.some((t) => t.page === lastUpgradesPage()) ? todo[0].page : undefined)} {...tipProps('Upgrades', `Where your climber grows: buy levels and place stat points, train and rank up skills, raise your gear. Bought on the spot; the climb keeps going.${todo.length ? ` Ready now: ${todo.map((t) => t.short).join(', ')}.` : ''}`)}>
+            {way.label}
+            {todo.length > 0 && <span class="badge">{choreCount(todo)}</span>}
+          </button>
+        )}
       </div>
     </div>
   );

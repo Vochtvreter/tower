@@ -19,10 +19,10 @@ import { play } from '../sound';
 import type { BoonId, HeroStats, StatId } from '../game/types';
 import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
 import { act } from './saving';
-import { game, heroStatsNow, ui } from './state';
+import { game, heroStatsNow, menuStyle, ui } from './state';
 import { toast } from './tips';
 import { noteAlchemy, notePenta, noteRift } from './usage';
-import type { GearTab, UpgradesPage, UpgradesView } from './state';
+import type { GearTab, PageGroup, UpgradesPage, UpgradesView } from './state';
 
 /** A stat as the Upgrades window shows it: health is the climber's most. */
 export function shownStat(stats: HeroStats, stat: StatId): number {
@@ -35,6 +35,22 @@ let lastPage: { page: UpgradesPage; gear: GearTab; skill: string | null; perk: s
 /** The page the Upgrades window was last left on, which it opens on unless asked for another. */
 export function lastUpgradesPage(): UpgradesPage {
   return lastPage.page;
+}
+
+/** The pages of each half of the Upgrades window, as the menus split it (docs/specs/menu.md), in the order they are shown. */
+export const GROUP_PAGES: Record<PageGroup, UpgradesPage[]> = { climber: ['char', 'skills', 'gear'], camp: ['alchemy', 'rift', 'hunt', 'pentagram'] };
+
+/** The half a page belongs to. */
+export function groupOf(page: UpgradesPage): PageGroup {
+  return GROUP_PAGES.camp.includes(page) ? 'camp' : 'climber';
+}
+
+/** The page each half was last left on. */
+const lastIn: Record<PageGroup, UpgradesPage> = { climber: 'char', camp: 'rift' };
+
+/** The page a half opens on: where it was left. */
+export function lastPageIn(group: PageGroup): UpgradesPage {
+  return lastIn[group];
 }
 
 /** The gear tab to open on: the one last shown if something there can be bought, else the first piece where something can (ux T6). */
@@ -51,9 +67,13 @@ export function openUpgrades(page?: UpgradesPage) {
     const stats = heroStatsNow();
     const five = CLASS_SKILLS[c.classId] as string[];
     const want = page ?? lastPage.page;
+    // The Pentagram is each climber's own: another climber may not have one.
+    const shown: UpgradesPage = want === 'pentagram' && !c.penta ? 'char' : want;
+    ui.menu = false;
+    ui.codex = null;
     ui.upgrades = {
-      // The Pentagram is each climber's own: another climber may not have one.
-      page: want === 'pentagram' && !c.penta ? 'char' : want,
+      page: shown,
+      group: menuStyle() === 'classic' ? null : groupOf(shown),
       gear: gearTab(),
       skill: lastPage.skill && five.includes(lastPage.skill) ? lastPage.skill : five[0],
       perk: lastPage.perk,
@@ -82,6 +102,7 @@ export function closeUpgrades() {
   act(() => {
     const u = ui.upgrades;
     if (u) lastPage = { page: u.page, gear: u.gear, skill: u.skill, perk: u.perk, pentaTab: u.pentaTab };
+    if (u) lastIn[groupOf(u.page)] = u.page;
     ui.upgrades = null;
     ui.tip = null;
     // what the window said goes with it, rather than hang over the room (Blood Moon round 2, Carl)
