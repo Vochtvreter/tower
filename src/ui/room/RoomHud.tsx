@@ -10,6 +10,8 @@ import type { LogLine, Run } from '../../game/types';
 import { hero, huntOpen, isAttempt } from '../../game/sim';
 import { game, setCamera, tipProps, useFrame } from '../../store';
 import { Bar, SkillTile, compact } from '../common';
+import { shownLine } from '../../game/sim';
+import { lens } from '../lens';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 
@@ -71,7 +73,7 @@ export function Feed({ run }: { run: Run }) {
       {/* With no moment worth a glance yet, the last plain lines, dimmed: no standing caption (ux T15). */}
       {(highlights.length > 0 ? highlights : run.log.filter((line) => !line.minor).slice(-2)).map((line) => (
         <div key={line.id} class={`feed-line log-${line.tone} ${highlights.length && !pastLine(run, line) ? '' : 'feed-quiet'}`}>
-          {line.text}
+          {line.unit ? shownLine(line.text, line.unit === 'dmg' ? lens().dmg : lens().hp, compact) : line.text}
         </div>
       ))}
     </div>

@@ -362,6 +362,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
   Its answer is shared, so never change it; and anything new it reads must
   be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
+- Shown numbers (the owner's call, 2026-12-13: numbers were far too high): health
+  and damage are shown on a smaller scale than the fights are played on.
+  `src/game/shown.ts` is the one rule (`squash`, dials `SHOWN_POWER` and
+  `SHOWN_DIV`; at 1 and 1 the game shows its real numbers): a stat's total is
+  squashed from the level-1 anchor, and within a fight every health amount
+  (the climber's health, blows taken, heals, wards) is times one factor and
+  every damage amount (hits, burns, an enemy's health) times another
+  (`shownOf`), fixed by the climber's stats, so what is shown still adds up.
+  The simulation never reads it and nothing in a save changes. The UI asks
+  `src/ui/lens.ts` (`lens()`, `hpText`, `dmgText`) or `shownTotal` /
+  `shownPart`; a feed line with an amount says its unit (`pushLog`'s `unit`).
+  Every new place that shows a health or damage amount must go through it;
+  shares and percentages need nothing. Experience, gold, materials and the
+  dials page are not scaled.
 - Wisdom and luck (`BoonId`; `POINT_IDS` is the four stats and these two, and
   `c.points` and a `Build` hold all six) take points but do not fight:
   wisdom adds to experience gained (`gainXp`), luck to kill gold, the floor
