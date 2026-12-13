@@ -90,6 +90,26 @@ export interface Character {
   newClear?: string;
   /** The Pentagram (docs/specs/blood-moon.md, B16): given when the Blood Moon rises, kept for good (`pentagram.ts`). */
   penta?: Penta;
+  /** The alchemist (docs/specs/alchemy.md): knowledge, the potions on the shelf and those working. Missing until first used. */
+  alchemy?: Alchemy;
+  /** Game seconds this climber has spent climbing, live and away, counted since it was first kept (the act's ending shows it, blood-moon.md B22). Missing until the first climb ends. */
+  climbed?: number;
+}
+
+/** A climber's alchemy (`alchemy.ts`): plain data, by recipe id (`POTIONS`). */
+export interface Alchemy {
+  /** Condensed knowledge held. */
+  know: number;
+  /** Potions on the shelf. */
+  shelf: Record<string, number>;
+  /** Game seconds of climbing each working potion has left. */
+  active: Record<string, number>;
+  /** Recipes kept up: the next is drunk when one runs out. */
+  keep: Record<string, boolean>;
+  /** Brews made of each recipe (its mastery). */
+  brewed: Record<string, number>;
+  /** Bumped when a potion starts or ends or a mastery is reached, so `heroStats` notices. */
+  rev: number;
 }
 
 /** A stone of power: its kind, tier (1 to `STONE_TIERS`) and four shards, each a colour (0 to `COLOURS` - 1, or `PRISM`). */
@@ -116,6 +136,9 @@ export interface Penta {
   rev: number;
   /** What the last grind took, until dust is next spent (`undoGrind`). */
   ground?: Stone[];
+  /** How the shards are turned to light the most (`settle`): an index into the turns of four shards per place,
+   * kept with the shards they were worked out for, so they are searched for again only when those change. */
+  turns?: { key: string; order: number[] };
   /** Soul power, from kills in the blood towers: it binds and rerolls pacts. Missing until the first. */
   soul?: number;
   /** The pacts offered by the demons that have answered, three each, with their rolls (0 the worst, 1 the best, per figure). */
@@ -123,12 +146,16 @@ export interface Penta {
   /** The pact bound now (one at a time), and how many binds have been made (the first is free). */
   bound?: PactId;
   binds?: number;
+  /** How many of the demons that answered the player has seen on the Pacts tab (its dot). Missing for none. */
+  seen?: number;
 }
 
 /** A pact a demon offers: which, and where each of its figures fell in its range. */
 export interface Pact {
   id: PactId;
   q: number[];
+  /** A reroll's figures, waiting for the player to keep them or go back to `q` (`keepRoll`, `dropRoll`). */
+  offer?: number[];
 }
 
 /** What the rift asks for: `want` of a material the climber can spare. */
@@ -225,6 +252,11 @@ export interface Save {
   climbs: ClimbRecord[];
   /** The climb that was underway when the game last saved, if one was: written by the page as it saves, read once as it loads. */
   underway?: Underway;
+  /**
+   * The classes that join later (`joins` on the class) whose card the player has seen on the class select since it
+   * opened to them (`newClassWaiting`). Missing until the first; no migration, since missing means none seen.
+   */
+  classesSeen?: ClassId[];
 }
 
 export interface Enemy {
@@ -296,6 +328,8 @@ export interface Enemy {
   mirrored?: boolean;
   /** A monster's own summons (Toll for the Pack, Brood, Crown of Chains, Call): it pays and drops nothing. */
   summoned?: boolean;
+  /** One of the shards the Eclipse withdraws behind (blood-moon.md, B21): its glass throws nothing back (no Mirror). */
+  veil?: boolean;
   /** A pack member's blows struck, and times it was hurt, while it stood behind the one in front (the room replays them). */
   swings?: number;
   hurts?: number;
@@ -351,6 +385,9 @@ export interface LogLine {
   tone: 'plain' | 'good' | 'bad' | 'gold';
   /** A routine line (an ordinary kill) that only repeats what the scene and the tallies already show. */
   minor?: boolean;
+  /** Run time (seconds) it was said, and the number of the enemy in front then (`Enemy.uid`): the feed dims what is past. */
+  at?: number;
+  foe?: number;
 }
 
 export interface LastHit {
@@ -482,8 +519,8 @@ export interface Run {
   packSeq?: number;
   /** Counts the moon moves made in the room (`MOON_MOVES`), for its sounds. */
   moonSeq?: number;
-  /** The last moon move made, for its effect: the monster's type and `uid`, and whether it was a charged blow landing. */
-  moonBy?: { type: string; uid?: number; landed?: boolean };
+  /** The last moon move made, for its effect: the monster's type and `uid`, and whether it was a charged blow landing, and which of its moves when it has more than one (the Eclipse's `ECLIPSE`). */
+  moonBy?: { type: string; uid?: number; landed?: boolean; move?: string };
   /** Moon moves on the climber: Hex Flame's mark (the next blow lands harder), and seconds left of Web (slower swings), Coil (no swings) and the Red Beam's burn (a share of health a second). */
   hex?: boolean;
   web?: number;
@@ -491,7 +528,7 @@ export interface Run {
   beam?: { share: number; time: number; from: string; fromType: string };
   dying: Dying | null;
   queue: Enemy[];
-  /** The Bloodstone: what is still owed of blows taken, bleeding out a second at a time; forgiven when the room is cleared. */
+  /** The Bloodstone: what is still owed of blows taken, bleeding out a second at a time; forgiven when the room is cleared or Last Vigil holds. */
   bleed?: { dps: number; time: number }[];
   /** The bound pact's clock (Dirge, Undertow, Judgement, Stillness): seconds since it last struck. */
   pactClock?: number;
@@ -502,6 +539,13 @@ export interface Run {
   souls?: number;
   /** Stones of power found on this climb. */
   stones?: number;
+  /**
+   * What this climb's ordinary kills (not its boss) were worth to the Pentagram: the sum of each kill's chance of a
+   * stone (elites counted), and the soul power gained. What time away pays stones and soul by (`payAbsence`), the
+   * boss being paid kill by kill apart.
+   */
+  stoneChance?: number;
+  soul?: number;
   roomTotal: number;
   roomIndex: number;
   time: number;
@@ -556,6 +600,12 @@ export interface Game {
    * bot and tests leave it so. Earnings fall with it (`earnRate`).
    */
   away?: number;
+  /**
+   * Set by the game loop while a warp runs in a tower of the first set under the Blood Moon, with the player there
+   * (never saved; unset in forecasts, the bot, tests and time away): the warp goes back in time and kills drop
+   * `REWIND_DROPS` of their commons (`dropMaterials`).
+   */
+  rewind?: boolean;
 }
 
 export interface HeroStats {
@@ -567,6 +617,8 @@ export interface HeroStats {
   tempo: number;
   /** Chance in percent that a hit deals double damage. */
   crit: number;
+  /** What crit past its cap adds to a crit's multiple (`CRIT_OVER` a point over `MAX_CRIT`). */
+  critOver: number;
   /** Health restored per second while climbing. */
   regen: number;
   /** What the gear does beyond stats. */

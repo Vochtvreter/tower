@@ -12,11 +12,13 @@ import { hero } from './character';
 import { earn } from './away';
 import { cleaveEvery } from './stats';
 import { pactPowers } from './pentagram';
+import { tickPotions } from './alchemy';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy } from './combat';
 import { fireSkills, landEchoes } from './moves';
 
 export * from './gear';
+export * from './alchemy';
 export * from './rift';
 export * from './pentagram';
 export * from './perks';
@@ -28,7 +30,7 @@ export { rand } from './random';
 export * from './save';
 export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, ruleOf, attemptFinal, finalOpen, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, wardTop } from './run';
 export { seaMends } from './combat';
-export { levelUp, chooseClass, classProblem, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
+export { levelUp, chooseClass, classProblem, newClassWaiting, seeClasses, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
 export * from './upgrades';
 
 /** One tick of a fight: skills fire and echo, the enemy burns or mends, the climber swings, then the enemy does. */
@@ -90,7 +92,7 @@ function stepFight(g: Game, run: Run, dt: number) {
         lastRites(g, run);
         continue;
       }
-      mult = ranked(stats.ranks, 'hallowed') * (unholy(e) ? 1 + n.hallowedHoly : 1) * (uses(c, 'lastrites') && (e.boss || e.final) && e.hp < e.maxHp * n.ritesBelow ? n.ritesBoss : 1);
+      mult = ranked(stats.ranks, 'hallowed') * (unholy(c, e) ? 1 + n.hallowedHoly : 1) * (uses(c, 'lastrites') && (e.boss || e.final) && e.hp < e.maxHp * n.ritesBelow ? n.ritesBoss : 1);
       label = 'Hallowed Bolt';
       // Holy fire sears: the Beacon's mending holds off a while, as after an Ember Glyph (not the final boss's Tide).
       if (!e.final) e.sear = Math.max(e.sear ?? 0, SEAR_TIME);
@@ -157,6 +159,8 @@ export function step(g: Game, dt: number) {
 
   if (run.phase !== 'dead' && run.phase !== 'victory') {
     run.time += dt;
+    // The potions working run on while the climber climbs (never at the gate).
+    if (hero(g).alchemy) tickPotions(hero(g), dt);
     const stats = statsAt(g);
     let regen = stats.regen;
     // Unbroken: a knight below half health pulls himself back together.

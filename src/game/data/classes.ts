@@ -92,7 +92,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     joins: 'moon',
     name: 'Demon Hunter',
     heroName: 'Corvin',
-    tagline: 'Crossbow and Holy Cross. Quick and light, and the moon-touched fear his blessed bolts.',
+    tagline: 'Crossbow and Holy Cross. Quick and light; his blessed bolts bite deeper into elites, bosses and the moon-touched.',
     accent: '#e8283c',
     base: { health: 175, armor: 6, power: 18, speed: 1.25 },
     growth: { health: 104, armor: 9, power: 15, speed: 0.1 },
@@ -253,8 +253,15 @@ export function statText(stat: BonusStat, value: number): string {
  */
 export function xpToNext(level: number): number {
   if (level === 1) return FIRST_LEVEL_XP;
-  return Math.round(XP_CURVE_BASE * Math.pow(level, XP_CURVE_POWER) * Math.min(1, level / XP_EASE_LEVELS));
+  return Math.round(XP_CURVE_BASE * Math.pow(level, XP_CURVE_POWER) * Math.min(1, level / XP_EASE_LEVELS) * (level >= LEVEL_CAP ? MOON_XP_STEP : 1));
 }
+/**
+ * The step between the sets (the owner's unification pass, Blood Moon options paper, question 1, option C): every
+ * level past the first set's cap costs this many times the curve. Set two pays about four times what its levels
+ * cost on the plain curve, so levels ran out in its fourth tower and half its hours were spent at the cap; a pile
+ * carried over from set one, or farmed at a door, buys a few levels and never a set's worth.
+ */
+export let MOON_XP_STEP = 3;
 /** The level curve past the first level: `XP_CURVE_BASE` times the level to the power `XP_CURVE_POWER`. */
 export let XP_CURVE_BASE = 110;
 export let XP_CURVE_POWER = 3.1;
@@ -297,6 +304,13 @@ export function blockShare(armor: number, hit = HIT_SIZE): number {
 /** A crit's damage, as a multiple of a plain hit. */
 export let CRIT_MULT = 2;
 /**
+ * What each point of crit past `MAX_CRIT` adds to a crit's damage, as a share
+ * of a plain hit (owner's call, Blood Moon options paper, question 2, option
+ * A): the chance stops at the cap and the rest makes crits harder, so a crit
+ * rank or a Keen stone is never wasted. Added to the Hunt's Killing Blow too.
+ */
+export let CRIT_OVER = 0.005;
+/**
  * Skills feel speed to this power (0.25: the fourth root). At 0.5 a speed
  * Knight kept Bulwark up nearly nonstop and cleared the Ziggurat in a fifth of
  * the time; stat points now strengthen skills instead (`bashArmor` and the
@@ -305,6 +319,11 @@ export let CRIT_MULT = 2;
 export let TEMPO_POWER = 0.25;
 /** The cap on cooldown haste. */
 export let HASTE_CAP = 0.6;
+/**
+ * What haste past `HASTE_CAP` turns into: skill damage (`spellPower`), this
+ * much of it for each share of haste over the cap (crit's rule, done for haste).
+ */
+export let HASTE_OVER = 0.5;
 /**
  * Diminishing returns on a stat's total, off by default (knee 0). Above
  * `knee` times the class's base, the stat grows at the power `falloff` of the
@@ -324,6 +343,7 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   GROWTH_CURVE: { family: 'levels', get: () => GROWTH_CURVE, set: (v) => (GROWTH_CURVE = v) },
   LEVEL_CAP: { family: 'levels', get: () => LEVEL_CAP, set: (v) => (LEVEL_CAP = v) },
   MOON_LEVEL_CAP: { family: 'levels', get: () => MOON_LEVEL_CAP, set: (v) => (MOON_LEVEL_CAP = v) },
+  MOON_XP_STEP: { family: 'levels', get: () => MOON_XP_STEP, set: (v) => (MOON_XP_STEP = v) },
   WISDOM_MAX: { family: 'levels', get: () => WISDOM_MAX, set: (v) => (WISDOM_MAX = v) },
   WISDOM_KNEE: { family: 'levels', get: () => WISDOM_KNEE, set: (v) => (WISDOM_KNEE = v) },
   LUCK_MAX: { family: 'levels', get: () => LUCK_MAX, set: (v) => (LUCK_MAX = v) },
@@ -336,10 +356,12 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   BASE_CRIT: { family: 'stats', get: () => BASE_CRIT, set: (v) => (BASE_CRIT = v) },
   MAX_CRIT: { family: 'stats', get: () => MAX_CRIT, set: (v) => (MAX_CRIT = v) },
   CRIT_MULT: { family: 'stats', get: () => CRIT_MULT, set: (v) => (CRIT_MULT = v) },
+  CRIT_OVER: { family: 'stats', get: () => CRIT_OVER, set: (v) => (CRIT_OVER = v) },
   TEMPO_POWER: { family: 'stats', get: () => TEMPO_POWER, set: (v) => (TEMPO_POWER = v) },
   HIT_SIZE: { family: 'stats', get: () => HIT_SIZE, set: (v) => (HIT_SIZE = v) },
   USUAL_HIT: { family: 'stats', get: () => USUAL_HIT, set: (v) => (USUAL_HIT = v) },
   HASTE_CAP: { family: 'stats', get: () => HASTE_CAP, set: (v) => (HASTE_CAP = v) },
+  HASTE_OVER: { family: 'stats', get: () => HASTE_OVER, set: (v) => (HASTE_OVER = v) },
   HIT_SPREAD: { family: 'stats', get: () => HIT_SPREAD, set: (v) => (HIT_SPREAD = v) },
 
   ENEMY_HP_SPREAD: { family: 'enemy', get: () => ENEMY_HP_SPREAD, set: (v) => (ENEMY_HP_SPREAD = v) },

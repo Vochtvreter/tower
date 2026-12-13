@@ -72,7 +72,10 @@ import { givePenta, tideAfter } from './pentagram';
 import { noteCleared } from './save';
 
 export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false) {
-  run.log.push(minor ? { id: run.seq++, text, tone, minor } : { id: run.seq++, text, tone });
+  const line: LogLine = { id: run.seq++, text, tone, at: run.time };
+  if (minor) line.minor = true;
+  if (run.enemy?.uid !== undefined) line.foe = run.enemy.uid;
+  run.log.push(line);
   if (run.log.length > 40) run.log.splice(0, run.log.length - 40);
 }
 
@@ -320,6 +323,8 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
     }
     case 'boss': {
       const boss = spawn(tower.boss, false);
+      // The Eclipse under the moon is the act's last fight (blood-moon.md, B21), with more health than a boss's.
+      if (tower.moon && tower.boss === 'eclipse') boss.hp = boss.maxHp = Math.max(1, Math.round(boss.maxHp * MOON_MOVES.eclipse.n.hp));
       // Crown of Chains: under the moon the Hanged King arrives with two attendants (blood-moon.md, B8).
       if (!tower.moon || tower.boss !== 'king') return [boss];
       const share = MOON_MOVES.king.n.share;
@@ -517,8 +522,10 @@ export function noteReached(g: Game, towerId: string, floor: number, cleared = f
     progress.best = tower.floors.length;
     // The account record: this class's climber has cleared the stage.
     noteCleared(g.save, towerId, hero(g).classId);
-    // The win raises the Blood Moon, and it brings the Pentagram.
+    // The win raises the Blood Moon, and it brings the Pentagram. The clear of the tower under the summit, if the
+    // gate still holds it, is over: its card said the summit waits (playtest Blood Moon round 1).
     givePenta(hero(g), g.save.seed);
+    if (towerId === SUMMIT.id && hero(g).newClear === SUMMIT.requires) delete hero(g).newClear;
     if (first) return 'cleared';
   }
   return progress.best > best ? 'best' : null;
@@ -668,6 +675,7 @@ export function finishRun(g: Game, outcome: Outcome) {
   const rate = behind.behind ? behind.gold / (TOWER_TUNE[run.towerId] ?? NO_TUNE).gold : 1;
   const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * rate * (1 + boonOf(hero(g), 'luck'))));
   hero(g).gold += reward;
+  hero(g).climbed = (hero(g).climbed ?? 0) + run.time;
   noteReached(g, run.towerId, floor);
   const progress = hero(g).towers[run.towerId];
   const final = attempt ? { share: outcome === 'cleared' ? 1 : (run.finalShare ?? 0), phase: run.finalPhase ?? 1 } : undefined;

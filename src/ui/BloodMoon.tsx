@@ -5,8 +5,8 @@
  */
 
 import { useEffect, useRef } from 'preact/hooks';
-import { FINAL_BOSS, FINAL_WEARS } from '../game/data';
-import { hero, lookOf } from '../game/sim';
+import { CLASSES, FINAL_BOSS, FINAL_WEARS } from '../game/data';
+import { hero, wornOf, newClassWaiting } from '../game/sim';
 import { game, passBloodMoon, ui } from '../store';
 import { FACE_H, FACE_W, MOON_END, paintMoonrise } from '../render/faceoff';
 import { addPainter, reducedMotion } from '../render/loop';
@@ -17,7 +17,7 @@ export function BloodMoon() {
   const m = ui.bloodMoon;
   const canvas = useRef<HTMLCanvasElement>(null);
   const c = hero(game);
-  const climber = climberLook(c.classId, { weapon: lookOf(c, 'weapon'), offhand: lookOf(c, 'offhand'), armor: lookOf(c, 'armor') });
+  const climber = climberLook(c.classId, { weapon: wornOf(c, 'weapon'), offhand: wornOf(c, 'offhand'), armor: wornOf(c, 'armor') });
   const done = !!m && (m.done || reducedMotion());
   const at = m?.at ?? 0;
 
@@ -44,6 +44,7 @@ export function BloodMoon() {
           <span class="eyebrow">{FINAL_BOSS.name.toUpperCase()} HAS FALLEN</span>
           <h1>The Blood Moon</h1>
           <p>Its power has soaked into the moon and stained it red. Everything you have earned is still yours.</p>
+          {newClassWaiting(game.save) && <p>A new climber has come: the {CLASSES[newClassWaiting(game.save)!].name} (Settings › Change class).</p>}
           <button type="button" class="btn primary" data-track="bloodmoon-continue" onClick={passBloodMoon} ref={(el) => el?.focus()}>
             Continue
           </button>

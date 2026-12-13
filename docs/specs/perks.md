@@ -116,7 +116,9 @@ builds on that:
   `setHunt`), counted from the next climb. A hunt drops no common gear
   materials (rares and boss drops still drop), so a sitting's farming is a
   real choice between gear and perks, and no ordinary climb or boss farm
-  ever meets the tainted.
+  ever meets the tainted. The switch shows once that climber has seen
+  the final boss (`finalOpen`) or holds a trophy (playtest Blood Moon
+  round 3: a new climber in tower I was offered it).
 - **P12 (Must)** Wisdom and luck do not raise taint chances or trophies
   (the owner, 2026-12-10), and no perk does (P2). A perk that paid out
   more of what it is bought with would feed on itself.

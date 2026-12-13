@@ -13,7 +13,7 @@ import { placeAt } from '../game/forecast';
 import type { Tally } from '../game/forecast';
 import { PATH_HORIZON, PATH_STEPS, SMALL, SURE, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, inDepth, meditationProblem, meditationTowers } from '../game/optimize';
 import type { Goal, Points, TreeNode, TreeResult, Why } from '../game/optimize';
-import { boughtSince, costOf, finalOpen, hero, holdings, shortOf, trophyHome, upgradeName } from '../game/sim';
+import { bloodMoon, boughtSince, costOf, finalOpen, hero, holdings, moonRisen, shortOf, trophyHome, upgradeName, weighKindOf } from '../game/sim';
 import type { Upgrade, WeighKind } from '../game/sim';
 import type { Character, ClassId, PointId } from '../game/types';
 import { PERK_ICON } from './huntArt';
@@ -100,7 +100,7 @@ const GOAL_WORDS: { id: Goal; name: string; icon: string; line: (newest: string)
   { id: 'xp', name: 'More XP', icon: 'star', line: () => 'Level faster, in any tower', text: 'The most experience a minute of game time (as at 1x), the wait at the gate counted, in whichever tower unlocked gives the most.' },
   { id: 'gold', name: 'More gold', icon: 'coin', line: () => 'Earn faster, in any tower', text: 'The most gold a minute of game time (as at 1x), the wait at the gate counted, in whichever tower unlocked pays the most.' },
 ];
-/** The final boss as a goal: offered once it shows itself (`finalOpen`). */
+/** The final boss as a goal: offered once it shows itself (`finalOpen`), until this climber has beaten it (`moonRisen`). */
 const bossName = FINAL_BOSS.name.replace(/^The /, 'the ');
 const BOSS_GOAL: (typeof GOAL_WORDS)[number] = { id: 'boss', name: `Face ${bossName}`, icon: 'flame', line: () => 'Take more of its health', text: `The most of ${bossName}'s health an attempt takes. The perks of the Hunt are weighed too, and every wait counts hunts and climbs in the towers, since an attempt pays nothing.` };
 const goalWords = (id: Goal) => (id === 'boss' ? BOSS_GOAL : GOAL_WORDS.find((g) => g.id === id)!);
@@ -116,6 +116,7 @@ const KIND_WORDS: Record<WeighKind, { name: string; text: string }> = {
   skills: { name: 'Skills', text: 'A rank or an alteration of each skill, with the training it takes (experience and gold).' },
   tier: { name: 'Tiers', text: "A piece's next tier, with its tower's boss drop." },
   perks: { name: 'Perks', text: 'The next rank of each perk of the Hunt, bought with trophies and gold. They count only against the tainted.' },
+  penta: { name: 'Pentagram', text: 'Binding each pact a demon has offered (for soul power), and grafting each stone of the pouch onto the place of its own kind it betters (for dust).' },
 };
 
 const SORT_WORDS: { id: MeditationSort; name: string; text: string }[] = [
@@ -209,6 +210,10 @@ function upIcon(up: Upgrade, c: Character): string {
       return up.skill;
     case 'perk':
       return PERK_ICON[up.perk];
+    case 'pact':
+      return 'crescent';
+    case 'graft':
+      return 'shard';
   }
 }
 
@@ -252,7 +257,13 @@ function pointsText(ids: PointId[]): string {
 }
 
 /** A time guessed ahead, rounded up so it never promises less than it takes: "≈ 45 s", "≈ 2 min". */
-const aboutTime = (secs: number) => (secs < 50 ? `${Math.ceil(secs / 5) * 5} s` : `${Math.ceil(secs / 60)} min`);
+/** A guess of a meditation's length, rounded up, as a span over a minute: "≈ 6-8 min" (a single figure read as a promise). */
+const aboutTime = (secs: number) => {
+  if (secs < 50) return `${Math.ceil(secs / 5) * 5} s`;
+  const lo = Math.ceil(secs / 60);
+  const hi = Math.ceil((secs * 1.35) / 60);
+  return hi > lo ? `${lo}-${hi} min` : `${lo} min`;
+};
 
 /** Minutes as the list says them. */
 const waitText = (min: number) => (min <= 0 ? 'now' : min < 90 ? `${Math.max(1, Math.round(min))} min` : `${Math.round(min / 60)} h`);
@@ -283,7 +294,7 @@ function Ask({ title, text }: { title: string; text: string }) {
 /** Held upright, how far down the answer starts: the scene shows as a band across the top. */
 const PORTRAIT_BAND = 150;
 
-function SceneCanvas({ classId, deep }: { classId: ClassId; deep: boolean }) {
+function SceneCanvas({ classId, deep, moon }: { classId: ClassId; deep: boolean; moon: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const deepRef = useRef(deep);
   useEffect(() => {
@@ -294,8 +305,8 @@ function SceneCanvas({ classId, deep }: { classId: ClassId; deep: boolean }) {
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d')!;
     const t0 = performance.now();
-    return addPainter((now) => paintMeditation(ctx, classId, (now - t0) / 1000, deepRef.current));
-  }, [classId]);
+    return addPainter((now) => paintMeditation(ctx, classId, (now - t0) / 1000, deepRef.current, moon));
+  }, [classId, moon]);
   const { width, height, portrait } = ui.layout;
   // Wide, the scene covers the screen in whole steps; held upright, it is a band across the top (PORTRAIT_BAND).
   const s = portrait ? width / ART_W : Math.max(Math.ceil(width / ART_W), Math.ceil(height / ART_H));
@@ -442,7 +453,7 @@ export function MeditationScreen() {
   const vars = css({ '--acc': look.accent, '--acc-soft': look.soft, '--acc-hi': look.hi, '--acc-lo': look.lo });
   return (
     <div class="meditation" style={vars} role="dialog" aria-label={`${c.name} meditates`}>
-      <SceneCanvas classId={c.classId} deep={running || done || failed || !!k || !!plan} />
+      <SceneCanvas classId={c.classId} moon={bloodMoon(game)} deep={running || done || failed || !!k || !!plan} />
       {(u.screen === 'config' || (u.screen === 'kept' && !k)) && <Start />}
       {running && <Vision m={m!} p={shown} />}
       {plan && <Weighing p={plan} />}
@@ -501,7 +512,8 @@ function Start() {
           </button>
         </div>
         <span class="med-label">What for?</span>
-        {[...GOAL_WORDS, ...(finalOpen(game) ? [BOSS_GOAL] : [])].map((g) => (
+        {/* The boss as a goal only until this climber has beaten it: after, it could only answer "Beaten" (playtest Blood Moon round 2). */}
+        {[...GOAL_WORDS, ...(finalOpen(game) && !moonRisen(hero(game)) ? [BOSS_GOAL] : [])].map((g) => (
           <button type="button" key={g.id} class={`med-goal ${u.goal === g.id ? 'last' : ''}`} disabled={!!problem} onClick={() => beginMeditation(g.id)} {...tipProps(g.name, `${g.text} Your climber as they are, with everything weighed: the points, levels, gear, tiers and skills. Free; the next climb waits.`)}>
             <Sprite name={g.icon} size={40} />
             <b>{g.name}</b>
@@ -513,7 +525,9 @@ function Start() {
           <p class="med-dim center">{problem}</p>
         ) : (
           <div class="med-head">
-            <span class="med-dim">≈ {aboutTime(meditationSeconds(u.goal ?? 'depth'))} · free</span>
+            <span class="med-dim" tabIndex={0} {...tipProps('How long', 'A guess, from how long the last meditation took here and how much there is to weigh. "Wake ▸ best so far" stops it at any time and keeps the best found.')}>
+              ≈ {aboutTime(meditationSeconds(u.goal ?? 'depth'))} · free
+            </span>
             {k && (
               <button type="button" class="med-chip" onClick={() => showMeditationChoices(false)}>
                 Last list · {minutesAgo(k.at)} ›
@@ -843,7 +857,7 @@ const minutesAgo = (at: number) => {
 };
 
 /** Which kind of row an upgrade is, as the list narrows. */
-const kindOf = (up: Upgrade): WeighKind => (up.kind === 'level' ? 'level' : up.kind === 'rank' || up.kind === 'ranks' ? 'gear' : up.kind === 'tier' ? 'tier' : up.kind === 'perk' ? 'perks' : 'skills');
+const kindOf = (up: Upgrade): WeighKind => weighKindOf(up);
 
 /** One row of the shopping list: a point move or an upgrade, with what it does, when it can be had and what that is worth. */
 interface ListRow {
@@ -877,9 +891,16 @@ const SORTS: Record<MeditationSort, (a: ListRow, b: ListRow) => number> = {
   big: (a, b) => b.gain - a.gain,
 };
 
-/** The list's order: what can be had before what cannot, the surely better before the rest, then the sort chosen. */
+/** A row luck says is worse than the climber now: its figure shows in red. */
+const surelyWorse = (r: ListRow) => !r.better && !r.unsure && r.gain + SURE * r.error < 0;
+
+/**
+ * The list's order: what can be had before what cannot, the surely worse after every row that is not (playtest
+ * Blood Moon round 3: binds at −10% stood 2nd and 3rd under Best value, above rows that might gain), the surely
+ * better before the rest, then the sort chosen.
+ */
 const sortRows = (rows: ListRow[], sort: MeditationSort) =>
-  [...rows].sort((a, b) => Number(a.bought) - Number(b.bought) || Number(a.wait === null) - Number(b.wait === null) || Number(b.better) - Number(a.better) || Number(a.unsure) - Number(b.unsure) || SORTS[sort](a, b));
+  [...rows].sort((a, b) => Number(a.bought) - Number(b.bought) || Number(a.wait === null) - Number(b.wait === null) || Number(surelyWorse(a)) - Number(surelyWorse(b)) || Number(b.better) - Number(a.better) || Number(a.unsure) - Number(b.unsure) || SORTS[sort](a, b));
 
 /**
  * The answer: the tower it was weighed in (and every tower compared, for
@@ -999,7 +1020,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                 <Chip on={show === 'all'} onClick={() => showMeditationKind('all')}>
                   All <small>{rows.length}</small>
                 </Chip>
-                {(['points', 'level', 'skills', 'gear', 'tier', 'perks'] as WeighKind[])
+                {(['points', 'level', 'skills', 'gear', 'tier', 'perks', 'penta'] as WeighKind[])
                   .filter((k) => counts.has(k))
                   .map((k) => (
                     <Chip key={k} on={show === k} onClick={() => showMeditationKind(k)} tip={[KIND_WORDS[k].name, KIND_WORDS[k].text]}>
@@ -1055,7 +1076,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                         <b class="med-luck" {...tipProps('Unclear', `Luck could not tell, on ${fmtNum(r.climbs ?? 0)} climbs, whether it adds anything: somewhere from ${pct(r.gain - SURE * r.error)} to ${pct(r.gain + SURE * r.error)} ${more}.`)}>
                           unclear
                         </b>
-                      ) : r.gain + SURE * r.error < 0 ? (
+                      ) : surelyWorse(r) ? (
                         <b class="med-worse" {...tipProps('Worse', `Surely worse than you are now, beyond luck, on ${fmtNum(r.climbs ?? 0)} climbs.`)}>
                           {pct(r.gain)}
                         </b>

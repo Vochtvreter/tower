@@ -4,15 +4,16 @@
  * (every material, where it drops, what is held).
  */
 
-import { CLASSES, DROPS, ENEMIES, GEAR_LINES, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
+import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, hero, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf } from '../game/sim';
-import type { Character, EffectId, Piece } from '../game/types';
+import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
+import type { Character, EffectId, Game, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
 import type { BagKind, BagSort, GearTab, UpgradesView } from '../store';
 import { CoinGlyph, compact, fmt } from './common';
-import { figureStyle, fitScale, looksOf, pieceStyle } from './gearArt';
+import { fitScale, looksOf, moonMark, moonTouch, pieceStyle } from './gearArt';
+import { ClimberArt } from './ClimberArt';
 import { MAT_IDS, matArt } from './matArt';
 import { Sprite } from './Sprite';
 import { PathMark, nextOnPathIs } from './PathMark';
@@ -32,6 +33,16 @@ function lineFigure(c: Character, line: LineDef, rank: number): { value: string;
   return { value: `${fx.id === 'haste' ? '−' : '+'}${pct(fx.value)}`, label: FX_LABEL[fx.id] ?? fx.id, color: FX_COLOR };
 }
 
+/** What a line whose stat stands past its cap says (T3: "+146.5% crit" read as owned while the panel showed 75%). */
+function capWords(c: Character, line: LineDef): { note: string; tip: string; rank: string } | null {
+  const cap = pastCap(c, line);
+  if (!cap) return null;
+  const at = cap.what === 'crit' ? `${cap.cap}%` : pct(cap.cap);
+  const stop = cap.what === 'crit' ? `Crit chance stops at ${at}, and yours is there` : `Cooldowns stop at ${at} shorter, and yours are there`;
+  const into = cap.what === 'crit' ? `each point past it makes your crits hit ${pct(CRIT_OVER)} of a hit harder` : `each 1% past it makes your skills hit ${pct(HASTE_OVER / 100)} harder`;
+  return { note: cap.what === 'crit' ? 'past the cap: crit damage' : 'past the cap: skill damage', tip: `${stop}: ${into}.`, rank: `${stop}: ${into}.` };
+}
+
 /** A material's icon at a size, in its tint (dark when not found yet). */
 export function MatIcon({ mat, size, dark }: { mat: string; size: number; dark?: boolean }) {
   const art = matArt(mat);
@@ -39,11 +50,15 @@ export function MatIcon({ mat, size, dark }: { mat: string; size: number; dark?:
   return <Sprite name={art.icon} size={size} style={filter ? { filter, opacity: dark ? 0.5 : undefined } : undefined} />;
 }
 
-/** The monsters that drop a material. */
+/** The monsters that drop a material, by name. */
 function droppedBy(mat: string): string[] {
-  return Object.entries(DROPS)
-    .filter(([, drops]) => drops.includes(mat))
-    .map(([type]) => ENEMIES[type]?.name ?? type);
+  return droppersOf(mat).map((type) => ENEMIES[type]?.name ?? type);
+}
+
+/** Where a material drops, for its tip: who drops it, if any monster does, and in which tower. */
+function dropsWhere(mat: string): string {
+  const by = droppedBy(mat);
+  return by.length ? `Dropped by ${by.join(', ')} in ${towerOf(mat)}.` : `It drops in ${towerOf(mat)}.`;
 }
 
 /** The tower a material drops in, by name. */
@@ -137,7 +152,7 @@ function buyMax(c: Character, line: LineDef) {
   const from = c.ranks[line.id] ?? 0;
   act(() => {
     let n = 0;
-    while (n < MAX_AT_ONCE && !rankProblem(game, line.id) && buyRank(game, line.id)) n++;
+    while (n < MAX_AT_ONCE && worthBuying(game, line) && buyRank(game, line.id)) n++;
     const u = ui.upgrades;
     if (!n || !u) return;
     const to = from + n;
@@ -150,32 +165,59 @@ function buyMax(c: Character, line: LineDef) {
 /** The most ranks one press of Max buys: far more than a band holds, only a guard. */
 const MAX_AT_ONCE = 200;
 
+/** Whether ×N may buy a line's next rank (past a cap a rank still adds crit or skill damage). */
+function worthBuying(g: Game, line: LineDef): boolean {
+  return !rankProblem(g, line.id);
+}
+
+/** A copy of the game whose climber can be spent on: buying touches only the climber (its materials, ranks and gold). */
+function spendable(g: Game): Game {
+  const id = g.save.classId!;
+  return { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(g.save.chars[id]) } } };
+}
+
+/** How many ranks of a line `g`'s climber could buy one after another, up to `limit` (on a copy: nothing is spent). */
+function ranksPayable(g: Game, lineId: string, limit = MAX_AT_ONCE): number {
+  const copy = spendable(g);
+  let n = 0;
+  const line = GEAR_LINES[copy.save.classId!].find((l) => l.id === lineId)!;
+  while (n < limit && worthBuying(copy, line) && buyRank(copy, lineId)) n++;
+  return n;
+}
+
 /**
  * How many ranks of a line could be bought one after another now, up to `limit` (tried on a copy, nothing spent), and
- * what that leaves the class's other lines that pay with the same material: those that could pay their next rank
- * before and could not after (playtest round 3: ×N emptied a shared material into one line and stranded its sibling).
- * It only says so; nothing is picked between lines.
+ * what that leaves the class's other lines that pay with the same material: every one whose ranks the material pays
+ * for would fall (playtest Blood Moon round 2: Edge ×11 left Point one rank of twelve, and said nothing, since Point
+ * could still pay its next). It only says so; nothing is picked between lines.
  */
-function affordableRanks(line: LineDef, limit = MAX_AT_ONCE): { n: number; starves: string[] } {
-  if (rankProblem(game, line.id)) return { n: 0, starves: [] };
-  // Buying touches only the climber (its materials, ranks and gold): a copy of it alone will do.
+function affordableRanks(line: LineDef, limit = MAX_AT_ONCE): { n: number; to: number; starves: string[] } {
+  if (rankProblem(game, line.id)) return { n: 0, to: 0, starves: [] };
   const id = game.save.classId!;
-  const copy = { ...game, save: { ...game.save, chars: { ...game.save.chars, [id]: structuredClone(game.save.chars[id]) } } };
+  const copy = spendable(game);
   const own = nextRank(hero(game), line.id);
   let n = 0;
-  while (n < limit && !rankProblem(copy, line.id) && buyRank(copy, line.id)) n++;
-  if (n < 2 || !own) return { n, starves: [] };
+  while (n < limit && worthBuying(copy, line) && buyRank(copy, line.id)) n++;
   const after = copy.save.chars[id]!;
+  const to = after.ranks[line.id] ?? 0;
+  if (n < 2 || !own) return { n, to, starves: [] };
   const starves: string[] = [];
   for (const other of GEAR_LINES[id]) {
     if (other.id === line.id) continue;
     const nr = nextRank(hero(game), other.id);
-    if (!nr || (nr.mat !== own.mat && nr.rare !== own.mat) || rankProblem(game, other.id) || !rankProblem(copy, other.id)) continue;
+    if (!nr || (nr.mat !== own.mat && nr.rare !== own.mat) || rankProblem(game, other.id)) continue;
+    const was = ranksPayable(game, other.id);
+    const left = ranksPayable(copy, other.id);
+    if (left >= was) continue;
+    if (left > 0) {
+      starves.push(`${other.name} ${left} ${left === 1 ? 'rank' : 'ranks'} (was ${was})`);
+      continue;
+    }
     const has = nr.mat === own.mat ? canPay(after, nr.band, other.role, nr.up) : canPay(after, nr.band, 'rare', nr.up);
     const needs = nr.mat === own.mat ? nr.n : nr.rares;
-    starves.push(`${other.name} short of ${MAT_NAME[own.mat]} (${fmt(has)} of ${fmt(needs)})`);
+    starves.push(`${other.name} short of ${MAT_NAME[own.mat]} (${fmt(has)} of ${fmt(needs)}; was ${was} ${was === 1 ? 'rank' : 'ranks'})`);
   }
-  return { n, starves };
+  return { n, to, starves };
 }
 
 /** Raise a piece to its next tier, and show its new look on the figure. */
@@ -187,7 +229,8 @@ function raise(c: Character, piece: Piece) {
     if (!u) return;
     const name = `${lookName(c.classId, piece, tier)} ${pieceDef(c, piece).short}`;
     // The last tier wears the last look (round 4: "New look" over a figure that had not changed): it says what it gives instead.
-    const same = tierLook(c.classId, piece, tier) === tierLook(c.classId, piece, tier - 1);
+    // (past Ascended, the moon's touch grows a step a tier: a new look)
+    const same = tierLook(c.classId, piece, tier) === tierLook(c.classId, piece, tier - 1) && moonTierOf(c.classId, piece, tier) === moonTierOf(c.classId, piece, tier - 1);
     u.lastBuy = { piece, n: (u.lastBuy?.n ?? 0) + 1, text: `Ranks up to ${rankCap(tier)} open`, look: same ? '' : name, same: same ? `${name} · +${Math.round(TIER_BONUS * 100)}% to all its ranks` : undefined };
     delete u.peek[piece];
   });
@@ -225,16 +268,26 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
   const problem = rankProblem(game, line.id);
   // Max shows only when more than one rank can be paid now (ux T7); it says how many, and what it leaves the lines
   // that share its material.
-  const { n: many, starves } = problem ? { n: 0, starves: [] } : affordableRanks(line);
+  const { n: many, to, starves } = problem ? { n: 0, to: 0, starves: [] } : affordableRanks(line);
   const leaves = starves.length ? ` Leaves ${starves.join('; ')}.` : '';
+  // Under the moon a line in the Ascended ranks steps straight into the next set's first band (`rankAfter`): the one
+  // rank is as big as the ranks it passes, so say so (playtest Blood Moon round 1: rank 39, then 50, at +59%).
+  const next = nextRank(c, line.id);
+  const cap = capWords(c, line);
+  const skip = (cap ? ` ${cap.rank}` : '') + (next && next.rank > (c.ranks[line.id] ?? 0) + 1 ? ` Under the moon it steps straight to rank ${next.rank}, the first of ${(TOWERS[TOWER_ORDER[next.band - 1]]?.name ?? 'the next band').replace(/^The /, 'the ')}'s band, past the rest of the Ascended ranks: a bigger step than the ranks after it.` : '');
   return (
     <>
-      {many > 1 && (
-        <button type="button" class={`upg-btn amber upg-max ${starves.length ? 'warn' : ''}`} data-track="rank-max" onClick={() => buyMax(c, line)} {...tipProps(`Upgrade ${line.name} ×${many}`, `Buys ${many} ranks of ${line.name} one after another, each at its own price, as far as your materials and gold go and its tier allows. For good.${leaves}`)}>
+      {/* The ×N slot is always there, hidden when it has nothing to buy, so Upgrade never moves under the pointer (QA systems 2.11). */}
+      {many > 1 ? (
+        <button type="button" class={`upg-btn amber upg-max ${starves.length ? 'warn' : ''}`} data-track="rank-max" onClick={() => buyMax(c, line)} {...tipProps(`Upgrade ${line.name} ×${many}`, `Buys ${many} ranks of ${line.name} one after another (ranks ${c.ranks[line.id] ?? 0} → ${to}), each at its own price, as far as your materials and gold go and its tier allows. For good.${skip}${leaves}`)}>
           ×{many}
         </button>
+      ) : (
+        <span class="upg-btn upg-max upg-max-none" aria-hidden="true">
+          ×2
+        </span>
       )}
-      <button type="button" class={`upg-btn ${problem ? 'off' : 'amber'}`} disabled={!!problem} onClick={() => buyLine(c, line)} {...tipProps(`Upgrade ${line.name}`, problem ?? 'Raises it one rank, for good.')}>
+      <button type="button" class={`upg-btn ${problem ? 'off' : 'amber'}`} disabled={!!problem} onClick={() => buyLine(c, line)} {...tipProps(`Upgrade ${line.name}`, `${problem ?? 'Raises it one rank, for good.'}${skip}`)}>
         Upgrade
       </button>
     </>
@@ -242,13 +295,13 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
 }
 
 /** The climber as the gear pages show it: what an upgrade just bought lights up on it. */
-function GearFigure({ c, looks, k, label, u, piece }: { c: Character; looks: Record<Piece, number>; k: number; label: string; u: UpgradesView; piece: Piece }) {
+function GearFigure({ c, worn, k, label, u, piece }: { c: Character; worn: Record<Piece, number>; k: number; label: string; u: UpgradesView; piece: Piece }) {
   // What was just bought shows on its own piece's page only (ux T14b).
   const last = u.lastBuy?.piece === piece ? u.lastBuy : null;
   return (
     <div class="upg-figwrap" style={{ width: `${104 * k}px`, height: `${124 * k}px` }}>
-      <i role="img" aria-label={label} class="upg-idle" style={figureStyle(c.classId, looks, k)} />
-      {last && <i key={`f${last.n}`} aria-hidden="true" class="upg-idle upg-flash" style={figureStyle(c.classId, looks, k, last.piece)} />}
+      <ClimberArt classId={c.classId} worn={worn} k={k} label={label} />
+      {last && <ClimberArt key={`f${last.n}`} classId={c.classId} worn={worn} k={k} class="upg-flash" flash={last.piece} />}
       {last && (
         <span key={`p${last.n}`} class="upg-pop" role="status">
           {last.text}
@@ -264,7 +317,7 @@ function GearFigure({ c, looks, k, label, u, piece }: { c: Character; looks: Rec
 }
 
 const TABS = (c: Character): { id: GearTab; name: string; ready: number; icon: preact.JSX.Element }[] => [
-  ...PIECES.map((p) => ({ id: p as GearTab, name: pieceDef(c, p).name, ready: pieceUpgradesReady(game, p), icon: <i style={pieceStyle(c.classId, p, lookOf(c, p), fitScale(c.classId, p, 28, 28))} /> })),
+  ...PIECES.map((p) => ({ id: p as GearTab, name: pieceDef(c, p).name, ready: pieceUpgradesReady(game, p), icon: <i style={{ ...pieceStyle(c.classId, p, lookOf(c, p), fitScale(c.classId, p, 28, 28)), filter: moonTouch(moonTierOf(c.classId, p, tierOf(c, p))) || undefined }} /> })),
   { id: 'bag', name: 'Material bag', ready: 0, icon: <MatIcon mat="hide" size={28} /> },
 ];
 
@@ -306,9 +359,23 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const prog = tierProgress(c, piece);
   const shown = u.peek[piece] ?? prog.tier;
   const all = tiersOf();
-  const big = Math.max(2, Math.floor(fitScale(c.classId, piece, 320, 380)));
+  // fits the stage at 1420x800 with the figure row's margin: at 380 high the Coat's hat was cut off (Blood Moon round 2, R8)
+  const big = Math.max(2, Math.floor(fitScale(c.classId, piece, 320, 300)));
   const art = (t: number) => tierLook(c.classId, piece, t);
-  const looks = { ...looksOf((p) => lookOf(c, p)), [piece]: art(shown) };
+  // past Ascended, the last look with the moon's touch, a step a tier
+  const touch = (t: number) => moonTouch(moonTierOf(c.classId, piece, t));
+  // and its mark, I to V, so the tiers tell apart at a glance (Blood Moon round 2, R4)
+  const mark = (t: number) => {
+    const m = moonMark(moonTierOf(c.classId, piece, t));
+    return m ? (
+      <span class="moon-mark" aria-hidden="true">
+        <Sprite name="crescentPale" size={10} />
+        {m}
+      </span>
+    ) : null;
+  };
+  // the climber as it stands, with this piece at the tier shown
+  const worn = { ...looksOf((p) => wornOf(c, p)), [piece]: art(shown) + moonTierOf(c.classId, piece, shown) };
   const name = (i: number) => lookName(c.classId, piece, i);
   const costOf = (i: number) => tierCost(i);
   const showing = shown === prog.tier ? `Wearing ${name(shown)}` : shown < prog.tier ? `Earlier tier · ${name(shown)}` : `Preview · ${name(shown)} for ${costOf(shown).n} ${MAT_NAME[costOf(shown).mat]}`;
@@ -342,8 +409,11 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           <span class={`upg-lbl upg-showing ${shown > prog.tier ? 'peek' : ''}`}>{showing}</span>
           <i class="upg-halo" />
           <div class="row upg-onefigs">
-            <i role="img" aria-label={`${def.name}, ${name(shown)}`} style={pieceStyle(c.classId, piece, art(shown), big)} />
-            <GearFigure c={c} looks={looks} k={2} u={u} piece={piece} label={`${c.name} with the ${name(shown)} ${def.short}`} />
+            <span class="upg-onepiece">
+              <i role="img" aria-label={`${def.name}, ${name(shown)}`} style={{ ...pieceStyle(c.classId, piece, art(shown), big), filter: touch(shown) || undefined }} />
+              {mark(shown)}
+            </span>
+            <GearFigure c={c} worn={worn} k={2} u={u} piece={piece} label={`${c.name} with the ${name(shown)} ${def.short}`} />
           </div>
         </div>
         <div class="upg-col upg-gap8 upg-looksbox">
@@ -361,7 +431,8 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                 {...tipProps(name(i), i === 0 ? `Ranks up to ${rankCap(0)}.` : `${costOf(i).n} ${MAT_NAME[costOf(i).mat]} from the boss of ${TOWERS[TOWER_ORDER[i - 1]].name}. Ranks up to ${i >= all ? 'the last' : rankCap(i)}.`)}
               >
                 <span class="upg-lk">
-                  <i style={{ ...pieceStyle(c.classId, piece, art(i), fitScale(c.classId, piece, 50, 50)), ...(i > prog.tier ? { opacity: 0.45, filter: 'grayscale(.6)' } : {}) }} />
+                  {mark(i)}
+                  <i style={{ ...pieceStyle(c.classId, piece, art(i), fitScale(c.classId, piece, 50, 50)), filter: [touch(i), i > prog.tier ? 'grayscale(.6)' : ''].join(' ').trim() || undefined, ...(i > prog.tier ? { opacity: 0.45 } : {}) }} />
                 </span>
                 <span class="upg-lknm">{name(i)}</span>
                 <em>{i === prog.tier ? 'now' : i < prog.tier ? 'had' : `boss ${TIER_NAME[i - 1]}`}</em>
@@ -396,19 +467,19 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''} ${later ? 'upg-later' : ''}`}
                   data-track="mat-source"
                   onClick={() => viewUpgrades((v) => ((v.gear = 'bag'), Object.assign(v.bag, { q: MAT_NAME[m] ?? m, tower: 'all', kind: 'all', used: false, held: false, page: 0 })))}
-                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(can)} usable · ${fmt(held)} held.${later ? ' For the ranks the next raise opens.' : ''} Dropped by ${droppedBy(m).join(', ')} in ${towerOf(m)}.${more > 0 ? ` ${fmt(more)} of it from other towers' materials: later ones count one for one, earlier ones ${UP_PAY} for one and only toward a line's first rank in a band.` : ''}${info?.towerId === here ? ' That is the tower you are at.' : ''} Click to find it in the Material bag.`)}
+                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(can)} usable · ${fmt(held)} held.${later ? ' For the ranks the next raise opens.' : ''} ${dropsWhere(m)}${more > 0 ? ` ${fmt(more)} of it from other towers' materials: later ones count one for one, earlier ones ${UP_PAY} for one and only toward a line's first rank in a band.` : ''}${info?.towerId === here ? ' That is the tower you are at.' : ''} Click to find it in the Material bag.`)}
                 >
                   <MatIcon mat={m} size={30} />
                   <span class="upg-col upg-min0">
-                    {/* What can be paid leads, as the rows count it; ⇄ when other towers' materials stand in (the tip says how many are held). */}
-                    <span class="fs19 clip">
-                      <span class={more > 0 ? 'upg-swap' : ''}>{compact(can)}</span>
-                      {more > 0 && <span class="upg-more"> ⇄</span>}
-                      {!later && mats.length < 3 && <span class="dim fs15"> {info?.towerId === here ? 'from here' : towerOf(m)}</span>}
-                    </span>
+                    {/* What can be paid leads, as the rows count it. Three lines on every chip, so the card keeps its height after a
+                        buy (playtest Blood Moon round 2: the rows under it moved 18px when "after the raise" came or went). */}
+                    <span class="fs19 clip">{compact(can)}</span>
                     {/* On its own line: beside the figure it was cut to "after the r…" (round 4, Nora). */}
                     <span class="dim fs15 clip">{MAT_NAME[m]}</span>
-                    {later && <span class="dim fs15">after the raise</span>}
+                    {/* Where the rest comes from, in words: "⇄" alone was read as nothing (playtest Blood Moon round 2). */}
+                    <span class={`dim fs15 clip ${more > 0 && !later ? 'upg-swap' : ''}`}>
+                      {later ? 'after the raise' : more > 0 ? `${compact(held)} held + ${compact(more)} traded` : info?.towerId === here ? 'from here' : towerOf(m)}
+                    </span>
                   </span>
                 </button>
               );
@@ -453,6 +524,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           const next = nextRank(c, line.id);
           const then = next ? lineFigure(c, line, next.rank) : null;
           const capped = rank >= prog.cap;
+          const statCap = capWords(c, line);
           // The tower whose rare this line's next rank waits on, when the climber stands elsewhere.
           const rare = rareFrom(c, line, here);
           // The band of ranks the next one falls in (the last one's, at the top of the tier).
@@ -479,18 +551,18 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                     </>
                   )}{' '}
                   <span class="dim fs18">{now.label}</span>
+                  {statCap && (
+                    <span class="dim fs17 upg-capnote" {...tipProps('At the cap', statCap.tip)}>
+                      {' '}
+                      · {statCap.note}
+                    </span>
+                  )}
                 </span>
                 <span class="ml-auto row upg-gap10">
                   {capped && next ? <span class="dim fs17">Top of {name(prog.tier)}</span> : <LineCost c={c} line={line} />}
                 </span>
               </div>
-              {/* On a line of its own: in the value's row it squeezed "+30% → +31.3%" into four lines (round 4, Ada). */}
-              {rare && next && (
-                <div class="row upg-gochip-row">
-                  <GoChip towerId={rare} mat={next.rare} from={line.id} why={`Rank ${next.rank} also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}, which drops in ${TOWERS[rare].name} (a later tower's will do).`} />
-                </div>
-              )}
-              <div class="row upg-gap3">
+              <div class="row upg-gap3 upg-piprow">
                 {Array.from({ length: to - from }, (_, i) => (
                   <i key={i} class={`upg-pip ${i === rank - from && !capped ? 'at' : ''}`} style={{ background: i < rank - from ? now.color : undefined }} />
                 ))}
@@ -498,6 +570,12 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   ranks {from + 1}–{to}
                   {capped && next ? ` · raise the ${def.short} to ${name(prog.tier + 1)} for more` : ''}
                 </span>
+                {/* In the pips' row, not a row of its own (in the value's row it squeezed "+30% → +31.3%" into four lines, round 4, Ada): coming and going, a row of its own moved every card under it (QA systems 2.11). */}
+                {rare && next && (
+                  <span class="ml-auto upg-gochip">
+                    <GoChip towerId={rare} mat={next.rare} from={line.id} why={`Rank ${next.rank} also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}, which drops in ${TOWERS[rare].name} (a later tower's will do).`} />
+                  </span>
+                )}
               </div>
               {rare && <GoAsk towerId={rare} from={line.id} />}
             </section>

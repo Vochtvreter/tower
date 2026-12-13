@@ -4,9 +4,9 @@
  */
 
 import { useContext, useEffect, useRef } from 'preact/hooks';
-import { currentRoom, hero, lookOf, uses } from '../game/sim';
+import { currentRoom, hero, moonTiers, uses, wornOf } from '../game/sim';
 import type { Enemy, Run } from '../game/types';
-import { TOWERS } from '../game/data';
+import { MOON_MOVES, TOWERS } from '../game/data';
 import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
 import { MOTION_FPS } from '../frameRate';
 import { bulwarkAura, foeFx, motes, moveFx, wardAura } from '../render/effects';
@@ -14,7 +14,7 @@ import { heroMoonFx, moonMoveFx } from '../render/moonFx';
 import type { HeroMoon } from '../render/moonFx';
 import { drawFx, playFx, startFx } from '../render/fx';
 import { addFloats, drawFloats, fadeFloats, newFloats, plateBand } from './floats';
-import type { Floats } from './floats';
+import type { FloatPlace, Floats } from './floats';
 import type { FxNode, FxRun } from '../render/fx';
 import { drawHero, HERO_RIGS, heroPlace, newHeroLook } from '../render/hero';
 import type { HeroLook, Stance } from '../render/hero';
@@ -24,9 +24,10 @@ import { MOVE_LOOKS } from '../render/looks';
 import { clip, play } from '../render/anim';
 import { SceneContext } from './SceneLayer';
 import type { Scene } from '../render/scene';
-import { aimAt, AUTHORED, enemySizeOf, foePlace, foesOf, heroView } from './climbView';
+import { aimAt, AUTHORED, enemySizeOf, foePlace, foeStatusWords, foesOf, heroView } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
+import { moonRim } from './gearArt';
 
 /** The authored space (`.authored` in styles.css): its offset in the room and its scale. */
 const AUTHORED_LEFT = 250 - (200 * 2) / 3;
@@ -88,8 +89,12 @@ interface FxState {
   lastAct: number;
   lastFloat: number;
   foeKey: string;
+  /** The enemy in front when last seen. */
+  front: Enemy | null;
   /** The blows already seen of each of a pack's members behind the one in front, by its number. */
   packSwings: Map<number, number>;
+  /** The pack's members behind the one in front as last drawn, by number: the one that steps up is among them. */
+  packUids: Set<number>;
   aim: number;
   /** The target's plate and newest number, about its middle (authored): the bolt passes behind them. */
   gap?: [number, number];
@@ -128,10 +133,10 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.look.hurtSeq = run.heroHurtSeq;
   }
   const l = s.look;
-  // the climber wears its gear's looks
-  const w = lookOf(c, 'weapon');
-  const o = lookOf(c, 'offhand');
-  const a = lookOf(c, 'armor');
+  // the climber wears its gear's looks, past Ascended in their moon tiers' casts
+  const w = wornOf(c, 'weapon');
+  const o = wornOf(c, 'offhand');
+  const a = wornOf(c, 'armor');
   if (!l.looks || l.looks.weapon !== w || l.looks.offhand !== o || l.looks.armor !== a) l.looks = { weapon: w, offhand: o, armor: a };
   const v = heroView(run, c, heroStatsNow());
   l.speed = speed;
@@ -165,7 +170,11 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   l.bulwark = v.bulwark;
   l.ironwill = v.ironwill;
   l.poisoned = !!run.poison;
-  l.moonlit = !!TOWERS[run.towerId]?.moon;
+  // in the Blood Moon's light, and wherever it goes once its gear is past Ascended (the moon's tiers)
+  const moonTier = moonTiers(c);
+  l.moonlit = !!TOWERS[run.towerId]?.moon || moonTier > 0;
+  // each moon tier its own rim, baked like the red one (Blood Moon round 2, R4)
+  l.moonRim = moonTier > 0 ? moonRim(moonTier) : undefined;
   if (run.ward > 0 && s.wardAt === null) s.wardAt = now;
   if (run.ward <= 0) s.wardAt = null;
   if (run.bulwark && s.bulwarkAt === null) s.bulwarkAt = now;
@@ -180,7 +189,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.aim = aimAt(target);
     // the plate's span, from the room into the authored space, about the enemy's middle
     const mid = AUTHORED_TOP + ((744 - s.aim) * 2) / 3;
-    const [top, bottom] = plateBand(target);
+    const [top, bottom] = plateBand(target, floatPlace(run));
     s.gap = [(top - mid) * AUTHORED, (bottom - mid) * AUTHORED];
   }
   const newActs = run.acts.filter((a) => a.id > s.lastAct);
@@ -221,7 +230,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     if (m.uid === undefined || swings <= (s.packSwings.get(m.uid) ?? 0)) return;
     s.packSwings.set(m.uid, swings);
     if (run.phase !== 'fight') return;
-    const { left, feet } = foePlace(m, i + 1);
+    const { left, feet } = foePlace(m, i + 1, (run.pack?.length ?? 0) + 1);
     const node = foeFx({ type: m.type, seq: swings, left, size: enemySizeOf(m) * AUTHORED, feet });
     if (node) s.foes.push(startFx(node, now, speed));
   });
@@ -234,11 +243,26 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
       const foes = foesOf(run);
       const slot = foes.findIndex((x) => x.uid !== undefined && x.uid === by.uid);
       const who = slot >= 0 ? foes[slot] : run.dying ? { type: by.type, elite: run.dying.elite, boss: run.dying.boss } : (run.enemy ?? { type: by.type });
-      const { left, feet } = foePlace(who as Enemy, slot >= 0 ? slot : (run.dying?.slot ?? 0));
-      s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed }), now, speed));
+      const { left, feet } = foePlace(who as Enemy, slot >= 0 ? slot : (run.dying?.slot ?? 0), slot >= 0 ? foes.length : foes.length + 1);
+      // one behind the one in front has its move named over it: the front one's floats as a word (floats.ts)
+      const name = slot > 0 && !by.landed ? (MOON_MOVES as Partial<Record<string, { name: string }>>)[by.type]?.name : undefined;
+      s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed, name, move: by.move }), now, speed));
     }
   }
-  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen');
+  // a new one in front (the next, or one of a pack stepping up): the gold of the kills before it goes, and stays off it
+  // one of the pack stepping up into the place of the one that fell: the kill's words and gold rise beside it
+  const steppedUp = run.enemy !== s.front && run.enemy?.uid !== undefined && s.packUids.has(run.enemy.uid);
+  if (run.enemy !== s.front) {
+    s.front = run.enemy;
+    fadeFloats(s.floats, now, 'loot');
+  }
+  s.packUids = new Set((run.pack ?? []).map((m) => m.uid!).filter((u) => u !== undefined));
+  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen', { ...floatPlace(run), dying: run.dying, steppedUp });
+}
+
+/** What the floats need to know of the room around the enemy (a pack behind it, and the phone's larger plates) and which of its numbers the player wants. */
+function floatPlace(run: Run): FloatPlace {
+  return { pack: (run.pack?.length ?? 0) > 0, portrait: ui.layout.portrait, numbers: settings.numbers, count: foesOf(run).length + (run.dying ? 1 : 0), status: run.enemy ? foeStatusWords(run, run.enemy).length : 0 };
 }
 
 const NO_TINT = { o: 1, b: 1, glow: 0, gray: 0 };
@@ -267,7 +291,9 @@ export function FxLayer() {
     lastAct: 0,
     lastFloat: 0,
     foeKey: '',
+    front: null,
     packSwings: new Map(),
+    packUids: new Set(),
     aim: 222,
     wardAt: null,
     moonSeq: 0,

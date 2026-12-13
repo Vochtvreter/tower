@@ -8,8 +8,8 @@
 import type { Goal } from '../game/optimize';
 import type { Forecast } from '../game/forecast';
 import { RIFT_SINCE, enterTower, hero, heroStats, newSave, ruleHere } from '../game/sim';
-import type { WeighKind } from '../game/sim';
-import type { BoonId, Game, HeroStats, Piece, Save, StatId } from '../game/types';
+import type { Upgrade, WeighKind } from '../game/sim';
+import type { BoonId, ClassId, Game, HeroStats, Piece, Save, StatId } from '../game/types';
 import type { Milestone } from '../milestones';
 import { readSettings } from '../settings';
 import type { Settings, View } from '../settings';
@@ -33,7 +33,7 @@ export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
-export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt' | 'pentagram';
+export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt' | 'pentagram' | 'alchemy';
 export type GearTab = Piece | 'bag';
 export type BagKind = 'all' | 'common' | 'rare' | 'boss';
 export type BagSort = 'tower' | 'name' | 'held';
@@ -57,6 +57,8 @@ export interface UpgradesView {
   stone: number | null;
   /** What the Pentagram page's side shows: the stones (the one picked and the pouch) or the demons' pacts. */
   pentaTab: 'stones' | 'pacts';
+  /** The line a shard under the pointer (or in focus) faces, drawn stronger on the board; missing for none. */
+  line?: number | null;
   /** A look picked on a piece's page to see it; none shows the look it has. */
   peek: Partial<Record<Piece, number>>;
   bag: { q: string; tower: string; kind: BagKind; used: boolean; held: boolean; sort: BagSort; page: number };
@@ -75,6 +77,9 @@ export interface UpgradesView {
   riftFed: string[];
   /** The last levels bought here, which the Character page's figure marks (`n` counts them, to restart the pop). */
   leveled: { n: number; to: number; count: number } | null;
+  /** What meditation's Show opened the window on, marked on its page until something is bought or the page changes
+   * (`key`: the climber's forecast key then). */
+  mark?: { up: Upgrade; page: UpgradesPage; key: string } | null;
   /** An alteration whose Learn was pressed once (it cannot be undone, so it takes a second press: R2 ux T16b), and when. */
   arm: { id: string; at: number } | null;
 }
@@ -121,8 +126,9 @@ export interface AwayNotice {
   mats: [string, number][];
   /** Trophies of the Hunt brought home, most first. */
   trophies: [string, number][];
-  /** Stones for the Pentagram found in a blood tower. */
+  /** Stones for the Pentagram found in a blood tower, and how many of them were ground to dust (the pouch was full). */
   stones?: number;
+  ground?: number;
   climbs: number;
   /** The best floor raised meanwhile (the deepest tower's, if several), or null. */
   best: { towerId: string; floor: number } | null;
@@ -242,7 +248,8 @@ export const ui = {
   progressTower: null as string | null,
   tip: null as Tip | null,
   /** A short message over the stage for `ms`; a big one (a tower's first clear) in the stage's middle. */
-  toast: null as { id: number; text: string; tone: 'good' | 'bad'; ms: number; big: boolean } | null,
+  /** `upg`: said while the Upgrades window was open, so it goes when the window closes. */
+  toast: null as { id: number; text: string; tone: 'good' | 'bad'; ms: number; big: boolean; upg: boolean } | null,
   /** What the time away brought, shown for a few seconds on coming back (store/away.ts), or null. */
   away: null as AwayNotice | null,
   confirmReset: false,
@@ -250,6 +257,10 @@ export const ui = {
   /** Which set of towers the Towers screen shows once the Blood Moon has risen (1 the first five, 2 the blood towers); null for the one the climber stands in. */
   towersSet: null as number | null,
   confirmTravel: null as string | null,
+  /** A class picked on the class select mid-climb: the first press asks, as travelling does (the climb would end). */
+  confirmClass: null as ClassId | null,
+  /** Each climber's last speed this session (the speed is the player's and one per save; a running warp keeps its own). */
+  speeds: {} as Partial<Record<ClassId, number>>,
   /** Which control asked (`travel`'s `from`), so only that one shows the question when several lead to one tower. */
   confirmFrom: null as string | null,
   /** The climber's level when the current (or last) climb set off, and what the usage data notes of that moment (store/usage.ts). */
@@ -274,6 +285,11 @@ export const ui = {
    * rests on its last frame, and when it opened in `performance.now()` time. The game waits under it.
    */
   bloodMoon: null as { done: boolean; at: number } | null,
+  /**
+   * The act's ending, after a climber's first clear of the Blood Needle, while it shows (src/ui/MoonWane.tsx,
+   * blood-moon.md B22), or when it is played again from the Towers screen (`again`): as `bloodMoon`. The game waits under it.
+   */
+  ending: null as { done: boolean; at: number; again?: boolean } | null,
   /** Meditation asked for mid-climb (from the Upgrades window, or the gate's button as the gate ended): it opens at the next gate (R2 ux T5). */
   meditateNext: false,
   /**

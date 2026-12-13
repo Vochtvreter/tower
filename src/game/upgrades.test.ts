@@ -1,10 +1,17 @@
 /** Tests for upgrades as data (meditation's planner): what may be weighed, prices, waits, names, and imagining a purchase as the real one plays. */
 import { describe, expect, it } from 'vitest';
-import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, LEVEL_CAP, SKILLS, TOWER_MATS, SET_ONE_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
+import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, LEVEL_CAP, SKILLS, TOWER_MATS, SET_ONE_ORDER, STONES, SUMMIT, TROPHIES, TOWERS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
 import { forecast } from './forecast';
 import {
   WEIGH_ALL,
   WEIGH_HUNT,
+  bind,
+  bindCost,
+  graft,
+  noteReached,
+  pouchOf,
+  setStone,
+  takeOut,
   buyPerk,
   outOfReachAcross,
   perkPrice,
@@ -36,7 +43,7 @@ import {
   waitFor,
 } from './sim';
 import type { Income, Upgrade } from './sim';
-import { rankCost, upgradeHome } from './sim';
+import { bandStart, bandTop, heroStats, pastCap, maxRank, rankCost, tiersOf, upgradeHome, upgradesReady } from './sim';
 import { CLASS_IDS, PERK_IDS } from './data';
 import { PIECES } from './types';
 import type { Game, Save } from './types';
@@ -195,6 +202,59 @@ describe('upgrades as data', () => {
       };
       expect(state(paid), upgradeKey(up)).toBe(state(bought));
     }
+  });
+
+  it('weighs the Pentagram\'s pacts and grafts, and imagines and pays for them as binding and grafting do', () => {
+    const g = atGate();
+    const c = hero(g);
+    for (const id of SET_ONE_ORDER) c.towers[id].cleared = true;
+    noteReached(g, SUMMIT.id, SUMMIT.floors.length, true);
+    const p = c.penta!;
+    // Every line lit, so the first demon answers; a better stone of a set one's kind waits in the pouch.
+    for (const id of p.board) p.stones.find((s) => s.id === id)!.shards = [0, 0, 0, 0];
+    takeOut(p, 5);
+    setStone(p, 5, pouchOf(p).find((s) => !STONES[s.kind].big)!.id);
+    const old = p.stones.find((s) => s.id === p.board[6])!;
+    p.stones.push({ id: p.next++, kind: old.kind, tier: old.tier + 1, shards: [1, 2, 3, 4] });
+    p.dust = 1000;
+    p.soul = 1000;
+    bind(p, 'dirge');
+    const ups = upgradesOf(g.save, WEIGH_ALL);
+    const pacts = ups.filter((u) => u.kind === 'pact');
+    expect(pacts.map((u) => (u.kind === 'pact' ? u.pact : '')).sort()).toEqual(['dread', 'requiem']);
+    const graftUp = ups.find((u) => u.kind === 'graft')!;
+    expect(graftUp).toMatchObject({ kind: 'graft', place: 6, id: p.next - 1 });
+    expect(upgradesOf(g.save, { weigh: { level: true } }).some((u) => u.kind === 'pact' || u.kind === 'graft')).toBe(false);
+    const cases: [Upgrade, (s: Save) => void][] = [
+      [{ kind: 'pact', pact: 'dread' }, (s) => void bind(s.chars.knight.penta!, 'dread')],
+      [graftUp, (s) => void graft(s.chars.knight.penta!, 6, p.next - 1)],
+    ];
+    for (const [up, buy] of cases) {
+      const bought = copy(g.save);
+      buy(bought);
+      const imagined = copy(g.save);
+      imagine(imagined, up);
+      const paid = copy(g.save);
+      buyImagined(paid, up);
+      const board = (s: Save, pay: boolean) => {
+        const q = s.chars.knight.penta!;
+        return JSON.stringify([q.board, q.bound, q.stones.filter((x) => q.board.includes(x.id)), ...(pay ? [q.dust, q.soul] : [])]);
+      };
+      expect(board(imagined, false), upgradeKey(up)).toBe(board(bought, false));
+      expect(board(paid, true), upgradeKey(up)).toBe(board(bought, true));
+      // Imagining does not touch the board it was given.
+      expect(imagined.chars.knight.penta).not.toBe(g.save.chars.knight.penta);
+      expect(boughtSince(up, g.save.chars.knight, bought.chars.knight), upgradeKey(up)).toBe(true);
+      expect(boughtSince(up, g.save.chars.knight, g.save.chars.knight)).toBe(false);
+      expect(costOf(up, c)).toMatchObject(up.kind === 'pact' ? { soul: bindCost(p, 'dread') } : { dust: expect.any(Number) });
+      expect(upgradeHome(up, 'knight').page).toBe('pentagram');
+    }
+    // What a climb does not bring (dust, soul power) is out of reach when short.
+    const short = { ...holdings(g.save), dust: 0 };
+    const none: Income = { xpPerMinute: 1, goldPerMinute: 1, matsPerMinute: {} };
+    expect(waitFor(costOf(graftUp, c), short, none)).toBeNull();
+    expect(outOfReach(costOf(graftUp, c), short, none)).toMatch(/dust/);
+    expect(waitFor(costOf(graftUp, c), holdings(g.save), none)).toBe(0);
   });
 
   it('weighs a tier with the ranks it opens once every line stands at the top, and imagines and pays for it as buying them does', () => {
@@ -434,5 +494,61 @@ describe('perks of the Hunt as upgrades', () => {
     const g = hunter();
     earn(g.save, { ...none, trophiesPerMinute: { bat: 0.5 } }, 4);
     expect(hero(g).trophies.bat).toBe(2);
+  });
+});
+
+describe("gear at a cap and past the moon's jump (playtest Blood Moon round 3)", () => {
+  /** A knight with every tower open, every piece at its last tier and plenty of everything. */
+  function late(): Game {
+    const g = atGate(40);
+    rich(g);
+    const c = hero(g);
+    for (const id of TOWER_ORDER) c.towers[id] = { ...c.towers[id], best: TOWERS[id].floors.length, cleared: true };
+    for (const p of PIECES) c.tiers[p] = tiersOf();
+    return g;
+  }
+
+  it('still counts and weighs a rank of a line whose stat stands past its cap: it adds crit damage now', () => {
+    const g = late();
+    const c = hero(g);
+    const point = GEAR_LINES.knight.find((l) => l.id === 'point')!;
+    // Every other line at the top: what is left to buy is the crit line alone.
+    for (const l of GEAR_LINES.knight) c.ranks[l.id] = l.id === 'point' ? 0 : maxRank();
+    while (!pastCap(c, point)) c.ranks.point++;
+    c.ranks.point++;
+    expect(upgradesReady(g)).toBe(1);
+    expect(upgradesOf(g.save).map(upgradeKey)).toContain('rank:point');
+    const before = heroStats(c).critOver;
+    const at = copy(g.save);
+    imagine(at, { kind: 'rank', line: 'point' });
+    expect(heroStats(at.chars.knight).critOver).toBeGreaterThan(before);
+  });
+
+  it('names and imagines ranks that pass the Ascended stretch under the moon as buying them does', () => {
+    const g = late();
+    const c = hero(g);
+    const k = SET_ONE_ORDER.length;
+    const lines = GEAR_LINES.knight.filter((l) => l.piece === 'armor');
+    for (const l of GEAR_LINES.knight) c.ranks[l.id] = l.piece === 'armor' ? bandTop(k) + 3 : maxRank();
+    const up = upgradesOf(g.save).find((u) => u.kind === 'ranks' && u.piece === 'armor')!;
+    expect(up?.kind).toBe('ranks');
+    const want = up.kind === 'ranks' ? up.lines : {};
+    const first = lines.find((l) => want[l.id])!;
+    expect(upgradeName(up, c).name).toContain(`${first.name} ${bandTop(k) + 3} → `);
+    expect(upgradeName({ kind: 'rank', line: first.id }, c).name).toBe(`${first.name} ${bandTop(k) + 3} → ${bandStart(k + 1) + 1}`);
+    const bought = copy(g.save);
+    const b: Game = { save: bought, run: null };
+    for (const l of lines) for (let i = 0; i < (want[l.id] ?? 0); i++) expect(buyRank(b, l.id)).toBe(true);
+    const imagined = copy(g.save);
+    imagine(imagined, up);
+    const paid = copy(g.save);
+    buyImagined(paid, up);
+    const state = (sv: Save, purse: boolean) => {
+      const x = sv.chars.knight;
+      return JSON.stringify([x.ranks, x.tiers, ...(purse ? [x.gold, x.mats] : [])]);
+    };
+    expect(state(imagined, false)).toBe(state(bought, false));
+    expect(state(paid, true)).toBe(state(bought, true));
+    expect(boughtSince(up, c, bought.chars.knight)).toBe(true);
   });
 });

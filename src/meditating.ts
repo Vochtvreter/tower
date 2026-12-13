@@ -7,16 +7,17 @@
 
 import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
-import { FORECAST_BATCH, merge, summarize } from './game/forecast';
+import { FORECAST_BATCH, buildKey, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
 import { MEDITATION_SCALE, PATH_STEPS, TREE_WIDTH, emptyTree, finishTree, goalFigure, goalScore, incomeOf, meditationTowers, pathDone, rowsSoFar, searchBudget, searchPoints, searchTree, searchUpgrades, stepsOf, tryKey } from './game/optimize';
 import type { Goal, ListPlan, PlanResult, Points, SearchResult, SearchStep, TreeNode, TreeResult, UpgradeRow, Why } from './game/optimize';
-import { WEIGH_ALL, WEIGH_HUNT, applyBuild, changedSince, costOf, hero, holdings, huntProblem, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
+import { WEIGH_ALL, WEIGH_HUNT, applyBuild, seePacts, changedSince, costOf, hero, holdings, huntProblem, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
 import type { Income, Upgrade, WeighKind } from './game/sim';
 import type { Build, Character, Save } from './game/types';
 import { TOWER_ORDER } from './game/data';
 import { act, closeUpgrades, game, notifySoon, openUpgrades, toast, ui, whenBackAtGate } from './store';
 import { atFrameEnd } from './drawnFrame';
+import { forecastFor } from './forecasting';
 import type { MeditationSort } from './store';
 
 /**
@@ -123,6 +124,8 @@ export interface Meditation {
   climbs: number;
   /** When it started (performance.now()). */
   startedAt: number;
+  /** How long a climb then lasted, in game seconds (the forecast's), which a row's time follows; missing before a forecast. */
+  climb?: number;
   builds: Map<string, Tried>;
   /** Every batch of climbs as it came in, in order: the screen replays these at a pace the eye can follow. */
   log: Logged[];
@@ -275,10 +278,26 @@ function waitsFor(save: Save, incomes: Income[] | null = null) {
 
 /** Where the last meditation's real time is kept, by goal, apart from the save (a browser's speed is not progress). */
 const TIME_KEY = 'tower-meditation-time';
-/** The time guessed before this browser has meditated (measured round 4: 44 s and 61 s on door saves, 4 cores). */
-const FIRST_GUESS_SECONDS = 60;
+/**
+ * Before this browser has meditated, the guess is this many seconds an upgrade weighed in one tower when a climb
+ * lasts `TYPICAL_CLIMB` game seconds (measured in the Blood Moon's playtest: 1.5 to 5 minutes for rows at about 4 to
+ * 6 seconds each; a flat minute promised too little, QA systems 2.16).
+ */
+const FIRST_ROW_SECONDS = 5;
+/**
+ * A first towers' climb, in game seconds. A row costs about a climb's length, and the Blood Moon's climbs are
+ * several times longer: the first guess scaled by nothing said "≈ 2 min" for six (playtest Blood Moon round 2).
+ */
+const TYPICAL_CLIMB = 120;
 
-type Timed = { seconds: number; ups: number; towers: number };
+/** A meditation's real time, the upgrades and towers it weighed, and how long a climb lasted then (game seconds). */
+type Timed = { seconds: number; ups: number; towers: number; climb?: number };
+
+/** How long the next climb lasts in game seconds, as the forecast has it (none before it is known). */
+function climbSeconds(): number | undefined {
+  const f = forecastFor(null);
+  return f && f.seconds > 0 ? f.seconds : undefined;
+}
 
 function readTimes(): Partial<Record<Goal, Timed>> {
   try {
@@ -299,16 +318,17 @@ function noteTime(goal: Goal, t: Timed) {
 /**
  * Roughly how long a meditation for `goal` takes here, in seconds (round 4: the picker said "≈ 20 s", a constant,
  * and it took one to five minutes): the last one's real time in this browser, scaled by the upgrades and towers
- * there are to weigh now. Never under the replay's own `SHOW_SECONDS`.
+ * there are to weigh now and by how long a climb lasts now against then. Never under the replay's own `SHOW_SECONDS`.
  */
 export function meditationSeconds(goal: Goal): number {
   const times = readTimes();
-  const last = times[goal] ?? Object.values(times)[0];
-  if (!last) return FIRST_GUESS_SECONDS;
   const c = hero(game);
   const ups = upgradesOf(game.save, goal === 'boss' || Object.keys(c.hunt ?? {}).length ? WEIGH_HUNT : WEIGH_ALL).length;
   const towers = Math.max(1, meditationTowers(game, goal).length);
-  const scale = (Math.max(1, ups) / Math.max(1, last.ups)) * (0.5 + (0.5 * towers) / Math.max(1, last.towers));
+  const climb = climbSeconds();
+  const last = times[goal] ?? Object.values(times)[0] ?? { seconds: Math.max(1, ups) * FIRST_ROW_SECONDS, ups: Math.max(1, ups), towers: 1, climb: TYPICAL_CLIMB };
+  const longer = climb && last.climb ? climb / last.climb : 1;
+  const scale = (Math.max(1, ups) / Math.max(1, last.ups)) * (0.5 + (0.5 * towers) / Math.max(1, last.towers)) * longer;
   return Math.max(SHOW_SECONDS, last.seconds * scale);
 }
 
@@ -318,7 +338,7 @@ const timed = new WeakSet<Meditation>();
 export function noteShown(m: Meditation) {
   if (timed.has(m) || !m.result || m.result.early || m.hurried) return;
   timed.add(m);
-  noteTime(m.config.goal, { seconds: (performance.now() - m.startedAt) / 1000, ups: m.ups, towers: Math.max(1, m.where.length) });
+  noteTime(m.config.goal, { seconds: (performance.now() - m.startedAt) / 1000, ups: m.ups, towers: Math.max(1, m.where.length), climb: m.climb });
 }
 
 /** Keep an answer for after rising. */
@@ -449,6 +469,7 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
     progress: 0,
     climbs: 0,
     startedAt: performance.now(),
+    climb: climbSeconds(),
     builds: new Map(),
     log: [],
     result: null,
@@ -739,7 +760,7 @@ export function meditateFromUpgrades(): void {
 // Meditation asked for mid-climb opens when the climb is back at the gate, over the Upgrades window too; never over
 // the final boss's scenes, and not at an attempt's end (it waits for the next gate of a climb).
 whenBackAtGate(() => {
-  if (!ui.meditateNext || ui.faceoff || ui.bloodMoon || !game.run || game.run.phase !== 'gate') return;
+  if (!ui.meditateNext || ui.faceoff || ui.bloodMoon || ui.ending || !game.run || game.run.phase !== 'gate') return;
   ui.meditateNext = false;
   atFrameEnd(() => {
     closeUpgrades();
@@ -949,6 +970,14 @@ export function showUpgrade(up: Upgrade): void {
       if (home.skill) u.skill = home.skill;
       if (home.piece) u.gear = home.piece;
       if (home.perk) u.perk = home.perk;
+      if (home.tab) u.pentaTab = home.tab;
+      const p = hero(game).penta;
+      if (home.tab === 'pacts' && p) seePacts(p);
+      if (home.place !== undefined) u.place = home.place;
+      if (home.stone !== undefined) u.stone = home.stone;
+      // Marked on its page (`PathMark`) until something is bought or the page changes (playtest Blood Moon round 2:
+      // Show opened the Plate page and nothing on it said which line).
+      u.mark = { up, page: u.page, key: buildKey(hero(game), game.run?.towerId ?? hero(game).towerId) };
     });
   });
 }

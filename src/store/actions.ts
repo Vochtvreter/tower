@@ -5,8 +5,8 @@
  * back (`markClimbStart`, `backAtGate`), which the loop calls too.
  */
 
-import { AWAY_GRACE_MINUTES, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
-import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, classProblem, climbing, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
+import { AWAY_GRACE_MINUTES, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
+import { activateWarp, attemptFinal, finalOpen, beginClimb, chooseClass, classProblem, climbing, seeClasses, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
 import type { AbsencePay } from '../game/absence';
@@ -60,8 +60,11 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 export function go(screen: Screen) {
   act(() => {
     ui.screen = screen;
+    // The class select seen: a class that joined since is no longer news (the Settings button's mark).
+    if (screen === 'class') seeClasses(game.save);
     ui.confirmTravel = null;
     ui.confirmFrom = null;
+    ui.confirmClass = null;
     ui.upgrades = null;
     ui.settingsOpen = false;
     ui.tip = null;
@@ -69,16 +72,33 @@ export function go(screen: Screen) {
   });
 }
 
+/**
+ * Climb as another class. Mid-climb the first press only asks (`ui.confirmClass`), since the climb ends there, as
+ * travelling does (playtest Blood Moon round 2: it ended without asking). The climber left keeps its speed for this
+ * session, and the one picked gets its own back while its warp still runs.
+ */
 export function pickClass(classId: ClassId) {
   if (classProblem(game.save, classId)) return;
+  const other = game.save.classId !== classId;
+  if (other && climbing(game.run) && ui.confirmClass !== classId) {
+    act(() => {
+      ui.confirmClass = classId;
+    });
+    return;
+  }
   act(() => {
-    if (game.save.classId !== classId || !game.run) {
+    ui.confirmClass = null;
+    if (other || !game.run) {
+      if (game.save.classId) ui.speeds[game.save.classId] = game.save.speed;
       leaveClimb();
       chooseClass(game, classId);
       enterTower(game);
       ui.progressTower = null;
       jumpCamera('tower');
+      const speed = ui.speeds[classId];
+      if (speed && !speedProblem(hero(game), speed)) game.save.speed = speed;
     }
+    seeClasses(game.save);
     ui.upgrades = null;
     ui.screen = 'main';
   });
@@ -169,6 +189,42 @@ export function passBloodMoon() {
     act(() => (ui.bloodMoon = null));
     go('towers');
   } else if (ui.bloodMoon) act(() => (ui.bloodMoon!.done = true));
+}
+
+/** The mark in `Character.firsts` that a climber has been shown the act's ending (blood-moon.md, B22). */
+export const ENDING = 'ending';
+
+/**
+ * Whether the act's ending is owed now: the climber has cleared the last blood tower and has not been shown it, and
+ * nothing else covers the game (a window, the face-off, the moon's rising, a notice). A live clear's victory banner
+ * plays out first. The loop asks it only while the player is there (`PRESENT_SECONDS`), so a clear made in a tab left
+ * alone, or while the game was closed, is shown when the player is back, and the game never waits under it unseen.
+ */
+export function endingDue(): boolean {
+  if (!game.save.classId || ui.ending) return false;
+  const c = hero(game);
+  if (!c.towers[SET_TWO_ORDER.at(-1)!]?.cleared || c.firsts?.includes(ENDING)) return false;
+  return ui.screen === 'main' && !ui.upgrades && !ui.settingsOpen && !ui.meditation && !ui.faceoff && !ui.bloodMoon && !ui.notice && game.run?.phase !== 'victory';
+}
+
+/** Play the act's ending: once by itself for each climber (`endingDue`), and again from the Towers screen. */
+export function playEnding(again = false) {
+  act(() => {
+    const c = hero(game);
+    if (!c.firsts?.includes(ENDING)) c.firsts = [...(c.firsts ?? []), ENDING];
+    ui.screen = 'main';
+    ui.tip = null;
+    ui.ending = { done: false, at: performance.now(), ...(again ? { again } : {}) };
+  });
+}
+
+/** A tap on the ending: on to its last frame, and from there back where it was played from. */
+export function passEnding() {
+  const e = ui.ending;
+  if (e?.done) {
+    act(() => (ui.ending = null));
+    if (e.again) go('towers');
+  } else if (e) act(() => (e.done = true));
 }
 
 /** Turn back from the face-off: the game goes on as it was. */

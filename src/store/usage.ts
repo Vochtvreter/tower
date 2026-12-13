@@ -30,13 +30,14 @@ type UiState = typeof ui;
  * page and tab), or on the main screen the camera's view. `away` while the
  * tab is hidden.
  */
-export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'settingsOpen' | 'meditation' | 'notice'> & Partial<Pick<UiState, 'faceoff' | 'bloodMoon'>>, hidden = false): string {
+export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'settingsOpen' | 'meditation' | 'notice'> & Partial<Pick<UiState, 'faceoff' | 'bloodMoon' | 'ending'>>, hidden = false): string {
   if (hidden) return 'away';
   if (u.notice) return `notice/${u.notice.kind}`;
   if (u.settingsOpen) return 'settings';
   if (u.screen !== 'main') return u.screen;
   if (u.faceoff) return 'faceoff';
   if (u.bloodMoon) return 'bloodmoon';
+  if (u.ending) return 'ending';
   // The answer as a path or a tree (or weighing one) is a place of its own.
   if (u.meditation) return `meditation/${u.meditation.screen}${u.meditation.view && u.meditation.view !== 'list' ? `/${u.meditation.view}` : ''}`;
   if (u.upgrades) return u.upgrades.page === 'gear' ? `upgrades/gear/${u.upgrades.gear}` : `upgrades/${u.upgrades.page}`;
@@ -328,6 +329,13 @@ export function noteRift(what: 'fed' | 'warp' | 'spent', data: UsageData = {}) {
   if (!game.save.classId) return;
   const r = hero(game).rift;
   noteUsage('rift', { what, warps: r.warps, ...data, ...progress() });
+}
+
+/** The alchemist: knowledge condensed, a potion brewed or drunk, a recipe kept up or let go. */
+export function noteAlchemy(what: 'condense' | 'brew' | 'drink' | 'keep' | 'unkeep', data: UsageData = {}) {
+  if (!game.save.classId) return;
+  const c = hero(game);
+  noteUsage('alchemy', { what, ...data, know: c.alchemy?.know ?? 0, gold_held: Math.round(c.gold), xp_held: Math.round(c.xp), ...progress() });
 }
 
 /** The player is back after time away: how long, whether the game was closed, and what it brought. */

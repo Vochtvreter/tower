@@ -145,7 +145,8 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 /* ---- tooltip and toast ---- */
 .tip { position: absolute; z-index: 60; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: #100e1d; border: 2px solid var(--stone); box-shadow: 0 0 0 3px var(--ink), 0 14px 34px rgba(0, 0, 0, .65); pointer-events: none; animation: tipIn .13s var(--ease-out); }
 .tip-title { font-family: var(--pix); font-weight: 700; font-size: 14px; }
-.tip-body { font-size: 19px; color: var(--soft); line-height: 1.05; }
+.tip-part { white-space: nowrap; }
+.tip-body { font-size: 19px; color: var(--soft); line-height: 1.05; white-space: pre-line; }
 /* Over the stage, not the panel, where it hid Last climbs (R2 ux T16c); high on it, over the room's ceiling, never
    over the gate bar's buttons (playtest round 3: a warp's toast sat on Meditate and auto-climb for 5 s). */
 .toast { position: absolute; left: 20px; right: calc(var(--panel-w) + 20px); top: 150px; width: fit-content; max-width: 640px; margin: 0 auto; z-index: 55; padding: 12px 14px; text-align: center; background: #16301f; color: #d7f8c2; box-shadow: 0 0 0 2px var(--green), 0 10px 26px rgba(0, 0, 0, .6); font-size: 20px; pointer-events: none; animation: toastIn 2.6s var(--ease-out) forwards; }
@@ -221,16 +222,21 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .camera button:hover { background: var(--line); }
 .camera button.on { background: var(--line); color: var(--text); font-weight: 700; box-shadow: inset 0 -3px 0 var(--amber); }
 
-.panel { width: var(--panel-w); flex: none; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(180deg, #211e3b, var(--panel) 160px); border-left: 4px solid var(--ink); }
+.panel { width: var(--panel-w); flex: none; overflow-x: hidden; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(180deg, #211e3b, var(--panel) 160px); border-left: 4px solid var(--ink); }
 .hero-head { display: flex; flex-direction: column; gap: 6px; }
 .hero-row { display: flex; gap: 12px; align-items: center; }
 .portrait { width: 70px; height: 70px; flex: none; border: 3px solid var(--stone); background: radial-gradient(circle at 50% 40%, #3a3468, var(--panel-2)); display: flex; align-items: center; justify-content: center; }
 .hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .name { font-family: var(--pix); font-weight: 700; font-size: 18px; }
+.potions-on { display: flex; flex-wrap: wrap; gap: 6px; }
+.potions-on:empty { display: none; }
+.potion-on { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; background: var(--well); cursor: help; font-size: 15px; }
+.potion-on b { font-family: var(--pix); font-weight: 400; font-size: 12px; }
+.potion-on i { font-style: normal; color: var(--muted); font-size: 13px; }
 .chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-.chip { display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 0 6px; padding: 5px 7px; background: var(--well); cursor: help; transition: background .12s ease; }
+.chip { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 0 4px; padding: 5px 7px; background: var(--well); cursor: help; transition: background .12s ease; }
 .chip:hover { background: var(--panel-2); }
-.chip b { font-family: var(--pix); font-weight: 400; font-size: 13px; }
+.chip b { font-family: var(--pix); font-weight: 400; font-size: 13px; white-space: nowrap; }
 .chip span { grid-column: 1 / 3; font-size: 15px; color: var(--muted); }
 /* The build bar: the next climb's forecast, and the way into Upgrades. */
 .build-bar { display: flex; align-items: stretch; gap: 10px; padding: 7px 8px 7px 10px; background: var(--well); box-shadow: inset 3px 0 0 var(--amber-lo); }
@@ -244,7 +250,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .bb-room i { display: block; height: 100%; background: var(--amber); transform-origin: left; }
 .bb-room.health i { background: #6fdc5c; }
 .bb-name.dim { opacity: 0.6; }
-.upg-gochip-row { justify-content: flex-end; }
+.upg-now { display: block; max-height: 6.6em; overflow-y: auto; line-height: 1.1; }
 .upg-clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .bb-reach .diff { flex: none; font-size: 11px; }
 .bb-rates { display: flex; flex-wrap: wrap; gap: 2px 14px; min-width: 0; font-size: 17px; white-space: nowrap; }
@@ -257,7 +263,9 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .bb-btn .badge { margin-left: 6px; background: var(--red); color: var(--text); }
 
 /* Progress: the last climbs on a chart, and listed. */
-.block.progress { flex: 1; min-height: 0; gap: 7px; }
+/* The chart gives way to the cards over it down to its smallest; past that the panel scrolls, so nothing is drawn over
+   Last climbs (playtest round 3, Nico: the clear card under the welcome card pushed the chart over the list). */
+.block.progress { flex: 1; min-height: auto; gap: 7px; }
 .pc-seg button { height: 24px; min-width: 30px; padding: 0 7px; font-size: 10px; }
 .pc-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .pc-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 8px 5px; border: 0; background: var(--night); color: var(--text); text-align: left; cursor: pointer; box-shadow: inset 0 -3px 0 transparent; transition: background .12s ease; }
@@ -279,6 +287,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .pc-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; }
 .pc-legend i.climb { background: var(--stone); }
 .pc-legend i.best { background: var(--amber-hi); }
+.pc-legend i.closed { width: 7px; height: 7px; border: 1px solid var(--stone); }
 .pc-legend i.avg { height: 3px; vertical-align: 3px; background: var(--amber); }
 .pc-legend i.line { height: 0; vertical-align: 3px; border-top: 2px dashed var(--amber); }
 .pc-legend i.next { border: 2px solid var(--amber); }
@@ -326,6 +335,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-pix10 { font-size: 10px; color: var(--amber-hi); }
 .upg-pix12 { font-size: 12px; }
 .upg-pix13 { font-size: 13px; }
+.upg-capnote { white-space: nowrap; }
 .upg-pix15 { font-size: 15px; letter-spacing: 2px; }
 .upg-xp { display: inline-block; flex: none; width: 11px; height: 11px; background: var(--green); transform: rotate(45deg) scale(.8); }
 .upg-coin { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--amber); box-shadow: inset -2px -2px 0 var(--amber-lo); }
@@ -346,6 +356,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-cost .upg-coin:first-child { margin-left: 0; }
 .upg-ico { position: relative; display: inline-flex; flex: none; }
 .upg-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px #171430, 0 0 6px #ffb84a99; pointer-events: none; }
+.upg-dot.pg-tabdot { position: relative; display: inline-block; top: -6px; right: auto; margin-left: 6px; }
 .upg-path { flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 8px; font-family: var(--pix); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; color: var(--night); background: var(--amber); box-shadow: 0 0 10px #ffb84a77; }
 .upg-path.small { height: 20px; padding: 0 5px; font-size: 12px; letter-spacing: 0; }
 .upg-pbar { flex: 1; height: 7px; background: var(--ink); border: 1px solid #262248; }
@@ -381,7 +392,9 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 /* The stage a figure or a skill's loop stands on. */
 .upg-stage { position: relative; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; background: linear-gradient(#0e0c1c, #1b1736 78%, var(--night) 78%, var(--night)); }
 .upg-stage-tall { flex: 1; background: linear-gradient(#0e0c1c, #1b1736 92%, var(--night) 92%, var(--night)); }
-.upg-stagelbl { position: absolute; left: 16px; top: 14px; }
+.upg-stagelbl { position: absolute; left: 12px; top: 12px; }
+/* The stage's labels stand over the art (Blood Moon round 1: the Hunter's Coat's hat over its name, a sparkle over "Grimoire"). */
+.upg-stagelbl, .upg-showing { z-index: 2; padding: 2px 4px; background: rgba(11, 10, 20, .72); }
 .upg-halo { position: absolute; left: 50%; bottom: 22px; width: 300px; height: 36px; margin-left: -150px; border-radius: 50%; background: radial-gradient(closest-side, #00000088, #0000); }
 .upg-stage-tall .upg-halo { bottom: 14px; }
 /* The big climber steps through eight idle frames; every layer moves together. */
@@ -390,7 +403,9 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-figure-big { position: relative; }
 .upg-figwrap { position: relative; flex: none; }
 /* What an upgrade just bought flashes on the figure, and says what it gave. */
-.upg-idle.upg-flash { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; filter: brightness(2.6) saturate(.5); animation: upgHeroIdle 1.36s steps(8) infinite, upgFlash 1.1s ease-out; }
+.climber-art { position: relative; display: block; flex: none; }
+.climber-art > .upg-idle { position: absolute; left: 0; top: 0; }
+.climber-art.upg-flash { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; animation: upgFlash 1.1s ease-out; }
 @keyframes upgFlash { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
 .upg-pop, .upg-newlook { position: absolute; left: 50%; z-index: 1; padding: 3px 8px; white-space: nowrap; pointer-events: none; opacity: 0; background: #12101fe6; border: 1px solid var(--line); font-size: 15px; color: var(--amber-hi); animation: upgPop 1.8s ease-out forwards; }
 .upg-pop { top: -6px; }
@@ -402,6 +417,8 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-char { display: grid; grid-template-columns: 600px minmax(0, 1fr); gap: 16px; }
 .upg-char > .upg-card:first-child { gap: 9px; }
 .upg .row.upg-level { gap: 12px; align-items: baseline; }
+/* Two lines held for what the next level gives, so the rows under it stay put as levels are bought, the cap included (playtest Blood Moon round 3, Carl). */
+.upg-lvlnote { min-height: 2lh; }
 .upg-big { font-size: 40px; line-height: 1; }
 .upg-rule { padding-top: 10px; border-top: 1px solid #262248; }
 .upg-well.upg-stat { flex-direction: row; align-items: center; gap: 10px; padding: 8px 11px; }
@@ -412,6 +429,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-weighed { font-size: 16px; }
 .upg-weighed.up { color: var(--green); }
 .upg-weighed.down { color: #ff8a8a; }
+.upg-weighed.tie { color: var(--amber); }
 .upg-card.upg-figurecard { padding: 0; gap: 0; overflow: hidden; }
 .upg-statrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px solid var(--panel-2); }
 .upg-statrow > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-right: 1px solid #262248; }
@@ -481,14 +499,18 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-one { flex: 1; min-height: 0; display: grid; grid-template-columns: 620px minmax(0, 1fr); gap: 16px; }
 .upg-one > .upg-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .upg-one > .upg-col > * { flex: none; }
-.upg-showing { position: absolute; right: 16px; top: 14px; }
+.upg-showing { position: absolute; right: 12px; top: 12px; }
 .upg-showing.peek { color: var(--amber-hi); }
 .upg .row.upg-onefigs { position: relative; align-items: flex-end; gap: 28px; margin-bottom: 30px; }
 .upg-looksbox { padding: 12px 16px; border-top: 2px solid var(--panel-2); }
 .upg-looks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .upg-look { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 3px; background: var(--night); border: 2px solid #262248; color: var(--muted); cursor: pointer; }
 .upg-look:hover { border-color: var(--line); }
-.upg-lk { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }
+.upg-lk { position: relative; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }
+/* A moon tier's mark, I to V, in the corner of its look (Blood Moon round 2, R4) */
+.moon-mark { position: absolute; right: -2px; top: -2px; z-index: 1; display: flex; align-items: center; gap: 1px; padding: 0 2px; background: rgba(11, 10, 20, .8); color: #ffe1e5; font-family: var(--pix); font-size: 10px; line-height: 12px; box-shadow: 0 0 0 1px #8a1f33; }
+.upg-onepiece { position: relative; display: block; }
+.upg-onepiece > .moon-mark { right: -10px; top: -6px; font-size: 14px; line-height: 16px; }
 .upg-lknm { max-width: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .upg-look em { font-style: normal; font-size: 12px; color: #6f6a93; }
 .upg-look.locked .upg-lknm { color: #6f6a93; }
@@ -499,7 +521,6 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-card.upg-uses { gap: 6px; padding: 8px 14px 10px; min-height: 84px; flex: none; overflow: hidden; }
 .upg-usesrow { flex-wrap: nowrap; }
 .upg-uses .fs19 { white-space: nowrap; }
-.upg-more { color: var(--teal); font-size: 16px; }
 .upg-swap { text-decoration: underline dotted; text-underline-offset: 4px; }
 .upg-matc.upg-later { opacity: .7; }
 /* ×N that would leave a line sharing its material short: a dashed mark, the tip says which. */
@@ -512,7 +533,13 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-tips { cursor: help; white-space: nowrap; } .upg-tips.down { color: #ff8087; } .upg-tips.up { color: #a5ec7c; }
 .upg-fell { color: #ff8087; font-size: 18px; cursor: help; }
 .upg-wait { margin-left: 4px; white-space: nowrap; }
-.upg-btn.upg-max { padding: 7px 8px; letter-spacing: 1px; }
+.upg-btn.upg-max { padding: 7px 8px; letter-spacing: 1px; min-width: 52px; }
+.upg-max-none { visibility: hidden; }
+/* A line's pips, what they span and the way to a rare: one line that never wraps, so the cards under it keep their place. */
+.upg-piprow { flex-wrap: nowrap; min-width: 0; }
+.upg-piprow .upg-pipwhat { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.upg-gochip { flex: 0 1 auto; min-width: 0; display: flex; }
+.upg-gochip .upg-go { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .upg-matc { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--night); border: 1px solid #262248; }
 .upg-matc.upg-here { border-color: var(--teal); }
 button.upg-matc { font: inherit; color: inherit; text-align: left; cursor: pointer; }
@@ -655,6 +682,7 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .clear-news.in-panel b { font-family: var(--pix); font-size: 14px; letter-spacing: 1px; }
 .away-notice .clear-news.in-panel { flex: 1 1 100%; min-width: 0; margin-top: 4px; color: var(--text); }
 .away-matname { color: #9fd68c; font-size: 15px; }
+.away-spare { color: var(--soft); font-size: 14px; }
 .clear-news.small .clear-news-wait { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .how { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .how li { display: flex; align-items: center; gap: 10px; font-size: 19px; color: var(--soft); line-height: 1.05; }
@@ -866,7 +894,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .hatch { position: absolute; left: 750px; top: 0; width: 54px; height: 21px; background: var(--sc-hatch) 0 100% / 54px 21px no-repeat, var(--ink); }
 .type-corridor .hatch { height: 132px; }
 .room-ladder { position: absolute; left: 762px; top: 0; bottom: 60px; width: 30px; background: var(--sc-ladder) 0 100% / 30px 18px repeat-y; }
-.sign { position: absolute; right: 100px; bottom: 112px; padding: 5px 8px; background: var(--sc-plank) 0 0 / 48px 18px, #7a4a22; box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px rgba(7, 6, 13, .45); font-family: var(--pix); font-size: 11px; color: var(--amber-hi); text-shadow: 0 1px 0 #3a2210; }
+/* The floor's sign hangs by the ladder's top, over the heads and plates of a pack standing at its foot (Blood Moon
+   round 1, Nico: a Star Herald stood on "To floor 5"). */
+.sign { position: absolute; right: 100px; top: 92px; padding: 5px 8px; background: var(--sc-plank) 0 0 / 48px 18px, #7a4a22; box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px rgba(7, 6, 13, .45); font-family: var(--pix); font-size: 11px; color: var(--amber-hi); text-shadow: 0 1px 0 #3a2210; }
 .big-chest { position: absolute; left: 640px; bottom: 60px; }
 .big-chest.open { filter: drop-shadow(0 0 14px rgba(255, 201, 74, .8)); }
 
@@ -884,9 +914,23 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* Readouts inside that space are scaled back up so their text stays readable. */
 .hero-wrap > .plate { bottom: calc(100% + 15px); transform: translateX(-50%) scale(1.5); transform-origin: 50% 100%; }
 .hero-wrap > .shadow { bottom: -12px; height: 9px; }
+/* The knight's raised sword reaches over his head, and the canvas draws over the plate: his plate stands higher
+   (Blood Moon round 2, Carl: the blade over his health number). */
+.hero-wrap.knight > .plate { bottom: calc(100% + 30px); }
 /* Every enemy is centred at 511 (enemyLeftOf in climbView.ts): 128px, an elite 160, a boss 240. */
 .enemy-wrap { position: absolute; left: 447px; bottom: 60px; z-index: 2; }
 .enemy-wrap.dying { z-index: 1; }
+/* A pack (Blood Moon): the members behind stand under the one in front (z-index takes whole numbers only), and every
+   other one holds its plate a row higher, so a neighbour's name never shares a row with the front one's status line,
+   which may run wider than its plate. In a pack each plate's name gives way before its number, and a member's status
+   wraps. */
+.enemy-wrap.behind { z-index: 1; }
+.enemy-wrap.raised > .plate { margin-bottom: 34px; }
+.enemy-wrap.in-pack > .plate > .row-between > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* In a pack the health figure stands at the bar's right, inside it, and the name has the row (Blood Moon round 2, Ada). */
+.plate-hp { position: relative; }
+.plate-hp > .plate-text { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 9px; line-height: 1; color: #fff; text-shadow: 1px 1px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
+.enemy-wrap.behind > .plate > .status-tag { max-width: 100%; white-space: normal; text-align: center; line-height: 1.15; }
 .enemy-wrap.elite { left: 431px; }
 .enemy-wrap.boss { left: 391px; }
 .plate { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 10px); display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
@@ -908,7 +952,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .room-hud { height: 136px; flex: none; display: flex; gap: 12px; }
 .room-hud > * { background: rgba(11, 10, 20, .88); box-shadow: inset 0 0 0 2px var(--line); }
 /* A summary of the climb so far: running tallies, then the last few moments worth a glance. */
-.climb-feed { flex: 1; min-width: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 5px; overflow: hidden; font-size: 18px; }
+.climb-feed { flex: 1; min-width: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; font-size: 18px; }
 .feed-tally { display: flex; align-items: center; gap: 14px; padding-bottom: 8px; margin-bottom: 3px; border-bottom: 2px solid #262248; }
 .feed-tally .pix12 { margin-right: auto; }
 .feed-tally span.lead { margin-left: auto; }
@@ -920,13 +964,17 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .feed-line:last-child { opacity: 1; }
 .feed-line.log-good { color: #c9f7a8; } .feed-line.log-bad { color: #ff8087; } .feed-line.log-gold { color: var(--amber-hi); }
 .feed-line.feed-quiet { opacity: .55; }
-/* The newest good news (a trophy, a drop, a boss) may take two lines rather than be cut (playtest round 3). */
-.feed-line.log-good:last-child { flex: none; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.05; }
+/* The newest line, whatever its news, may take two lines rather than be cut (playtest round 3 for good news; Blood
+   Moon round 1, Ada and Nico, for the rest): the box has the room once the older ones keep to one. */
+.feed-line:last-child { flex: none; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.05; }
 .action-bar { width: 404px; flex: none; padding: 12px 12px; display: flex; align-items: center; gap: 10px; }
 .swing { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; font-size: 18px; }
 .skill-row { display: flex; gap: 5px; }
 .gate-news { gap: 6px; }
-.gate-news .feed-line { opacity: 1; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.05; flex: none; }
+/* The line gives way before the chore does: when the box is short it keeps one line, so the link under it stays whole
+   (playtest round 3, Dana: "4 gear upgrades you can pay for" cut at the box's foot). */
+.gate-news .feed-line { opacity: 1; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.05; flex: 0 1 auto; min-height: 1.05em; max-height: 2.1em; }
+.gate-news .feed-tally { gap: 10px; padding-bottom: 5px; margin-bottom: 0; }
 .gate-news .feed-line.gate-news-more { -webkit-line-clamp: 1; font-size: 15px; color: #c9f7a8; }
 .gate-news .feed-tally .pix12 { white-space: nowrap; }
 .gate-news-title { flex: none; font-family: var(--pix); font-weight: 700; font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -983,6 +1031,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pips5 { display: flex; gap: 3px; }
 .pips5 i { width: 18px; height: 10px; }
 .gear-line { display: flex; align-items: center; gap: 10px; }
+.cs-skill { display: inline-flex; cursor: help; }
 
 /* ------------------------------------------------------------------
    Tower select
@@ -996,9 +1045,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .blood-moon .towers-body { background: linear-gradient(180deg, #170d18 0 14%, #22101e 14% 28%, #2e1424 28% 42%, #3c1a2c 42% 54%, #4a2032 54% 65%, #5a2638 65% 100%); }
 .blood-moon .tower-view, .blood-moon .tower-view[class] { background: linear-gradient(180deg, #170d18 0 18%, #22101e 18% 36%, #2e1424 36% 54%, #3c1a2c 54% 70%, #4a2032 70% 84%, #5a2638 84% 100%); }
 /* The closing word on the Towers screen once the game is finished (TowerSelect.tsx). */
-.t-sets { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 2; }
+.t-sets { position: absolute; left: 64px; top: 98px; display: flex; gap: 8px; z-index: 2; }
 .t-sets .btn.on { box-shadow: inset 0 0 0 2px var(--amber); }
 .t-sets .btn.blood { color: #ff9a8a; }
+/* The switch stands under the title in both sets: beside the summit's card it must (Blood Moon round 1), and moving
+   between the sets it jumped (round 2: Ada, Mia). */
 .hills.wide { left: -1280px; right: -1280px; height: 120px; bottom: auto; top: 424px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='120' shape-rendering='crispEdges'%3E%3Cpolygon fill='%23342c5a' transform='translate(0 -4)' points='0 120, 0 70, 60 70, 60 50, 130 50, 130 26, 190 26, 190 56, 280 56, 280 80, 400 80, 400 54, 470 54, 470 30, 540 30, 540 64, 660 64, 660 84, 760 84, 760 50, 820 50, 820 20, 890 20, 890 46, 960 46, 960 76, 1080 76, 1080 52, 1150 52, 1150 34, 1220 34, 1220 62, 1280 62, 1280 120'/%3E%3Cpolygon fill='%231c1740' points='0 120, 0 70, 60 70, 60 50, 130 50, 130 26, 190 26, 190 56, 280 56, 280 80, 400 80, 400 54, 470 54, 470 30, 540 30, 540 64, 660 64, 660 84, 760 84, 760 50, 820 50, 820 20, 890 20, 890 46, 960 46, 960 76, 1080 76, 1080 52, 1150 52, 1150 34, 1220 34, 1220 62, 1280 62, 1280 120'/%3E%3C/svg%3E"); }
 .towers-ground { position: absolute; left: 0; right: 0; top: calc(50% + 172px); bottom: 0; background: var(--ink); border-top: 4px solid #24402f; }
 .t-row { position: absolute; left: 32px; top: 100px; width: 1216px; height: 444px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: end; justify-items: center; }
@@ -1019,7 +1070,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .t-grid { display: grid; }
 .sil { background: #2e2858; }
 .lantern { background: #1c6f77; box-shadow: inset 0 0 0 6px #2e2858; }
-.water { position: absolute; left: -16px; right: -16px; bottom: 0; height: 84px; background: rgba(28, 111, 119, .72); border-top: 4px solid var(--teal); }
+/* The sea: crests in rows, so it reads as water and not a box (playtest round 3, Ada). */
+.water { --sea: rgba(28, 111, 119, .72); --crest: var(--teal); position: absolute; left: -16px; right: -16px; bottom: 0; height: 84px; background-color: var(--sea); background-image: linear-gradient(90deg, rgba(255, 255, 255, .28) 0 14px, transparent 14px 48px), linear-gradient(90deg, transparent 0 26px, rgba(255, 255, 255, .2) 26px 36px, transparent 36px 48px), linear-gradient(90deg, rgba(255, 255, 255, .14) 0 8px, transparent 8px 48px); background-size: 48px 4px, 48px 4px, 48px 4px; background-position: 6px 10px, 0 30px, 20px 54px; background-repeat: repeat-x; border-top: 4px solid var(--crest); }
+.water::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 6px; background: radial-gradient(circle at 12px 8px, var(--crest) 0 7px, transparent 7.5px) 0 0 / 24px 6px repeat-x; }
 .chain { justify-self: center; width: 6px; background: repeating-linear-gradient(180deg, var(--stone-dark) 0 8px, #2e2858 8px 14px); }
 .float-shadow { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); width: 120px; height: 8px; background: rgba(11, 10, 20, .6); }
 .lock-badge { position: absolute; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; background: var(--night); box-shadow: 0 0 0 3px var(--stone); display: flex; align-items: center; justify-content: center; }
@@ -1043,6 +1096,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .tower-view::before { content: ''; position: absolute; left: 0; top: 250px; width: 150px; height: 8px; background: #c2bedb; opacity: .1; pointer-events: none; box-shadow: 34px -8px 0 0 #c2bedb, 420px 90px 0 0 #c2bedb, 470px 82px 0 0 #c2bedb; animation: drift 300s linear -110s infinite; }
 .vignette { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(7, 6, 13, .5) 100%); }
 .banner-text { position: absolute; left: 0; right: 0; top: 130px; z-index: 5; text-align: center; font-family: var(--pix); font-weight: 700; font-size: 40px; pointer-events: none; animation: bannerIn .5s var(--ease-out); }
+/* once fallen, the enemy's plate means nothing and the banner stands over it (Blood Moon round 2, Max) */
+.tolls.dead .enemy-wrap > .plate { visibility: hidden; }
 .banner-text.fallen { top: 124px; left: 50%; right: auto; transform: translateX(-50%); padding: 12px 22px 14px; background: rgba(11, 10, 20, .78); color: var(--soft); font-size: 30px; text-shadow: 3px 3px 0 var(--ink); white-space: nowrap; animation: none; }
 /* in a boss's hall the boss's plate stands where the banner would: the banner goes under it */
 .type-boss .banner-text.fallen { top: 214px; }
@@ -1172,6 +1227,14 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .moonrise .face-name { top: 30%; }
 .moonrise .face-name p { margin: 0; max-width: 60%; text-align: center; font-size: 22px; line-height: 1.3; color: #e8e4ff; }
 .face-skip { position: absolute; right: 22px; bottom: 14px; }
+/* The act's ending (MoonWane.tsx): the words on the left, clear of the moon and the climber under it. */
+.ending .face-name { top: 16%; left: 5%; right: auto; width: 48%; align-items: flex-start; }
+.ending .face-name p { max-width: none; text-align: left; }
+.ending-run { display: grid; grid-template-columns: auto auto; gap: 4px 18px; margin: 4px 0 6px; padding: 10px 14px; background: rgba(6, 4, 14, 0.72); border: 2px solid #45377a; }
+.ending-run div { display: contents; }
+.ending-run dt { color: #9a94c4; font-size: 18px; }
+.ending-run dd { margin: 0; color: #fff0e0; font-family: var(--pix); font-size: 16px; text-align: right; }
+.ending-card { width: 380px; }
 .med-who { font-family: var(--pix); font-weight: 700; font-size: 18px; letter-spacing: 4px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
 .med-soft { color: #dcd8f0; text-shadow: var(--shade); line-height: 1.15; margin: 0; }
 .med-dim { color: #9a94c4; text-shadow: var(--shade); line-height: 1.15; margin: 0; font-size: 18px; }
@@ -1654,8 +1717,23 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .moonlight::before { content: ''; position: absolute; left: 150px; top: 0; width: 520px; height: 100%; clip-path: polygon(18% 0, 40% 0, 100% 86%, 30% 86%); background: linear-gradient(180deg, rgba(255, 92, 110, .2), rgba(255, 70, 90, .11) 70%, rgba(255, 70, 90, 0) 86%); }
 .moonlight::after { content: ''; position: absolute; left: 190px; right: 130px; bottom: 30px; height: 64px; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, rgba(255, 96, 112, .3), rgba(255, 70, 90, .14) 55%, transparent 72%); }
 .moonlit .scene::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 70% at 50% 30%, rgba(194, 42, 58, .12), rgba(42, 10, 20, .22) 85%); }
+/* Health bars keep a pale rim beyond their dark one, so they stand off the red wall (Blood Moon round 1, Ada). */
+.moonlit .plate .bar.hp { box-shadow: 0 0 0 2px var(--ink), 0 0 0 3px rgba(255, 226, 214, .38); }
 /* On the Towers screen a blood tower is its pale tower's shape, stained red (a still picture, nothing zooms it). */
-.t-shape.moonlit { filter: sepia(1) hue-rotate(-50deg) saturate(2.6) brightness(.85); }
+/* A partial stain, so the five keep their own colours under the red (Blood Moon round 1, Ada: five salmon bricks). */
+.t-shape.moonlit { filter: sepia(.75) hue-rotate(-38deg) saturate(2.1) brightness(.85); }
+/* No stain can make the Fangs' teal and the Beacon's green-slate red without making them olive twins (playtest round 3,
+   Ada and Dana: an olive pair and a green box over the Beacon's foot), so the two are painted in moonlit colours of
+   their own: the Fangs in dark wine stone with pale red slits and bronze bridges, the Beacon in rust-red stone with
+   gold windows over a blood-red sea. */
+.t-shape.theme-fangs.moonlit, .t-shape.theme-beacon.moonlit { filter: none; }
+.t-shape.theme-fangs.moonlit .sil, .t-shape.theme-beacon.moonlit .sil { background: #2a1420; }
+.t-shape.theme-fangs.moonlit .sil.open { background: repeating-linear-gradient(90deg, transparent 0 9px, #ff9aa6 9px 15px, transparent 15px 24px) 0 10px / 24px 8px, var(--sc-bricks) 0 0 / 48px 28px, #5a1f30; }
+.t-shape.theme-fangs.moonlit .sil.open-bridge { background: #8a4a26; }
+.t-shape.theme-fangs.moonlit .t-glow.cold { background: radial-gradient(ellipse at 50% 60%, rgba(255, 110, 130, .18) 0, transparent 68%); }
+.t-shape.theme-beacon.moonlit .sil.open-sea { background: repeating-linear-gradient(90deg, transparent 0 9px, #ffd27a 9px 15px, transparent 15px 24px) 0 10px / 24px 8px, var(--sc-bricks) 0 0 / 48px 28px, #9a4a36; }
+.t-shape.theme-beacon.moonlit .lantern.lit { box-shadow: inset 0 0 0 6px #9a4a36; }
+.t-shape.theme-beacon.moonlit .water { --sea: rgba(110, 16, 34, .8); --crest: #ff5a6e; }
 
 /* tower rules: the tag under the floor plate, the line on the gate card, the Weighing in Upgrades */
 .rule-tag { height: 26px; display: inline-flex; align-items: center; padding: 0 10px; white-space: nowrap; background: rgba(11, 10, 20, .55); box-shadow: inset 0 0 0 2px var(--line); color: var(--soft); font-size: 15px; cursor: help; }
@@ -1669,18 +1747,27 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .upg-main > .pg { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
 .pg-boardcard { min-height: 0; }
 .pg-pouchhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pg-pouch .pg-pouchhead { flex-wrap: wrap; row-gap: 6px; }
+.pg-pouchhead > .upg-lbl, .pg-dust { white-space: nowrap; }
 .pg-lit, .pg-dust { font-size: 17px; color: var(--soft); }
 .pg-board { position: relative; flex: 1 1 0; min-height: 0; aspect-ratio: 1; width: auto; max-width: 100%; align-self: center; }
 .pg-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pg-ring { fill: none; stroke: #3a2440; stroke-width: .03; }
 .pg-lines line { stroke: #2a2246; stroke-width: .025; stroke-linecap: round; }
 .pg-lines line.lit { stroke-width: .04; }
+/* The place in focus (the picked stone's target, or the place shown): its four lines drawn stronger. */
+.pg-lines line.mine { stroke: #4a4580; stroke-width: .045; }
+.pg-lines line.lit.mine { stroke-width: .07; }
+.pg-lines line.face { stroke-dasharray: .06 .04; }
+.pg-lines line.face:not(.lit) { stroke: #8f89b3; }
 .pg-place { position: absolute; width: 84px; margin: -21px 0 0 -42px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; font: inherit; background: none; border: 0; cursor: pointer; color: var(--soft); }
 .pg-place.point { margin-top: -24px; }
 .pg-place.point b { margin-top: 6px; }
 .pg-place b { font-size: 14px; font-weight: normal; white-space: nowrap; text-shadow: 0 0 4px var(--ink), 0 0 4px var(--ink); }
 .pg-place.on .pg-gem { outline: 2px solid #e8e4ff; outline-offset: 3px; }
 .pg-place.fits .pg-gem { box-shadow: 0 0 0 3px var(--night), 0 0 12px 3px rgba(255, 184, 74, .7); }
+/* Where the picked stone would go: its own ring, apart from the other places it fits. */
+.pg-place.target .pg-gem { outline: 3px solid var(--amber); outline-offset: 4px; }
 .pg-gem { position: relative; display: grid; place-items: center; flex: none; background: var(--gem, #3a3566); border: 2px solid #0b0a14; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .3), inset 0 4px 0 rgba(255, 255, 255, .25); }
 .pg-gem.small { border-radius: 50%; }
 .pg-gem.big { transform: rotate(45deg); }
@@ -1688,13 +1775,18 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pg-gem b { font-family: var(--pix); font-size: 9px; font-weight: normal; color: #0b0a14; }
 .pg-gem.hollow { width: 34px; height: 34px; background: var(--night); border: 2px dashed #4a4580; box-shadow: none; }
 .pg-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
-.pg-detail { flex: none; }
+/* The place card and the pouch card swap after every graft or Set: one height for both, so the pouch below stays put. */
+.pg-detail { flex: none; min-height: 292px; }
 .pg-shards { display: flex; gap: 8px; }
 .pg-shard { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; font: inherit; font-size: 14px; color: var(--soft); background: var(--night); border: 2px solid #262248; }
 button.pg-shard { cursor: pointer; }
 button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .pg-shard.off { color: #8f89b3; cursor: default; }
 .pg-shard i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #0b0a14; }
+.pg-shard.armed { border-color: var(--amber); color: var(--amber); }
+/* The line a recut shard faces: filled for a lit line (a recut may darken it), a hollow ring for a dark one. */
+.pg-face { width: 8px; height: 8px; border-radius: 50%; border: 2px solid #0b0a14; }
+.pg-face.dark { background: transparent; border-color: #8f89b3; }
 .pg-shard i.prism { background: conic-gradient(#ff4d5e, #ffb84a, #8be05c, #5fb0ff, #c07cff, #ff4d5e) !important; }
 .pg-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .pg-pouch { flex: 1; min-height: 0; overflow: auto; gap: 8px; }
@@ -1706,13 +1798,29 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .pg-pacts { flex: 1; min-height: 0; overflow: auto; gap: 10px; }
 .pg-demon { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 2px solid #262248; }
 .pg-demon.shut { padding: 8px 0 0; }
+/* The next demon's line stays in sight at the foot of the scrolling list (playtest Blood Moon round 3, Mia: cut by the panel's edge until scrolled). */
+.pg-pacts > .pg-demon.shut { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 8px 0 14px; background: #171430; }
 .pg-pact { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--night); border: 2px solid #262248; }
 .pg-pact.on { border-color: var(--amber); }
+.pg-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 2px dashed var(--amber); }
+.pg-offer > span { flex: 1 1 60%; }
 .pg-pacttext { display: flex; flex-direction: column; gap: 2px; }
 .pg-pacttext b { font-weight: normal; color: #e8e4ff; font-size: 17px; }
 .pg-junk { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 2px solid #262248; }
 
 /* The Hunt (ui/UpgradesHunt.tsx), the hunt's trophies at the gate and the final boss's card on the Towers screen */
+.upg-main > .alc { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 16px; }
+/* The Alchemist page: knowledge on the left, the five recipes beside it (src/ui/UpgradesAlchemy.tsx). */
+.alc-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.alc-recipes { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden auto; }
+.alc-recipe { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; background: var(--night); border: 2px solid #262248; border-left: 6px solid var(--alc, #262248); }
+.alc-recipe.kept { border-color: var(--alc); }
+.alc-recipe.shut { flex-direction: row; align-items: center; gap: 10px; opacity: 0.7; }
+.alc-name { display: flex; flex-direction: column; min-width: 0; }
+.alc-shelf { font-size: 22px; font-weight: 700; }
+.alc-time { font-size: 15px; color: var(--dim, #8f89b3); }
+.alc-time.on { color: var(--alc); font-weight: 700; }
+.alc-recipe .warn { color: #ff8a7a; }
 .upg-main > .hunt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
 /* The tree: nodes placed on a grid of six columns and five rows, with the lines between them drawn under. */
 .hunt-tree { min-height: 0; }
@@ -1827,7 +1935,13 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 /* A pack's members behind the one in front (Blood Moon) stand a box apart: there their plates are health alone, unscaled, or they would run into each other. */
 .portrait .enemy-wrap.behind > .plate { transform: translateX(-50%); }
 .portrait .enemy-wrap.behind > .plate > .plate-text { display: none; }
+/* The front plate drawn larger is wider than a pack's gap: the raised one's health stands over all of it. */
+.portrait .enemy-wrap.raised > .plate { margin-bottom: 66px; }
 .portrait .hero-wrap > .plate { transform: translateX(-50%) scale(2.2); }
+/* The front one's status wraps under its own plate, clear of the climber's larger plate beside it (Blood Moon round 2, Pia: "TUNNED"). */
+.portrait .enemy-wrap > .plate > .status-tag { max-width: 100%; white-space: normal; text-align: center; line-height: 1.15; }
+/* A quarter-width tile: its change drops to a line of its own rather than be cut ("▲0.!", Pia). */
+.portrait .pc-tile span { flex-wrap: wrap; row-gap: 0; }
 .portrait .room-view::after { display: none; }
 .portrait .room-board { gap: 6px; }
 .portrait .room-plate { height: 58px; }
@@ -1886,12 +2000,18 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .upg-purse { margin-left: 0; gap: 14px; font-size: 20px; }
 .portrait .upg-head > .upg-btn { margin-left: auto; min-height: 50px; padding: 0 16px; font-size: 12px; }
 .portrait .upg-nav { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0 0 6px; border-right: 0; border-bottom: 2px solid var(--panel-2); }
-.portrait .upg-navbtn { width: auto; flex: 1 1 18%; min-width: 0; min-height: 66px; flex-direction: column; justify-content: center; gap: 5px; padding: 6px 2px; border-left: 0; border-bottom: 4px solid transparent; }
+/* Six pages share one row as icons, their names kept for screen readers and the usage data (Blood Moon round 1, Pia:
+   the sixth wrapped, and the header took over a third of the screen); the forecast and Meditate share the next. */
+.portrait .upg-navbtn { position: relative; width: auto; flex: 1 1 15%; min-width: 0; min-height: 56px; flex-direction: column; justify-content: center; gap: 5px; padding: 6px 2px; border-left: 0; border-bottom: 4px solid transparent; }
 .portrait .upg-navbtn.on { border-bottom-color: var(--amber); }
-.portrait .upg-navname { flex: none; max-width: 100%; font-size: 10px; letter-spacing: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.portrait .upg-navname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The page shown names itself under its icon, in the row (playtest Blood Moon round 2: "I had to guess the gravestone is The Hunt"). */
+.portrait .upg-navbtn.on .upg-navname { position: static; width: auto; height: auto; clip-path: none; overflow: visible; font-family: inherit; font-size: 12px; letter-spacing: 0; line-height: 1; }
 .portrait .upg-ico > i:first-child { transform: scale(.8); }
-.portrait .upg-fc { flex: 1 1 55%; margin: 6px 8px 0; padding: 6px 9px; gap: 3px; }
-.portrait .upg-btn.upg-med { margin: 6px 8px 0 0; }
+.portrait .upg-fc { flex: 1 1 55%; min-width: 0; margin: 6px 8px 0; padding: 6px 9px; gap: 3px; }
+.portrait .upg-btn.upg-med { flex: none; margin: 6px 8px 0 0; }
+/* mid-climb its words are longer: they wrap beside the forecast rather than take a row of their own (Blood Moon round 2, Pia: the header grew to 37%) */
+.portrait .upg-btn.upg-med[aria-pressed] { flex: 0 1 34%; min-height: 54px; white-space: normal; line-height: 1.25; }
 .portrait .upg-main { padding: 10px 8px 28px; overflow: hidden auto; overflow-x: clip; }
 .portrait .upg-main > * { height: auto; }
 /* Buttons a thumb presses: 54 design pixels, 44 CSS pixels on a 360 wide phone. */
@@ -1909,6 +2029,10 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .upg-figure-big { transform: scale(.5); transform-origin: 50% 100%; }
 /* The Pentagram: the board, then the stone and the pouch. */
 .portrait .upg-main > .pg { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.portrait .upg-main > .alc { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.portrait .alc-recipes { overflow: visible; }
+.portrait .alc-acts .upg-btn { min-height: 54px; }
+.portrait .pg-pacts > .pg-demon.shut { position: static; margin-bottom: 0; padding: 8px 0 0; }
 .portrait .pg-board { flex: none; width: 100%; }
 .portrait .pg-chip { width: 54px; height: 54px; }
 /* Skills: the list, then the chosen skill. */
@@ -1990,6 +2114,9 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .towers-ground, .portrait .towers-inner > .hills { display: none; }
 .portrait .towers-inner { position: relative; left: 0; top: 0; width: 100%; height: auto; padding: 70px 12px 24px; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px 12px; }
 .portrait .towers-inner > .title-block, .portrait .towers-inner > .final-card { grid-column: 1 / -1; position: relative; inset: auto; width: auto; }
+/* The set switch takes its own row under the title, clear of the corner buttons (Blood Moon round 1, Pia). */
+.portrait .towers-inner > .t-sets { grid-column: 1 / -1; position: relative; top: auto; left: auto; transform: none; justify-content: center; }
+.portrait .t-sets .btn { min-height: 54px; flex: 1 1 0; }
 .portrait .small-moon { left: auto; right: 16px; top: 60px; }
 .portrait .t-row, .portrait .t-plates { position: relative; left: auto; top: auto; width: auto; height: auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 180px; gap: 14px; }
 .portrait .t-row { grid-column: 1; align-items: end; overflow: visible; }
@@ -2011,6 +2138,8 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .gate-news:has(.clear-news) > .gate-news-title, .portrait .gate-news:has(.clear-news) > .feed-line:not(.gate-news-more) { display: none; }
 /* Toasts over the room, across the screen; tips are as wide as the screen (common.tsx, Tooltip). */
 .portrait .toast { left: 12px; right: 12px; top: 110px; max-width: none; font-size: 19px; }
+/* over the Upgrades window the tab row is at that height: the toast goes to the foot (Blood Moon round 2, Pia) */
+.portrait .toast.on-upg:not(.big) { top: auto; bottom: 24px; }
 .portrait .toast.big { top: 30%; padding: 14px 16px; font-size: 16px; }
 .portrait .tip-body { font-size: 20px; line-height: 1.1; }
 /* Settings and notices: the width of the screen, each setting's choices under its name. */
@@ -2035,6 +2164,11 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .class-card { flex: none; padding: 14px; gap: 12px; }
 .portrait .class-cols { gap: 12px; font-size: 18px; }
 .portrait .class-select > .btn.back { position: relative; left: auto; top: auto; flex: none; }
+/* The act's ending: the words fill the column over the scene, which keeps the moon and the climber below them. */
+.portrait .ending .face-name { top: 6%; left: 6%; right: 6%; width: auto; gap: 8px; }
+.portrait .ending .face-name h1 { font-size: 34px; }
+.portrait .ending .face-name p { font-size: 18px; }
+.portrait .ending .face-name .btn { min-height: 54px; min-width: 200px; }
 
 /* ------------------------------------------------------------------
    A phone on its side (stage.ts, `side`): the portrait layout, with the

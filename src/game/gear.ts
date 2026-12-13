@@ -17,6 +17,7 @@ import {
   DROPS,
   DROP_BOTTOM,
   DROP_COMMON,
+  REWIND_DROPS,
   DROP_TOP,
   ELITE_COMMONS,
   ELITE_RARE,
@@ -246,9 +247,31 @@ export function tierLook(classId: ClassId, piece: Piece, tier: number): number {
   return Math.max(0, Math.min(looksOf(classId, piece), tier));
 }
 
+/**
+ * How far past Ascended a tier is: 1 for the Blood Moon's first tier (Moonlit) to 5 (Moonsworn), 0 before. Those
+ * tiers wear the last look with the moon's touch, growing a step a tier (Blood Moon round 1: they looked like Ascended).
+ */
+export function moonTierOf(classId: ClassId, piece: Piece, tier: number): number {
+  return Math.max(0, tier - looksOf(classId, piece) - 1);
+}
+
+/** The furthest past Ascended any of a climber's pieces is (`moonTierOf`). */
+export function moonTiers(c: Pick<Character, 'classId' | 'tiers'>): number {
+  return Math.max(...PIECES.map((p) => moonTierOf(c.classId, p, tierOf(c, p))));
+}
+
 /** The look a piece is at: its tier's (0 for plain). */
 export function lookOf(c: Pick<Character, 'classId' | 'tiers'>, piece: Piece): number {
   return tierLook(c.classId, piece, tierOf(c, piece));
+}
+
+/**
+ * What a piece shows, as one number for the art (`lookPart`, `climberLook`): its look, and past Ascended the last
+ * look plus its moon tier (`moonTierOf`), so Moonlit is one past the last look and Moonsworn five. Every place that
+ * draws the climber reads this, so the room, the portraits, the scenes and the Upgrades window agree.
+ */
+export function wornOf(c: Pick<Character, 'classId' | 'tiers'>, piece: Piece): number {
+  return lookOf(c, piece) + moonTierOf(c.classId, piece, tierOf(c, piece));
 }
 
 /**
@@ -615,39 +638,6 @@ export function tierUp(g: Game, piece: Piece): boolean {
   return true;
 }
 
-/**
- * How many upgrades can be paid for together right now, by piece: each line's next rank and each piece's next tier,
- * tried one after another on a copy of the climber from the cheapest in gold, each paid before the next is tried, so
- * a shared material or rare counts once (R2 ux T6: tested alone against one purse, "7 ready" was 3 buys), across the
- * pieces too, so the tabs' counts add up to the whole (playtest round 3: a rare promised on two tabs). A count,
- * ordered by price only: it never weighs one upgrade against another.
- */
-function readyTogether(g: Game): Record<Piece, number> {
-  const c = hero(g);
-  const out = Object.fromEntries(PIECES.map((p) => [p, 0])) as Record<Piece, number>;
-  const lines = GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id));
-  const pieces = PIECES.filter((p) => !tierProblem(g, p));
-  if (lines.length + pieces.length === 0) return out;
-  // Buying touches only the climber: a copy of it alone will do.
-  const id = g.save.classId ?? c.classId;
-  const copy: Game = { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(c) } } };
-  const gold = (l: LineDef) => nextRank(c, l.id)?.gold ?? 0;
-  for (const p of pieces) if (tierUp(copy, p)) out[p]++;
-  for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if (!rankProblem(copy, l.id) && buyRank(copy, l.id)) out[l.piece]++;
-  return out;
-}
-
-/** How many upgrades the climber can pay for together right now: ranks and tiers. */
-export function upgradesReady(g: Game): number {
-  const by = readyTogether(g);
-  return PIECES.reduce((n, p) => n + by[p], 0);
-}
-
-/** How many of the upgrades `upgradesReady` counts are this piece's: the tabs' counts add up to it. */
-export function pieceUpgradesReady(g: Game, piece: Piece): number {
-  return readyTogether(g)[piece];
-}
-
 /** The tower a material comes from and what kind it is there (a material can serve two roles; the first is given). */
 export function matInfo(mat: string): { towerId: string; kind: MatKind } | undefined {
   for (const towerId of TOWER_ORDER) {
@@ -721,6 +711,18 @@ export function dropsOf(towerId: string, type: string): [common?: string, rare?:
 }
 
 /**
+ * The monsters that drop a material in its own tower (its pools and its boss), as `dropsOf` has them: a blood
+ * material's are the pale monsters whose drop it twins (Blood Moon round 1: "Dropped by in The Blood Spire").
+ */
+export function droppersOf(mat: string): string[] {
+  const towerId = matInfo(mat)?.towerId;
+  const tower = towerId ? TOWERS[towerId] : undefined;
+  if (!tower) return [];
+  const types = new Set([...tower.pools.flatMap((p) => p.types), tower.boss]);
+  return [...types].filter((type) => dropsOf(tower.id, type).includes(mat));
+}
+
+/**
  * What a kill drops, added to the climber's materials and the climb's tally.
  * A boss always drops its own material; an elite drops `ELITE_COMMONS`
  * commons; anything else its common on 1 kill in `DROP_COMMON`. A monster
@@ -750,9 +752,11 @@ export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, b
   // A pack member (`part` under 1) drops as often as its part of a lone monster.
   const w = (DROP_BOTTOM + ((DROP_TOP - DROP_BOTTOM) * run.floor) / Math.max(1, floors - 1)) * (1 + boonOf(c, 'luck')) * part;
   // A hunt brings trophies in place of common materials (perks.md, P11); rares and boss drops still drop.
+  // Back in time (a warp in the first set under the moon, `g.rewind`), commons come several at once.
+  const back = g.rewind ? REWIND_DROPS : 1;
   if (run.hunt) void 0;
-  else if (elite && ELITE_COMMONS > 1) add(common, ELITE_COMMONS);
-  else if (rand(g) < w / DROP_COMMON) add(common, 1);
+  else if (elite && ELITE_COMMONS > 1) add(common, ELITE_COMMONS * back);
+  else if (rand(g) < w / DROP_COMMON) add(common, back);
   if (rare) {
     c.dry[type] = (c.dry[type] ?? 0) + part;
     const every = rareEvery(type);

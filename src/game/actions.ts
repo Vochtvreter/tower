@@ -4,7 +4,7 @@
  * applying a whole build. Each returns what stopped it, if anything.
  */
 
-import { CLASSES, FINAL_BOSS, POINTS_PER_LEVEL, SUMMIT, xpToNext, trainCost } from './data';
+import { CLASS_IDS, CLASSES, FINAL_BOSS, POINTS_PER_LEVEL, SUMMIT, xpToNext, trainCost } from './data';
 import type { Build, ClassId, Game, PointId, Save } from './types';
 import { POINT_IDS } from './types';
 import { learnProblem, rankOf, skillRankProblem, tidySkills, trainProblem } from './skills';
@@ -52,6 +52,20 @@ function clampHp(g: Game) {
 export function classProblem(save: Save, classId: ClassId): string | null {
   if (CLASSES[classId].joins === 'moon' && clearedBy(save, SUMMIT.id).length === 0) return `Joins when the Blood Moon rises: beat ${FINAL_BOSS.name} with any climber.`;
   return null;
+}
+
+/** A class that joins later and is open now, whose card the player has not seen yet: the Settings button wears a mark for it. */
+export function newClassWaiting(save: Save): ClassId | null {
+  const seen = Array.isArray(save.classesSeen) ? save.classesSeen : [];
+  return CLASS_IDS.find((id) => CLASSES[id].joins && !classProblem(save, id) && !seen.includes(id) && save.classId !== id) ?? null;
+}
+
+/** The class select has been shown: every class open now counts as seen. */
+export function seeClasses(save: Save) {
+  const open = CLASS_IDS.filter((id) => CLASSES[id].joins && !classProblem(save, id));
+  const seen = Array.isArray(save.classesSeen) ? save.classesSeen : [];
+  if (open.every((id) => seen.includes(id))) return;
+  save.classesSeen = [...new Set([...seen, ...open])];
 }
 
 export function chooseClass(g: Game, classId: ClassId) {

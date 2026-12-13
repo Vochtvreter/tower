@@ -104,7 +104,9 @@ you shop.
   runs past 40 seconds enrages the enemy: from then on every blow hits twice as
   hard as the last, and after a few of those (from the first, against the
   final boss) no shield turns it aside whole, so no fight goes on forever. Gear can also
-  grant Crit (chance to deal double damage) and Regen (health per second).
+  grant Crit (chance to deal double damage, up to 75%; crit past that makes
+  crits hit harder) and Regen (health per second). Cooldowns shorten up to
+  60%; haste past that makes skills hit harder.
 - **Luck.** No two climbs go the same way. Every hit lands for 70% to 130% of
   its usual damage, each enemy rolls its own health and power (70% to 130%)
   when it appears, and one enemy hit in ten is a heavy blow for 75% more. A
@@ -219,7 +221,18 @@ you shop.
   game runs at 4x for 30 minutes, or switch to 2x to make it last 90; 1x
   pauses it, and it burns only while the climb moves. A warp is an
   occasional treat, not the game's speed. Speed changes no outcome, only
-  how soon it comes: forecasts and meditation count in game time.
+  how soon it comes: forecasts and meditation count in game time. Under the
+  Blood Moon a warp spent in one of the first five towers goes back in
+  time: while it runs, their monsters drop three of their materials at once.
+- **The alchemist.** Once the first tower is cleared, the Upgrades window's
+  Alchemist page condenses experience and gold into knowledge (priced from
+  what a kill pays at the deepest floor you have reached), and brews
+  potions from a knowledge and a material of one of the first five towers:
+  more health, power, armor, speed or skill damage for 30 minutes of
+  climbing. Potions wait on a shelf; drink one, or keep a recipe up and the
+  next is drunk when one runs out, away too. Every brew masters its recipe a
+  little, and each mastery makes its potions stronger. It is where
+  experience and gold go once levels and training run out.
 - **Time away.** The climb goes on in a tab left open, but a climber left
   alone tires: for the first 2 hours away it earns in full, then less and
   less, and from 4 hours on it keeps climbing and earns nothing (experience,
@@ -347,7 +360,9 @@ you shop.
   every line lit and every stone at a tier, a demon answers and offers
   three pacts (stuns, slows, a wave over the room, more from the large
   stones and more); one is bound at a time with soul power from kills in
-  the blood towers, which also rerolls a pact's figures.
+  the blood towers, which also rerolls a pact's figures (the new roll is
+  shown beside the old, and you keep either). Levels past 35 cost three
+  times the first set's curve, so they come through all five blood towers.
 - **Progress.** Under the build bar, a chart of your last climbs with this
   class in this tower (the last 10, 25, 50 or all of them, up to 200 kept): a
   square for each climb at how far it got, gold for a new best, an amber line

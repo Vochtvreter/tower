@@ -4,13 +4,16 @@
  */
 
 import { AwayNotice } from './AwayNotice';
-import { CLASSES, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
-import { hero, hitHere, levelCap, lookOf, weighedStats } from '../game/sim';
+import { CLASSES, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, xpToNext } from '../game/data';
+import { hero, hitHere, potionShare, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
+import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats, StatId } from '../game/types';
+import type { PotionId } from '../game/data';
+import { useRef } from 'preact/hooks';
 import { BONUS_STATS } from '../game/types';
-import { changeCount, game, heroStatsNow, saveShown, tipProps } from '../store';
-import { Bar, fmt } from './common';
+import { changeCount, game, useFrame, heroStatsNow, saveShown, tipProps } from '../store';
+import { Bar, compact, fmt } from './common';
 import { Keep } from './Hold';
 import { BuildBar, paceWait } from './ForecastView';
 import { ProgressView } from './Progress';
@@ -33,6 +36,35 @@ function HeroHeader() {
         <HeroId />
         <StatChips />
       </Keep>
+      <PotionsWorking />
+    </div>
+  );
+}
+
+const POTION_ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid' };
+
+/**
+ * The alchemist's potions working now, each with the minutes it has left (docs/specs/alchemy.md). Its own small part
+ * redrawn with the climb (`useFrame`): the figures change once a minute, so the page is never redrawn for them.
+ */
+function PotionsWorking() {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const a = hero(game).alchemy;
+  const on = POTION_IDS.filter((id) => (a?.active[id] ?? 0) > 0);
+  return (
+    <div ref={box} class="potions-on">
+      {on.map((id) => {
+        const left = a!.active[id];
+        const more = a!.keep[id] ? (a!.shelf[id] ?? 0) : 0;
+        return (
+          <span key={id} class="potion-on" tabIndex={0} {...tipProps(POTIONS[id].name, `+${Math.round(potionShare(hero(game), id) * 1000) / 10}% ${POTIONS[id].gives === 'skills' ? 'skill damage' : POTIONS[id].gives} while it works: ${Math.ceil(left / 60)} more minutes of climbing${more ? `, then ${more} more from the shelf (kept up)` : ''}. The Alchemist is in Upgrades.`)}>
+            <Sprite name={POTION_ICON[id]} size={18} />
+            <b>{Math.ceil(left / 60)} min</b>
+            {more > 0 && <i>+{more}</i>}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -58,7 +90,7 @@ function HeroId() {
   return (
     <div class="hero-row">
       <div class="portrait">
-        <Sprite name={climberLook(c.classId, { weapon: lookOf(c, 'weapon'), offhand: lookOf(c, 'offhand'), armor: lookOf(c, 'armor') })} size={64} label={cls.name} />
+        <Sprite name={climberLook(c.classId, { weapon: wornOf(c, 'weapon'), offhand: wornOf(c, 'offhand'), armor: wornOf(c, 'armor') })} size={64} label={cls.name} style={moonTiers(c) ? { filter: moonRimFilter(moonTiers(c)) } : undefined} />
       </div>
       <div class="hero-id">
         <div class="row-between">
@@ -84,11 +116,13 @@ function StatChips() {
   const stats = heroStatsNow();
   const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
   const detail: Record<BonusStat, string> = {
-    health: `${stats.maxHp} health. ${STAT_INFO.health.hint}`,
+    health: `${fmt(stats.maxHp)} health. ${STAT_INFO.health.hint}`,
     armor: armorText(stats.armor),
-    power: `Each hit deals about ${Math.round(stats.power)} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
+    power: `Each hit deals about ${fmt(stats.power)} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
     speed: speedText(stats),
-    crit: `${statText('crit', stats.crit)} of hits deal double damage. Raise it with your gear.`,
+    crit: stats.critOver > 0
+      ? `${statText('crit', stats.crit)} of hits are crits, the most there can be; the crit past it makes them deal ${Math.round((CRIT_MULT + stats.critOver) * 100) / 100} times a hit (more against the tainted with Killing Blow).`
+      : `${statText('crit', stats.crit)} of hits deal double damage, up to ${MAX_CRIT}%. Crit past that makes crits hit harder. Raise it with your gear.`,
     regen: `Restores ${stats.regen.toFixed(1)} health per second while climbing. Comes from your gear.`,
   };
   // The Weighing marks its heavy and light stats here too, as the Character page does (R2 ux T11).
@@ -99,7 +133,7 @@ function StatChips() {
       {BONUS_STATS.map((stat) => (
         <div class={`chip ${weighed(stat) > 0 ? 'heavy' : weighed(stat) < 0 ? 'light' : ''}`} key={stat} tabIndex={0} {...tipProps(STAT_INFO[stat].name, weighed(stat) ? `${detail[stat]} ${TOWER_RULES.weighing.name}: it counts ${Math.round(WEIGH * 100)}% ${weighed(stat) > 0 ? 'more' : 'less'} here (the line under it).` : detail[stat])}>
           <Sprite name={stat} size={20} />
-          <b>{statText(stat, values[stat])}</b>
+          <b>{chipText(stat, values[stat])}</b>
           <span>{STAT_INFO[stat].name}</span>
         </div>
       ))}
@@ -110,6 +144,14 @@ function StatChips() {
 /* ------------------------------------------------------------------ */
 /* What the stat chips say                                             */
 /* ------------------------------------------------------------------ */
+
+/**
+ * A stat as its chip shows it: from six figures on, to three (442k, 1.2M), or it runs into the next chip (Blood Moon
+ * round 1: "44250" for 442,502); the tip has it whole.
+ */
+function chipText(stat: BonusStat, value: number): string {
+  return value >= 100000 ? compact(value) : statText(stat, value);
+}
 
 /** What armor does against small, usual and big hits, in numbers. */
 function armorText(armor: number): string {

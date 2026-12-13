@@ -70,7 +70,7 @@ export function RoomView() {
         <div class="room-frame-box" style={css({ height: ROOM_H * zoom })}>
           <div class="room-frame" style={css({ transform: `scale(${zoom})` })}>
             <SceneLayer>
-              <div class="tolls" ref={tolls}>
+              <div class={`tolls ${run.phase === 'dead' ? 'dead' : ''}`} ref={tolls}>
                 <div class="scene" key={sceneKey}>
                   <Keep deps={[sceneKey, room.type, tower.theme, run.phase === 'fight', hasLadder, changeCount()]}>
                     <RoomScenery tower={tower} room={room} floor={run.floor} hasLadder={hasLadder} chestOpen={run.phase !== 'fight'} />

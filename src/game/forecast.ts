@@ -4,7 +4,7 @@
  */
 
 import { CLASS_SKILLS, GEAR_LINES, T_GATE, TOWERS, TOWER_ORDER } from './data';
-import { beginClimb, enterTower, hero, imagine, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
+import { beginClimb, enterTower, hero, imagine, pactPowers, runDepth, statsAt, step, stonePowers, totalRooms, xpEarned } from './sim';
 import type { Upgrade } from './sim';
 import type { Build, Character, Game, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
@@ -40,6 +40,9 @@ export interface Tally {
   trophies?: Record<string, number>;
   /** For each monster kind with a rare: kills in all the climbs, and the sum of the rare's chance at each (`Run.odds`). */
   odds?: Record<string, [kills: number, chance: number]>;
+  /** What the climbs' ordinary kills, not their bosses, were worth to the Pentagram: stones (the sum of each kill's chance) and soul power (`Run.stoneChance`, `Run.soul`). */
+  stones?: number;
+  soul?: number;
   /**
    * Each climb's own figures, by the number of the dice it was played on, so two
    * builds can be set side by side climb by climb (`gainOver` in optimize.ts).
@@ -112,12 +115,24 @@ function climbSeed(n: number): number {
 /**
  * Identifies everything about a climber that changes a forecast. Experience
  * is left out on purpose so the forecast does not need redoing after every kill.
+ * The Pentagram counts by what it does (`stonePowers`, `pactPowers`), not by its
+ * `rev`: a stone dropped into the pouch changes no climb and must not restart one.
  */
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
   // Points and gear are listed in a fixed order so the same build always gives the same key.
   // Skills (the alterations learned) and their ranks are the climber's own, not the build's.
-  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0)]);
+  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0), ...pentaKey(c)]);
+}
+
+/** What the climber's board and bound pact do in a fight, or nothing before the Pentagram. */
+function pentaKey(c: Character): unknown[] {
+  if (!c.penta) return [];
+  return [Object.values(stonePowers(c)).map(round6), Object.values(pactPowers(c)).map((v) => (Array.isArray(v) ? v.map(round6) : round6(v)))];
+}
+
+function round6(v: number): number {
+  return Math.round(v * 1e6) / 1e6;
 }
 
 /** The room a depth falls in, and how much of that room is done. */
@@ -193,6 +208,8 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
       o[0] += k;
       o[1] += p;
     }
+    if (climb.stoneChance) tally.stones = (tally.stones ?? 0) + climb.stoneChance;
+    if (climb.soul) tally.soul = (tally.soul ?? 0) + climb.soul;
     tally.elapsed += t + T_GATE;
     tally.each!.push([n, depth, xp, gold, t + T_GATE]);
   }
@@ -214,6 +231,8 @@ export function merge(a: Tally, b: Tally): Tally {
     ends: a.ends.map((n, i) => n + b.ends[i]),
     mats: Object.fromEntries([...new Set([...Object.keys(a.mats), ...Object.keys(b.mats)])].map((m) => [m, (a.mats[m] ?? 0) + (b.mats[m] ?? 0)])),
     ...(a.trophies || b.trophies ? { trophies: Object.fromEntries([...new Set([...Object.keys(a.trophies ?? {}), ...Object.keys(b.trophies ?? {})])].map((m) => [m, (a.trophies?.[m] ?? 0) + (b.trophies?.[m] ?? 0)])) } : {}),
+    ...(a.stones || b.stones ? { stones: (a.stones ?? 0) + (b.stones ?? 0) } : {}),
+    ...(a.soul || b.soul ? { soul: (a.soul ?? 0) + (b.soul ?? 0) } : {}),
     ...(a.each && b.each ? { each: [...a.each, ...b.each] } : {}),
     ...(a.odds || b.odds ? { odds: Object.fromEntries([...new Set([...Object.keys(a.odds ?? {}), ...Object.keys(b.odds ?? {})])].map((m): [string, [number, number]] => [m, [(a.odds?.[m]?.[0] ?? 0) + (b.odds?.[m]?.[0] ?? 0), (a.odds?.[m]?.[1] ?? 0) + (b.odds?.[m]?.[1] ?? 0)]])) } : {}),
   };

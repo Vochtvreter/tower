@@ -9,7 +9,8 @@ import type { Enemy, Run } from '../../game/types';
 import { CROWD } from '../../render/flags';
 import { FOE_RIGS } from '../../render/foes';
 import { foeLook } from '../../render/looks';
-import { game, useFrame } from '../../store';
+import { game, tipProps, useFrame } from '../../store';
+import { moonTip } from '../moonWords';
 import { WINDUP, enemyLeftOf, enemySizeOf, foeStatusWords, foesOf } from '../climbView';
 import { Bar, compact } from '../common';
 import { css } from '../css';
@@ -22,11 +23,14 @@ export function foeBarColor(e: { tainted?: boolean; boss?: boolean; elite?: bool
 }
 
 /* An enemy's place in the room, from its look (render/looks.ts). The usual place is in styles.css. */
-/** Where the enemy's box stands: lifted for a flyer (.enemy-wrap is 60px off the room's bottom), and behind the one in front in a pack. */
-function liftStyle(type: string, e: { boss?: boolean; elite?: boolean }, slot = 0) {
+/**
+ * Where the enemy's box stands: lifted for a flyer (.enemy-wrap is 60px off the room's bottom), and behind the one in
+ * front in a pack (which stands under the front one: `.behind` in styles.css).
+ */
+function liftStyle(type: string, e: { boss?: boolean; elite?: boolean }, slot = 0, count = slot + 1) {
   const lift = foeLook(type).lift;
   if (!lift && !slot) return undefined;
-  return css({ ...(lift ? { bottom: 60 + lift } : {}), ...(slot ? { left: enemyLeftOf(e, slot), zIndex: 2 - slot / 10 } : {}) });
+  return css({ ...(lift ? { bottom: 60 + lift } : {}), ...(slot ? { left: enemyLeftOf(e, slot, count) } : {}) });
 }
 /** Where its name plate sits, if not the usual 100% + 10px over it. */
 function plateStyle(type: string) {
@@ -76,16 +80,26 @@ export function FoeSpot({ uid }: { uid?: number }) {
   const status = foeStatusWords(run, e);
   const moves = foeMoves(run, e);
   return (
-    <div ref={box} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''} ${slot ? 'behind' : ''}`} style={liftStyle(e.type, e, slot)}>
+    // The tip is on the whole enemy, its figure and plate both (Blood Moon round 2, Ada hovered the body): what it is,
+    // and a moon-touched monster's move (QA systems 2.6).
+    <div ref={box} {...(e.final ? {} : foeTip(e))} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''} ${slot ? 'behind' : ''} ${slot % 2 ? 'raised' : ''} ${foes.length > 1 ? 'in-pack' : ''}`} style={liftStyle(e.type, e, slot, foes.length)}>
       <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
         {/* The final boss's name and health are the plate over the room (`BossPlate`): only what is being done to it shows here. */}
         {!e.final && (
           <>
             <div class="row-between plate-text shadowed">
               <span>{e.name}</span>
-              <span>{compact(Math.max(0, Math.ceil(e.hp)))}</span>
+              {foes.length === 1 && <span>{compact(Math.max(0, Math.ceil(e.hp)))}</span>}
             </div>
-            <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
+            {/* In a pack the health figure stands in the bar, so the name has the whole row (Blood Moon round 2, Ada: "CHAINED M…"). */}
+            {foes.length > 1 ? (
+              <div class="plate-hp">
+                <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
+                <span class="plate-text">{compact(Math.max(0, Math.ceil(e.hp)))}</span>
+              </div>
+            ) : (
+              <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
+            )}
           </>
         )}
         {status.length > 0 && <div class="plate-text shadowed status-tag">{status.join(' · ')}</div>}
@@ -96,10 +110,18 @@ export function FoeSpot({ uid }: { uid?: number }) {
   );
 }
 
+/** The tip on an enemy: its name and kind, how hard and how often it strikes, and its moon move if it has one. */
+function foeTip(e: Enemy) {
+  const moon = moonTip(e);
+  const kind = e.boss ? 'The tower\'s boss' : e.elite ? 'An elite: tougher and harder-hitting than its kind' : 'A monster of this tower';
+  const blows = `Strikes for about ${compact(e.power)} every ${e.interval.toFixed(1)} s.`;
+  return tipProps(moon ? `${e.name} · ${moon.title}` : e.name, `${kind}${e.tainted ? ', tainted' : ''}. ${blows}${moon ? `\n${moon.body}` : ''}`);
+}
+
 /** The enemy that just fell, playing its death. Nothing about it changes once it starts. */
 export function DyingFoe({ foe }: { foe: NonNullable<Run['dying']> }) {
   return (
-    <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type, foe, foe.slot)}>
+    <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type, foe, foe.slot, game.run ? foesOf(game.run).length + 1 : 1)}>
       <FoeFigure type={foe.type} size={enemySizeOf(foe)} state={`dying ${foe.elite ? 'elite' : ''}`} slot={foe.slot} />
     </div>
   );

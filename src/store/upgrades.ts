@@ -10,15 +10,18 @@ import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
-import { bind, reroll, graft, grindJunk, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
-import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, pieceUpgradesReady, topUpCravings } from '../game/sim';
+import { bestPlaceFor, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
+import { brew, condense, condensable, drink, setKeep } from '../game/sim';
+import { POTIONS } from '../game/data';
+import type { PotionId } from '../game/data';
+import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
 import type { BoonId, HeroStats, StatId } from '../game/types';
 import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
 import { act } from './saving';
 import { game, heroStatsNow, ui } from './state';
 import { toast } from './tips';
-import { notePenta, noteRift } from './usage';
+import { noteAlchemy, notePenta, noteRift } from './usage';
 import type { GearTab, UpgradesPage, UpgradesView } from './state';
 
 /** A stat as the Upgrades window shows it: health is the climber's most. */
@@ -81,7 +84,36 @@ export function closeUpgrades() {
     if (u) lastPage = { page: u.page, gear: u.gear, skill: u.skill, perk: u.perk, pentaTab: u.pentaTab };
     ui.upgrades = null;
     ui.tip = null;
+    // what the window said goes with it, rather than hang over the room (Blood Moon round 2, Carl)
+    if (ui.toast?.upg) ui.toast = null;
   });
+}
+
+/**
+ * Escape in the Upgrades window steps back before it closes (QA systems 2.12): an armed button is disarmed first,
+ * then a stone picked in the pouch is put down, and only then does the window close.
+ */
+export function upgradesBack() {
+  const u = ui.upgrades;
+  if (!u) return;
+  if (u.arm) viewUpgrades((v) => (v.arm = null));
+  else if (u.page === 'pentagram' && u.stone != null) viewUpgrades((v) => (v.stone = null));
+  else closeUpgrades();
+}
+
+/**
+ * A button that asks before it acts (as an alteration's Learn does): with `ask`, the first press arms it under
+ * `key` and the second runs it; anything else picked meanwhile disarms it. Without `ask` it runs at once.
+ */
+export function pressTwice(key: string, ask: boolean, run: () => void) {
+  const u = ui.upgrades;
+  if (!u) return;
+  if (ask && u.arm?.id !== key) {
+    viewUpgrades((v) => (v.arm = { id: key, at: Date.now() }));
+    return;
+  }
+  viewUpgrades((v) => (v.arm = null));
+  run();
 }
 
 /** Show the Timewarp page: the rift names its cravings from what the climber can spare now (the gear may have been bought since). */
@@ -108,6 +140,59 @@ export function buyLevels(all: boolean) {
     if (to === from || !ui.upgrades) return;
     ui.upgrades.leveled = { n: (ui.upgrades.leveled?.n ?? 0) + 1, to, count: to - from };
     play('levelup');
+  });
+}
+
+/** Train once, or (`all`) as many times as the experience and gold pay for, one after another. */
+export function buyTrainings(all: boolean) {
+  act(() => {
+    if (!game.save.classId) return;
+    while (!train(game)) if (!all) break;
+  });
+}
+
+/** Condense `n` knowledge (or as many as the experience, gold and shelf allow). */
+export function alchemyCondense(n: number | 'all') {
+  act(() => {
+    if (!game.save.classId) return;
+    const c = hero(game);
+    const k = n === 'all' ? condensable(c) : n;
+    if (k > 0 && condense(c, k)) noteAlchemy('condense', { n: k });
+  });
+}
+
+/** Brew `n` potions of a recipe (fewer if the knowledge, reagent or shelf runs out). */
+export function alchemyBrew(id: PotionId, n: number) {
+  act(() => {
+    if (!game.save.classId) return;
+    const c = hero(game);
+    let made = 0;
+    while (made < n && brew(c, id)) made++;
+    if (made > 0) {
+      noteAlchemy('brew', { id, n: made });
+      play('levelup');
+      toast(made > 1 ? `${POTIONS[id].name} ×${made} brewed` : `${POTIONS[id].name} brewed`);
+    }
+  });
+}
+
+/** Drink a potion of a recipe now. */
+export function alchemyDrink(id: PotionId) {
+  act(() => {
+    if (!game.save.classId) return;
+    if (drink(hero(game), id)) {
+      noteAlchemy('drink', { id });
+      toast(`${POTIONS[id].name}: working`);
+    }
+  });
+}
+
+/** Keep a recipe up (the next is drunk when one runs out), or let it go. */
+export function alchemyKeep(id: PotionId, on: boolean) {
+  act(() => {
+    if (!game.save.classId) return;
+    setKeep(hero(game), id, on);
+    noteAlchemy(on ? 'keep' : 'unkeep', { id });
   });
 }
 
@@ -165,6 +250,60 @@ export function pentaSet(place: number, id: number) {
   });
 }
 
+/** Show the Pentagram page's stones or its pacts; the pacts shown, every demon that answered has been seen (the tab's dot). */
+export function pentaTab(tab: 'stones' | 'pacts') {
+  act(() => {
+    const u = ui.upgrades;
+    if (!u) return;
+    u.pentaTab = tab;
+    u.arm = null;
+    const p = game.save.classId ? hero(game).penta : undefined;
+    if (tab === 'pacts' && p) seePacts(p);
+  });
+}
+
+/** Open the Pentagram page, on the tab it was left at (the pacts there count as seen). */
+export function showPentagram() {
+  act(() => {
+    const u = ui.upgrades;
+    if (!u) return;
+    u.page = 'pentagram';
+    const p = game.save.classId ? hero(game).penta : undefined;
+    if (u.pentaTab === 'pacts' && p) seePacts(p);
+  });
+}
+
+/** Pick a stone in the pouch (or put it down): its target is where it is best put (`bestPlaceFor`), until a place is tapped. */
+export function pentaPick(id: number) {
+  act(() => {
+    const u = ui.upgrades;
+    const p = game.save.classId ? hero(game).penta : undefined;
+    if (!u || !p) return;
+    u.arm = null;
+    u.line = null;
+    if (u.stone === id) u.stone = null;
+    else {
+      u.stone = id;
+      u.place = bestPlaceFor(p, id);
+    }
+  });
+}
+
+/** Tap a place on the board: with a stone picked that fits it, it becomes the stone's target (a tap never sets); else the place is shown. */
+export function pentaTap(place: number, aim: boolean) {
+  viewUpgrades((u) => {
+    u.arm = null;
+    u.line = null;
+    u.place = place;
+    if (!aim) u.stone = null;
+  });
+}
+
+/** Send every stone in the pouch that is no step up anywhere it fits to the junk box. */
+export function pentaJunkSpare() {
+  onPenta('junk-spare', (p) => junkSpare(p), {}, (n) => `${n} to the junk box`);
+}
+
 export function pentaTakeOut(place: number) {
   onPenta('out', (p) => takeOut(p, place), { place });
 }
@@ -178,6 +317,12 @@ export function pentaGraft(place: number, id: number) {
     u.place = place;
     u.stone = null;
   });
+}
+
+/** Graft every surely better stone onto the place of its own kind it betters (`stepUps`), while the dust lasts. */
+export function pentaGraftAll() {
+  onPenta('graft-all', (p) => graftStepUps(p), {}, (n) => (n === 1 ? '1 stone grafted' : `${n} stones grafted`));
+  viewUpgrades((u) => (u.stone = null));
 }
 
 export function pentaRecut(id: number, shard: number) {
@@ -209,7 +354,17 @@ export function pentaBind(id: PactId) {
   onPenta('bind', (p) => bind(p, id), { id }, `${PACTS[id].name} bound`);
 }
 
-/** Roll a pact's figures anew with soul power. */
+/** Roll a pact's figures anew with soul power: the new roll waits to be kept or dropped. */
 export function pentaReroll(id: PactId) {
   onPenta('reroll', (p) => reroll(p, id), { id });
+}
+
+/** Keep the figures a reroll offered. */
+export function pentaKeepRoll(id: PactId) {
+  onPenta('keep-roll', (p) => keepRoll(p, id), { id }, `New ${PACTS[id].name} kept`);
+}
+
+/** Go back to the pact's figures from before the reroll. */
+export function pentaDropRoll(id: PactId) {
+  onPenta('drop-roll', (p) => dropRoll(p, id), { id }, `${PACTS[id].name} kept as it was`);
 }

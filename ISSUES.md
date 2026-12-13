@@ -6,25 +6,80 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
-## Set two: the Knight is the slowest climber, and luck moves the Ziggurat and Needle a lot
+## Set two: the classes are far apart
 
-After the pacing pass (`node scripts/blood.cjs --seeds 3`, blood-moon.md,
-"Pacing"), set two takes 50 game hours on average and each tower is longer
-than the one before (4.1 / 5.6 / 7.5 / 10.4 / 22.7), but not for every
-class alike: the Knight 48 to 75 hours, the Spellwright 51 to 54, the Demon
-Hunter 35 to 46. The Knight's Blood Ziggurat is 15 to 24 hours where the
-others take 4 to 10 (his climbs end across floors 8 to 12, in long fights;
-its health alone walled him at 6.5 times, so it has softer blows instead),
-and the Demon Hunter's Ziggurat (about 4) is shorter than his Beacon
-(about 6). The Blood Needle is 11 to 30 hours on one seed or another. Next:
-the class gap under the moon (the Knight's kill speed, the Hunter's holy
-bonus: `skillnum.hallowedHoly`, `band.hunter.size.*`), on more seeds.
+After the unification pass (docs/specs/alchemy.md: crit and haste past their
+caps, moon levels at `MOON_XP_STEP` 3 times the curve, stones at
+`STONE_TIER_POWER` 1.2, the bot brewing at the cap; `node scripts/blood.cjs
+--from` the three harness saves at the win, one seed a class), set two takes
+the Knight 48.3 game hours, the Spellwright 49.0 and the Demon Hunter 27.9
+(target 52.5). Levels now arrive through all five blood towers (58, 57 and 54
+at the Blood Needle's top; before, 60 in the Blood Ziggurat). The step alone
+made it 55 / 55 / 33; the stone curve at 1.3 cut that to 40 / 37 / 29, so it
+was set to 1.2. One seed a class moves a tower by hours: judge the next change
+on more. The Hunter stays a third quicker everywhere past the Fangs and no
+single number of his explains it (round 2's notes: `skillnum.hallowedHoly` is
+about 5% of his damage). Next: the class gap under the moon (the Hunter's
+`band.hunter.size.*`, Hallowed Bolt's pierce through packs, the Knight's kill
+speed). Not every tower is longer than the one before: the Knight's Needle
+(8.8) is shorter than his Ziggurat (15.9).
+
+## The alchemist: what is left (docs/specs/alchemy.md)
+
+- Meditation does not weigh brewing or drinking a potion: they are not
+  upgrades (nothing permanent), but a "keep Fury up" row could still help.
+- The bot brews only from what nothing else wants, so set one's pacing does
+  not count potions; a player who keeps one up there climbs faster than the
+  bot, by design (it costs about a third of what the climbs bring).
+- The rift craves the same first-set commons the potions take, once their
+  bands are bought. Both are sinks for the same spare; watch whether players
+  feed one and starve the other.
+- Knowledge's gold price is the bottleneck for the bot at the moon's cap
+  (gold goes to gear far ahead): it spends a quarter of its gold there
+  (`BOT_ALCHEMY_GOLD`). Players held 100 to 500 million gold, so they are not.
+- A return still moves a climber about one tower of set two
+  (`scripts/calendar.cjs --from` the win, casual, evening and sitdown players,
+  20 minutes back): 0.92 to 1.33 before this pass, 0.75 to 1.25 after, and
+  set two still takes a casual player 3 to 5 days. The level step and the
+  potions slowed the climb, not the absence: what a return brings is set by
+  the away window (`AWAY_FULL_HOURS`, `AWAY_TOWER_HOURS`), which players
+  liked most. The owner's call (2026-12-12): keep the window; once the
+  balance paces well, everything is slowed down across the board instead.
+
+## The Blood Needle's last fight: the Knight's slowest seed sets its size
+
+The Eclipse's three phases (blood-moon.md, B21) made its fight two to three
+and a half minutes and the hours at the boss 2.6 to 3.3 on average (nine
+doors; the spec's "Pacing"), but the Needle is still
+18.3 hours against 20 to 23: its halls are 15. More of the boss was a cliff
+for one door: the Knight's second seed (21.7 hours to reach it) never beat
+it in 60 hours at `moon.eclipse.hp` 2 (with any `mend` or `enrage` tried) or
+at 1.75 with `mend` 1.5%, while every other seed cleared within 15 hours of
+reaching it (at `hp` 2 the Needle averaged 22.8). His fights there run out
+on the clock: the first third takes him 70 to 105 seconds of an 80-second
+clock. The Hunter takes it in one to five tries, the Spellwright in five to
+twelve. Next: once the class gap under the moon is narrowed (entry above),
+raise `moon.eclipse.hp` toward 2. (Since the round 2 retune the Blood Needle's `hp` is 17, not 12.5, and
+`moon.eclipse.hp` 1.287 is the same health as 1.75 was; 2 then is about 1.47 now.)
+
+## Moon moves that are not blows skip the climber's softening
+
+`strikeHero` in `combat.ts` (Mirror's shard, a jelly's Burst) takes the
+monster's power through armor and ward only: not the Hunt's perks that
+soften the moon-touched (`perkVs(...).soften`) nor Dread's pact. A Glass
+Shard's Mirror at the Blood Needle's top took 141k of a door Demon Hunter's
+147k health in one throw (`/tmp/pt/saves/hunter-s1-door10-bloodneedle.json`,
+a crit on a fresh shard); his own blows from the same shard would have been
+softened. The Eclipse's shards (B21) throw nothing back for this. Softening
+them like a blow is a balance change to the Blood Needle's and the Blood
+Beacon's halls, so it waits for a pacing pass.
 
 ## Moon moves have no poses of their own in the rigs
 
 Each moon move (blood-moon.md, B8) now has an effect of its own on the
-room's canvas (`moonMoveFx` in `src/render/moonFx.ts`: a red crescent and
-ring over the monster, and a summoning circle, a throw at the climber,
+room's canvas (`moonMoveFx` in `src/render/moonFx.ts`: a pale crescent and
+ring over the monster, held 1.2 s, with the move's name written over a
+pack's member behind the front (round 2, R2), and a summoning circle, a throw at the climber,
 stone dust, bones knitting, a burst, the falling moon or a charged blow
 landing), a charge shows a red ring tightening round the monster, Petrify
 draws it gray, and Hex Flame, Web, Coil and the Red Beam show on the
@@ -929,10 +984,14 @@ playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
 - **The room's own text is small.** The scene is drawn at half size, so the
   floating numbers on the canvas are about 7-9 CSS pixels and the name
   plates (drawn 1.45x, the climber's 2.2x, so they do not meet) about 7.
-  Bigger floats need `floats.ts` to lay them out larger in portrait.
-- **Upgrades' header is tall**: the purse and Close, a first clear's
-  button, the climb's strip, the tabs, the forecast and Meditate take about
-  220 of the 750 design pixels an iPhone 13 shows before the page starts.
+  `floats.ts` now lays floats out around those larger plates (`FloatPlace`,
+  Blood Moon round 1, T11), but draws them no larger.
+- **Upgrades' header**: since Blood Moon round 1 (T15) its pages are
+  icons on one row (the page shown names itself under its icon since
+  round 2, systems 2.13) with the forecast and
+  Meditate on the next, about a quarter of an iPhone 13's screen (was a
+  third and more with six pages). A first clear's button and the climb's
+  strip, when they show, still add a row each.
 - **Not looked at on a phone yet**: the Hunt page, the final boss's
   face-off and the Blood Moon (no save at hand had them), the path and tree
   answers of meditation once weighed (the weighing screen is), and notices
@@ -954,7 +1013,9 @@ a higher plate in their look (`plate` in `render/looks.ts`), or check the
 slime's entrance clip, which stretches it taller than its box. Round 4
 (ux T9b) moved the drop's start to the ceiling's lower edge and fades it
 in, so no slow frame holds it squashed on the ceiling; the stretch over the
-plate as it lands is not yet checked.
+plate as it lands is not yet checked. Blood Moon round 1 (room T10) raised
+the slime's plate to 0.8 of its box (from 0.72) and its stun stars under
+it; whether that clears the landing stretch is not yet checked.
 
 ## The Unsealed's corona hides its own status line (playtest round 4, ux T9a)
 
@@ -984,6 +1045,53 @@ third of the pixels it did (Fangs 177k to 60k device pixels a frame, Spire
 against 50-54 in the Spire (were 35-39 and 42-46). Still to do: measure it
 on a machine with a GPU, and if the plate's text is the layout, keep its
 number in a box of fixed width (`contain: layout`).
+
+## The Blood Needle's room costs more to draw than the pale Needle's (Blood Moon round 1, T14)
+
+QA measured (`scripts/bench.cjs --size 1366x768`, 4x throttle, 4x speed,
+Nico's Demon Hunter, the same save with its tower changed; cloud, no GPU)
+the Blood Needle at 45-50 frames a second against 48-57 in the pale
+Needle, with 2-2.5x the frames over 33 ms and 2.5-4.7x the canvas's device
+pixels a frame (78-103k against 22-32k): packs of three, each figure drawn
+twice for its moon outline, and the moon moves' effects. Script per frame
+is the same. The room stream of round 1 changed no drawing that costs
+(plates, floats' places, filters on static DOM): on the same save,
+interleaved runs gave 39-43 fps before and 39-43 after (canvas 85-102k
+against 83-100k device pixels, 30-38 draws a frame against 31-37), the
+same within the machine's noise.
+
+Round 2 (QA room, section 1a): a blood pack fight costs about twice a pale
+one a frame (script 32 against 17 ms, 139k device pixels and 90 draws a
+frame on Nico's Hunter); not a regression between builds. The room stream
+of round 2 (R12, items 1 and 2) has a pack's members behind the front
+hold still and, while none of their parts moves, drawn from two baked
+images (outline with the moon rim, and body) under the whole figure's
+flinch, attack and wind-up, instead of two images a part. Interleaved
+runs on `blood-needle-hunter.json` (`bench.cjs --only room --seconds 15
+--pixels`, 4x throttle, 4x speed, 1420x800, cloud, no GPU; load average
+5-8 on 4 cores, other agents' simulations running), median of four:
+24.4 fps before, 27.6 after; script 18.0 against 16.1 ms a frame; canvas
+204k against 190k device pixels; 92.5 against 93.5 draws a frame. Within
+the noise: about half of the members' frames are baked (the rest have a
+part attacking, winding up or flinching, which Hunter's sweeps make
+common), and their parts were a few draws of the ~93; most draws are the
+floats' glyphs and the effects. Not yet done (R12 items 3-5): Moonfall's
+full-room red fill replaced by a band round the climber with the hit at
+`ON_FOE` size (Nico 031: the burst hides the climber; the finale stream is
+changing the Eclipse's moves), "Light" also capping the canvas at the
+touch pixel budget and skipping idle sub-parts, and floats drawn at full
+resolution when `paceShare` halves the canvas (Nico 017b: smeared words).
+Also not yet done: a run on the swiftshader GPU path and on a real GPU.
+
+## Room odds and ends left from Blood Moon round 2 (QA room R10, R13)
+
+- The Pentagram page's right column is about 330px empty under the pouch
+  (Ada 035/036). Left to the systems stream, which is changing that page;
+  the fix is to let the pouch grow there, with no new standing text.
+- At 1280x720 the gate card covers the map's right-hand rooms of the top
+  floors (checked on the Blood Ziggurat: F7-F12's right column), the
+  "To floor N" sign can hang over a sun ornament, and the Towers screen's
+  card titles wrap unevenly (Ada). Cosmetic; not changed.
 
 ## After playtest round 2's balance stream: what moved and what is left
 
@@ -1154,3 +1262,29 @@ faster Storm Canto or bigger wards changing which room ends a climb) or the
 weighing is off. Not checked in this pass: replay her save
 (/tmp/pt/r5/saves/spellwright-s7919-door3-beacon.json after her buys) with
 `gainOver` for those two upgrades, and if real, say why on the row.
+
+## Meditation's Pentagram rows: what is left (Blood Moon round 2, systems 2.6)
+
+Meditation weighs binding each offered pact and every graft that is surely a
+step up (`upgradesOf`, kind 'penta'). Left:
+- A climb's forecast counts no dust or soul power, so a row short of either
+  is out of reach ("Needs 40 dust") rather than given a wait. Soul piles up
+  (12 to 15 thousand against binds of 25 to 200), so pacts are almost always
+  "now"; a graft short of dust says so. Counting both in `simulate` (the
+  run's `soul` and stones are there) would give them waits.
+- Pacts are weighed one by one against the climber now, as every row is:
+  a pact that only pays with another stone set (Covenant with large stones
+  high) is weighed with the board as it stands.
+- The answer's kind filters wrap onto a second line at 1420x800 and
+  1920x1080 once Pentagram (and the Hunt's Perks) are among them: "Pentagram
+  8" sits alone under the row. A shorter word or a row that scrolls would do.
+
+## A word about a pack member behind floats over the one in front
+
+The room's floats know an enemy's words only as `run.fx` entries aimed at "the
+enemy", with no member named (`pushFx` in `combat.ts`), so a word from a blow
+on a member behind the one in front (Reaped from the Gravestone when Cleave or
+a sweep finishes it) rises over the one in front (`anchor` in `floats.ts`).
+The front's own kill is placed right since playtest round 3 (its words and
+gold rise beside the member that steps up, `steppedUp`). Naming the member on
+the `Fx` would let the floats stand it over its own plate.

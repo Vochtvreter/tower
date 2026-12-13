@@ -88,6 +88,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   look.elite = words.includes('elite');
   look.tainted = words.includes('tainted');
   look.moon = words.includes('moon-touched');
+  look.behind = slot > 0 && !dying;
   look.chilled = words.includes('slowed');
   const frozen = words.includes('frozen');
   if (frozen && !look.status.frozen) look.frozenAt = now;

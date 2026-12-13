@@ -5,14 +5,18 @@
  * imagining it bought on a copy of the save. Nothing here buys anything.
  */
 
-import { CLASSES, CLASS_SKILLS, GEAR_LINES, MAT_NAME, PERKS, PERK_IDS, POINTS_PER_LEVEL, SKILLS, SKILL_MAX_RANK, TOWER_MATS, TOWER_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
-import type { EnemyType, MatKind, PerkId } from './data';
+import { CLASSES, CLASS_SKILLS, GEAR_LINES, MAT_NAME, PACTS, PERKS, PERK_IDS, STONES, POINTS_PER_LEVEL, SKILLS, SKILL_MAX_RANK, TOWER_MATS, TOWER_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
+import type { EnemyType, MatKind, PactId, PerkId } from './data';
 import type { Character, Piece, PointId, Save } from './types';
+import type { LineDef } from './data';
 import { PIECES, POINT_IDS } from './types';
 import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
 import { bandOf, bandTop, bandsOpen, rankAfter, canPay, lineOf, lookName, maxRank, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierCost, tierOf, tiersOf, upPays } from './gear';
 import { perkOpen, perkPrice, perkRank } from './perks';
 import { levelCap } from './character';
+import { bind, bindCost, graft, graftCost, pactOf, pactText, stepUps, stoneById } from './pentagram';
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 
 /**
  * Something the climber could buy. A skill rank or an alteration includes
@@ -36,11 +40,15 @@ export type Upgrade =
   | { kind: 'skill'; skill: string }
   | { kind: 'alter'; skill: string }
   /** The next rank of a perk of the Hunt, bought with trophies and gold. */
-  | { kind: 'perk'; perk: PerkId };
+  | { kind: 'perk'; perk: PerkId }
+  /** Binding a pact a demon has offered, for soul power (`bindCost`). */
+  | { kind: 'pact'; pact: PactId }
+  /** Grafting a stone of the pouch onto the place of its own kind it betters (`stepUps`), for dust. */
+  | { kind: 'graft'; place: number; id: number };
 
 /** The kinds of upgrade the player may ask meditation to weigh, and the points (the stat split). */
-export type WeighKind = 'points' | 'level' | 'gear' | 'skills' | 'tier' | 'perks';
-export const WEIGH_KINDS: WeighKind[] = ['points', 'level', 'gear', 'skills', 'tier', 'perks'];
+export type WeighKind = 'points' | 'level' | 'gear' | 'skills' | 'tier' | 'perks' | 'penta';
+export const WEIGH_KINDS: WeighKind[] = ['points', 'level', 'gear', 'skills', 'tier', 'perks', 'penta'];
 
 /** What the player asked meditation to weigh: the kinds, and (from "More choices") which lines and skills, and what to keep unspent. */
 export interface WeighChoices {
@@ -56,7 +64,8 @@ export interface WeighChoices {
   keepRares?: boolean;
 }
 
-export const WEIGH_ALL: WeighChoices = { weigh: { points: true, level: true, gear: true, skills: true, tier: true } };
+/** The Pentagram's pacts and grafts are in it: they are only there once the Blood Moon gives a board, and then few. */
+export const WEIGH_ALL: WeighChoices = { weigh: { points: true, level: true, gear: true, skills: true, tier: true, penta: true } };
 /** Everything, and the Hunt's perks: for climbs that meet the tainted (a hunt, the final boss). */
 export const WEIGH_HUNT: WeighChoices = { weigh: { ...WEIGH_ALL.weigh, perks: true } };
 
@@ -77,6 +86,10 @@ export function upgradeKey(up: Upgrade): string {
       return `alter:${up.skill}`;
     case 'perk':
       return `perk:${up.perk}`;
+    case 'pact':
+      return `pact:${up.pact}`;
+    case 'graft':
+      return `graft:${up.place}:${up.id}`;
   }
 }
 
@@ -85,6 +98,7 @@ export function weighKindOf(up: Upgrade): WeighKind {
   if (up.kind === 'rank' || up.kind === 'ranks') return 'gear';
   if (up.kind === 'skill' || up.kind === 'alter') return 'skills';
   if (up.kind === 'perk') return 'perks';
+  if (up.kind === 'pact' || up.kind === 'graft') return 'penta';
   return up.kind;
 }
 
@@ -140,6 +154,13 @@ export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgra
   }
   // A perk whose foot is held and that is not at its top; what it takes is its price, waited for like any other.
   if (w.perks) for (const id of PERK_IDS) if (perkOpen(c, id) && perkRank(c, id) < PERKS[id].max) out.push({ kind: 'perk', perk: id });
+  // The Pentagram: every pact offered and not bound (only once a demon has answered), and the grafts that are surely
+  // a step up (a stone of the place's own kind and a higher tier: the lines stay lit), never a kind change.
+  const p = c.penta;
+  if (w.penta && p) {
+    for (const pact of p.pacts ?? []) if (p.bound !== pact.id) out.push({ kind: 'pact', pact: pact.id });
+    for (const g of stepUps(p)) out.push({ kind: 'graft', place: g.place, id: g.id });
+  }
   return out;
 }
 
@@ -149,16 +170,18 @@ export function upgradesOf(save: Save, choices: WeighChoices = WEIGH_ALL): Upgra
  * as what the climber holds pays for after the tier, and at least one.
  */
 function tierRanks(c: Character, piece: Piece, have: Holdings): number {
-  const lines = GEAR_LINES[c.classId].filter((l) => l.piece === piece);
+  const all = GEAR_LINES[c.classId].filter((l) => l.piece === piece);
+  const lines = tierLines(c, piece);
   const cap = pieceCap(c, piece);
   const tier = tierOf(c, piece) + 1;
-  if (!lines.length || lines.some((l) => (c.ranks[l.id] ?? 0) < cap) || bandOf(cap + 1) > bandsOpen(c)) return 0;
+  if (!lines.length || all.some((l) => (c.ranks[l.id] ?? 0) < cap) || bandOf(cap + 1) > bandsOpen(c)) return 0;
   const top = rankCap(tier);
   const wallet = { mats: { ...have.mats }, gold: have.gold };
   const t = tierCost(tier);
   payMats(wallet, tier, 'boss', Math.min(t.n, canPay(wallet, tier, 'boss')));
   let k = 0;
-  for (let rank = cap + 1; rank <= top; rank++) {
+  // Each rank in turn as buying steps (`rankAfter`: under the moon the Ascended ranks are passed in one step).
+  for (let rank = rankAfter(c, cap); rank <= top; rank = rankAfter(c, rank)) {
     for (const l of lines) {
       const r = rankCost(c.classId, l, rank);
       const band = bandOf(rank);
@@ -173,6 +196,18 @@ function tierRanks(c: Character, piece: Piece, have: Holdings): number {
   return Math.max(1, k);
 }
 
+/** A piece's lines whose ranks a tier upgrade weighs: all of them (past a cap a rank still adds crit or skill damage). */
+function tierLines(c: Character, piece: Piece): LineDef[] {
+  return GEAR_LINES[c.classId].filter((l) => l.piece === piece);
+}
+
+/** The rank a line stands at after `n` more ranks bought from `from`, each as buying steps (`rankAfter`). */
+function ranksOn(c: Pick<Character, 'towers'>, from: number, n: number): number {
+  let rank = from;
+  for (let i = 0; i < n; i++) rank = rankAfter(c, rank);
+  return rank;
+}
+
 /**
  * How many ranks of each of a piece's lines what the climber holds pays for now, bought a rank of each line in
  * turn as far as the piece's tier and the open bands allow: the `ranks` upgrade. Lines with none are left out.
@@ -183,11 +218,12 @@ function payableRanks(c: Character, piece: Piece, have: Holdings, lineOk: (id: s
   const cap = Math.min(pieceCap(c, piece), open >= tiersOf() ? maxRank() : bandTop(open));
   const wallet = { mats: { ...have.mats }, gold: have.gold };
   const out: Record<string, number> = {};
+  const now: Character = { ...c, ranks: { ...c.ranks } };
   let moved = true;
   while (moved) {
     moved = false;
     for (const l of lines) {
-      const rank = (c.ranks[l.id] ?? 0) + (out[l.id] ?? 0) + 1;
+      const rank = rankAfter(c, now.ranks[l.id] ?? 0);
       if (rank > cap) continue;
       const r = rankCost(c.classId, l, rank);
       const band = bandOf(rank);
@@ -197,6 +233,7 @@ function payableRanks(c: Character, piece: Piece, have: Holdings, lineOk: (id: s
       payMats(wallet, band, l.role, r.n, up);
       if (r.rares > 0) payMats(wallet, band, 'rare', r.rares, up);
       out[l.id] = (out[l.id] ?? 0) + 1;
+      now.ranks[l.id] = rank;
       moved = true;
     }
   }
@@ -220,6 +257,9 @@ export interface Cost {
   trains: number;
   /** Trophies of the Hunt a perk takes, by the monster kind that drops them. */
   trophies?: [type: EnemyType, n: number][];
+  /** The Pentagram's: dust a graft takes, soul power a bind. */
+  dust?: number;
+  soul?: number;
 }
 
 export function costOf(up: Upgrade, c: Character): Cost {
@@ -252,9 +292,8 @@ export function costOf(up: Upgrade, c: Character): Cost {
           same.up = same.up !== false && m.up !== false;
         } else cost.mats.push(m);
       };
-      for (const l of GEAR_LINES[c.classId].filter((x) => x.piece === up.piece))
-        for (let i = 1; i <= (up.kind === 'ranks' ? (up.lines[l.id] ?? 0) : (up.ranks ?? 0)); i++) {
-          const rank = (c.ranks[l.id] ?? 0) + i;
+      for (const l of up.kind === 'ranks' ? GEAR_LINES[c.classId].filter((x) => x.piece === up.piece) : tierLines(c, up.piece))
+        for (let i = 1, rank = rankAfter(c, c.ranks[l.id] ?? 0); i <= (up.kind === 'ranks' ? (up.lines[l.id] ?? 0) : (up.ranks ?? 0)); i++, rank = rankAfter(c, rank)) {
           const r = rankCost(c.classId, l, rank);
           cost.gold += r.gold;
           add({ kind: l.role, band: bandOf(rank), mat: r.mat, n: r.n, up: upPays(rank) });
@@ -279,19 +318,27 @@ export function costOf(up: Upgrade, c: Character): Cost {
       cost.trophies = price.trophies;
       break;
     }
+    case 'pact':
+      if (c.penta) cost.soul = bindCost(c.penta, up.pact);
+      break;
+    case 'graft': {
+      const s = c.penta && stoneById(c.penta, up.id);
+      if (s) cost.dust = graftCost(s);
+      break;
+    }
   }
   return cost;
 }
 
 /** What the climber holds to pay with, as the waits read it. */
-export type Holdings = Pick<Character, 'mats'> & { xp: number; gold: number; trophies?: Record<string, number> };
+export type Holdings = Pick<Character, 'mats'> & { xp: number; gold: number; trophies?: Record<string, number>; dust?: number; soul?: number };
 
 /** What the climber has to pay with: experience, gold (less what is kept) and materials (less the rares, if kept). */
 export function holdings(save: Save, choices: WeighChoices = WEIGH_ALL): Holdings {
   const c = save.chars[save.classId!];
   const mats = { ...c.mats };
   if (choices.keepRares) for (const t of TOWER_ORDER) delete mats[TOWER_MATS[t].rare];
-  return { xp: c.xp, gold: Math.max(0, c.gold - (choices.keepGold ?? 0)), mats, trophies: { ...c.trophies } };
+  return { xp: c.xp, gold: Math.max(0, c.gold - (choices.keepGold ?? 0)), mats, trophies: { ...c.trophies }, dust: c.penta?.dust ?? 0, soul: c.penta?.soul ?? 0 };
 }
 
 /** What a climb earns a minute: experience, gold and each material (a forecast's figures). */
@@ -304,8 +351,10 @@ export interface Income {
 }
 
 /** What is still missing to pay for a cost, by resource; empty when it can be paid now. */
-export function shortOf(cost: Cost, have: Holdings): { xp: number; gold: number; mats: MatPrice[]; trophies: [type: EnemyType, n: number][] } {
+export function shortOf(cost: Cost, have: Holdings): { xp: number; gold: number; mats: MatPrice[]; trophies: [type: EnemyType, n: number][]; dust: number; soul: number } {
   return {
+    dust: Math.max(0, (cost.dust ?? 0) - (have.dust ?? 0)),
+    soul: Math.max(0, (cost.soul ?? 0) - (have.soul ?? 0)),
     xp: Math.max(0, cost.xp - have.xp),
     gold: Math.max(0, cost.gold - have.gold),
     mats: cost.mats.map((m) => ({ ...m, n: Math.max(0, m.n - canPay(have, m.band, m.kind, m.up)) })).filter((m) => m.n > 0),
@@ -324,6 +373,9 @@ function shortRates(cost: Cost, have: Holdings, income: Income): { missing: numb
     { missing: short.gold, rate: income.goldPerMinute, need: 'Needs gold' },
     ...short.mats.map((m) => ({ missing: m.n, rate: matRate(m, income), need: `Needs ${m.n === 1 ? (m.kind === 'boss' ? 'a' : '1') : m.n} ${MAT_NAME[m.mat]}` })),
     ...short.trophies.map(([type, n]) => ({ missing: n, rate: income.trophiesPerMinute?.[type] ?? 0, need: `Needs ${n} ${TROPHIES[type]}` })),
+    // A climb's forecast does not count dust or soul power: what is short of them is out of reach here.
+    { missing: short.dust, rate: 0, need: `Needs ${short.dust} dust` },
+    { missing: short.soul, rate: 0, need: `Needs ${short.soul} soul power` },
   ].filter((x) => x.missing > 0);
 }
 
@@ -391,11 +443,15 @@ export function imagine(save: Save, up: Upgrade): void {
       c.ranks = { ...c.ranks, [up.line]: rankAfter(c, c.ranks[up.line] ?? 0) };
       break;
     case 'ranks':
-      c.ranks = { ...c.ranks, ...Object.fromEntries(Object.entries(up.lines).map(([id, n]) => [id, (c.ranks[id] ?? 0) + n])) };
+      c.ranks = { ...c.ranks, ...Object.fromEntries(Object.entries(up.lines).map(([id, n]) => [id, ranksOn(c, c.ranks[id] ?? 0, n)])) };
       break;
     case 'tier':
-      c.tiers = { ...c.tiers, [up.piece]: tierOf(c, up.piece) + 1 };
-      if (up.ranks) c.ranks = { ...c.ranks, ...Object.fromEntries(GEAR_LINES[c.classId].filter((l) => l.piece === up.piece).map((l) => [l.id, Math.min(pieceCap(c, up.piece), (c.ranks[l.id] ?? 0) + up.ranks!)])) };
+      if (up.ranks) {
+        // The lines its price counts: those not at their cap, asked before the tier changes anything.
+        const lines = tierLines(c, up.piece);
+        c.tiers = { ...c.tiers, [up.piece]: tierOf(c, up.piece) + 1 };
+        c.ranks = { ...c.ranks, ...Object.fromEntries(lines.map((l) => [l.id, Math.min(pieceCap(c, up.piece), ranksOn(c, c.ranks[l.id] ?? 0, up.ranks!))])) };
+      } else c.tiers = { ...c.tiers, [up.piece]: tierOf(c, up.piece) + 1 };
       break;
     case 'skill': {
       c.trained = (c.trained ?? 0) + pointsNeeded(c, up).trains;
@@ -410,6 +466,24 @@ export function imagine(save: Save, up: Upgrade): void {
     case 'perk':
       c.perks = { ...c.perks, [up.perk]: perkRank(c, up.perk) + 1 };
       break;
+    case 'pact':
+    case 'graft': {
+      // The board is copied before it is changed: a save copied shallowly shares it.
+      if (!c.penta) break;
+      const p = structuredClone(c.penta);
+      c.penta = p;
+      if (up.kind === 'pact') {
+        const price = bindCost(p, up.pact);
+        p.soul = (p.soul ?? 0) + price;
+        if (!bind(p, up.pact)) p.soul -= price;
+      } else {
+        const s = stoneById(p, up.id);
+        const price = s ? graftCost(s) : 0;
+        p.dust += price;
+        if (!graft(p, up.place, up.id)) p.dust -= price;
+      }
+      break;
+    }
   }
 }
 
@@ -434,6 +508,10 @@ export function buyImagined(save: Save, up: Upgrade): void {
       if (!trophies[type]) delete trophies[type];
     }
     c.trophies = trophies;
+  }
+  if (c.penta && (cost.dust || cost.soul)) {
+    c.penta.dust = Math.max(0, c.penta.dust - (cost.dust ?? 0));
+    c.penta.soul = Math.max(0, (c.penta.soul ?? 0) - (cost.soul ?? 0));
   }
 }
 
@@ -473,6 +551,15 @@ export function pointsAfter(up: Upgrade | null, points: Record<PointId, number>)
   return out;
 }
 
+/**
+ * The rank a line reaches with `n` more ranks, in words: "39", or "37 → 50" when buying passes the Ascended ranks
+ * under the moon (`rankAfter`; playtest Blood Moon round 3: "Seals 39" bought 37 → 50).
+ */
+function rankSpan(c: Character, from: number, n: number): string {
+  const to = ranksOn(c, from, n);
+  return to === from + n ? `${to}` : `${from} → ${to}`;
+}
+
 /** An upgrade in words: what it is called once bought ("Edge 7", "Level 15", "Rend") and how many trainings it takes first. */
 export function upgradeName(up: Upgrade, c: Character): { name: string; trains: number } {
   const trains = pointsNeeded(c, up).trains;
@@ -480,9 +567,9 @@ export function upgradeName(up: Upgrade, c: Character): { name: string; trains: 
     case 'level':
       return { name: `Level ${c.level + 1}`, trains };
     case 'rank':
-      return { name: `${lineOf(c.classId, up.line)?.name ?? up.line} ${rankAfter(c, c.ranks[up.line] ?? 0)}`, trains };
+      return { name: `${lineOf(c.classId, up.line)?.name ?? up.line} ${rankSpan(c, c.ranks[up.line] ?? 0, 1)}`, trains };
     case 'ranks':
-      return { name: `${CLASSES[c.classId].pieces[up.piece].name}: ${Object.entries(up.lines).map(([id, n]) => `${lineOf(c.classId, id)?.name ?? id} ${(c.ranks[id] ?? 0) + n}`).join(', ')}`, trains };
+      return { name: `${CLASSES[c.classId].pieces[up.piece].name}: ${Object.entries(up.lines).map(([id, n]) => `${lineOf(c.classId, id)?.name ?? id} ${rankSpan(c, c.ranks[id] ?? 0, n)}`).join(', ')}`, trains };
     case 'tier':
       return { name: `${tierName(c, up.piece, tierOf(c, up.piece) + 1)}${up.ranks ? ` + ${up.ranks} rank${up.ranks === 1 ? '' : 's'} a line` : ''}`, trains };
     case 'skill':
@@ -494,6 +581,14 @@ export function upgradeName(up: Upgrade, c: Character): { name: string; trains: 
     }
     case 'perk':
       return { name: PERKS[up.perk].max > 1 ? `${PERKS[up.perk].name} ${perkRank(c, up.perk) + 1}` : PERKS[up.perk].name, trains };
+    case 'pact': {
+      const pact = c.penta && pactOf(c.penta, up.pact);
+      return { name: `Bind ${PACTS[up.pact].name}${pact ? ` · ${pactText(pact)}` : ''}`, trains };
+    }
+    case 'graft': {
+      const s = c.penta && stoneById(c.penta, up.id);
+      return { name: s ? `Graft ${STONES[s.kind].name} ${ROMAN[s.tier] ?? s.tier}` : 'Graft', trains };
+    }
   }
 }
 
@@ -502,8 +597,15 @@ export function upgradeName(up: Upgrade, c: Character): { name: string; trains: 
  * piece or perk it is on. An alteration is on its skill's page: it opened on the first skill once, which cost a
  * player three skill points (ux T9, room-bugs T6).
  */
-export function upgradeHome(up: Upgrade, classId: Character['classId']): { page: 'char' | 'skills' | 'gear' | 'hunt'; skill?: string; piece?: Piece; perk?: PerkId } {
+export function upgradeHome(
+  up: Upgrade,
+  classId: Character['classId'],
+): { page: 'char' | 'skills' | 'gear' | 'hunt' | 'pentagram'; skill?: string; piece?: Piece; perk?: PerkId; tab?: 'stones' | 'pacts'; place?: number; stone?: number } {
   switch (up.kind) {
+    case 'pact':
+      return { page: 'pentagram', tab: 'pacts' };
+    case 'graft':
+      return { page: 'pentagram', tab: 'stones', place: up.place, stone: up.id };
     case 'level':
       return { page: 'char' };
     case 'perk':
@@ -528,7 +630,7 @@ export function boughtSince(up: Upgrade, then: Character, now: Character): boole
     case 'rank':
       return (now.ranks[up.line] ?? 0) > (then.ranks[up.line] ?? 0);
     case 'ranks':
-      return Object.entries(up.lines).every(([id, n]) => (now.ranks[id] ?? 0) >= (then.ranks[id] ?? 0) + n);
+      return Object.entries(up.lines).every(([id, n]) => (now.ranks[id] ?? 0) >= ranksOn(then, then.ranks[id] ?? 0, n));
     case 'tier':
       return tierOf(now, up.piece) > tierOf(then, up.piece);
     case 'skill':
@@ -537,6 +639,10 @@ export function boughtSince(up: Upgrade, then: Character, now: Character): boole
       return now.skills.includes(up.skill) && !then.skills.includes(up.skill);
     case 'perk':
       return perkRank(now, up.perk) > perkRank(then, up.perk);
+    case 'pact':
+      return now.penta?.bound === up.pact && then.penta?.bound !== up.pact;
+    case 'graft':
+      return now.penta?.board[up.place] === up.id && then.penta?.board[up.place] !== up.id;
   }
 }
 

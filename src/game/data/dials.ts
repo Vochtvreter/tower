@@ -12,7 +12,7 @@ export interface ScalarDial {
 }
 
 /** The families in the order the tuning suite and the dials page list them. */
-const FAMILIES = ['levels', 'skills', 'stats', 'enemy', 'rule', 'gold', 'gear', 'pace', 'rift', 'away', 'perk', 'final', 'moon'];
+const FAMILIES = ['levels', 'skills', 'stats', 'enemy', 'rule', 'gold', 'gear', 'pace', 'rift', 'away', 'perk', 'final', 'moon', 'alchemy'];
 
 /** The dials of every module in one table, family by family, each family in the modules' order. */
 export function inFamilyOrder(tables: Record<string, ScalarDial>[]): Record<string, ScalarDial> {
