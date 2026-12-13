@@ -4,11 +4,10 @@
  * that comes and goes (`toast`).
  */
 
-import { touchGate } from '../game/sim';
 import { play } from '../sound';
 import { tipClosed, tipOpened } from '../usage';
 import { notify } from './redraw';
-import { game, retiredAtLoad, riftArrivedAtLoad, ui } from './state';
+import { retiredAtLoad, riftArrivedAtLoad, ui } from './state';
 import type { Tip } from './state';
 
 let toastId = 0;
@@ -52,8 +51,6 @@ export function showTip(el: Element, tip: { kind: 'text'; title: string; body: s
   const s = ui.layout.scale || 1;
   tipOpened(tip.title);
   ui.tip = { ...tip, x: (r.left - v.left) / s, y: (r.top - v.top) / s, w: r.width / s, h: r.height / s } as Tip;
-  // Reading a tip counts as being busy, so the gate countdown waits.
-  touchGate(game);
   notify();
 }
 

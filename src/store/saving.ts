@@ -4,7 +4,7 @@
  * save for copying out or replacing, and `crash`.
  */
 
-import { touchGate, underwayOf } from '../game/sim';
+import { underwayOf } from '../game/sim';
 import type { Save } from '../game/types';
 import { SAVE_KEY, backUp } from '../persist';
 import { notify } from './redraw';
@@ -71,11 +71,10 @@ export function crash(error: unknown) {
   notify();
 }
 
-/** Run a player action, then persist and redraw. Being busy also holds the gate countdown. */
+/** Run a player action, then persist and redraw. The gate's countdown runs on (the owner's call: activity never restarts it). */
 export function act(fn: () => void) {
   fn();
   noteBuys();
-  touchGate(game);
   saveNow();
   notify();
 }
