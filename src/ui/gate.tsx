@@ -101,23 +101,22 @@ export function ClimbButton({ big = false }: { big?: boolean }) {
 }
 
 /**
- * What the climber does once the tower it stands at is cleared: farm it, or move on by itself to the tower the
+ * What the climber does once the tower it stands at is cleared: farm it, or progress by itself to the tower the
  * clear opened (`onwardTower` in the simulation is the rule). It counts from the next gate. Shown once the climber
  * has set out, at the gate and on the Towers screen.
  */
 export function OnwardSwitch() {
   if (!game.save.classId || game.save.runCount === 0) return null;
   const on = !!hero(game).onward;
-  const tip = 'Farm: the climbs stay in this tower after it is cleared. Move on: once this tower is cleared and the next one is open, the next climb sets off there by itself. Only while you are at the game: a climber left alone stays where it is.';
+  const tip = 'Farm: the climbs stay in this tower after it is cleared. Progress: once this tower is cleared and the next one is open, the next climb sets off there by itself. Only while you are at the game: a climber left alone stays where it is.';
   return (
-    <div class="seg onward" role="group" aria-label="When this tower is cleared" {...tipProps('When this tower is cleared', tip)}>
-      <button type="button" class={on ? '' : 'on'} aria-pressed={!on} data-track="onward-farm" onClick={() => chooseOnward(false)}>
-        Farm
-      </button>
-      <button type="button" class={on ? 'on' : ''} aria-pressed={on} data-track="onward-move" onClick={() => chooseOnward(true)}>
-        Move on
-      </button>
-    </div>
+    <button type="button" class={`onward ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label="Progress to the next tower when this one is cleared" data-track={on ? 'onward-farm' : 'onward-progress'} onClick={() => chooseOnward(!on)} {...tipProps('Farm or progress', tip)}>
+      <span class={on ? '' : 'lit'}>Farm</span>
+      <i aria-hidden="true">
+        <b />
+      </i>
+      <span class={on ? 'lit' : ''}>Progress</span>
+    </button>
   );
 }
 

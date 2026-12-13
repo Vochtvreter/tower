@@ -279,7 +279,7 @@ export function TowerSelect() {
               {c.name} the {CLASSES[c.classId].name}, level {c.level}
             </div>
           </div>
-          {/* Farm the tower the climber stands at, or move on by itself: reachable here at any time (the gate's rest is short). */}
+          {/* Farm the tower the climber stands at, or progress by itself: reachable here at any time (the gate's rest is short). */}
           <OnwardSwitch />
 
           {/* Once the final boss has fallen, the five towers again under the Blood Moon, and a switch between the sets. */}
