@@ -603,6 +603,18 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   1920x1080 under a 4x CPU throttle, no GPU, three runs each: about 4% more
   main-thread work than main, inside the runs' spread. The Beacon, Ziggurat
   and Needle and the Towers screen are still the stained pale ones.
+- 2026-12-13: the Blood Beacon's rooms rebuilt the same way
+  (`MOON_SETS.beacon`, `scenery/towers/bloodbeacon.ts`): the Drowned
+  Beacon's own brick, timber, lanterns and planks, with portholes on a red
+  sea and the bleeding moon, one stove in with the wet down the wall,
+  barnacles over the brick, weed from the beams and wrack on the floor; on
+  the canvas a tentacle swaying through the stove-in porthole, sea-water
+  drips and dust in the shaft. Four halls and their mirrors, the boss's
+  hall and the corridor, all seen in a browser. A bridge of a rebuilt tower
+  had lost its red sky (its room took the unstained pictures too, the
+  Spire's and Fangs' as well): a bridge is not `rebuilt` and stays stained.
+  The Ziggurat and Needle and the Towers screen are still the stained pale
+  ones.
 - 2026-12-13: the Pentagram page rebuilt after the design page's look (the
   owner asked where the design had gone: the rules were built from it on
   2026-12-12, the page as a plain diagram). The board is pixel art on one
