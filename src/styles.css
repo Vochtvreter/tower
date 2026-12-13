@@ -2038,7 +2038,7 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-navbtn.on { border-bottom-color: var(--amber); }
 .portrait .upg-navname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The page shown names itself under its icon, in the row (playtest Blood Moon round 2: "I had to guess the gravestone is The Hunt"). */
-.portrait .upg-navbtn.on .upg-navname { position: static; width: auto; height: auto; clip-path: none; overflow: visible; font-family: inherit; font-size: 12px; letter-spacing: 0; line-height: 1; margin-top: -3px; }
+.portrait .upg-navbtn.on .upg-navname { position: static; width: auto; height: auto; clip-path: none; overflow: visible; font-family: inherit; font-size: 12px; letter-spacing: 0; line-height: 1; margin-top: 1px; padding: 0 2px; background: var(--panel-2); position: relative; }
 .portrait .upg-ico > i:first-child { transform: scale(.8); }
 .portrait .upg-fc { flex: 1 1 55%; min-width: 0; margin: 4px 8px 0; padding: 4px 9px; gap: 2px; }
 .portrait .upg-btn.upg-med { flex: none; margin: 4px 8px 0 0; }
