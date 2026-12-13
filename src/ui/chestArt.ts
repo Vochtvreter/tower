@@ -19,6 +19,7 @@ const PALETTE: Record<string, string> = {
   y: '#ffe9a8',
   c: '#fff8e0',
   i: '#1b1528',
+  M: '#541624',
   R: '#6e1d2c',
   r: '#a8323c',
 };
@@ -60,8 +61,13 @@ const SHUT = [
   '....KKKK................KKKK',
 ];
 
-/** The lid thrown back shows its lining; the chest is empty inside (the owner's call: what it held is what pops out). */
+/**
+ * The lid thrown back shows its lining, which meets the box's lip: no hoard and no dark mouth (the owner's calls: what
+ * it held is what pops out, and a dark gap under the lid read as out of place).
+ */
 const OPEN = [
+  '',
+  '',
   '',
   '',
   '',
@@ -75,12 +81,10 @@ const OPEN = [
   '...KyrRRRrRRRRrRRRRrRRRRrRRgK',
   '...KyrRRRRRRRRRRRRRRRRRRRRRgK',
   '...KyrRrRRRRrRRRRrRRRRrRRRRgK',
-  '...KGRRRRRRRRRRRRRRRRRRRRRRgK',
-  '...KKKKKKKKKKKKKKKKKKKKKKKKKK',
-  '...KiiiiiiiiiiiiiiiiiiiiiiiiK',
-  '...KiiiiiiiiiiiiiiiiiiiiiiiiK',
-  '...KiiiiiiiiiiiiiiiiiiiiiiiiK',
-  '...KiiiiiiiiiiiiiiiiiiiiiiiiK',
+  '...KyrRRRRRRRRRRRRRRRRRRRRRgK',
+  '...KyrRRRrRRRRrRRRRrRRRRrRRgK',
+  '...KGrRRRRRRRRRRRRRRRRRRRRRgK',
+  '...KGMMMMMMMMMMMMMMMMMMMMMMgK',
   '..KyyyyyyyGGGGGGGGGGGGGGgggggK',
   '...KwwwyGgwwwwyGGgwwwwyGgwwwK',
   '...KvvWyGgWWwvyKKgWwvWyGgWWwK',
@@ -105,7 +109,7 @@ export const CHEST_ART = { bigChest: art(SHUT), bigChestOpen: art(OPEN) };
 export const CHEST_BOX = { left: 628, size: 96, bottom: 57 };
 
 /**
- * The middle of the open chest's mouth, from its box's left and top, design pixels: what the chest gives pops
+ * The middle of the open chest's mouth, behind its lip, from its box's left and top, design pixels: what the chest gives pops
  * out from here (`chestFx` in render/effects.ts).
  */
-export const CHEST_MOUTH: [number, number] = [CHEST_BOX.size / 2, (15 / SIZE) * CHEST_BOX.size];
+export const CHEST_MOUTH: [number, number] = [CHEST_BOX.size / 2, (18 / SIZE) * CHEST_BOX.size];
