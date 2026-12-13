@@ -230,6 +230,22 @@ function cached(key: string): Bitmap | undefined {
   return b;
 }
 
+/**
+ * An image of `w` x `h` pixels painted once by `paint` and kept in the cache under `key` with every other: a whole
+ * figure baked in one pose (`drawFoe`'s held members).
+ */
+export function baked(key: string, w: number, h: number, paint: (g: CanvasRenderingContext2D) => void): Bitmap {
+  let b = cached(key);
+  if (!b) {
+    b = document.createElement('canvas');
+    b.width = w;
+    b.height = h;
+    paint(b.getContext('2d')!);
+    remember(key, b);
+  }
+  return b;
+}
+
 /** A sprite painted at `cell` image pixels per art pixel, in a tone; `ink` stands in for `currentColor`. */
 export function bitmap(name: string, cell: number, tone: Tone = 'plain', ink = '#ffffff'): Bitmap {
   const key = `${name}@${cell}:${tone}:${ink}`;
@@ -266,12 +282,12 @@ export function trimmed(name: string, cell: number, tone: Tone = 'plain', ink = 
  * the same in any order, so this is what drawing them one by one gave.
  * `x`, `y` is the image's top-left on the grid, in cells.
  */
-export function edgeBitmap(name: string, cell: number, color: string, offsets: readonly (readonly [number, number])[], alpha: number): { img: Bitmap; x: number; y: number } | null {
+export function edgeBitmap(name: string, cell: number, color: string, offsets: readonly (readonly [number, number])[], alpha: number, rim?: { color: string; offsets: readonly (readonly [number, number])[] }): { img: Bitmap; x: number; y: number } | null {
   const src = trimmed(name, cell, color);
   if (!src) return null;
   const box = artBox(name);
   const reach = Math.max(0, ...offsets.map(([dx, dy]) => Math.max(Math.abs(dx), Math.abs(dy))));
-  const key = `${name}@${cell}:${color}:edge:${offsets.join(';')}:${alpha}`;
+  const key = `${name}@${cell}:${color}:edge:${offsets.join(';')}:${alpha}${rim ? `:rim:${rim.color}:${rim.offsets.join(';')}` : ''}`;
   let b = cached(key);
   if (!b) {
     b = document.createElement('canvas');
@@ -280,6 +296,11 @@ export function edgeBitmap(name: string, cell: number, color: string, offsets: r
     const g = b.getContext('2d')!;
     g.globalAlpha = alpha;
     for (const [dx, dy] of offsets) g.drawImage(src, reach + dx, reach + dy);
+    // a thin rim in another colour, hugging the silhouette inside the outline (the body covers the rest of it)
+    if (rim) {
+      const inner = trimmed(name, cell, rim.color);
+      if (inner) for (const [dx, dy] of rim.offsets) g.drawImage(inner, reach + dx, reach + dy);
+    }
     remember(key, b);
   }
   return { img: b, x: box.x - reach / cell, y: box.y - reach / cell };

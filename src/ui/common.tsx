@@ -5,6 +5,7 @@
 
 import { CLASSES, MAT_NAME, SKILLS, TOWERS } from '../game/data';
 import { hero, hitHere, matInfo, skillCooldown, skillEvery, skillText } from '../game/sim';
+import { Fragment } from 'preact';
 import type { Ref } from 'preact';
 import type { ClassId, HeroStats, Run } from '../game/types';
 import { useRef } from 'preact/hooks';
@@ -24,12 +25,30 @@ export function fmt(n: number): string {
 }
 
 /** A large number to three figures: 20,349 as 20.3k. */
+/**
+ * A tip's title, broken only between its parts (" · "), never inside one: "Moon-touched" broke at its hyphen
+ * (playtest round 3, Ada: "MOON- / TOUCHED · DRINK").
+ */
+function tipTitle(title: string) {
+  const parts = title.split(' · ');
+  return parts.length < 2 && !title.includes('-')
+    ? title
+    : parts.map((p, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' · '}
+          <span class="tip-part">{p}</span>
+        </Fragment>
+      ));
+}
+
 export function compact(n: number): string {
   const a = Math.abs(Math.round(n));
   if (a < 10000) return fmt(a);
   if (a < 99950) return `${(a / 1000).toFixed(1)}k`;
   if (a < 999500) return `${Math.round(a / 1000)}k`;
-  return `${(a / 1e6).toFixed(1)}M`;
+  if (a < 999.95e6) return `${(a / 1e6).toFixed(1)}M`;
+  // billions: "1684.0M" did not fit the gate's tally (playtest round 3, Nico)
+  return `${(a / 1e9).toFixed(1)}B`;
 }
 
 export function clock(seconds: number): string {
@@ -226,14 +245,14 @@ export function Tooltip() {
     const at = under ? { top: Math.round(tip.y + tip.h + 8) } : { bottom: Math.round(viewH - tip.y + 8) };
     return (
       <div class="tip" style={css({ left: 8, width: viewW - 16, ...at })} role="tooltip">
-        <div class="tip-title">{tip.title}</div>
+        <div class="tip-title">{tipTitle(tip.title)}</div>
         <div class="tip-body">{tip.body}</div>
       </div>
     );
   }
   const width = 290;
   // Only the main screen has the side panel; the others (and meditation over it) use the whole stage.
-  const panel = ui.screen === 'main' && !ui.meditation && !ui.faceoff && !ui.bloodMoon ? ui.layout.panel : 0;
+  const panel = ui.screen === 'main' && !ui.meditation && !ui.faceoff && !ui.bloodMoon && !ui.ending ? ui.layout.panel : 0;
   // Sit to the left of things in the side panel, to the right of things on the stage.
   const left = tip.x >= viewW - panel ? Math.max(8, tip.x - width - 12) : Math.min(viewW - width - 8, tip.x + tip.w + 12);
   const below = tip.y < viewH * 0.55;
@@ -241,7 +260,7 @@ export function Tooltip() {
 
   return (
     <div class="tip" style={css({ left, width, ...pos })} role="tooltip">
-      <div class="tip-title">{tip.title}</div>
+      <div class="tip-title">{tipTitle(tip.title)}</div>
       <div class="tip-body">{tip.body}</div>
     </div>
   );
@@ -252,7 +271,7 @@ export function Toast() {
   if (!t) return null;
   return (
     // Its fade lasts as long as it stays.
-    <div class={`toast ${t.tone} ${t.big ? 'big' : ''}`} key={t.id} role="status" style={css({ animationDuration: `${t.ms}ms` })}>
+    <div class={`toast ${t.tone} ${t.big ? 'big' : ''} ${ui.upgrades ? 'on-upg' : ''}`} key={t.id} role="status" style={css({ animationDuration: `${t.ms}ms` })}>
       {t.text}
     </div>
   );

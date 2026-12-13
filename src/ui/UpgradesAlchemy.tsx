@@ -1,0 +1,181 @@
+/**
+ * The Upgrades window's Alchemist page (docs/specs/alchemy.md): experience and gold condensed into knowledge, and the
+ * five recipes, each brewed from knowledge and a first-set tower's material onto a shelf, drunk for a while of
+ * climbing or kept up, and mastered a step at a time by brewing.
+ */
+
+import { useRef } from 'preact/hooks';
+import { KNOW_SHELF, MASTERY_MAX, MAT_NAME, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REWIND_DROPS, TOWERS } from '../game/data';
+import type { PotionId } from '../game/data';
+import { brewCost, brewProblem, condensable, condenseProblem, drinkProblem, hero, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen } from '../game/sim';
+import type { Character } from '../game/types';
+import { alchemyBrew, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame } from '../store';
+import { CoinGlyph, XpGlyph, fmt } from './common';
+import { MatIcon } from './UpgradesGear';
+import { Sprite } from './Sprite';
+
+const ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid' };
+const GIVES: Record<string, string> = { health: 'health', armor: 'armor', power: 'power', speed: 'speed', skills: 'skill damage' };
+
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+const minutes = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60)}m` : `${Math.max(1, Math.ceil(s / 60))}m`);
+
+/** The page's guard: a button that cannot act says why on its tip. */
+function guarded(problem: string | null, fn: () => void) {
+  return problem ? { disabled: true, 'aria-disabled': true } : { onClick: fn };
+}
+
+/** Knowledge held, its price now, and the buttons that condense it. */
+function Condense({ c }: { c: Character }) {
+  const price = knowPrice(c);
+  const can = condensable(c);
+  const know = c.alchemy?.know ?? 0;
+  const one = condenseProblem(c, 1);
+  return (
+    <div class="upg-card alc-know">
+      <div class="row upg-gap6">
+        <span class="upg-lbl" tabIndex={0} {...tipProps('Condensed knowledge', `Experience and gold, condensed. Every potion takes one. Its price follows what an ordinary kill pays at the deepest floor you have reached, so it rises as you climb and an old tower does not make it cheaper. Keeps ${KNOW_SHELF} at most.`)}>
+          Knowledge
+        </span>
+        <span class="ml-auto row upg-gap4 fs18" aria-label={`${know} of ${KNOW_SHELF} knowledge`}>
+          <Sprite name="knowledge" size={24} />
+          <b>{know}</b>
+          <span class="dim">/ {KNOW_SHELF}</span>
+        </span>
+      </div>
+      <div class="row upg-gap6 fs16">
+        <span class="soft">Each:</span>
+        <span>
+          <XpGlyph /> {fmt(price.xp)}
+        </span>
+        <span>
+          <CoinGlyph /> {fmt(price.gold)}
+        </span>
+        <span class="ml-auto row upg-gap4">
+          <button type="button" class={`upg-btn small ${one ? 'off' : 'amber'}`} data-track="alchemy-condense" {...guarded(one, () => alchemyCondense(1))} {...tipProps('Condense', one ?? 'Turns the experience and gold above into one knowledge.')}>
+            Condense
+          </button>
+          {can > 1 && (
+            <button type="button" class="upg-btn small" data-track="alchemy-condense-all" onClick={() => alchemyCondense('all')} {...tipProps(`Condense ×${can}`, `As many as your experience, gold and the shelf allow: ${fmt(price.xp * can)} experience and ${fmt(price.gold * can)} gold.`)}>
+              ×{can}
+            </button>
+          )}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The time a potion has left, drawn in every frame of the climb as it runs down. */
+function Working({ c, id }: { c: Character; id: PotionId }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useFrame(box);
+  const left = c.alchemy?.active[id] ?? 0;
+  return (
+    <span ref={box} class={`alc-time ${left > 0 ? 'on' : ''}`}>
+      {left > 0 ? `${minutes(left)} left` : 'Not working'}
+    </span>
+  );
+}
+
+/** One recipe: what it gives at its mastery, its reagent, the shelf, and brewing, drinking and keeping it up. */
+function Recipe({ c, id }: { c: Character; id: PotionId }) {
+  const def = POTIONS[id];
+  const open = recipeOpen(c, id);
+  const cost = brewCost(id);
+  const level = masteryOf(c, id);
+  const brewed = c.alchemy?.brewed[id] ?? 0;
+  const shelf = c.alchemy?.shelf[id] ?? 0;
+  const kept = !!c.alchemy?.keep[id];
+  const why = brewProblem(c, id);
+  const drinkWhy = drinkProblem(c, id);
+  const next = level < MASTERY_MAX ? masteryBrews(level + 1) : null;
+  const gives = `+${pct(potionShare(c, id))} ${GIVES[def.gives]}`;
+  if (!open)
+    return (
+      <div class="alc-recipe shut" tabIndex={0} {...tipProps(def.name, `Known once you reach ${TOWERS[def.tower].name}: it is brewed from its ${MAT_NAME[def.mat]}.`)}>
+        <Sprite name={ICON[id]} size={36} style={{ filter: 'brightness(0)', opacity: 0.5 }} />
+        <b class="dim">{def.name}</b>
+        <span class="dim fs15">{TOWERS[def.tower].name}</span>
+      </div>
+    );
+  return (
+    <div class={`alc-recipe ${kept ? 'kept' : ''}`} style={{ '--alc': def.color } as Record<string, string>}>
+      <div class="row upg-gap6">
+        <Sprite name={ICON[id]} size={36} />
+        <div class="alc-name">
+          <b>{def.name}</b>
+          <span class="fs16" {...tipProps(def.name, `While it works: ${gives}, for ${minutes(POTION_SECONDS)} of climbing (never at the gate). Drunk while one works, the time adds up.`)} tabIndex={0}>
+            {gives}
+          </span>
+        </div>
+        <span class="ml-auto alc-shelf" tabIndex={0} {...tipProps('On the shelf', `Potions brewed and not yet drunk. The shelf keeps ${POTION_SHELF} of each.`)}>
+          {shelf}
+          <span class="dim">/{POTION_SHELF}</span>
+        </span>
+      </div>
+      <div class="row upg-gap6 fs15">
+        <span
+          class="alc-mastery"
+          tabIndex={0}
+          {...tipProps('Mastery', `Every brew teaches you the recipe: each mastery makes its potions ${pct(0.1)} of their strength stronger, up to ${MASTERY_MAX}. ${next ? `The next comes at ${next} brews (${brewed} so far).` : 'Mastered.'}`)}
+        >
+          Mastery {level}
+          {next ? <span class="dim"> · {brewed}/{next}</span> : null}
+        </span>
+        <span class="ml-auto row upg-gap4" tabIndex={0} {...tipProps('Brewing takes', `One knowledge and ${cost.n} ${MAT_NAME[cost.mat]}, from ${TOWERS[def.tower].name}. You hold ${fmt(c.mats[cost.mat] ?? 0)}.`)}>
+          <Sprite name="knowledge" size={16} />1 +
+          <MatIcon mat={cost.mat} size={16} />
+          {cost.n}
+          <span class={(c.mats[cost.mat] ?? 0) >= cost.n ? 'dim' : 'warn'}>({fmt(c.mats[cost.mat] ?? 0)})</span>
+        </span>
+      </div>
+      <div class="row upg-gap4 alc-acts">
+        <Working c={c} id={id} />
+        <span class="ml-auto row upg-gap4">
+          <button type="button" class={`upg-btn small ${why ? 'off' : 'amber'}`} data-track="alchemy-brew" {...guarded(why, () => alchemyBrew(id, 1))} {...tipProps(`Brew ${def.short}`, why ?? 'Brews one onto the shelf.')}>
+            Brew
+          </button>
+          <button type="button" class={`upg-btn small ${why ? 'off' : ''}`} data-track="alchemy-brew-5" {...guarded(why, () => alchemyBrew(id, 5))} {...tipProps(`Brew ${def.short} ×5`, why ?? 'Brews up to five, as far as your knowledge, materials and the shelf go.')}>
+            ×5
+          </button>
+          <button type="button" class={`upg-btn small ${drinkWhy ? 'off' : ''}`} data-track="alchemy-drink" {...guarded(drinkWhy, () => alchemyDrink(id))} {...tipProps(`Drink ${def.short}`, drinkWhy ?? `Works for ${minutes(POTION_SECONDS)} of climbing, more if one works already.`)}>
+            Drink
+          </button>
+          <button
+            type="button"
+            class={`upg-btn small ${kept ? 'amber' : ''}`}
+            aria-pressed={kept}
+            data-track="alchemy-keep"
+            onClick={() => alchemyKeep(id, !kept)}
+            {...tipProps(kept ? 'Kept up' : 'Keep up', kept ? 'When one runs out the next is drunk from the shelf, while you watch and while you are away. Press to stop.' : 'Drinks one now if none works, and the next from the shelf each time one runs out, while you watch and while you are away.')}
+          >
+            {kept ? '✓ Kept up' : 'Keep up'}
+          </button>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function AlchemyPage() {
+  const c = hero(game);
+  const moon = !!c.towers.summit?.cleared;
+  return (
+    <div class="alc">
+      <div class="alc-side">
+        <Condense c={c} />
+        {moon && (
+          <div class="upg-card fs15 soft alc-note" tabIndex={0} {...tipProps('Back in time', 'The recipes take the first towers\' materials. Travel to one of them and start a warp there: while it runs, you are in the past.')}>
+            {`A warp spent in one of the first five towers goes back in time: its monsters drop ${REWIND_DROPS} of their materials at once.`}
+          </div>
+        )}
+      </div>
+      <div class="alc-recipes">
+        {POTION_IDS.map((id) => (
+          <Recipe key={id} c={c} id={id} />
+        ))}
+      </div>
+    </div>
+  );
+}

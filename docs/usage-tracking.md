@@ -20,7 +20,7 @@ UI, worked out from the store's `ui` by `placeOf`:
 | --- | --- |
 | `class`, `towers` | the class select and Towers screens |
 | `main/tower`, `main/room` | the main screen, by the camera's view |
-| `upgrades/char`, `upgrades/skills`, `upgrades/gear/<piece or bag>`, `upgrades/rift`, `upgrades/hunt`, `upgrades/pentagram` | the Upgrades window's page (and gear tab) |
+| `upgrades/char`, `upgrades/skills`, `upgrades/gear/<piece or bag>`, `upgrades/rift`, `upgrades/hunt`, `upgrades/pentagram`, `upgrades/alchemy` | the Upgrades window's page (and gear tab) |
 | `meditation/<config, run, done, kept>[/path, /tree]` | the meditation screen's part; `/path` or `/tree` when the answer is shown that way (or `run/…` while one is weighed) |
 | `settings` | the settings window, over any screen |
 | `notice/<kind>` | a notice that stops the game |
@@ -36,7 +36,8 @@ UI, worked out from the store's `ui` by `placeOf`:
 | `final` | an attempt on the final boss ends | outcome, `share` of its health taken, `phase` reached, seconds, attempts so far, what struck last, the climber's standing and build |
 | `buy` | something is bought | `what` (`level`, `train`, `skill`, `alter`, `gear`, `tier`, `perk`), its `id`, the level or rank it is at now (`to`), how many were bought at once (`n`: Level up ×N, a line's Max), gold and experience held after, the climb's phase |
 | `rift` | the rift is used | `what`: `fed` (the material, how much, the gauge it filled), `warp` (one started) or `spent`; warps ready |
-| `pentagram` | the Pentagram is changed | `what`: `set`, `out`, `graft`, `recut`, `transmute`, `grind`, `undo`, `bind` or `reroll`, the place and stone, dust after, and the build (with `penta_lit`, the lines lit, `pact`, the pact bound, and `penta`, each place's stone as kind and tier) |
+| `pentagram` | the Pentagram is changed | `what`: `set`, `out`, `graft`, `recut`, `transmute`, `grind`, `undo`, `bind`, `reroll`, `keep-roll` or `drop-roll`, the place and stone, dust after, and the build (with `penta_lit`, the lines lit, `pact`, the pact bound, and `penta`, each place's stone as kind and tier) |
+| `alchemy` | the alchemist is used | `what`: `condense`, `brew`, `drink`, `keep` or `unkeep`, the recipe (`id`) and how many (`n`), the knowledge held after, the experience and gold held, and the build |
 | `back` | the player is back after time away, with the notice | seconds gone, whether the game was `closed`, experience, gold and climbs it brought, the new best floor (`bestFloor`, 0 for none) and towers cleared (`clears`) |
 | `end` | the page is closed, or usage data switched off | how long the player was in the last place |
 

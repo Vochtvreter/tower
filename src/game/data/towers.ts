@@ -511,12 +511,35 @@ const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   // Ziggurat and the board's stones keep growing). The pacing pass (2026-12-12; three classes, three seeds each) put
   // the length in the last two: the first three have less health, the Ziggurat more health and softer blows (its
   // health alone walled the Knight, who lives by blocks there), the Needle much more health. The towers now take
-  // about 4, 6, 7.5, 10 and 23 hours on average, 50 in all (target 52.5).
-  bloodspire: { hp: 2.6, power: 1.6, xp: 0.6 },
-  bloodfangs: { hp: 2.8, power: 2.3, xp: 0.55 },
-  bloodbeacon: { hp: 5.5, power: 1.8, xp: 0.5 },
-  bloodziggurat: { hp: 7, power: 0.9, xp: 0.45 },
-  bloodneedle: { hp: 11, power: 1.2, xp: 0.35 },
+  // about 4, 6, 7.5, 10 and 23 hours on average, 50 in all (target 52.5). When the shards came to light all they can
+  // (an exact settle, QA systems 2.1) the boards lit about three lines more and the last two towers fell to 9 and 20
+  // hours; the Ziggurat and the Needle took a tenth more health back: 4.3, 5.3, 7.4, 11.2 and 22.9, 51 in all.
+  // Playtest Blood Moon round 1 (balance T2, T7): a blood tower does not take its pale tower's `open`, and the
+  // Blood Spire opened as a wall for a player away straight after the win (climbs at the door end on F2 for the
+  // Knight, and a climber away buys nothing). Its `open` is the pale Spire's: the first forecast goes from about
+  // 3 rooms to 6.3 for the Knight and the tower keeps its hours (4.1 on average, then 4.0). The Blood Needle's
+  // halls (packs from F3, a blow at the door 30 to 65% of the Hunter's health) were the wall for the Hunter and the
+  // Spellwright: `open` 2, softer blows (1.2 to 1.05) and more health (11 to 12.5) take their first climb from
+  // about 4 rooms to 6 and keep the tower's hours (played from the same doors on three dice each: 18.3 then 18.5
+  // hours, the Hunter 15.5 to 14.1, the Spellwright 27.1 to 26.8, the Knight 12.3 to 14.5). The Spire's way in
+  // shortened the towers after it (the Beacon 7.5 to 6.2 hours on average): the Beacon's health is 6, was 5.5.
+  // Both together (the exact settle and the ways in): the Ziggurat keeps the settle's 7.8, the rest as above.
+  // Blood Moon round 2 (balance T1): Last Vigil now forgives the Bloodstone's debt, which had ended nearly every
+  // Blood Spire climb "bleeding", and the Spire fell from 3.5 to 1.9 hours on average; its health went back from
+  // 2.6 to 3.3 (3.0 hours from the nine saves at the win, the Knight about 4.5, the Hunter about 2). With that, the
+  // bot's pacts weighed by forecast (T4) and capped lines left (T3), the Blood Fangs fell from 5.6 to 3.9 hours and
+  // the Knight's was shorter than his Spire: its health went from 2.8 to 3.3 (4.8 hours from the same saves).
+  bloodspire: { hp: 3.3, power: 1.6, xp: 0.6, open: 3 },
+  bloodfangs: { hp: 3.3, power: 2.3, xp: 0.55 },
+  // Blood Moon round 2 retune (after the Eclipse's three phases, B21; the same nine saves): set two had fallen to
+  // 39 hours, the Needle to 13 and shorter than the Knight's Ziggurat. The Beacon has more health (6 to 6.8), the
+  // Ziggurat more health and harder blows (7.8 to 8.5, 0.9 to 1.1) with its king's attendants softer (`moon.king`:
+  // they had held the Knight 6 to 16 hours at its top), and the Needle's halls much more health with softer
+  // blows (12.5 to 17, 1.05 to 0.95; the Spellwright's weakest door walled at 18.5) while the Eclipse keeps its
+  // health (`moon.eclipse.hp` 1.75 to 1.29, the same product). 46.6 hours on average, every seed under 60.
+  bloodbeacon: { hp: 6.8, power: 1.8, xp: 0.5 },
+  bloodziggurat: { hp: 8.5, power: 1.1, xp: 0.45 },
+  bloodneedle: { hp: 17, power: 0.95, xp: 0.35, open: 2 },
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, ...TOWER_TUNE_SET[t.id] }]),

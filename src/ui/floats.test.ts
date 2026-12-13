@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Fx } from '../game/types';
-import { floatReach, floatRise, floatSize } from '../render/effects';
-import { addFloats, fadeFloats, newFloats, plateBand, settleFloats } from './floats';
+import { FLOAT_PEAK, floatReach, floatRise, floatSize, floatWidth } from '../render/effects';
+import { addFloats, fadeFloats, newFloats, PORTRAIT_FOE_PLATE, PORTRAIT_HERO_PLATE, plateBand, settleFloats, shownText } from './floats';
+import { ROOM_W } from './stage';
+import { ENEMY_MID, HERO_X, PACK_GAP, enemyLeftOf } from './climbView';
+import css from '../styles.css?raw';
 import type { Float, Floats } from './floats';
 
 const SLIME = { type: 'slime', boss: false, elite: false } as never;
@@ -111,8 +114,8 @@ describe('floating numbers', () => {
     addFloats(s, [fx('enemy', 'status', 'Enraged')], SLIME, 1000, 4);
     addFloats(s, [fx('enemy', 'status', 'Enraged')], SLIME, 1400, 4);
     expect(live(s, 'foeWord').map((f) => [f.text, f.at])).toEqual([['Enraged', 1400]]);
-    addFloats(s, [fx('hero', 'block', 'Glass', 3), fx('hero', 'hurt', '50', 3), fx('hero', 'block', 'Blocked 2159', 3)], SLIME, 1500, 4);
-    expect(live(s, 'heroWord').map((f) => f.text)).toEqual(['Glass · Blocked 2159']);
+    addFloats(s, [fx('hero', 'block', 'Glass', 3), fx('hero', 'hurt', '50', 3), fx('hero', 'block', 'Blocked 21', 3)], SLIME, 1500, 4);
+    expect(live(s, 'heroWord').map((f) => f.text)).toEqual(['Glass · Blocked 21']);
     // the climber's words end clear of its plate, growing to the left
     expect(live(s, 'heroWord')[0].align).toBe(1);
   });
@@ -125,8 +128,8 @@ describe('floating numbers', () => {
 
   it('put at most two words of a blow on one line', () => {
     const s = newFloats();
-    addFloats(s, [fx('hero', 'block', 'Blocked 97', 5), fx('hero', 'status', 'Bulwark', 5), fx('hero', 'status', 'Second Wind', 5)], SLIME, 1000, 1);
-    expect(live(s, 'heroWord').map((f) => f.text)).toEqual(['Blocked 97 · Bulwark', 'Second Wind']);
+    addFloats(s, [fx('hero', 'block', 'Blocked 9', 5), fx('hero', 'status', 'Bulwark', 5), fx('hero', 'status', 'Second Wind', 5)], SLIME, 1000, 1);
+    expect(live(s, 'heroWord').map((f) => f.text)).toEqual(['Blocked 9 · Bulwark', 'Second Wind']);
   });
 
   it('never float a word the climber plate shows', () => {
@@ -148,10 +151,169 @@ describe('floating numbers', () => {
     expect(leaving.list.every((f) => f.fading)).toBe(true);
   });
 
+  it('float a kill\'s gold from the one that fell, not the one that comes next (Blood Moon round 2, Dana)', () => {
+    const BOSS = { type: 'warden', boss: true, elite: false } as never;
+    const fell = newFloats();
+    addFloats(fell, [fx('enemy', 'gold', '+65')], BOSS, 1000, 1, false, { dying: { id: 1, type: 'slime', elite: false, boss: false, at: 0, slot: 1 } });
+    const own = newFloats();
+    addFloats(own, [fx('enemy', 'gold', '+65')], { type: 'slime', boss: false, elite: false, slot: 1 } as never, 1000, 1);
+    expect([fell.list[0].left, fell.list[0].top]).toEqual([own.list[0].left, own.list[0].top]);
+    expect(fell.list[0].left).toBeGreaterThan(ENEMY_MID + 64);
+    // and the gold before a new one in front goes
+    fadeFloats(fell, 1100, 'loot');
+    expect(fell.list.every((f) => f.fading)).toBe(true);
+  });
+
   it('fade every float when the room changes', () => {
     const s = newFloats();
     addFloats(s, [fx('enemy', 'dmg', '1'), fx('hero', 'heal', '+2'), fx('enemy', 'gold', '+3')], SLIME, 1000, 1);
     fadeFloats(s, 1200);
     expect(s.list.every((f) => f.fading)).toBe(true);
+  });
+
+  it('keep the column off the plates of a pack standing behind the enemy (Blood Moon round 1)', () => {
+    const BAT = { type: 'bat', boss: false, elite: false } as never;
+    const alone = newFloats();
+    addFloats(alone, [fx('enemy', 'crit', '106891!')], BAT, 1000, 1);
+    // alone, a flyer's column stands beside it, where the next of a pack would stand
+    expect(alone.list[0].left).toBeGreaterThan(ENEMY_MID + 64);
+    const pack = newFloats();
+    addFloats(pack, [fx('enemy', 'crit', '106891!')], BAT, 1000, 1, false, { pack: true });
+    // in a pack, over its own plate, ending inside its right edge and growing toward the climber
+    expect(pack.list[0].align).toBe(1);
+    expect(pack.list[0].left).toBeLessThanOrEqual(ENEMY_MID + 62);
+    expect(pack.list[0].top + floatReach('crit')).toBeLessThanOrEqual(plateBand(BAT, { pack: true })[1] - 4 - 32);
+    // a boss leaves no room over its plate: beside it, on the climber's side
+    const boss = newFloats();
+    const WARDEN = { type: 'warden', boss: true, elite: false } as never;
+    addFloats(boss, [fx('enemy', 'crit', '106!')], WARDEN, 1000, 1, false, { pack: true });
+    expect(boss.list[0].align).toBe(1);
+    expect(boss.list[0].left).toBeLessThanOrEqual(ENEMY_MID);
+    // and never over the climber's plate, which stands at that height: a long one grows over the boss (Blood Moon round 2, Leo)
+    for (const portrait of [false, true]) {
+      const long = newFloats();
+      addFloats(long, [fx('enemy', 'crit', '106891!')], WARDEN, 1000, 1, false, { pack: true, portrait });
+      const f = long.list[0];
+      expect(f.left - floatWidth(f.kind, f.text) * FLOAT_PEAK.crit).toBeGreaterThanOrEqual(HERO_X + 48 + 62 * (portrait ? PORTRAIT_HERO_PLATE : 1));
+    }
+  });
+
+  it('keep every float inside the room, popped at its biggest (Blood Moon round 2, Nico and Max)', () => {
+    const BOSS = { type: 'warden', boss: true, elite: false } as never;
+    const s = newFloats();
+    addFloats(s, [fx('enemy', 'crit', '99999999!'), fx('hero', 'block', 'Blocked 40522', 3), fx('hero', 'ward', 'Last Vigil', 3), fx('hero', 'poison', 'Poison x12', 3)], BOSS, 1000, 1);
+    for (const f of s.list) {
+      const w = floatWidth(f.kind, f.text) * (f.kind === 'crit' ? FLOAT_PEAK.crit : FLOAT_PEAK.other);
+      expect(f.left - f.align * w, f.text).toBeGreaterThanOrEqual(6);
+      expect(f.left + (1 - f.align) * w, f.text).toBeLessThanOrEqual(ROOM_W - 6);
+    }
+    // a line too wide for the room left of the climber's plate splits
+    expect(live(s, 'heroWord').map((f) => f.text)).toEqual(['Blocked 40522', 'Last Vigil', 'Poison x12']);
+  });
+
+  it('show a hit of a million or more to three figures, and add up the whole numbers behind it (owner\'s call O5)', () => {
+    expect(['999999', '1000000', '13358880!', '-245678901', '+4500000000', 'Blocked', '12'].map(shownText)).toEqual(['999999', '1.00M', '13.4M!', '-246M', '+4.50B', 'Blocked', '12']);
+    const s = newFloats();
+    addFloats(s, [fx('enemy', 'dmg', '900000', 1)], SLIME, 1000, 4);
+    addFloats(s, [fx('enemy', 'dmg', '650000', 2)], SLIME, 1100, 4);
+    expect(live(s, 'foe').map((f) => f.text)).toEqual(['1.55M']);
+  });
+
+  it('float only the enemy numbers the player asks for (Settings, owner\'s call O4)', () => {
+    const hits = () => [fx('enemy', 'dmg', '10'), fx('enemy', 'crit', '30!'), fx('enemy', 'status', 'Enraged'), fx('enemy', 'gold', '+5'), fx('hero', 'hurt', '7')];
+    const texts = (numbers: 'all' | 'crits' | 'off') => {
+      const s = newFloats();
+      hits().forEach((h, i) => addFloats(s, [h], SLIME, 1000 + i * 500, 1, false, { numbers }));
+      return s.list.map((f) => f.text).sort();
+    };
+    expect(texts('all')).toEqual(['+5', '-7', '10', '30!', 'Enraged']);
+    expect(texts('crits')).toEqual(['+5', '-7', '30!', 'Enraged']);
+    expect(texts('off')).toEqual(['+5', '-7', 'Enraged']);
+  });
+
+  it('end a fading number at once when the live column reaches it (Blood Moon round 2, Pia)', () => {
+    const s = newFloats();
+    let now = 1000;
+    for (let frame = 0; frame < 300; frame++) {
+      now += 1000 / 60;
+      if (frame % 7 === 0) addFloats(s, [fx('enemy', 'crit', `${frame}!`, frame)], SLIME, now, 1);
+      settleFloats(s, now);
+      s.list = s.list.filter((f) => (now - f.at) / 1000 < f.life);
+      const col = s.list.filter((f) => f.group === 'foe');
+      for (const a of col.filter((f) => f.fading))
+        for (const b of col.filter((f) => !f.fading && f.at > a.at)) expect(Math.abs(yOf(a, now) - yOf(b, now)), `frame ${frame}`).toBeGreaterThanOrEqual((floatSize(a.kind) + floatSize(b.kind)) / 2);
+    }
+  });
+
+  it('let a word on a low-plated enemy fade before it rises into its plate (Blood Moon round 1, Max)', () => {
+    const plateBottom = plateBand(SLIME)[1] - 4;
+    const s = newFloats();
+    let now = 1000;
+    for (let frame = 0; frame < 200; frame++) {
+      now += 1000 / 60;
+      if (frame % 20 === 0) addFloats(s, [fx('enemy', 'status', frame % 40 ? 'Split' : 'Frozen', frame)], SLIME, now, 1);
+      settleFloats(s, now);
+      s.list = s.list.filter((f) => (now - f.at) / 1000 < f.life);
+      for (const f of live(s, 'foeWord')) expect(f.top + floatRise(f.kind, (now - f.at) / 1000) - f.lift, `frame ${frame}`).toBeGreaterThanOrEqual(plateBottom);
+    }
+  });
+
+  it('lay out around the larger plates of the portrait layout, as the stylesheet draws them', () => {
+    expect(css).toContain(`.portrait .enemy-wrap > .plate { transform: translateX(-50%) scale(${PORTRAIT_FOE_PLATE});`);
+    expect(css).toContain(`.portrait .hero-wrap > .plate { transform: translateX(-50%) scale(${PORTRAIT_HERO_PLATE * 1.5});`);
+    const SKELETON = { type: 'skeleton', boss: false, elite: false } as never;
+    const [, bottom] = plateBand(SKELETON, { portrait: true });
+    const plateTop = bottom - 4 - 32 * PORTRAIT_FOE_PLATE;
+    const s = newFloats();
+    addFloats(s, [fx('enemy', 'crit', '999!'), fx('hero', 'block', 'Blocked 14811')], SKELETON, 1000, 1, false, { portrait: true });
+    const crit = live(s, 'foe')[0];
+    expect(crit.top + floatReach('crit')).toBeLessThanOrEqual(plateTop);
+    // the climber's words end further left, clear of its wider plate
+    const wide = newFloats();
+    addFloats(wide, [fx('hero', 'block', 'Blocked 14811')], SKELETON, 1000, 1);
+    expect(live(s, 'heroWord')[0].left).toBeLessThan(live(wide, 'heroWord')[0].left - 20);
+  });
+
+  it('raise a kill’s words and gold beside the one of its pack that steps up, not on it (playtest round 3, Ada)', () => {
+    const s = newFloats();
+    addFloats(s, [fx('enemy', 'big', 'Reaped'), fx('enemy', 'gold', '+120')], SLIME, 1000, 1, false, { pack: true, steppedUp: true });
+    for (const f of s.list) expect(f.left + (1 - f.align) * floatWidth(f.kind, f.text), f.text).toBeLessThanOrEqual(ENEMY_MID - 64);
+  });
+
+  it('keep a word on the enemy’s body under its plate while it fades (playtest round 3, Pia: "SPLIT" on the status line)', () => {
+    const s = newFloats();
+    let now = 1000;
+    addFloats(s, [fx('enemy', 'status', 'Split')], SLIME, now, 1, false, { portrait: true });
+    const word = s.list[0];
+    for (let frame = 0; frame < 200; frame++) {
+      now += 1000 / 60;
+      // more words push it out of the stack, so it fades rising
+      if (frame % 9 === 0) addFloats(s, [fx('enemy', 'status', `W${frame}`)], SLIME, now, 1, false, { portrait: true });
+      settleFloats(s, now);
+      if ((now - word.at) / 1000 < word.life) expect(word.top + floatRise(word.kind, (now - word.at) / 1000) - word.lift, `frame ${frame}`).toBeGreaterThanOrEqual(word.ceiling - 0.01);
+    }
+  });
+
+  it('start the numbers higher on a phone when the status line wraps (playtest round 3, Pia)', () => {
+    const at = (status: number) => {
+      const s = newFloats();
+      addFloats(s, [fx('enemy', 'crit', '25610!')], { type: 'skeleton', boss: false, elite: false } as never, 1000, 1, false, { portrait: true, status });
+      return s.list[0];
+    };
+    // higher over the plate, or (with too little room there) beside the enemy
+    const [one, three] = [at(1), at(3)];
+    expect(three.top < one.top || three.left > ENEMY_MID + 64).toBe(true);
+  });
+});
+
+describe('a pack in the room', () => {
+  it('stands inside the room with its plates, however many it is (playtest round 3, Nico: the Eclipse’s shards)', () => {
+    for (let count = 1; count <= 5; count++) {
+      const last = enemyLeftOf({}, count - 1, count) + 64;
+      expect(last + 60, `a pack of ${count}`).toBeLessThanOrEqual(ROOM_W);
+      if (count > 1) expect(enemyLeftOf({}, 1, count) - enemyLeftOf({}, 0, count), `a pack of ${count}`).toBeGreaterThanOrEqual(64);
+    }
+    // a pair or a trio stands as it did
+    expect(enemyLeftOf({}, 2, 3) - enemyLeftOf({}, 0, 3)).toBe(2 * PACK_GAP);
   });
 });

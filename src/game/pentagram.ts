@@ -25,6 +25,7 @@ import {
   STONE_LINE,
   STONES,
   STONE_TIERS,
+  STONE_TIER_POWER,
   TOWERS,
   TRANSMUTE_COST,
   tuningChanges,
@@ -114,8 +115,11 @@ export function repairPenta(c: Character) {
   p.seed = Number.isFinite(p.seed) ? p.seed! >>> 0 : 1;
   p.rev = Number.isInteger(p.rev) ? p.rev! : 1;
   if (!Array.isArray(p.ground)) delete p.ground;
+  const turns = p.turns as Penta['turns'] | undefined;
+  if (!turns || typeof turns.key !== 'string' || !Array.isArray(turns.order) || turns.order.length !== PLACES.length || !turns.order.every((k) => Number.isInteger(k) && k >= 0 && k < ORDERS.length)) delete p.turns;
   p.soul = Number.isFinite(p.soul) && p.soul! > 0 ? Math.floor(p.soul!) : 0;
   p.binds = Number.isInteger(p.binds) && p.binds! > 0 ? p.binds : 0;
+  if (!Number.isInteger(p.seen) || p.seen! < 0) delete p.seen;
   // Pacts: only whole demons' offers, in order, each figure's roll between 0 and 1.
   const pacts = Array.isArray(p.pacts) ? p.pacts : [];
   const kept: Pact[] = [];
@@ -166,45 +170,177 @@ function matches(a: number | null, b: number | null): boolean {
   return a !== null && b !== null && (a === b || a === PRISM || b === PRISM);
 }
 
+
+
+/** The lines in the order the search decides them: those that close as the places are taken one by one, each next place the one that closes the most. */
+const SEARCH_LINES: number[] = (() => {
+  const taken = [0];
+  const out: number[] = [];
+  while (taken.length < PLACES.length) {
+    let best = -1;
+    let most = -1;
+    for (let q = 0; q < PLACES.length; q++) {
+      if (taken.includes(q)) continue;
+      const n = LINES.filter(([a, b]) => (a === q && taken.includes(b)) || (b === q && taken.includes(a))).length;
+      if (n > most) [best, most] = [q, n];
+    }
+    taken.push(best);
+    LINES.forEach(([a, b], line) => {
+      if ((a === best || b === best) && taken.includes(a) && taken.includes(b)) out.push(line);
+    });
+  }
+  return out;
+})();
+
+/** What the shards' turns were worked out for: every place's shards, in order (an empty place is "-"). */
+function turnsKey(stones: (Stone | undefined)[]): string {
+  return stones.map((s) => (s ? s.shards.join('') : '-')).join('|');
+}
+
 /**
- * Shards have no fixed places: each stone turns its four shards onto its four lines to light the most, and the
- * stones around it turn again with it, until no stone can light more by turning (each in turn, from the top).
+ * The turn of every stone (an index into `ORDERS`, 0 for an empty place) that lights the most lines. An exact
+ * search: line by line (`SEARCH_LINES`), each dark or lit in a colour both its places still have a shard for (a
+ * prismatic shard stands in for any colour, used only when the colour itself is gone), cut short where what is lit
+ * plus every line still undecided that could light cannot beat the best found. Ties go to the first found, so the
+ * answer is the same for the same shards. The shards left over at a place face its dark lines in order.
+ */
+function bestTurns(stones: (Stone | undefined)[]): number[] {
+  const left = stones.map((s) => {
+    const c = new Array<number>(PRISM + 1).fill(0);
+    s?.shards.forEach((x) => c[x]++);
+    return c;
+  });
+  const total = left.map((c) => c.reduce((a, b) => a + b, 0));
+  const could = (line: number) => {
+    const [a, b] = LINES[line];
+    const ca = left[a];
+    const cb = left[b];
+    if (!total[a] || !total[b]) return false;
+    if (ca[PRISM] || cb[PRISM]) return true;
+    for (let c = 0; c < PRISM; c++) if (ca[c] && cb[c]) return true;
+    return false;
+  };
+  const undecidedAt = PLACES.map((_, q) => PLACE_LINES[q].map((line) => SEARCH_LINES.indexOf(line)));
+  // The most of a place's lines undecided at step `k` its shards left could light, one shard each (a small matching).
+  const reach = (q: number, k: number) => {
+    if (!total[q]) return 0;
+    const wants: number[] = [];
+    PLACE_LINES[q].forEach((line, j) => {
+      if (undecidedAt[q][j] < k) return;
+      const [a, b] = LINES[line];
+      const o = a === q ? b : a;
+      if (!total[o]) return;
+      // The colours of q's shards that could face this line: those the other place still has, or any if it has a prismatic one.
+      let mask = 0;
+      for (let c = 0; c < PRISM; c++) if (left[o][PRISM] || left[o][c]) mask |= 1 << c;
+      if (mask) mask |= 1 << PRISM;
+      wants.push(mask);
+    });
+    if (!wants.length) return 0;
+    const shards: number[] = [];
+    left[q].forEach((n, c) => {
+      for (let i = 0; i < n; i++) shards.push(c);
+    });
+    const owner = new Array<number>(shards.length).fill(-1);
+    const fits = (x: number, mask: number) => (mask & (1 << x)) !== 0 || (x === PRISM && mask !== 0);
+    const tryLine = (w: number, seen: boolean[]): boolean => {
+      for (let i = 0; i < shards.length; i++) {
+        if (seen[i] || !fits(shards[i], wants[w])) continue;
+        seen[i] = true;
+        if (owner[i] < 0 || tryLine(owner[i], seen)) {
+          owner[i] = w;
+          return true;
+        }
+      }
+      return false;
+    };
+    let n = 0;
+    for (let w = 0; w < wants.length; w++) if (tryLine(w, [])) n++;
+    return n;
+  };
+  const colour = new Array<number>(LINES.length).fill(-1);
+  let bestColour = colour.slice();
+  let best = -1;
+  const go = (k: number, lit: number) => {
+    if (k === SEARCH_LINES.length) {
+      if (lit > best) {
+        best = lit;
+        bestColour = colour.slice();
+      }
+      return;
+    }
+    let open = 0;
+    for (let j = k; j < SEARCH_LINES.length; j++) if (could(SEARCH_LINES[j])) open++;
+    if (lit + open <= best) return;
+    // Tighter, near the top of the search where a cut saves the most: at each place, the lines still open that its
+    // shards left could light, one shard a line; every line is counted at both its places.
+    if (k < 10) {
+      let ends = 0;
+      for (let q = 0; q < PLACES.length; q++) ends += reach(q, k);
+      if (lit + (ends >> 1) <= best) return;
+    }
+    const line = SEARCH_LINES[k];
+    const [a, b] = LINES[line];
+    let wild = false;
+    for (let c = 0; c < PRISM && best < LINES.length; c++) {
+      const ra = left[a][c] > 0;
+      const rb = left[b][c] > 0;
+      if (!(ra || left[a][PRISM]) || !(rb || left[b][PRISM])) continue;
+      // Lit by prismatic shards at both ends: one colour stands for every other.
+      if (!ra && !rb) {
+        if (wild) continue;
+        wild = true;
+      }
+      const ua = ra ? c : PRISM;
+      const ub = rb ? c : PRISM;
+      left[a][ua]--;
+      left[b][ub]--;
+      total[a]--;
+      total[b]--;
+      colour[line] = c;
+      go(k + 1, lit + 1);
+      left[a][ua]++;
+      left[b][ub]++;
+      total[a]++;
+      total[b]++;
+      colour[line] = -1;
+    }
+    if (best < LINES.length) go(k + 1, lit);
+  };
+  go(0, 0);
+  // Turn each stone so its shards face the colours chosen: the colour's own shard first, then a prismatic one, and
+  // the rest onto the dark lines.
+  return stones.map((s, place) => {
+    if (!s) return 0;
+    const free = s.shards.map((_, i) => i);
+    const face = PLACE_LINES[place].map((line) => {
+      const c = bestColour[line];
+      if (c < 0) return -1;
+      const own = free.findIndex((i) => s.shards[i] === c);
+      const at = own >= 0 ? own : free.findIndex((i) => s.shards[i] === PRISM);
+      return free.splice(at, 1)[0];
+    });
+    const turn = face.map((i) => (i >= 0 ? i : free.shift()!));
+    return ORDERS.findIndex((o) => o.every((x, j) => x === turn[j]));
+  });
+}
+
+/**
+ * Shards have no fixed places: the stones turn their four shards onto their four lines together so that the most
+ * lines light (`bestTurns`). The turns are kept on the board (`p.turns`, plain data, so a copy of the save in a
+ * forecast worker does not search again) with the shards they were found for, and searched again when those change.
  */
 export function settle(p: Penta): Settled {
   const kept = SETTLED.get(p);
   if (kept && kept.rev === p.rev) return kept.settled;
   const stones = p.board.map((id) => stoneById(p, id));
-  const order = PLACES.map(() => 0);
+  const key = turnsKey(stones);
+  if (!p.turns || p.turns.key !== key) p.turns = { key, order: bestTurns(stones) };
+  const order = p.turns.order;
   const shardAt = (place: number, j: number): number | null => {
     const s = stones[place];
     return s ? s.shards[ORDERS[order[place]][j]] : null;
   };
-  const other = (line: number, place: number) => (LINES[line][0] === place ? LINES[line][1] : LINES[line][0]);
-  const score = (place: number) =>
-    PLACE_LINES[place].reduce((n, line, j) => {
-      const o = other(line, place);
-      return n + (matches(shardAt(place, j), shardAt(o, PLACE_LINES[o].indexOf(line))) ? 1 : 0);
-    }, 0);
-  for (let round = 0; round < 12; round++) {
-    let moved = false;
-    for (let place = 0; place < PLACES.length; place++) {
-      if (!stones[place]) continue;
-      const was = order[place];
-      let best = was;
-      let top = score(place);
-      for (let k = 0; k < ORDERS.length; k++) {
-        order[place] = k;
-        const s = score(place);
-        if (s > top) {
-          top = s;
-          best = k;
-        }
-      }
-      order[place] = best;
-      if (best !== was) moved = true;
-    }
-    if (!moved) break;
-  }
   const shard = PLACES.map((_, place) => PLACE_LINES[place].map((_, j) => shardAt(place, j)));
   const lit = LINES.map(([a, b], line) => matches(shard[a][PLACE_LINES[a].indexOf(line)], shard[b][PLACE_LINES[b].indexOf(line)]));
   const settled = { shard, lit };
@@ -227,14 +363,14 @@ export function burnAt(p: Penta, place: number): number {
 /** What a stone gives at a burn (1 is every line lit): its tier's step, up to its cap. */
 export function stoneValue(kind: StoneKind, tier: number, burn = 1, boost = 1): number {
   const def = STONES[kind];
-  const v = def.step * tier * burn * boost;
+  const v = def.step * Math.pow(tier, STONE_TIER_POWER) * burn * boost;
   return def.cap > 0 ? Math.min(def.cap, v) : v;
 }
 
 /** A stone's power in words: its text with the figure put in. */
 export function stoneText(kind: StoneKind, value: number): string {
   const def = STONES[kind];
-  const figure = kind === 'keen' ? `+${round1(value)}` : def.big ? `${round1(value * 100)}%` : `+${round1(value * 100)}%`;
+  const figure = kind === 'keen' ? `+${round1(value)}%` : def.big ? `${round1(value * 100)}%` : `+${round1(value * 100)}%`;
   return def.text.replace('{v}', figure);
 }
 
@@ -289,15 +425,37 @@ export function pactFigure(pact: Pact, i: number): number {
   return lo + (hi - lo) * (pact.q[i] ?? 0);
 }
 
+/** A pact's figure in words, by its kind. */
+function figureText(kind: '%' | 's' | 'n', v: number): string {
+  return kind === '%' ? `${round1(v * 100)}%` : kind === 's' ? `${round1(v)} ${round1(v) === '1' ? 'second' : 'seconds'}` : round1(v);
+}
+
 /** A pact in words, with its figures put in. */
 export function pactText(pact: Pact): string {
   const def = PACTS[pact.id];
-  return def.text.replace(/\{(\d)\}/g, (_, d: string) => {
-    const i = Number(d);
-    const v = pactFigure(pact, i);
-    const kind = def.kinds[i];
-    return kind === '%' ? `${round1(v * 100)}%` : kind === 's' ? `${round1(v)} seconds` : round1(v);
+  return def.text.replace(/\{(\d)\}/g, (_, d: string) => figureText(def.kinds[Number(d)], pactFigure(pact, Number(d))));
+}
+
+/** The range each of a pact's figures rolls in, and where it fell: "Rolls between 6% and 12% (now 9.8%)". */
+export function pactRange(pact: Pact): string {
+  const def = PACTS[pact.id];
+  const parts = def.rolls.map(([a, b], i) => {
+    const k = def.kinds[i];
+    return `between ${figureText(k, Math.min(a, b))} and ${figureText(k, Math.max(a, b))} (now ${figureText(k, pactFigure(pact, i))})`;
   });
+  return parts.length === 1 ? `Rolls ${parts[0]}` : `The first figure rolls ${parts[0]}; the second ${parts.slice(1).join('; ')}`;
+}
+
+/** Whether a demon has answered that the player has not seen on the Pacts tab. */
+export function pactNews(p: Penta): boolean {
+  return answered(p) > (p.seen ?? 0);
+}
+
+/** The player has seen every demon that answered (the Pacts tab was shown). */
+export function seePacts(p: Penta): boolean {
+  if (!pactNews(p)) return false;
+  p.seen = answered(p);
+  return true;
 }
 
 export function bindCost(p: Penta, id: PactId): number {
@@ -331,12 +489,40 @@ export function rerollProblem(p: Penta, id: PactId): string | null {
   return null;
 }
 
-/** Roll a pact's figures anew (they may come out worse). */
+/**
+ * Roll a pact's figures anew. The new roll is only offered (`offer`): the pact keeps its figures until the player
+ * keeps the new ones (`keepRoll`) or goes back (`dropRoll`), so a reroll can never lose a good roll (Blood Moon
+ * final report, open call 3: rerolls were a slot machine that could only lose). Rerolling again rolls a new offer.
+ */
 export function reroll(p: Penta, id: PactId): boolean {
   if (rerollProblem(p, id)) return false;
   p.soul = (p.soul ?? 0) - rerollCost(id);
   const pact = pactOf(p, id)!;
-  pact.q = PACTS[id].rolls.map(() => randOf(p));
+  pact.offer = PACTS[id].rolls.map(() => randOf(p));
+  changed(p);
+  return true;
+}
+
+/** The figures a reroll offered, as a pact of their own (for its words), or null when none waits. */
+export function offerOf(pact: Pact): Pact | null {
+  return pact.offer ? { id: pact.id, q: pact.offer } : null;
+}
+
+/** Take the figures a reroll offered in place of the pact's own. */
+export function keepRoll(p: Penta, id: PactId): boolean {
+  const pact = pactOf(p, id);
+  if (!pact?.offer) return false;
+  pact.q = pact.offer;
+  delete pact.offer;
+  changed(p);
+  return true;
+}
+
+/** Go back to the pact's own figures and let the reroll's offer go. */
+export function dropRoll(p: Penta, id: PactId): boolean {
+  const pact = pactOf(p, id);
+  if (!pact?.offer) return false;
+  delete pact.offer;
   changed(p);
   return true;
 }
@@ -395,7 +581,9 @@ export function gainSoul(g: Game, run: Run, boss: boolean) {
   const tier = stoneTierOf(run.towerId);
   if (!p || tier <= 0) return;
   const n = earn(g, Math.round(SOUL_PER_TIER * tier * (boss ? SOUL_BOSS : 1) * (1 + pactPowers(c).tithe)));
-  if (n > 0) p.soul = (p.soul ?? 0) + n;
+  if (n <= 0) return;
+  p.soul = (p.soul ?? 0) + n;
+  if (!boss) run.soul = (run.soul ?? 0) + n;
 }
 
 /** Tidebound counts a room won above half health, up to its cap. */
@@ -466,50 +654,60 @@ export function grindOf(tier: number): number {
 
 /**
  * A kill in a blood tower may drop a stone of the tower's tier (a boss always does), kept at the away rate like
- * any drop. With the pouch full it is ground to dust on the spot. Returns the stone kept, or null.
+ * any drop. With the pouch full, something is ground to make room (`findStone`). Returns the stone kept, or null.
  */
 export function dropStone(g: Game, run: Run, elite: boolean, boss: boolean): Stone | null {
   const p = hero(g).penta;
   const tier = stoneTierOf(run.towerId);
   if (!p || tier <= 0) return null;
   const chance = boss ? 1 : STONE_DROP * (elite ? STONE_ELITE : 1);
+  if (!boss) run.stoneChance = (run.stoneChance ?? 0) + chance;
   if (randOf(p) >= chance || !keep(g, 1)) return null;
   run.stones = (run.stones ?? 0) + 1;
-  return findStone(p, tier);
+  return findStone(p, tier).stone;
 }
 
-/** A stone of a tier found: into the pouch, or with the pouch full ground to dust on the spot (null). */
-function findStone(p: Penta, tier: number): Stone | null {
+/**
+ * A stone of a tier found goes into the pouch. With the pouch full, one stone is ground to dust on the spot to make
+ * room: a stone in the junk box (the lowest tier first), else, when the new stone is a step up, a spare one
+ * (`spareStones`: the lowest tier, the oldest first), else the new stone itself. The luck drawn is the same whatever
+ * is ground. Returns the stone kept (null when the new one was ground) and whether anything was ground.
+ */
+export function findStone(p: Penta, tier: number): { stone: Stone | null; ground: boolean } {
   const big = randOf(p) < STONE_BIG;
   const kinds = big ? BIG_STONES : SMALL_STONES;
   const stone = cutStone(p, kinds[Math.floor(randOf(p) * kinds.length)], tier);
   p.rev++;
-  if (pouchOf(p).length >= POUCH_CAP) {
-    p.dust += grindOf(tier);
-    return null;
+  if (pouchOf(p).length < POUCH_CAP) {
+    p.stones.push(stone);
+    return { stone, ground: false };
   }
+  const lowest = (from: Stone[]) => from.reduce<Stone | undefined>((a, b) => (!a || b.tier < a.tier || (b.tier === a.tier && b.id < a.id) ? b : a), undefined);
+  const out = lowest(pouchOf(p).filter((s) => s.junk)) ?? (isStepUp(p, stone) ? lowest(spareStones(p)) : undefined);
+  if (!out) {
+    p.dust += grindOf(tier);
+    return { stone: null, ground: true };
+  }
+  p.dust += grindOf(out.tier);
+  p.stones = p.stones.filter((s) => s !== out);
   p.stones.push(stone);
-  return stone;
+  return { stone, ground: true };
 }
 
 /**
- * Stones from time the game did not play (`payAbsence`): `kills` ordinary kills and `bosses` boss kills in a
- * tower, each at its chance on the Pentagram's own luck, as live kills would find them (elites are not told
- * apart). Returns how many were found.
+ * Stones and soul from time the game did not play (`payAbsence`): `found` stones and `soul` power from the
+ * ordinary kills (drawn from the chances the sample's kills had, elites and the Tithe counted, scaled to the stretch and the away
+ * rate), and a stone and the boss's soul for each of `bosses` boss kills. Returns how many stones were found, and how
+ * many stones were ground to dust to make room, the pouch being full (`findStone`).
  */
-export function stonesAway(c: Character, towerId: string, kills: number, bosses: number): number {
+export function stonesAway(c: Character, towerId: string, found: number, soul: number, bosses: number): { found: number; ground: number } {
   const p = c.penta;
   const tier = stoneTierOf(towerId);
-  if (!p || tier <= 0) return 0;
-  // Soul power comes with the kills, as live kills bring it (the away rate is already in `kills`).
-  p.soul = (p.soul ?? 0) + Math.round(SOUL_PER_TIER * tier * (kills + bosses * SOUL_BOSS) * (1 + pactPowers(c).tithe));
-  let found = 0;
-  for (let i = 0; i < kills + bosses; i++) {
-    if (i < kills && randOf(p) >= STONE_DROP) continue;
-    findStone(p, tier);
-    found++;
-  }
-  return found;
+  if (!p || tier <= 0) return { found: 0, ground: 0 };
+  p.soul = (p.soul ?? 0) + soul + Math.round(SOUL_PER_TIER * tier * bosses * SOUL_BOSS * (1 + pactPowers(c).tithe));
+  let ground = 0;
+  for (let i = 0; i < found + bosses; i++) if (findStone(p, tier).ground) ground++;
+  return { found: found + bosses, ground };
 }
 
 /* ------------------------------------------------------------------ */
@@ -626,6 +824,7 @@ export function graftProblem(p: Penta, place: number, id: number): string | null
   if (!old) return 'Grafting needs a stone set in the place.';
   if (!s || placeOf(p, id) >= 0) return 'Graft a stone from the pouch.';
   if (!fits(place, s.kind)) return setProblem(p, place, id);
+  if (s.kind === old.kind && s.tier <= old.tier) return `No gain: the ${STONES[old.kind].name} there is tier ${old.tier}${s.tier < old.tier ? '' : ' too'}.`;
   if (p.dust < graftCost(s)) return `Grafting it takes ${graftCost(s)} dust.`;
   return null;
 }
@@ -664,15 +863,152 @@ export function transmute(p: Penta, id: number): boolean {
 }
 
 /* ------------------------------------------------------------------ */
+/* What a change would do, and where a stone is best put               */
+/* ------------------------------------------------------------------ */
+
+/** The lines that would be lit after `act` is done to a copy of the board (the board itself is untouched). */
+function litAfter(p: Penta, act: (copy: Penta) => boolean): number {
+  const copy = structuredClone(p);
+  return act(copy) ? litCount(copy) : litCount(p);
+}
+
+/**
+ * The line each of a set stone's four shards faces now (by shard index), and whether it is lit. A shard facing a dark
+ * line lights nothing, so (the turns being the best there are) recutting it can only keep or raise the lines lit;
+ * recutting one on a lit line may darken it.
+ */
+export function shardLines(p: Penta, place: number): { line: number; lit: boolean }[] {
+  if (p.board[place] == null) return [];
+  const { lit } = settle(p);
+  const order = ORDERS[p.turns!.order[place]];
+  return [0, 1, 2, 3].map((k) => {
+    const line = PLACE_LINES[place][order.indexOf(k)];
+    return { line, lit: lit[line] };
+  });
+}
+
+/** The chances a recut of a shard lights more lines and darkens some: every colour it can come out as, weighed. */
+export function recutOdds(p: Penta, id: number, shard: number): { more: number; fewer: number } {
+  const s = stoneById(p, id);
+  if (!s) return { more: 0, fewer: 0 };
+  const now = litCount(p);
+  let more = 0;
+  let fewer = 0;
+  for (let colour = 0; colour <= COLOURS; colour++) {
+    const chance = colour === PRISM ? PRISM_CHANCE : (1 - PRISM_CHANCE) / COLOURS;
+    const n = litAfter(p, (q) => {
+      const t = stoneById(q, id)!;
+      t.shards = t.shards.map((c, i) => (i === shard ? colour : c));
+      q.rev++;
+      return true;
+    });
+    if (n > now) more += chance;
+    if (n < now) fewer += chance;
+  }
+  return { more, fewer };
+}
+
+/** The lines lit once a stone is set in a place. */
+export function litAfterSet(p: Penta, place: number, id: number): number {
+  return litAfter(p, (q) => setStone(q, place, id));
+}
+
+/**
+ * Where a stone from the pouch is best put: a large stone on its own point; a small one, in this order, on a
+ * crossing that holds its own kind at a lower tier (the lowest first), on an empty crossing, on a crossing of its own
+ * kind at the same or a higher tier (so the card says "No gain"), and only when no crossing holds its kind, on the
+ * crossing with the lowest tier. It never aims a stone at another kind's place while its own kind is set: a graft
+ * there swaps one stat for another. The page asks this (the bot has its own rule, `botPenta`).
+ */
+export function bestPlaceFor(p: Penta, id: number): number {
+  const s = stoneById(p, id);
+  if (!s) return 0;
+  const places = PLACES.map((_, i) => i).filter((i) => fits(i, s.kind));
+  if (STONES[s.kind].big) return places[0];
+  const tierAt = (i: number) => stoneById(p, p.board[i])?.tier ?? 0;
+  const lowest = (from: number[]) => from.reduce((a, b) => (tierAt(b) < tierAt(a) ? b : a), from[0]);
+  const own = places.filter((i) => stoneById(p, p.board[i])?.kind === s.kind);
+  const lower = own.filter((i) => tierAt(i) < s.tier);
+  if (lower.length) return lowest(lower);
+  const empty = places.find((i) => p.board[i] == null);
+  if (empty !== undefined) return empty;
+  return lowest(own.length ? own : places);
+}
+
+/** Whether a stone in the pouch would be a step up somewhere it fits (an empty place, or a lower tier). */
+export function isStepUp(p: Penta, s: Stone): boolean {
+  return p.board.some((id, place) => fits(place, s.kind) && (stoneById(p, id)?.tier ?? 0) < s.tier);
+}
+
+/**
+ * The stones in the pouch, out of the junk box, that are no step up anywhere they fit: what "junk the spare" sends
+ * there. While a line is dark a stone with a prismatic shard is kept out of it: it matches every colour, so it is the
+ * likeliest to light a line by a Set (weighing every stone's Set exactly is too slow for a page: playtest Blood Moon
+ * round 2).
+ */
+export function spareStones(p: Penta): Stone[] {
+  const dark = litCount(p) < LINES.length;
+  return pouchOf(p).filter((s) => !s.junk && !isStepUp(p, s) && !(dark && s.shards.includes(PRISM)));
+}
+
+/**
+ * The grafts that are surely a step up: for each place, the best stone in the pouch (out of the junk box) of the same
+ * kind as the stone set there and of a higher tier, one stone a place, the lowest place first. A graft keeps the
+ * place's shards, so the lines lit never change; nothing is weighed between kinds and no empty place is filled.
+ */
+export function stepUps(p: Penta): { place: number; id: number }[] {
+  const used = new Set<number>();
+  const out: { place: number; id: number }[] = [];
+  const set = PLACES.map((_, place) => ({ place, s: stoneById(p, p.board[place]) })).filter((x) => x.s);
+  set.sort((a, b) => a.s!.tier - b.s!.tier || a.place - b.place);
+  for (const { place, s } of set) {
+    const best = pouchOf(p)
+      .filter((x) => !x.junk && !used.has(x.id) && x.kind === s!.kind && x.tier > s!.tier)
+      .sort((a, b) => b.tier - a.tier || a.id - b.id)[0];
+    if (!best) continue;
+    used.add(best.id);
+    out.push({ place, id: best.id });
+  }
+  return out;
+}
+
+/** The dust all of `stepUps` take, and how many of them (in order) the dust held pays for, and their dust. */
+export function stepUpCost(p: Penta): { dust: number; payable: number; payableDust: number } {
+  const costs = stepUps(p).map(({ id }) => graftCost(stoneById(p, id)!));
+  let payable = 0;
+  let payableDust = 0;
+  while (payable < costs.length && payableDust + costs[payable] <= p.dust) payableDust += costs[payable++];
+  return { dust: costs.reduce((t, x) => t + x, 0), payable, payableDust };
+}
+
+/** Graft every step up (`stepUps`) the dust pays for, in order. Returns how many were grafted. */
+export function graftStepUps(p: Penta): number {
+  let n = 0;
+  for (const { place, id } of stepUps(p)) {
+    if (graftProblem(p, place, id)) break;
+    graft(p, place, id);
+    n++;
+  }
+  return n;
+}
+
+/** Send every spare stone to the junk box (nothing is ground: Grind all is its own press). Returns how many went. */
+export function junkSpare(p: Penta): number {
+  const spare = spareStones(p);
+  for (const s of spare) s.junk = true;
+  if (spare.length) changed(p);
+  return spare.length;
+}
+
+/* ------------------------------------------------------------------ */
 /* The balance bot's rule of thumb (never the UI's)                    */
 /* ------------------------------------------------------------------ */
 
 /**
  * The bot sets in each place the highest-tier stone that fits it, grafting when it has the dust (so the colours
- * stay), and grinds the pouch's stones under the lowest tier set once the pouch is half full.
+ * stay), and grinds the pouch's stones under the lowest tier set once the pouch is half full. Which pact it binds is
+ * the bot's own (`pickPact` in bot.ts), weighed with forecasts.
  */
-const BOT_PACTS: PactId[] = ['covenant', 'noon', 'pressure', 'balance', 'undertow', 'judgement', 'dread', 'snare', 'hunger', 'tidebound', 'requiem', 'bloodthorn', 'dirge', 'stillness', 'tithe'];
-
 export function botPenta(p: Penta) {
   for (let place = 0; place < PLACES.length; place++) {
     const now = stoneById(p, p.board[place]);
@@ -696,9 +1032,6 @@ export function botPenta(p: Penta) {
     const i = Math.max(0, s.shards.indexOf(colour ?? -1));
     if (!recut(p, s.id, i)) break;
   }
-  // Bind the pact it likes best of those offered, when it can pay.
-  const best = BOT_PACTS.find((id) => pactOf(p, id));
-  if (best && p.bound !== best) bind(p, best);
   if (pouchOf(p).length > POUCH_CAP / 2) {
     const low = Math.min(...p.board.map((id) => stoneById(p, id)?.tier ?? 0));
     for (const s of pouchOf(p)) if (s.tier < Math.max(1, low) || s.tier <= low) s.junk = true;

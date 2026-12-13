@@ -38,6 +38,7 @@ import {
   TOLL_STUN,
   TROPHIES,
   STUN_GUARD,
+  ECLIPSE,
   MOON_MOVES,
 } from './data';
 import type { MoonMove } from './data';
@@ -45,7 +46,7 @@ import type { TowerRule } from './data';
 import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
 import { rand, spread } from './random';
 import { ranked, skillNumbers, uses } from './skills';
-import { boonOf, hero } from './character';
+import { boonOf, hero, moonRisen } from './character';
 import { earn, keep } from './away';
 import { dropMaterials, dropsOf } from './gear';
 import { bleedSeconds, dropStone, gainSoul, pactPowers, stonePowers } from './pentagram';
@@ -61,9 +62,13 @@ function guardOf(c: Character, e: Enemy): number {
   return hasKeystone(c, phase) ? 1 : (FINAL_PHASES[phase - 1]?.guard ?? 1);
 }
 
-/** Whether the Demon Hunter's holy work bites deeper on an enemy: the moon-touched and the tainted. */
-export function unholy(e: Enemy): boolean {
-  return !!(e.moon || e.tainted);
+/**
+ * Whether the Demon Hunter's holy work bites deeper on an enemy: the moon-touched and the tainted, and, until his own
+ * Blood Moon has risen, the pale towers' elites and bosses too (the owner's call, Blood Moon round 2: before the moon
+ * the bonus hardly ever counted). Never the final boss for that alone: its numbers are its own (F16).
+ */
+export function unholy(c: Pick<Character, 'towers'>, e: Enemy): boolean {
+  return !!(e.moon || e.tainted) || (!e.final && (e.elite || e.boss) && !moonRisen(c));
 }
 
 /** One hit of the climber's on the enemy in front. Returns the damage it did (0 with no enemy). `sure` makes it a crit (Heartseeker on an elite or a boss). */
@@ -87,13 +92,13 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   if (e.final) notePhase(g, run, e);
   run.enemyHurtSeq++;
   // Mirror: a crit on a moon-touched shard throws a shard back.
-  if (crit && !e.mirrored && moveOf(e)?.name === MOON_MOVES.glass.name) mirror(g, run, stats, e);
+  if (crit && !e.mirrored && !e.veil && moveOf(e)?.name === MOON_MOVES.glass.name) mirror(g, run, stats, e);
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   // The figure before the name, so a line cut short in the feed keeps it (R2 ux T4).
   if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`);
   if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon)));
   // Blood Tithe: the hunter's hits heal, more on the moon-touched and the tainted.
-  if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(dmg * (unholy(e) ? n.titheHoly : n.tithe))));
+  if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(dmg * (unholy(c, e) ? n.titheHoly : n.tithe))));
   if (e.hp <= 0) enemyDies(g, run, e, !label && !crit);
   else moonHurt(g, run, e);
   return dmg;
@@ -124,7 +129,7 @@ function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false)
   const edge = perkVs(c, e);
   // The final boss's Weighing finds the climber's blows wanting, more with each blow it strikes, by as much of it as still counts (`tip`; none with Unweighed).
   const wanting = e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'weighing' ? Math.max(0, 1 - FINAL_WEIGH * (e.press ?? 0) * edge.tip) : 1;
-  const raw = stats.power * execute * open * mult * (crit ? edge.crit || CRIT_MULT : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting * soulOf(g.run, stonePowers(c)) * pactEdge(g.run, c, e);
+  const raw = stats.power * execute * open * mult * (crit ? (edge.crit || CRIT_MULT) + stats.critOver : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting * soulOf(g.run, stonePowers(c)) * pactEdge(g.run, c, e);
   const dmg = Math.max(1, Math.round(raw * (1 - blockShare(armorOf(e) * (1 - edge.sunder), raw)) * guardOf(c, e) * shellOf(e)));
   if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
   return { dmg, crit };
@@ -159,6 +164,11 @@ export function stepPack(g: Game, run: Run, stats: HeroStats, dt: number): boole
     if (run.phase !== 'fight') return true;
     if (!run.pack?.includes(e)) continue;
     if (tickEnemy(g, run, dt, e)) continue;
+    // The Eclipse behind its shards mends, and its clock and its blows wait for it to step up again (B21).
+    if (withdrawn(run, e)) {
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * moveOf(e)!.n.mend * dt);
+      continue;
+    }
     e.age = (e.age ?? 0) + dt;
     if (e.slow > 0) e.slow -= dt;
     if (e.weak > 0) e.weak -= dt;
@@ -309,7 +319,9 @@ export function lastStand(g: Game, run: Run, stats: HeroStats): boolean {
 
 /**
  * Last Vigil (the Hunt): once a room, a blow from the tainted that would fell
- * the climber leaves them at 1 health, and no blow lands for a moment.
+ * the climber leaves them at 1 health, and no blow lands for a moment. What the
+ * Bloodstone still owes is forgiven (it is what is left of blows), and while the
+ * moment holds no bleed or venom takes the last health (`holdVigil`).
  */
 function lastVigil(g: Game, run: Run, e: Enemy): boolean {
   const seconds = perkVs(hero(g), e).vigil;
@@ -317,10 +329,21 @@ function lastVigil(g: Game, run: Run, e: Enemy): boolean {
   run.vigil = true;
   run.hp = 1;
   run.safe = seconds;
+  run.bleed = undefined;
   pushFx(run, 'hero', 'ward', 'Last Vigil');
   pushLog(run, `${hero(g).name} holds on. Last Vigil!`, 'good');
   return true;
 }
+
+/** Last Vigil's moment holds: while it runs, a bleed or venom leaves the climber at 1 health. */
+function holdVigil(run: Run): boolean {
+  if ((run.safe ?? 0) <= 0 || run.hp > 0) return false;
+  run.hp = 1;
+  return true;
+}
+
+/** What a climber felled by the Bloodstone's debt fell to: the stone, by name. */
+const BLEED_DEATH = "the Bloodstone's bleeding";
 
 function heroFalls(g: Game, run: Run, killer: string) {
   run.hp = 0;
@@ -358,7 +381,8 @@ function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy, plain = false
   run.gold += gold;
   const slot = front ? 0 : 1 + (run.pack?.indexOf(e) ?? 0);
   run.dying = { id: run.seq++, type: e.type, elite: e.elite, boss: e.boss, at: run.time, ...(slot ? { slot } : {}) };
-  if (front) pushFx(run, 'enemy', 'gold', `+${gold}`);
+  // a summons (a split droplet, the Brood) pays nothing: no coin floats (Blood Moon round 1: "REAPED +0")
+  if (front && gold > 0) pushFx(run, 'enemy', 'gold', `+${gold}`);
   const xp = gainXp(g, run, e.xp);
   pushLog(run, `+${xp} XP, +${gold} gold · ${e.name} falls`, 'gold', !e.elite && !e.boss);
   const dropped = Object.entries(dropMaterials(g, run, e.type, e.elite, e.boss, e.part));
@@ -406,8 +430,10 @@ function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy, plain = false
   }
   run.enemy = null;
   if (run.pack?.length) {
-    // The next of the pack steps up at once: it was already in the fight. Wildfire's flames spread to it.
-    const next = run.pack.shift()!;
+    // The next of the pack steps up at once: it was already in the fight. Wildfire's flames spread to it. The Eclipse
+    // waits behind its shards until the last has fallen (B21).
+    const at = Math.max(0, run.pack.findIndex((x) => !(withdrawn(run, x) && run.pack!.some((y) => y.veil))));
+    const next = run.pack.splice(at, 1)[0];
     if (!run.pack.length) delete run.pack;
     if (e.burn && e.burn.ticks > 0 && uses(hero(g), 'wildfire')) addBurn(run, next, e.burn.dmg * e.burn.ticks, 3);
     run.enemy = next;
@@ -499,7 +525,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
   const big = moon === 'charged' ? moveOf(e)!.n.hit : 1;
   // The hard enrage: past ENRAGE_AFTER every swing hits twice as hard as the last, blocked and dodged ones counted.
   // The final boss keeps its own, longer clock; Patience holds the tainted off a little longer.
-  if ((e.age ?? 0) >= (e.final ? FINAL_ENRAGE : ENRAGE_AFTER) * edge.patience) {
+  if ((e.age ?? 0) >= enrageOf(e) * edge.patience) {
     e.rage = (e.rage ?? 0) + 1;
     if (e.rage === 1) {
       if (e === run.enemy) pushFx(run, 'enemy', 'status', 'Enraged');
@@ -685,9 +711,9 @@ export function tickBleed(g: Game, run: Run, stats: HeroStats, dt: number) {
   }
   run.bleed = bleed.filter((b) => b.time > 1e-9);
   run.hp -= hurt;
-  if (run.hp <= 0 && !lastStand(g, run, stats)) {
-    run.lastHit = { enemy: 'bleeding', enemyType: run.enemy?.type ?? '', damage: Math.round(hurt), blocked: 0 };
-    heroFalls(g, run, 'bleeding');
+  if (run.hp <= 0 && !holdVigil(run) && !lastStand(g, run, stats)) {
+    run.lastHit = { enemy: BLEED_DEATH, enemyType: run.enemy?.type ?? '', damage: Math.round(hurt), blocked: 0 };
+    heroFalls(g, run, BLEED_DEATH);
   }
 }
 
@@ -722,7 +748,7 @@ export function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
     p.dps = p.stacks.reduce((t, x) => t + x.dps, 0);
     p.time = p.stacks.length ? Math.max(...p.stacks.map((x) => x.time)) : 0;
   }
-  if (run.hp <= 0 && !lastStand(g, run, stats)) {
+  if (run.hp <= 0 && !holdVigil(run) && !lastStand(g, run, stats)) {
     run.lastHit = { enemy: `${p.from}'s venom`, enemyType: p.fromType, damage: Math.round(p.dps), blocked: 0 };
     heroFalls(g, run, `${p.from}'s venom`);
   } else if (p.time <= 0) run.poison = null;
@@ -743,12 +769,64 @@ export function moveOf(e: Enemy): MoonMove | undefined {
   return e.moon && !e.final ? (MOON_MOVES as Partial<Record<string, MoonMove>>)[e.type] : undefined;
 }
 
-/** A moon move is made: named over the monster in front and in the feed, and counted for the room's sound. */
-function moonNote(run: Run, e: Enemy, move: MoonMove, text = `${e.name}: ${move.name}.`, landed = false) {
+/** When an enemy flies into its rage, in seconds of its fight: the final boss and the Eclipse under the moon (B21) keep clocks of their own. */
+function enrageOf(e: Enemy): number {
+  if (e.final) return FINAL_ENRAGE;
+  return e.type === 'eclipse' && moveOf(e) ? MOON_MOVES.eclipse.n.enrage : ENRAGE_AFTER;
+}
+
+/**
+ * A moon move is made: named over the monster in front and in the feed, and counted for the room's sound. `name` is
+ * the move's part when a monster has more than one (the Eclipse's phases, `ECLIPSE`); the room draws it by that name.
+ */
+function moonNote(run: Run, e: Enemy, move: MoonMove, text = `${e.name}: ${move.name}.`, landed = false, name = move.name) {
   run.moonSeq = (run.moonSeq ?? 0) + 1;
-  run.moonBy = landed ? { type: e.type, uid: e.uid, landed } : { type: e.type, uid: e.uid };
-  if (e === run.enemy) pushFx(run, 'enemy', 'status', move.name);
+  run.moonBy = { type: e.type, uid: e.uid, ...(landed ? { landed } : {}), ...(name !== move.name ? { move: name } : {}) };
+  if (e === run.enemy) pushFx(run, 'enemy', 'status', name);
   pushLog(run, text, 'bad');
+}
+
+/** The Eclipse under the moon has withdrawn behind its shards (B21): it stands in the pack, mends, and neither strikes nor ages. */
+export function withdrawn(run: Run, e: Enemy): boolean {
+  return e.type === 'eclipse' && !!moveOf(e) && e !== run.enemy && !!run.pack?.includes(e);
+}
+
+/** The red moon falls on the climber: a share of their health that only a ward softens (no armor, shield, parry or Iron Will). */
+function moonfall(g: Game, run: Run, e: Enemy, share: number, what: string) {
+  const stats = statsAt(g);
+  let taken = Math.max(1, Math.round(stats.maxHp * share));
+  const absorbed = Math.min(Math.ceil(run.ward), taken);
+  run.ward = Math.max(0, run.ward - absorbed);
+  taken -= absorbed;
+  if (taken > 0) wound(g, run, stats, e, taken, what);
+}
+
+/**
+ * The Eclipse withdraws behind its shards (B21): `n.shards` Glass Shards, each with `n.share` of one's health, step in
+ * front of it (in its armor), and it stands behind them until they fall. It counts once more in the room, since it steps up again.
+ */
+function withdraw(g: Game, run: Run, e: Enemy, move: MoonMove) {
+  const shards: Enemy[] = [];
+  for (let i = 0; i < move.n.shards; i++) {
+    const shard = summon(g, run, 'glass', move.n.share);
+    if (!shard) continue;
+    // Its own glass, not the Needle's: it wears the Eclipse's armor (a hall's Glass Shard's is a wall to many small hits).
+    shard.armor = e.armor;
+    // Nor does it throw a crit back: the phase is a wall to break, not a crit build's punishment (a Mirror on the
+    // first crit at full power took nearly all of a Demon Hunter's health, `strikeHero` softens nothing).
+    shard.veil = true;
+    shards.push(shard);
+  }
+  if (!shards.length || run.enemy !== e) return;
+  e.charging = false;
+  e.uid ??= run.seq++;
+  // It stands right behind the shard in front, where the room has space for its size; the shards behind it step up first.
+  run.pack = [e, ...(run.pack ?? []).filter((x) => !shards.includes(x)), ...shards.slice(1)];
+  run.enemy = shards[0];
+  run.roomTotal++;
+  run.enemyAttackSeq = 0;
+  run.enemyHurtSeq = 0;
+  moonNote(run, e, move, `${e.name} withdraws behind ${shards.length} shards of the Needle, and mends.`, false, ECLIPSE.shards);
 }
 
 /** An enemy's armor now: Petrify's stone counts it `n.armor` times. */
@@ -793,6 +871,11 @@ function moonBlow(g: Game, run: Run, e: Enemy): 'instead' | 'charged' | 'marked'
   if (e.charging) {
     e.charging = false;
     moonNote(run, e, move, `${e.name}'s ${move.name} lands.`, true);
+    // The Eclipse's call brings the red moon down, which only a ward softens (B21).
+    if (e.type === 'eclipse') {
+      moonfall(g, run, e, move.n.fall, move.name);
+      return 'instead';
+    }
     return 'charged';
   }
   // Call: a herald alone calls a shard to its side, once.
@@ -804,9 +887,15 @@ function moonBlow(g: Game, run: Run, e: Enemy): 'instead' | 'charged' | 'marked'
   e.mirrored = undefined;
   if (move.when !== 'blow' && move.when !== 'charge') return null;
   e.blows = (e.blows ?? 0) + 1;
-  if (e.blows % move.n.every !== 0) return null;
   const n = move.n;
+  // In its last phase the Eclipse calls the moon down more often.
+  if (e.blows % (e.type === 'eclipse' && (e.moved ?? 0) >= 2 ? n.lastEvery : n.every) !== 0) return null;
   switch (e.type) {
+    case 'eclipse':
+      e.charging = true;
+      e.timer = n.charge;
+      moonNote(run, e, move, `${e.name} calls the red moon down. Stun it, or ward against it.`);
+      return 'instead';
     case 'drowned':
     case 'eye':
       e.charging = true;
@@ -847,13 +936,13 @@ function moonBlow(g: Game, run: Run, e: Enemy): 'instead' | 'charged' | 'marked'
   return 'with';
 }
 
-/** The moon moves that come at marks of a monster's health: Split, Toll for the Pack, Brood and Moonfall. */
+/** The moon moves that come at marks of a monster's health: Split, Toll for the Pack, Brood and the Eclipse's phases. */
 function moonHurt(g: Game, run: Run, e: Enemy) {
   const move = moveOf(e);
-  if (!move || move.when !== 'hurt' || run.phase !== 'fight') return;
+  if (!move || (move.when !== 'hurt' && e.type !== 'eclipse') || run.phase !== 'fight') return;
   const done = e.moved ?? 0;
-  // Brood comes twice (at two thirds and at one third), the rest once.
-  const marks = e.type === 'matriarch' ? [move.n.below, move.n.below / 2] : [move.n.below];
+  // Brood comes twice (at two thirds and at one third), the Eclipse's phases at two marks, the rest once.
+  const marks = e.type === 'matriarch' ? [move.n.below, move.n.below / 2] : e.type === 'eclipse' ? [move.n.below, move.n.last] : [move.n.below];
   if (done >= marks.length || e.hp > e.maxHp * marks[done]) return;
   e.moved = done + 1;
   switch (e.type) {
@@ -867,17 +956,13 @@ function moonHurt(g: Game, run: Run, e: Enemy) {
       for (let i = 0; i < move.n.count; i++) summon(g, run, 'spider', move.n.share);
       moonNote(run, e, move, `${e.name} lays ${move.n.count > 1 ? 'spiderlings' : 'a spiderling'}.`);
       return;
-    case 'eclipse': {
-      moonNote(run, e, move, `The red moon drops through the room.`);
-      // Only a ward softens it: no armor, shield or Iron Will.
-      const stats = statsAt(g);
-      let taken = Math.max(1, Math.round(stats.maxHp * move.n.fall));
-      const absorbed = Math.min(Math.ceil(run.ward), taken);
-      run.ward = Math.max(0, run.ward - absorbed);
-      taken -= absorbed;
-      if (taken > 0) wound(g, run, stats, e, taken, move.name);
+    case 'eclipse':
+      if (done === 0) return withdraw(g, run, e, move);
+      // Totality: the red moon drops at once, and from now on it is called down more often.
+      e.charging = false;
+      moonNote(run, e, move, `Totality: the red moon drops through the room.`, true, ECLIPSE.totality);
+      moonfall(g, run, e, move.n.drop, ECLIPSE.totality);
       return;
-    }
   }
 }
 

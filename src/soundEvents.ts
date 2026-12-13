@@ -3,6 +3,7 @@
  * ago.
  */
 
+import { ECLIPSE } from './game/data';
 import type { BossType, EnemyType } from './game/data';
 import { firstBossFight, prizes } from './game/sim';
 import type { ActKind, ClassId, Game, Run } from './game/types';
@@ -33,6 +34,8 @@ export type Sfx =
   | 'shatter'
   /** A moon-touched monster's moon move (blood-moon.md, B8). */
   | 'moon'
+  /** The red moon falling on the climber at the Blood Needle's top (blood-moon.md, B21). */
+  | 'moonfall'
   // blows landing
   | 'hit'
   | 'crit'
@@ -176,7 +179,8 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
   // A pack behind the one in front: one sound for its blows this frame, the nearest one's.
   if ((run.packSeq ?? 0) > prev.packBlows && run.pack?.length) out.push((FOE_ATTACK as Partial<Record<string, Sfx>>)[run.pack[0].type] ?? 'thump');
 
-  if ((run.moonSeq ?? 0) > prev.moonMoves) out.push('moon');
+  // The Eclipse's moon falls with a boom of its own, and its shards break out of it with the glass's shatter (B21).
+  if ((run.moonSeq ?? 0) > prev.moonMoves) out.push(run.moonBy?.type !== 'eclipse' ? 'moon' : run.moonBy.move === ECLIPSE.shards ? 'shatter' : run.moonBy.landed ? 'moonfall' : 'moon');
 
   if (run.kills > prev.kills) out.push(run.dying?.boss ? 'bosskill' : 'kill');
   else if (sameFoe && run.enemyHurtSeq > prev.foeHurts) out.push(run.fx.some((f) => f.id > prev.fxSeq && f.kind === 'crit') ? 'crit' : 'hit');

@@ -15,7 +15,9 @@ import {
   hero,
   levelCap,
   levelProblem,
+  migrateSave,
   newGame,
+  noteReached,
   nextRank,
   pastBand,
   perkVs,
@@ -25,6 +27,7 @@ import {
   towerOpen,
 } from './sim';
 import type { Game } from './types';
+import { unholy } from './combat';
 
 /** A knight who has cleared the first five towers, and with `won` the final boss too. */
 function climber(won: boolean): Game {
@@ -36,6 +39,28 @@ function climber(won: boolean): Game {
 }
 
 describe('the Blood Moon', () => {
+  it('puts away the stale clear under the summit at the win, and a save past the win has seen the moon rise', () => {
+    // Playtest Blood Moon round 1: the Needle's clear card ("The Unsealed waits at the summit") outlived the win,
+    // and saves past the win without the first replayed the moon's rising.
+    const g = climber(false);
+    hero(g).newClear = SUMMIT.requires;
+    noteReached(g, SUMMIT.id, SUMMIT.floors.length, true);
+    expect(hero(g).newClear).toBeUndefined();
+    const old = climber(true);
+    hero(old).newClear = SUMMIT.requires;
+    delete hero(old).firsts;
+    const read = migrateSave(JSON.parse(JSON.stringify(old.save)))!;
+    const c = read.chars[read.classId!]!;
+    expect(c.firsts).toContain('final');
+    expect(c.newClear).toBeUndefined();
+    // Before the win neither is touched.
+    const before = climber(false);
+    hero(before).newClear = SUMMIT.requires;
+    const kept = migrateSave(JSON.parse(JSON.stringify(before.save)))!;
+    expect(kept.chars[kept.classId!]!.firsts ?? []).not.toContain('final');
+    expect(kept.chars[kept.classId!]!.newClear).toBe(SUMMIT.requires);
+  });
+
   it('opens the blood towers one after another once the final boss has fallen, and not before', () => {
     const before = climber(false);
     expect(bloodMoon(before)).toBe(false);
@@ -132,5 +157,24 @@ describe('the Blood Moon', () => {
     expect(bandsOpen(c)).toBe(k + 1);
     expect(rankAfter(c, c.ranks[line.id])).toBe(bandStart(k + 1) + 1);
     expect(nextRank(c, line.id)!.band).toBe(k + 1);
+  });
+});
+
+describe("the Demon Hunter's holy bonus", () => {
+  it('counts the tainted and the moon-touched always, and elites and bosses until his own Blood Moon has risen', () => {
+    const g = newGame(7);
+    chooseClass(g, 'hunter');
+    const c = hero(g);
+    const foe = (x: object) => ({ elite: false, boss: false, ...x }) as Parameters<typeof unholy>[1];
+    expect(unholy(c, foe({}))).toBe(false);
+    expect(unholy(c, foe({ elite: true }))).toBe(true);
+    expect(unholy(c, foe({ boss: true }))).toBe(true);
+    expect(unholy(c, foe({ boss: true, final: true }))).toBe(false);
+    expect(unholy(c, foe({ tainted: true }))).toBe(true);
+    c.towers[SUMMIT.id] = { ...(c.towers[SUMMIT.id] ?? { best: 0 }), cleared: true } as (typeof c.towers)[string];
+    expect(unholy(c, foe({ elite: true }))).toBe(false);
+    expect(unholy(c, foe({ boss: true }))).toBe(false);
+    expect(unholy(c, foe({ moon: true }))).toBe(true);
+    expect(unholy(c, foe({ tainted: true }))).toBe(true);
   });
 });

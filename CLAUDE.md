@@ -447,9 +447,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   piece's next tier (with
   the ranks of the band it opens that the climber can pay, once every line
   of the piece stands at its tier's top: `tierRanks`),
-  a skill rank or alteration with the training it takes, and a rank of a
+  a skill rank or alteration with the training it takes, a rank of a
   perk of the Hunt when the climb meets the tainted: the boss goal, or a
-  hunt switched on, `WEIGH_HUNT`; `upgradesOf`) is
+  hunt switched on, `WEIGH_HUNT`; and, once the Blood Moon gives a board,
+  binding each pact a demon has offered and grafting each stone that is
+  surely a step up (`stepUps`: its own kind, a higher tier, the shards
+  kept), priced in soul power and dust, which a climb's forecast does not
+  count, so a row short of them is out of reach; `upgradesOf`) is
   imagined bought with its price unpaid (`imagine`, which a test holds equal
   to buying it) and ranked by worth, its gain over the wait until it can be
   paid (`costOf`, `waitFor` from what a climb brings) plus a climb
@@ -553,7 +557,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the looks of the gear they show: each look is the part's rows recoloured
   and patched (`PART_LOOKS` in `lantern.ts`, drawn as `<part>@<look>`;
   `lookPart` picks it, the room passes the climber's looks to its rig, and
-  `climberLook` names the whole figure for the panel's portrait). A test
+  `climberLook` names the whole figure for the panel's portrait). What a
+  piece shows is one number, `wornOf` in `gear.ts` (its look, and past
+  Ascended the last look plus its moon tier); the room, the portraits, the
+  scenes and the Upgrades window's figure (`ClimberArt`) all draw from it,
+  a moon tier as the last look in its cast (`src/ui/moonCast.ts`, baked into
+  the pixel art and the same filter on the painted pieces). A test
   checks every piece changes the figure at every look. Draw them at whole
   multiples of the grid so pixels stay square: the climber is 96px in the
   room, an enemy 128, an elite 160 and a boss 240 (`enemySizeOf` in
@@ -906,7 +915,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `run.moonSeq` and `run.moonBy`. Only a blood tower draws luck for a pack
   or a move, so set one plays exactly as without them: keep it so.
   `node scripts/blood.cjs` paces set two with the bot (`--save` the game at
-  the win, `--from` it). The win also gives the climber the Pentagram
+  the win, `--from` it). The Blood Needle's boss is the act's last fight, in
+  three phases at marks of its health (`MOON_MOVES.eclipse`, blood-moon.md
+  B21: the moon called down, the shards it withdraws behind, Totality), and
+  the Blood Needle's first clear plays the act's ending once for each
+  climber when the player is there to see it (`endingDue`, `playEnding` in
+  `store/actions.ts`, `ending` in `c.firsts`; again from the Towers
+  screen): a clear made away stays credited away (the away rule), and the
+  ending waits for the player instead. The win also gives the climber the Pentagram
   (`c.penta`, B16): numbers in `data/pentagram.ts` (family `moon`), every
   rule in `pentagram.ts`, which is the one owner of them (settling the
   shards, `stonePowers`, drops live and away, dust, `repairPenta`,
@@ -920,6 +936,34 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   bound (`bind`, `reroll` with soul power, `gainSoul`), and
   `pactPowers(c)` is what it does, nothing unless every line is lit: read
   it there, never the bound pact directly.
+- The alchemist (`docs/specs/alchemy.md`, the owner's answer to the late
+  piles of experience and gold): every rule in `src/game/alchemy.ts`, numbers
+  in `data/alchemy.ts` (family 'alchemy'), the page `src/ui/UpgradesAlchemy.tsx`.
+  It opens with the first clear (`alchemyOpen`). Knowledge is condensed from
+  experience and gold priced from an ordinary kill at the climber's frontier
+  (`frontierKill`, `knowPrice`), so it follows what the climber earns and an
+  old tower never makes it cheaper; potions are brewed from a knowledge and a
+  first-set tower's common (`POTIONS`, one recipe a tower: the owner wants the
+  first set's materials, gathered again under the moon), kept on a shelf,
+  and drunk for `POTION_SECONDS` of climbing (never at the gate). A recipe
+  kept up drinks the next when one runs out, live and away (`tickPotions`,
+  which `step` and `payAbsence` both call; the absence pays the share of the
+  stretch the potions cover with them and the rest without). Brews master a
+  recipe (`masteryOf`). What the potions give is `potionPowers`, read in
+  `heroStats` (the alchemy's `rev` is an input: bump it on any change to
+  what works). The bot brews only from what nothing else of its wants
+  (`brewSpare` in `bot.ts`), so set one's pacing does not count potions.
+  Under the Blood Moon a warp spent in a first-set tower goes back in time
+  (`rewinding` in `rift.ts`; the loop sets `g.rewind`, never saved and unset
+  in forecasts, the bot and time away): commons drop `REWIND_DROPS` at once.
+  Levels past `LEVEL_CAP` cost `MOON_XP_STEP` times the curve (`xpToNext`), the
+  step between the sets, so a pile carried to a set's door never buys the set.
+  Crit past `MAX_CRIT` and haste past `HASTE_CAP` are never wasted: they turn
+  into crit damage (`critOver` on the stats, added to the Hunt's Killing Blow
+  too) and skill damage (`pastCap` names a line past its cap, for words only).
+  A pact's reroll is an offer (`Pact.offer`) the player keeps or drops.
+  `scripts/calendar.cjs` reports the biggest return (the most of a set one
+  absence and the session after it moved a climber): keep it small.
 - The Demon Hunter (`hunter`, `docs/specs/demon-hunter.md`) is the third
   class and joins when the Blood Moon rises: `classProblem` (`actions.ts`)
   refuses him until any climber has beaten the final boss (`clearedBy` the

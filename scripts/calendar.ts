@@ -3,17 +3,18 @@
  * scripts/calendar.cjs. The balance bot plays a climber through every tower
  * for a kind of player: at the game (it buys at every gate), away with the
  * tab open (the climber climbs alone on the away rule and buys nothing) or
- * with the game closed (the climber is paid for the time as time away).
+ * with the game closed (the climber is paid for the time as time away). From
+ * a save at the final boss's fall it plays the blood towers the same way.
  */
 
-import { activateWarp, beginClimb, chooseClass, enterTower, hero, newGame, restRift, spendWarp, step, tierOf } from '../src/game/sim';
+import { activateWarp, beginClimb, chooseClass, enterTower, hero, migrateSave, newGame, restRift, spendWarp, step, tierOf } from '../src/game/sim';
 import { FARM_SECONDS, feedRift, manage, newRiftTally, wayBack } from '../src/game/bot';
 import { payAbsence } from '../src/game/absence';
-import { SET_ONE_ORDER, T_GATE } from '../src/game/data';
+import { SET_ONE_ORDER, SET_TWO_ORDER, TOWERS, T_GATE } from '../src/game/data';
 import { applyTuning } from '../src/game/tuning';
 import type { Tuning } from '../src/game/tuning';
 import { PIECES } from '../src/game/types';
-import type { ClassId } from '../src/game/types';
+import type { ClassId, Game, Save } from '../src/game/types';
 
 /** One stretch of a day, in hours of the day: at the game, away with the tab open, or with the game closed. */
 interface Span {
@@ -88,23 +89,47 @@ export interface CalendarResult {
   activeHours: number;
   gameHours: number;
   warps: number;
+  /**
+   * The skip (the owner's unification pass): the most of the set, in towers, that one absence and the first
+   * `RETURN_MINUTES` back (what was bought on return, played out) moved the climber on (floors reached as a share of
+   * each tower's floors, a clear counting as the tower's top). Small is good: a return brings a step, not a stretch
+   * of the game passed by.
+   */
+  jump: number;
 }
+
+/** How long back at the game a return is measured for (`jump`): long enough to buy and climb on what came in. */
+const RETURN_MINUTES = 20;
 
 export interface CalendarOptions {
   /** A tuning set laid over the game's dials for this journey. */
   tuning?: Tuning;
   /** Give up after this many days. */
   maxDays?: number;
+  /** Start from this save (the game at the final boss's fall, from `scripts/blood.cjs --save`) and play set two. */
+  from?: Save;
 }
 
-/** Play one climber through every tower as `playerId` plays, feeding the rift and running its warps if `rift`. */
+/**
+ * Play one climber through every tower as `playerId` plays, feeding the rift and running its warps if `rift`: the
+ * first set from a new game, or with `opt.from` the second set from that save (the climber it plays, `classId` unused).
+ */
 export function playCalendar(playerId: string, classId: ClassId, seed: number, rift: boolean, opt: CalendarOptions = {}): CalendarResult {
   const tuning = opt.tuning ?? {};
   applyTuning(tuning);
   const player = PLAYERS[playerId];
-  const g = newGame(seed);
-  chooseClass(g, classId);
-  enterTower(g);
+  const order = opt.from ? SET_TWO_ORDER : SET_ONE_ORDER;
+  // The tiers a set's towers raise start after the set before's.
+  const tierBase = opt.from ? SET_ONE_ORDER.length : 0;
+  let g: Game;
+  if (opt.from) {
+    g = { save: migrateSave(JSON.parse(JSON.stringify(opt.from)))!, run: null };
+    classId = hero(g).classId;
+  } else {
+    g = newGame(seed);
+    chooseClass(g, classId);
+  }
+  enterTower(g, order[0]);
   const dt = 0.05;
   const tally = newRiftTally();
   const cleared: number[] = [];
@@ -117,15 +142,27 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
   let floorAt: Record<number, number> = {};
   let climbs = 0;
   // Real seconds since the first day's midnight, and when the player was last at the game.
-  let now = 0;
-  let lastSeen = 0;
+  // A save at the win starts at the first session: its climber has set out, so the hours before would be paid as
+  // time away. (A new game's climber has not, and set one's figures are counted from midnight as they always were.)
+  let now = opt.from ? start * 86400 : 0;
+  let lastSeen = now;
   let active = 0;
   let game = 0;
   let done = false;
   let closed = false;
 
-  const progress = () => hero(g).towers[SET_ONE_ORDER[index]];
-  const tiered = () => PIECES.every((p) => tierOf(hero(g), p) > index);
+  const progress = () => hero(g).towers[order[index]];
+  // How far into the set the climber stands, in towers: whole towers cleared, and the share of the one it climbs.
+  const place = () => index + (progress().cleared ? 1 : Math.max(0, progress().best - 1) / TOWERS[order[index]].floors.length);
+  let leftAt: number | null = null;
+  let backAt = 0;
+  let jump = 0;
+  const landed = () => {
+    if (leftAt === null) return;
+    jump = Math.max(jump, place() - leftAt);
+    leftAt = null;
+  };
+  const tiered = () => PIECES.every((p) => tierOf(hero(g), p) > tierBase + index);
 
   const leg = (): TowerLeg => {
     const floors = Object.keys(floorAt).map(Number).sort((a, b) => a - b);
@@ -156,12 +193,12 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
   const atGate = (): boolean => {
     manage(g);
     // A piece a tier short of an earlier tower's boss drop: back there until it is raised, then home (R2-B3).
-    wayBack(g, SET_ONE_ORDER[index]);
+    wayBack(g, order[index]);
     if (rift) {
       feedRift(g, tally);
       if (activateWarp(g.save, hero(g))) tally.warps++;
     }
-    const last = index === SET_ONE_ORDER.length - 1;
+    const last = index === order.length - 1;
     if (progress().cleared && (last || tiered() || towerSeconds - clearedAt >= FARM_SECONDS)) {
       cleared.push(now / 86400 - start);
       towers.push(leg());
@@ -171,7 +208,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
       clearedAt = Infinity;
       floorAt = {};
       climbs = 0;
-      enterTower(g, SET_ONE_ORDER[index]);
+      enterTower(g, order[index]);
       manage(g);
     }
     return true;
@@ -181,6 +218,8 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
     for (const span of player.day) {
       const end = day * 86400 + span.to * 3600;
       now = Math.max(now, day * 86400 + span.from * 3600);
+      // Leaving the game (closing it, or leaving it open) marks where the climber stood.
+      if (span.mode !== 'active' && leftAt === null) leftAt = place();
       if (span.mode === 'closed') {
         // The game is not running: the climber is paid for the time as time away (`payAbsence`), and climbs no floor.
         if (end > now) payAbsence(g, Math.max(0, now - lastSeen), end - lastSeen);
@@ -192,6 +231,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
       if (closed) lastSeen = now;
       closed = false;
       const present = span.mode === 'active';
+      if (present) backAt = active;
       while (now < end) {
         if (g.run!.phase === 'gate') {
           if (present && !atGate()) {
@@ -205,6 +245,7 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
           climbs++;
         }
         if (present) lastSeen = now;
+        if (present && active - backAt >= RETURN_MINUTES * 60) landed();
         g.away = present ? undefined : Math.max(1, now - lastSeen);
         step(g, dt);
         const real = dt / g.save.speed;
@@ -218,10 +259,11 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
         if (floorAt[best] === undefined) floorAt[best] = towerSeconds;
         if (progress().cleared && clearedAt === Infinity) clearedAt = towerSeconds;
       }
+      if (present) landed();
       if (done) break;
       if (present) lastSeen = now;
     }
   }
   applyTuning({});
-  return { player: playerId, classId, seed, rift, cleared, towers, activeHours: active / 3600, gameHours: game / 3600, warps: tally.warps };
+  return { player: playerId, classId, seed, rift, cleared, towers, activeHours: active / 3600, gameHours: game / 3600, warps: tally.warps, jump };
 }

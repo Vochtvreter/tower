@@ -30,14 +30,14 @@ export interface StoneDef {
 export const STONES: Record<StoneKind, StoneDef> = {
   hour: { name: 'Hourstone', big: true, text: "Enemies' fury builds {v} slower", step: 0.06, cap: 0.6, color: '#ffd21f' },
   pyre: { name: 'Pyrestone', big: true, text: 'A falling enemy bursts for {v} of its health onto the other enemies in the room', step: 0.04, cap: 0, color: '#ff7a1a' },
-  blood: { name: 'Bloodstone', big: true, text: "{v} of every blow you take bleeds out over 4 seconds instead; what is still owed when the room is cleared is forgiven", step: 0.08, cap: 0.6, color: '#ff1f3d' },
+  blood: { name: 'Bloodstone', big: true, text: "{v} of every blow you take bleeds out over 4 seconds instead; what is still owed is forgiven when the room is cleared or Last Vigil holds", step: 0.08, cap: 0.6, color: '#ff1f3d' },
   soul: { name: 'Soulstone', big: true, text: 'Every elite or boss slain makes your blows {v} harder and the blows you take as much softer, until the climb ends', step: 0.005, cap: 0, color: '#a43cff' },
   grave: { name: 'Gravestone', big: true, text: 'An enemy under {v} of its health falls; a boss under half that', step: 0.02, cap: 0, color: '#9ab0a0' },
   heart: { name: 'Heart Shard', big: false, text: '{v} health', step: 0.02, cap: 0, color: '#e5484d' },
   iron: { name: 'Iron Shard', big: false, text: '{v} armor', step: 0.02, cap: 0, color: '#6c9bf0' },
   wrath: { name: 'Wrath Shard', big: false, text: '{v} power', step: 0.02, cap: 0, color: '#ffb84a' },
   quick: { name: 'Quick Shard', big: false, text: '{v} speed', step: 0.02, cap: 0, color: '#8be05c' },
-  keen: { name: 'Keen Shard', big: false, text: '{v} crit', step: 1, cap: 0, color: '#b46cff' },
+  keen: { name: 'Keen Shard', big: false, text: '{v} crit chance', step: 1, cap: 0, color: '#b46cff' },
 };
 
 /**
@@ -74,6 +74,13 @@ export const PRISM = COLOURS;
 /** The highest tier of stone: one for each blood tower (the Blood Spire's are tier I). */
 export const STONE_TIERS = 5;
 
+/**
+ * A stone's power grows with its tier to this power (1 for in step with it): at 1, tier IV was a third more than
+ * tier III and V a quarter more than IV, and players called the later tiers hollow (Blood Moon final report, open
+ * call 3). At 1.2 each tier is a clearer step: II 2.3 times a tier I, III 3.7, IV 5.3, V 6.9 (1.3 cut set two by a
+ * fifth on the bot).
+ */
+export let STONE_TIER_POWER = 1.2;
 /** A stone burns at this share of its power alone, and each lit line that meets it adds `STONE_LINE`. */
 export let STONE_BASE = 0.4;
 export let STONE_LINE = 0.15;
@@ -96,6 +103,7 @@ export let TRANSMUTE_COST = 3;
 export let BLEED_SECONDS = 4;
 
 export const PENTA_DIALS: Record<string, ScalarDial> = {
+  STONE_TIER_POWER: { family: 'moon', get: () => STONE_TIER_POWER, set: (v) => (STONE_TIER_POWER = v) },
   STONE_BASE: { family: 'moon', get: () => STONE_BASE, set: (v) => (STONE_BASE = v) },
   STONE_LINE: { family: 'moon', get: () => STONE_LINE, set: (v) => (STONE_LINE = v) },
   PRISM_CHANCE: { family: 'moon', get: () => PRISM_CHANCE, set: (v) => (PRISM_CHANCE = v) },

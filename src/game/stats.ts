@@ -3,13 +3,15 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { BASE_CRIT, CLASSES, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
-import type { SkillId, TowerRule } from './data';
-import type { Character, HeroStats, StatId } from './types';
+import { BASE_CRIT, CLASSES, CRIT_OVER, HASTE_OVER, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import type { LineDef, SkillId, TowerRule } from './data';
+import type { Character, Game, HeroStats, Piece, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled, wardGrowth } from './skills';
-import { gearTotals } from './gear';
+import { buyRank, gearTotals, nextRank, rankProblem, tierProblem, tierUp } from './gear';
 import { leastStat, pactPowers, stonePowers } from './pentagram';
+import { potionPowers } from './alchemy';
+import { hero, moonRisen } from './character';
 
 /**
  * The Weighing (the Ziggurat's rule): the stat with the most points, if one
@@ -65,6 +67,7 @@ function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
   for (const line of GEAR_LINES[c.classId]) out.push(c.ranks[line.id] ?? 0);
   for (const piece of PIECES) out.push(c.tiers[piece] ?? 0);
   out.push(c.penta?.rev ?? 0);
+  out.push(c.alchemy?.rev ?? 0);
   return out;
 }
 
@@ -74,10 +77,10 @@ function sameInputs(kept: number[], c: Character, rule: TowerRule | undefined): 
   let i = 3;
   for (const stat of STAT_IDS) if (kept[i++] !== c.points[stat]) return false;
   const lines = GEAR_LINES[c.classId];
-  if (kept.length !== i + lines.length + PIECES.length + 1) return false;
+  if (kept.length !== i + lines.length + PIECES.length + 2) return false;
   for (const line of lines) if (kept[i++] !== (c.ranks[line.id] ?? 0)) return false;
   for (const piece of PIECES) if (kept[i++] !== (c.tiers[piece] ?? 0)) return false;
-  return kept[i] === (c.penta?.rev ?? 0);
+  return kept[i] === (c.penta?.rev ?? 0) && kept[i + 1] === (c.alchemy?.rev ?? 0);
 }
 
 /** The climber's stats worked out from scratch (`heroStats` keeps them). */
@@ -126,6 +129,12 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   armor *= 1 + stones.armor;
   power *= 1 + stones.power;
   speed *= 1 + stones.speed;
+  // The potions working now: a share of what each gives, like the stones.
+  const brews = potionPowers(c);
+  health *= 1 + brews.health;
+  armor *= 1 + brews.armor;
+  power *= 1 + brews.power;
+  speed *= 1 + brews.speed;
   // Balance: the stat given the fewest points is raised.
   const balance = pactPowers(c).balance;
   if (balance > 0) {
@@ -135,7 +144,9 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
     else if (low === 'power') power *= 1 + balance;
     else speed *= 1 + balance;
   }
-  fx.haste = Math.min(HASTE_CAP, fx.haste);
+  // Past their caps, crit makes crits harder and haste makes skills hit harder (owner's call, Blood Moon options).
+  const fxOut = { ...fx, haste: Math.min(HASTE_CAP, fx.haste), spellPower: fx.spellPower + brews.skills + Math.max(0, fx.haste - HASTE_CAP) * HASTE_OVER };
+  const critAll = Math.round(crit * 10) / 10;
   speed = Math.round(speed * 100) / 100;
   return {
     maxHp: Math.round(health),
@@ -144,11 +155,59 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
     speed,
     // Skills feel speed much less than hits do (a root of how much faster the hits come), so a speed build cannot keep Bulwark up nonstop.
     tempo: TEMPO_POWER === 0.5 ? Math.sqrt(speed / cls.base.speed) : Math.pow(speed / cls.base.speed, TEMPO_POWER),
-    crit: Math.min(MAX_CRIT, Math.round(crit * 10) / 10),
+    crit: Math.min(MAX_CRIT, critAll),
+    critOver: Math.round(Math.max(0, critAll - MAX_CRIT) * CRIT_OVER * 1000) / 1000,
     regen: Math.round(regen * 10) / 10,
-    fx,
+    fx: fxOut,
     ranks: c.skillRanks ?? {},
   };
+}
+
+/**
+ * A gear line whose stat already stands at its cap (crit at `MAX_CRIT`, cooldowns at `HASTE_CAP`), counted before
+ * the cap: its next rank goes past the cap, into crit damage (`CRIT_OVER`) or skill damage (`HASTE_OVER`). The cap
+ * and what it caps, or null for a line still under it. Nothing past a cap is wasted, so this only changes words.
+ */
+export function pastCap(c: Character, line: LineDef): { what: 'crit' | 'haste'; cap: number } | null {
+  if (line.stats?.crit !== undefined) {
+    const crit = BASE_CRIT + gearTotals(c).stats.crit + stonePowers(c).crit;
+    return crit >= MAX_CRIT ? { what: 'crit', cap: MAX_CRIT } : null;
+  }
+  if (line.fx?.id === 'haste') return gearTotals(c).fx.haste >= HASTE_CAP ? { what: 'haste', cap: HASTE_CAP } : null;
+  return null;
+}
+
+/**
+ * How many upgrades can be paid for together right now, by piece: each line's next rank and each piece's next tier,
+ * tried one after another on a copy of the climber from the cheapest in gold, each paid before the next is tried, so
+ * a shared material or rare counts once (R2 ux T6: tested alone against one purse, "7 ready" was 3 buys), across the
+ * pieces too, so the tabs' counts add up to the whole (playtest round 3: a rare promised on two tabs). A count,
+ * ordered by price only: it never weighs one upgrade against another.
+ */
+function readyTogether(g: Game): Record<Piece, number> {
+  const c = hero(g);
+  const out = Object.fromEntries(PIECES.map((p) => [p, 0])) as Record<Piece, number>;
+  const lines = GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id));
+  const pieces = PIECES.filter((p) => !tierProblem(g, p));
+  if (lines.length + pieces.length === 0) return out;
+  // Buying touches only the climber: a copy of it alone will do.
+  const id = g.save.classId ?? c.classId;
+  const copy: Game = { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(c) } } };
+  const gold = (l: LineDef) => nextRank(c, l.id)?.gold ?? 0;
+  for (const p of pieces) if (tierUp(copy, p)) out[p]++;
+  for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if (!rankProblem(copy, l.id) && buyRank(copy, l.id)) out[l.piece]++;
+  return out;
+}
+
+/** How many upgrades the climber can pay for together right now: ranks and tiers. */
+export function upgradesReady(g: Game): number {
+  const by = readyTogether(g);
+  return PIECES.reduce((n, p) => n + by[p], 0);
+}
+
+/** How many of the upgrades `upgradesReady` counts are this piece's: the tabs' counts add up to it. */
+export function pieceUpgradesReady(g: Game, piece: Piece): number {
+  return readyTogether(g)[piece];
 }
 
 /** How many hits apart Cleave swings. */
@@ -228,6 +287,35 @@ export function rankGain(c: Character, skillId: string, stats: HeroStats = heroS
  * buys it); an alteration has no ranks.
  */
 export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE, rank = rankOf(stats.ranks, skillId)): string {
+  const text = skillWords(skillId, stats, heft, rank);
+  // Under the Blood Moon, monsters come in packs: a skill that reaches past the one in front says so (QA systems 2.7).
+  const reach = moonRisen(c) ? packReach(skillId) : '';
+  return reach ? `${text} ${reach}` : text;
+}
+
+/** How a skill reaches the pack behind the enemy in front (blood-moon.md, B9), in a sentence; empty for one that does not. */
+export function packReach(skillId: string): string {
+  const n = skillNumbers();
+  const id = skillId as SkillId;
+  switch (id) {
+    case 'cleave':
+      return `In a pack, the swing also hits every one behind for ${pct(n.cleaveReach)} of it.`;
+    case 'ember':
+      return `In a pack, the glyph also burns every one behind for ${pct(n.emberReach)} of it.`;
+    case 'meteor':
+      return `In a pack, the star also hits every one behind for ${pct(n.meteorReach)} of it.`;
+    case 'storm':
+      return `In a pack, the echo also chains to the nearest one behind for ${pct(n.stormReach)} of it.`;
+    case 'hallowed':
+      return `In a pack, a blessed shot also hits every one behind for ${pct(n.hallowedReach)} of it.`;
+    case 'wildfire':
+      return 'In a pack, a burning enemy that falls passes its fire to the next one up.';
+    default:
+      return '';
+  }
+}
+
+function skillWords(skillId: string, stats: HeroStats, heft: number, rank: number): string {
   const n = skillNumbers();
   const cd = sec(skillCooldown(stats, skillId, rank));
   const at = (name: Parameters<typeof ranked>[1]) => ranked(stats.ranks, name, rank);
@@ -282,7 +370,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'quicken':
       return `After each star falls, your other spells come back ${pct(n.quicken)} sooner for ${sec(n.quickenTime)}.`;
     case 'hallowed':
-      return `Every ${ordinal(SKILLS.hallowed.nth!)} shot is blessed for ${pct(at('hallowed'))} power, ${pct(n.hallowedHoly)} more against the moon-touched and the tainted. Its holy fire sears: the sea cannot mend the enemy for a while.`;
+      return `Every ${ordinal(SKILLS.hallowed.nth!)} shot is blessed for ${pct(at('hallowed'))} power, ${pct(n.hallowedHoly)} more against the unholy: the tainted, the moon-touched, and elites and bosses until your own Blood Moon has risen. Its holy fire sears: an enemy that mends cannot, for a while.`;
     case 'lastrites':
       return `A blessed bolt fells an enemy below ${pct(n.ritesBelow)} of its health outright. A boss below it takes ${n.ritesBoss} times the bolt instead.`;
     case 'pin':
@@ -300,7 +388,7 @@ export function skillText(c: Character, skillId: string, stats: HeroStats = hero
     case 'beads':
       return `When below ${pct(n.beadsBelow)} health, heal ${pct(at('beads'))} of your health. Comes back after ${cd}.`;
     case 'tithe':
-      return `Heal for ${Math.round(n.tithe * 1000) / 10}% of the damage you deal, ${Math.round(n.titheHoly * 1000) / 10}% against the moon-touched and the tainted.`;
+      return `Heal for ${Math.round(n.tithe * 1000) / 10}% of the damage you deal, ${Math.round(n.titheHoly * 1000) / 10}% against the unholy (as Hallowed Bolt counts them).`;
     default:
       // Every skill needs a case above: a new one left out does not compile.
       return unhandled(id, '');

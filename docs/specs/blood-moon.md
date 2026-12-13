@@ -125,6 +125,59 @@ by the red moon, climbed by the same climber with everything it has.
 - **B15 (Should)** Each blood tower has its own tune: its pale tower's, a
   step lower and in minor (the design page's "Music").
 
+### The act's last fight and its ending
+
+- **B21 (Must, built)** The Blood Needle's boss is the act's last fight
+  (owner, round 2: "rebalanced in an interesting way, not just more
+  health"). The Eclipse under the moon fights in three phases at marks of
+  its health, each a change of pattern answered by a part of a build, all
+  of it `MOON_MOVES.eclipse` (dials `moon.eclipse.*`):
+  - *Moonfall* (from the start): every third turn it calls the red moon
+    down, a charge held for `charge` seconds (its wind-up and the charge's
+    red ring show it); then the moon falls for `fall` of the climber's
+    health, past armor, shield, parry and Iron Will. A ward softens it and
+    a stun breaks the call (Shield Bash, Glacial Tomb, Dirge).
+  - *Shards of the Needle* (at `below`, two thirds): it withdraws behind
+    `shards` Glass Shards of its own (`share` of a Glass Shard's health
+    each, in its armor, and they throw nothing back: `veil`), which step in
+    front. Behind them it mends `mend` of its health a second, does not
+    strike, and its clock stops (`withdrawn`); the shards step up past it
+    and it comes back when the last falls. What reaches past the one in
+    front (Cleave, Ember Glyph, Meteor Verse, Storm Canto, the Pyrestone's
+    burst) keeps it from mending back what it lost.
+  - *Totality* (at `last`, a third): the moon drops at once for `drop`
+    (only a ward softens it), and the calls come every `lastEvery` turns.
+  It has `hp` times the pale Eclipse's health and its own clock (`enrage`
+  seconds, the towers' 40). The room names each phase over it and in the
+  feed, draws the call, the fall and the shards breaking out
+  (`moonMoveFx`, by `moonBy.move`), and the moon's fall has its own sound
+  (`moonfall`); the shards' breaking is the glass's `shatter`.
+- **B22 (Must, built)** The act's ending (owner, round 2). When a climber
+  has cleared the Blood Needle and the player is there to see it (any
+  input in the last `PRESENT_SECONDS`, or in the last `WATCHING_SECONDS`
+  with the tab shown and in front since, `watching` in `store/away.ts`, so
+  a player who watched the fight without touching anything sees it as the
+  victory banner ends; the tab live, no window or notice over the game, a
+  live clear's victory banner played out), a short scene
+  plays once for that climber (`c.firsts` holds `ending`; `endingDue`,
+  `playEnding` in `store/actions.ts`): on the Needle's broken tip the red
+  drains from the moon like a phase until a thin red rim is left, the sky
+  goes back to night and the ring of red shards goes dark and falls
+  (`paintMoonwane` in `render/faceoff.ts`, one small canvas, a frame only
+  when it changes). Then a few words and what the climber's run came to:
+  towers cleared, the Unsealed, level, demons answered and hours climbed
+  (`c.climbed`, game seconds climbing live and away, counted from this
+  version, so a climber from before shows none). The game waits under it,
+  as under the moon's rising. The Towers screen's blood set has a card,
+  "The Blood Moon wanes", that plays it again.
+
+  *First clears away (QA balance O2).* Holding the Blood Needle's first
+  clear for a live climb was considered and left: it would make closing
+  the game worse than leaving it open for one climb, which the away rule
+  (CLAUDE.md, "Time away") forbids. The clear is credited away as before,
+  and the ending plays when the player is next there, so the act's end is
+  always seen once.
+
 ### Later steps, each its own pull request
 
 - **B16** The Pentagram, its stones and dust, as the design page has them
@@ -235,14 +288,22 @@ by the red moon, climbed by the same climber with everything it has.
 bot having cleared set one and beaten the Unsealed), with every system of
 set two in: packs (B9), moon moves (B8), the Pentagram (B16), the pacts
 (B20) and the Demon Hunter (B17). Game hours per tower, targets 3 / 4.5 /
-7.5 / 15 / 22.5 (52.5 in all), after the pacing pass of 2026-12-12:
+7.5 / 15 / 22.5 (52.5 in all), after the exact settle of the shards (QA
+round 1, systems 2.1) and the Ziggurat's and Needle's health raised for it
+(`hp` 7.8 and 12):
 
 | Class | VI | VII | VIII | IX | X | All |
 | --- | --- | --- | --- | --- | --- | --- |
-| Knight, seeds 1-3 | 4.8 / 6.7 / 6.5 | 6.4 / 6.3 / 6.5 | 8.9 / 6.4 / 7.2 | 24.4 / 15.0 / 15.1 | 30.0 / 20.0 / 12.9 | 74.5 / 54.4 / 48.2 |
-| Spellwright, seeds 1-3 | 3.4 / 3.0 / 3.6 | 5.5 / 6.2 / 4.8 | 8.6 / 8.5 / 9.2 | 8.6 / 10.3 / 8.3 | 28.3 / 22.6 / 25.4 | 54.4 / 50.6 / 51.3 |
-| Demon Hunter, seeds 1-3 | 3.3 / 2.7 / 2.6 | 4.7 / 4.7 / 5.0 | 6.7 / 6.6 / 5.0 | 3.5 / 4.6 / 3.8 | 27.5 / 16.6 / 20.7 | 45.7 / 35.2 / 37.1 |
-| Average | 4.1 | 5.6 | 7.5 | 10.4 | 22.7 | 50.3 |
+| Knight, seeds 1-3 | 5.5 / 6.9 / 6.8 | 6.0 / 6.5 / 5.0 | 8.6 / 8.7 / 9.1 | 22.0 / 15.5 / 18.3 | 13.9 / 15.1 / 17.5 | 56.0 / 52.7 / 56.7 |
+| Spellwright, seeds 1-3 | 3.2 / 4.6 / 3.1 | 6.3 / 4.9 / 5.5 | 6.5 / 8.1 / 7.2 | 8.1 / 9.8 / 9.4 | 42.2 / 24.0 / 26.4 | 66.3 / 51.4 / 51.6 |
+| Demon Hunter, seeds 1-3 | 2.7 / 3.0 / 2.6 | 4.6 / 4.4 / 4.5 | 6.5 / 6.3 / 5.3 | 5.2 / 6.3 / 6.1 | 34.0 / 14.0 / 18.7 | 53.0 / 34.0 / 37.2 |
+| Average | 4.3 | 5.3 | 7.4 | 11.2 | 22.9 | 51.0 |
+
+With the greedy settle (the pacing pass of 2026-12-12) the average was 4.1
+/ 5.6 / 7.5 / 10.4 / 22.7 = 50.3; the exact settle alone, before the
+health was raised, made it 4.3 / 5.3 / 7.4 / 9.1 / 20.0 = 46.1 (the Knight
+48 to 50 hours where he had taken 48 to 75: the boards light about three
+lines more, so the stones burn brighter and demons answer sooner).
 
 Before the pass, set two was 24 to 38 hours and shrank tower by tower (the
 Blood Spire 6 to 14 hours, the Needle 1 to 9): the level cap comes in the
@@ -252,6 +313,122 @@ last two (7 and 11), with softer blows in the Ziggurat (0.9; at 6.5 times
 health and the old blows it walled the Knight) and the Needle (1.2). Every
 seed of every class clears all five. The class gap and the Needle's luck
 are in `ISSUES.md`; tune further with the owner's QA.
+
+After playtest round 1 (balance T2, T7; same saves at the win): the Blood
+Spire has the pale Spire's `open` (3), so a climber away straight after the
+win climbs past F2 (the Knight's first forecast 3 rooms, now 6.3), and the
+Blood Needle has `open` 2 with softer blows and more health (`power` 1.2 to
+1.05, `hp` 11 to 12.5), which takes the Hunter's and the Spellwright's first
+climb there from about 4 rooms to 6 and, played from the same doors, keeps
+its hours. The Spire's way in shortened the towers after it (the Beacon
+7.5 to 6.2 hours, the Needle 22.7 to 18): the Beacon has `hp` 6 (was 5.5)
+for it; more health in the Needle was steep (13.5 left one Knight's Needle
+at 52 hours, 15 one uncleared in 60) and made the Spellwright's halls longer,
+so it waits for the next pass:
+
+| Class | VI | VII | VIII | IX | X | All |
+| --- | --- | --- | --- | --- | --- | --- |
+| Knight, seeds 1-3 | 5.3 / 5.4 / 6.2 | 6.2 / 6.4 / 6.2 | 9.7 / 8.8 / 8.1 | 15.3 / 18.9 / 19.0 | 16.9 / 17.4 / 19.1 | 53.3 / 56.8 / 58.6 |
+| Spellwright, seeds 1-3 | 3.4 / 3.5 / 2.8 | 5.2 / 5.4 / 5.4 | 8.7 / 7.5 / 7.4 | 7.7 / 8.6 / 10.5 | 37.1 / 21.6 / 21.5 | 62.1 / 46.6 / 47.7 |
+| Demon Hunter, seeds 1-3 | 3.4 / 3.1 / 2.7 | 4.1 / 4.2 / 5.1 | 7.2 / 6.6 / 5.0 | 4.2 / 5.5 / 5.6 | 13.0 / 13.4 / 12.3 | 31.9 / 32.8 / 30.6 |
+| Average | 4.0 | 5.4 | 7.7 | 10.6 | 19.1 | 46.7 |
+
+After playtest Blood Moon round 2 (balance T1, T3, T4; the same nine saves
+at the win, `/tmp/sys-scratch/win.json`): Last Vigil forgives the
+Bloodstone's debt (nearly every Blood Spire climb had ended "bleeding" right
+after the vigil), the bot leaves gear lines whose stat stands at its cap
+(crit 75%, cooldowns 60%: `lineCap`) and binds the pact that forecasts
+deepest of those offered (`pickPact` in bot.ts; a fixed order bound Noon at
+the Needle's door, worth nothing in its halls). The Spire fell to 1.9 hours
+and the Fangs to 3.9; their health went back (`hp` 2.6 to 3.3 and 2.8 to
+3.3). The Needle's dials were left alone (its boss is being redesigned):
+
+| Class | VI | VII | VIII | IX | X | All |
+| --- | --- | --- | --- | --- | --- | --- |
+| Knight, seeds 1-3 | 3.9 / 3.9 / 4.0 | 4.9 / 4.6 / 4.1 | 7.5 / 7.8 / 7.3 | 17.6 / 17.3 / 18.0 | 11.0 / 13.7 / 10.9 | 44.9 / 47.3 / 44.3 |
+| Spellwright, seeds 1-3 | 2.5 / 2.7 / 2.5 | 5.2 / 4.9 / 6.4 | 7.9 / 8.6 / 7.3 | 9.7 / 10.4 / 17.9 | 16.3 / 16.1 / 12.6 | 41.6 / 42.7 / 46.7 |
+| Demon Hunter, seeds 1-3 | 2.2 / 1.8 / 1.6 | 3.9 / 4.8 / 4.6 | 4.5 / 4.2 / 3.9 | 4.2 / 5.7 / 6.1 | 12.4 / 11.5 / 10.4 | 27.1 / 28.0 / 26.6 |
+| Average | 2.8 | 4.8 | 6.6 | 11.9 | 12.8 | 38.8 |
+
+Before them (`blood-r1.txt`, the same saves) it was 3.5 / 5.6 / 7.7 / 11.6
+/ 17.6 = 46.0. The Needle (17.6 to 12.8) and the Beacon (7.7 to 6.6) are
+shorter with the stronger bot, the Knight's Needle is shorter than his
+Ziggurat again, and the Hunter's Beacon shorter than his Fangs: see
+`ISSUES.md`.
+
+After the Eclipse's three phases (B21), measured on the merged build from
+the same nine saves at the win (`/tmp/pt/win-<class>.json`), set two was
+2.8 / 4.8 / 6.6 / 11.9 / 13.3 = 39.4 hours (the Knight 45 to 47, the
+Spellwright 43 to 48, the Hunter 26 to 29), the Needle shorter than the
+Knight's Ziggurat. The round 2 retune: the Beacon `hp` 6 to 6.8; the
+Ziggurat `hp` 7.8 to 8.5 and `power` 0.9 to 1.1, with the king's
+attendants softer (`moon.king.haste` 0.15 to 0.1, `share` 0.25 to 0.18:
+the Knight spent 6 to 16 hours at its top, now 3.5 to 7.5); the Needle's
+halls `hp` 12.5 to 17 and `power` 1.05 to 0.95, with `moon.eclipse.hp`
+1.75 to 1.287 so the Eclipse keeps its health (the boss hits a tenth
+softer). `blood.cjs` now also prints "Top h", when the top floor was first
+reached, so a tower's hours split into its halls and its boss:
+
+| Class | VI | VII | VIII | IX | X | All |
+| --- | --- | --- | --- | --- | --- | --- |
+| Knight, seeds 1-3 | 3.9 / 3.9 / 4.0 | 4.9 / 4.6 / 4.1 | 7.4 / 9.8 / 11.8 | 18.5 / 14.4 / 18.3 | 15.9 / 25.3 / 14.8 | 50.6 / 58.0 / 52.9 |
+| Spellwright, seeds 1-3 | 2.5 / 2.7 / 2.5 | 5.2 / 4.9 / 6.4 | 7.6 / 8.6 / 9.4 | 17.3 / 17.9 / 8.4 | 19.8 / 16.8 / 29.4 | 52.3 / 50.9 / 56.1 |
+| Demon Hunter, seeds 1-3 | 2.2 / 1.8 / 1.6 | 3.9 / 4.8 / 4.6 | 6.4 / 5.9 / 4.2 | 5.5 / 6.5 / 6.6 | 15.1 / 11.0 / 18.5 | 33.0 / 30.1 / 35.5 |
+| Average | 2.8 | 4.8 | 7.9 | 12.6 | 18.5 | 46.6 |
+
+Every seed clears all five within 60 hours (the slowest, the Knight's
+second, in 58). The hours at the Needle's boss are 3.1 on average (0 to
+8.4), as before. It stays under its 52.5: the Knight's and the
+Spellwright's slowest seeds are the ceiling, and the Hunter, at 30 to 36,
+pulls the average down (`ISSUES.md`). Tried and left: the Needle's `hp` 18.5
+(the Spellwright's weakest door 41 hours in its halls, 68 in all) and 17.5
+with the Spire's 3.6 (two Knights at 59.5); the Ziggurat's `power` 1.15
+with the old king (one Knight 28.7 hours there). Luck still moves one
+class's Needle by 10 hours between seeds, and the Knight's Needle is
+shorter than his Ziggurat on two seeds of three, the Spellwright's on one.
+
+Set two on the calendar (`node scripts/calendar.cjs --from
+/tmp/sys-scratch/win.json --players engaged,casual,evening,sitdown --rift
+off`; the nine saves at the win, medians, days counted from the first
+session after the win; `PLAYERS` in `scripts/calendar.ts`). Every kind of
+player clears a blood tower about a day apart, and one who plays a sitting a
+day clears each in the away after it (Leo's "a tower in one or two long
+aways", owner's call O1):
+
+| Player | Rift | Class | Days to clear VI / VII / VIII / IX / X | Hours at the game | Game hours | Warps |
+| --- | --- | --- | --- | --- | --- | --- |
+| engaged | none | knight | 0.5 / 1.0 / 1.4 / 2.2 / 3.0 | 6.1 | 70 | 0 |
+| engaged | none | spellwright | 0.4 / 1.0 / 1.4 / 2.0 / 2.6 | 5.5 | 60 | 0 |
+| engaged | none | hunter | 0.4 / 0.6 / 1.0 / 1.4 / 2.0 | 4.0 | 46 | 0 |
+| casual | none | knight | 1.0 / 2.0 / 3.0 / 4.0 / 5.5 | 2.7 | 127 | 0 |
+| casual | none | spellwright | 1.0 / 2.0 / 3.0 / 4.0 / 5.0 | 2.6 | 116 | 0 |
+| casual | none | hunter | 1.0 / 1.5 / 2.5 / 3.0 / 4.0 | 2.0 | 92 | 0 |
+| evening | none | knight | 2.0 / 3.0 / 5.0 / 7.0 / 9.0 | 4.5 | 30 | 0 |
+| evening | none | spellwright | 1.0 / 2.0 / 4.0 / 6.0 / 8.0 | 4.1 | 27 | 0 |
+| evening | none | hunter | 1.0 / 2.0 / 3.0 / 4.0 / 5.0 | 2.8 | 17 | 0 |
+| sitdown | none | knight | 2.0 / 3.0 / 4.0 / 6.0 / 8.0 | 6.2 | 6 | 0 |
+| sitdown | none | spellwright | 1.0 / 2.0 / 3.0 / 5.0 / 6.0 | 4.9 | 5 | 0 |
+| sitdown | none | hunter | 1.0 / 2.0 / 3.0 / 4.0 / 5.0 | 4.0 | 4 | 0 |
+
+The act's last fight (B21), the Needle alone from each class's door to it
+(the nine doors played from the saves at the win; X's game hours, and the
+hours spent once the boss was first reached):
+
+| Class, seeds 1-3 | Before: X / at the boss | B21: X / at the boss | Boss fights to the first win |
+| --- | --- | --- | --- |
+| Knight | 13.8 / 2.7, 24.0 / 2.3, 8.8 / 0 | 13.4 / 2.3, 28.0 / 6.3, 8.8 / 0 | 4, 9, 1 |
+| Spellwright | 22.2 / 5.2, 30.8 / 5.6, 22.6 / 6.0 | 21.2 / 4.2, 31.9 / 6.7, 23.7 / 7.1 | 5, 10, 12 |
+| Demon Hunter | 12.0 / 1.3, 13.1 / 0, 10.7 / 0.1 | 13.4 / 2.7, 13.2 / 0.1, 10.7 / 0.1 | 5, 1, 1 |
+| Average | 17.6 / 2.6 | 18.3 / 3.3 | |
+
+A fight now lasts two to three and a half minutes, where it was about one.
+More health was steep: at `hp` 1.75 with `mend` 1.5%, or at `hp` 2 with any
+mend or clock tried, the Knight's second seed (the slowest door, 21.7
+hours to reach the boss) never beat it in 60 hours, and every other seed
+did; at `hp` 2 the Needle averaged 22.8 hours. So the Needle stays under
+its 20 to 23 hours (its halls are 15 of them, the boss is tuned, not the
+halls), and the class gap at the boss is wide (the Hunter's bolts take it
+in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
 
 ## Open questions for the owner
 
@@ -327,3 +504,44 @@ are in `ISSUES.md`; tune further with the owner's QA.
 - 2026-12-12: moon move effects live (PR 23). Pacing pass with all three
   classes on three seeds: set two 50 hours on average, each tower longer
   than the one before (see "Pacing").
+- 2026-12-12: QA round 1 (systems). The shards now turn to light all they
+  can (an exact search, `settle`; the greedy one stalled about three lines
+  short), so set two fell to 46 hours; the Ziggurat and the Needle took a
+  tenth more health back (51 hours, see "Pacing"). The Pentagram page aims
+  before it sets and says what Set and Graft do to the lines, packs and
+  moon moves are named at the gate, on the Towers screen and in the room,
+  and the Demon Hunter is announced.
+- 2026-12-12: QA round 2 (systems). The forecast follows the board and the
+  bound pact (`buildKey` counts `stonePowers` and `pactPowers`). A full pouch
+  grinds junk, then a spare stone for a step up, before the stone found
+  (`findStone`). Graft aims at its own kind (`bestPlaceFor`) and a graft over
+  another kind asks; the pouch grafts every sure step up at once (`stepUps`,
+  `graftStepUps`); each recut shard shows the line it faces and a risky one
+  asks (`shardLines`, `recutOdds`). The pacts' footer names only the next
+  demon, rolls show their ranges (`pactRange`) and the Pacts tab's dot is
+  news only (`Penta.seen`). Meditation weighs pacts and grafts (kind
+  'penta').
+- 2026-12-12: playtest Blood Moon round 2 (balance stream). Last Vigil
+  forgives the Bloodstone's debt; capped gear lines say so and the bot skips
+  them; the bot weighs pacts by forecast; the Blood Spire's and Fangs'
+  health back to 3.3 (set two 38.8 hours, see "Pacing").
+  `scripts/calendar.cjs --from <saves at the win>` plays set two on the
+  calendar (days per tower for each kind of player, below).
+- 2026-12-12: QA round 2 (owner's calls). The Blood Needle's boss is the
+  act's last fight in three phases (B21: Moonfall's call, the Shards of the
+  Needle, Totality), and the act has an ending scene after the Blood
+  Needle's first clear, played again from the Towers screen (B22). A first
+  clear made away stays credited away (the away rule); the ending plays
+  when the player is back. Paced on the nine doors (see "Pacing").
+- 2026-12-12: round 2 retune of set two's dials (Beacon, Ziggurat and its
+  king's attendants, the Needle's halls with the Eclipse's health kept):
+  39.4 to 46.6 hours on the nine saves at the win, every seed under 60;
+  `blood.cjs` reports when the top floor was reached (see "Pacing").
+- 2026-12-12: playtest Blood Moon round 3 (room and looks stream). The
+  ending plays as a live clear's victory banner ends for a player watching
+  without input (B22, `WATCHING_SECONDS`), not at their next click on the
+  clear's card, and the climber breathes in its resting frame. The climber
+  wears its moon tiers piece by piece everywhere, the ending included
+  (`wornOf`, `src/ui/moonCast.ts`). The Blood Fangs and Blood Beacon have
+  moonlit colours of their own on the Towers screen; a pack of four stands
+  inside the room (`packGap`).

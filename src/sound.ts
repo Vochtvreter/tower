@@ -254,6 +254,13 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
     v.tone({ wave: 'sine', f: 330, to: 311, dur: 0.6, vol: 0.07, attack: 0.05 });
     v.noise({ type: 'bandpass', f: 900, to: 400, q: 3, dur: 0.35, vol: 0.06, at: 0.05 });
   },
+  moonfall: (v) => {
+    // The red moon falls: a howl dropping into a deep boom, and the room ringing after it.
+    v.tone({ wave: 'sawtooth', f: 440, to: 90, dur: 0.4, vol: 0.07, attack: 0.02 });
+    v.tone({ wave: 'sine', f: 90, to: 32, dur: 0.7, vol: 0.32, at: 0.36 });
+    v.noise({ type: 'lowpass', f: 900, to: 120, dur: 0.6, vol: 0.3, at: 0.36 });
+    v.tone({ wave: 'triangle', f: 311, to: 294, dur: 0.9, vol: 0.05, attack: 0.1, at: 0.45 });
+  },
   shatter: (v) => {
     v.noise({ type: 'highpass', f: 5000, dur: 0.18, vol: 0.18 });
     for (const [f, at] of [[2637, 0], [3136, 0.04], [2349, 0.08]]) v.tone({ wave: 'triangle', f, dur: 0.12, vol: 0.05, at });

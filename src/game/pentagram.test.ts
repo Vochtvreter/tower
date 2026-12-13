@@ -1,7 +1,7 @@
 // The Pentagram (docs/specs/blood-moon.md, B16): the board the win gives, how shards light lines, what the stones
 // give in stats and in a fight, stones found in the blood towers, dust and what it buys, and mending a saved board.
 import { describe, expect, it } from 'vitest';
-import { LINES, PLACES, POUCH_CAP, PRISM, SET_ONE_ORDER, SET_TWO_ORDER, SOUL_BOSS, SOUL_PER_TIER, STONES, SUMMIT, STONE_BASE, STONE_LINE } from './data';
+import { LINES, PLACES, POUCH_CAP, PRISM, PRISM_CHANCE, SET_ONE_ORDER, SET_TWO_ORDER, SOUL_BOSS, SOUL_PER_TIER, STONES, SUMMIT, STONE_BASE, STONE_LINE } from './data';
 import {
   burnAt,
   chooseClass,
@@ -48,6 +48,7 @@ import {
 } from './sim';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed } from './combat';
+import { bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
 function climber(won: boolean): Game {
@@ -117,6 +118,68 @@ describe('the Pentagram', () => {
     expect(settle(p).lit.filter((x) => !x).length).toBe(1);
   });
 
+  it('says which line each shard faces, and a shard on a dark line can never darken one', () => {
+    const p = newPenta(3);
+    allLit(p);
+    expect(shardLines(p, 5).every((x) => x.lit)).toBe(true);
+    expect(shardLines(p, 5).map((x) => x.line).sort()).toEqual([...PLACE_LINES[5]].sort());
+    // A shard on a lit line: a recut darkens it unless it comes out the same colour or prismatic.
+    const lit = recutOdds(p, p.board[5]!, 0);
+    expect(lit.more).toBe(0);
+    expect(lit.fewer).toBeCloseTo(((1 - PRISM_CHANCE) / 5) * 4);
+    const s = p.stones.find((x) => x.id === p.board[5])!;
+    s.shards = [3, 0, 0, 0];
+    p.rev++;
+    const faces = shardLines(p, 5);
+    expect(faces[0].lit).toBe(false);
+    expect(faces.filter((x) => x.lit).length).toBe(3);
+    expect(settle(p).lit[faces[0].line]).toBe(false);
+    const dark = recutOdds(p, s.id, 0);
+    expect(dark.fewer).toBe(0);
+    expect(dark.more).toBeGreaterThan(0);
+    expect(shardLines(p, 5)).toEqual(faces); // asking changes nothing
+  });
+
+  it('lights as many lines as any turn of the shards could', () => {
+    // Every turn of every stone, tried: four stones set, the other six places empty.
+    for (let seed = 1; seed <= 3; seed++) {
+      const p = newPenta(seed * 7919);
+      const keep = [0, 5, 6, 1].map((i) => p.board[i]);
+      p.board = p.board.map((id) => (keep.includes(id) ? id : null));
+      p.rev++;
+      const shards = p.board.map((id) => p.stones.find((s) => s.id === id)?.shards ?? null);
+      expect(litCount(p)).toBe(bruteForce(shards));
+    }
+  });
+
+  it('lights no fewer lines than a search from many random starts', () => {
+    let more = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      const p = newPenta(seed * 104729);
+      const shards = p.board.map((id) => p.stones.find((s) => s.id === id)!.shards);
+      const local = restarts(shards, seed);
+      expect(litCount(p)).toBeGreaterThanOrEqual(local);
+      if (litCount(p) > local) more++;
+    }
+    expect(more).toBeGreaterThan(0);
+  });
+
+  it('lights the same lines whatever was done before (no path to it), and a copy does not search again', () => {
+    const p = newPenta(11);
+    const before = litCount(p);
+    const lit = settle(p).lit.slice();
+    const spare = { id: p.next++, kind: 'heart' as const, tier: 1, shards: [0, 1, 2, 3] };
+    p.stones.push(spare);
+    setStone(p, 5, spare.id);
+    const was = p.stones.find((s) => s.id !== spare.id && pouchOf(p).includes(s))!;
+    setStone(p, 5, was.id);
+    expect(litCount(p)).toBe(before);
+    expect(settle(p).lit).toEqual(lit);
+    const copy = JSON.parse(JSON.stringify(p)) as Penta;
+    expect(copy.turns).toEqual(p.turns);
+    expect(settle(copy).lit).toEqual(lit);
+  });
+
   it('gives its small stones as shares of the stats, and its large stones their powers', () => {
     const g = climber(true);
     const c = hero(g);
@@ -164,11 +227,45 @@ describe('the Pentagram', () => {
     const s = dropStone(g, g.run!, false, true)!;
     expect(s.tier).toBe(3);
     expect(pouchOf(c.penta!)).toContain(s);
-    // A full pouch grinds what is found.
+    // A full pouch grinds what is found when it is no step up anywhere (every set stone is of a higher tier).
     while (pouchOf(c.penta!).length < POUCH_CAP) c.penta!.stones.push({ ...s, id: c.penta!.next++ });
+    for (const id of c.penta!.board) c.penta!.stones.find((x) => x.id === id)!.tier = 5;
     const dust = c.penta!.dust;
     expect(dropStone(g, g.run!, false, true)).toBeNull();
     expect(c.penta!.dust).toBe(dust + grindOf(3));
+  });
+
+  it('with the pouch full, grinds a junk stone, then a spare one for a step up, and keeps the better stone', () => {
+    const g = climber(true);
+    const p = hero(g).penta!;
+    // The board is all tier I: a pouch full of tier I stones is all spare.
+    while (pouchOf(p).length < POUCH_CAP) p.stones.push({ id: p.next++, kind: 'heart', tier: 1, shards: [0, 1, 2, 3] });
+    expect(spareStones(p).length).toBe(POUCH_CAP);
+    const oldest = spareStones(p).reduce((a, b) => (b.id < a.id ? b : a));
+    let dust = p.dust;
+    const found = findStone(p, 2);
+    expect(found.ground).toBe(true);
+    expect(found.stone?.tier).toBe(2);
+    expect(pouchOf(p)).toContain(found.stone);
+    expect(pouchOf(p).length).toBe(POUCH_CAP);
+    expect(p.stones).not.toContain(oldest);
+    expect(p.dust).toBe(dust + grindOf(1));
+    // A junk stone goes before any spare, even a higher one.
+    const junk = pouchOf(p).find((x) => x.tier === 2)!;
+    junk.junk = true;
+    dust = p.dust;
+    const next = findStone(p, 2);
+    expect(next.stone).not.toBeNull();
+    expect(p.stones).not.toContain(junk);
+    expect(p.dust).toBe(dust + grindOf(2));
+    // A stone no better than the board's, with no junk, is ground itself.
+    dust = p.dust;
+    expect(findStone(p, 1)).toEqual({ stone: null, ground: true });
+    expect(p.dust).toBe(dust + grindOf(1));
+    // An away in the next tower keeps its stones: every one found is ground or kept, and the tier II stones stay.
+    const away = stonesAway(hero(g), SET_TWO_ORDER[1], 100, 0, 0);
+    expect(away.found).toBe(100);
+    expect(pouchOf(p).filter((x) => x.tier === 2).length).toBeGreaterThan(50);
   });
 
   it('grinds the junk box to dust and can undo it, and dust recuts, grafts and transmutes', () => {
@@ -200,6 +297,133 @@ describe('the Pentagram', () => {
     expect(p.board[place]).toBe(s.id);
     expect(s.shards).toEqual(colours);
     expect(p.stones).not.toContain(old);
+  });
+
+  it('grafts every stone of its own kind that betters its place, keeping the lines, while the dust lasts', () => {
+    const p = newPenta(9);
+    allLit(p);
+    const lit = litCount(p);
+    const kindAt = (place: number) => p.stones.find((x) => x.id === p.board[place])!.kind;
+    const add = (kind: Stone['kind'], tier: number, junk = false) => {
+      const s: Stone = { id: p.next++, kind, tier, shards: [1, 2, 3, 4] };
+      if (junk) s.junk = true;
+      p.stones.push(s);
+      return s.id;
+    };
+    const a = add(kindAt(5), 3);
+    const b = add(kindAt(5), 2);
+    add(kindAt(0), 2, true); // in the junk box: left alone
+    add('wrath', 1); // no step up
+    const big = add(kindAt(1), 2);
+    const ups = stepUps(p);
+    expect(ups.map((x) => x.id).sort()).toEqual([a, big, ...(PLACES.some((_, i) => i > 5 && kindAt(i) === kindAt(5)) ? [b] : [])].sort());
+    expect(ups.find((x) => x.id === a)?.place).toBe(5);
+    p.dust = graftCost(p.stones.find((x) => x.id === ups[0].id)!);
+    expect(stepUpCost(p).payable).toBe(1);
+    expect(graftStepUps(p)).toBe(1);
+    p.dust = 1e6;
+    expect(graftStepUps(p)).toBe(ups.length - 1);
+    expect(stepUps(p)).toEqual([]);
+    expect(litCount(p)).toBe(lit);
+    expect(p.board[5]).toBe(a);
+  });
+
+  it('keeps a stone with a prismatic shard out of the spare while a line is dark', () => {
+    const p = newPenta(9);
+    allLit(p);
+    const plain: Stone = { id: p.next++, kind: 'heart', tier: 1, shards: [0, 1, 2, 3] };
+    const prism: Stone = { id: p.next++, kind: 'heart', tier: 1, shards: [0, PRISM, 2, 3] };
+    p.stones.push(plain, prism);
+    p.rev++;
+    expect(spareStones(p)).toEqual(expect.arrayContaining([plain, prism]));
+    p.stones.find((x) => x.id === p.board[0])!.shards = [1, 2, 3, 4];
+    p.rev++;
+    expect(litCount(p)).toBeLessThan(20);
+    expect(spareStones(p)).toContain(plain);
+    expect(spareStones(p)).not.toContain(prism);
+  });
+
+  it('aims a small stone at its own kind, never sideways while its kind is set', () => {
+    const p = newPenta(9);
+    const kinds = ['keen', 'iron', 'heart', 'keen', 'quick'] as const;
+    kinds.forEach((kind, i) => Object.assign(p.stones.find((x) => x.id === p.board[5 + i])!, { kind, tier: 3 }));
+    p.rev++;
+    const add = (kind: Stone['kind'], tier: number) => {
+      const s = { id: p.next++, kind, tier, shards: [0, 1, 2, 3] };
+      p.stones.push(s);
+      return s.id;
+    };
+    // Same tier: its own place (and the card says "No gain"), not the first Keen.
+    expect(bestPlaceFor(p, add('heart', 3))).toBe(7);
+    expect(bestPlaceFor(p, add('iron', 3))).toBe(6);
+    expect(bestPlaceFor(p, add('quick', 3))).toBe(9);
+    expect(graftProblem(p, 7, add('heart', 3))).toMatch(/^No gain/);
+    // A step up goes to its own kind's lowest.
+    p.stones.find((x) => x.id === p.board[8])!.tier = 2;
+    p.rev++;
+    expect(bestPlaceFor(p, add('keen', 4))).toBe(8);
+    // An empty crossing before a set one of its kind at the same tier.
+    takeOut(p, 9);
+    expect(bestPlaceFor(p, add('heart', 3))).toBe(9);
+    // Only a kind set nowhere goes to the lowest crossing.
+    expect(bestPlaceFor(p, add('wrath', 3))).toBe(9);
+    setStone(p, 9, add('quick', 3));
+    expect(bestPlaceFor(p, add('wrath', 3))).toBe(8);
+    // Every crossing IV, Heart V stones: each Heart V goes to the Heart's place, the second there finds no gain.
+    for (const id of p.board.slice(5)) p.stones.find((x) => x.id === id)!.tier = 4;
+    p.rev++;
+    const first = add('heart', 5);
+    expect(bestPlaceFor(p, first)).toBe(7);
+    p.dust = 1e6;
+    expect(graft(p, 7, first)).toBe(true);
+    const second = add('heart', 5);
+    expect(bestPlaceFor(p, second)).toBe(7);
+    expect(graftProblem(p, 7, second)).toMatch(/^No gain/);
+  });
+
+  it('refuses a graft that gains nothing, aims a stone where it is best put, and junks only the spare', () => {
+    const p = newPenta(9);
+    p.dust = 1000;
+    const place = 5;
+    const old = p.stones.find((x) => x.id === p.board[place])!;
+    const same = { id: p.next++, kind: old.kind, tier: old.tier, shards: [0, 1, 2, 3] };
+    const other = { id: p.next++, kind: (old.kind === 'heart' ? 'iron' : 'heart') as Stone['kind'], tier: old.tier, shards: [0, 1, 2, 3] };
+    p.stones.push(same, other);
+    expect(graftProblem(p, place, same.id)).toMatch(/^No gain/);
+    expect(graftProblem(p, place, other.id)).toBeNull(); // another kind changes the stat
+    // A small stone goes to a crossing with its own kind at a lower tier, the lowest first.
+    const up = { id: p.next++, kind: old.kind, tier: 3, shards: [0, 1, 2, 3] };
+    p.stones.push(up);
+    expect(bestPlaceFor(p, up.id)).toBe(PLACES.findIndex((_, i) => i >= 5 && p.stones.find((x) => x.id === p.board[i])?.kind === old.kind));
+    // ...or to an empty crossing before any set one; a large stone to its own point.
+    const out = p.board[7]!;
+    takeOut(p, 7);
+    const lone = { id: p.next++, kind: 'keen' as const, tier: 1, shards: [0, 1, 2, 3] };
+    p.stones.push(lone);
+    if (!p.board.some((id) => p.stones.find((x) => x.id === id)?.kind === 'keen')) expect(bestPlaceFor(p, lone.id)).toBe(7);
+    const big = { id: p.next++, kind: 'grave' as const, tier: 2, shards: [0, 1, 2, 3] };
+    p.stones.push(big);
+    expect(bestPlaceFor(p, big.id)).toBe(4);
+    // Spare: no step up anywhere it fits. The tier 1 stones are spare once every crossing is filled again.
+    setStone(p, 7, out);
+    const spare = spareStones(p).map((x) => x.id);
+    expect(spare).toContain(same.id);
+    expect(spare).not.toContain(up.id);
+    expect(spare).not.toContain(big.id);
+    expect(junkSpare(p)).toBe(spare.length);
+    expect(spareStones(p)).toEqual([]);
+    expect(pouchOf(p).filter((x) => x.junk).map((x) => x.id)).toEqual(spare);
+  });
+
+  it('says what a Set would do to the lines without doing it', () => {
+    const p = newPenta(3);
+    allLit(p);
+    const loose = { id: p.next++, kind: 'heart' as const, tier: 2, shards: [1, 2, 3, 4] };
+    p.stones.push(loose);
+    const before = JSON.stringify(p.board);
+    expect(litAfterSet(p, 5, loose.id)).toBeLessThan(20);
+    expect(JSON.stringify(p.board)).toBe(before);
+    expect(litCount(p)).toBe(20);
   });
 
   it('bleeds out what the Bloodstone owes, forgives it when the room is won, and reaps the nearly dead', () => {
@@ -239,6 +463,43 @@ describe('the Pentagram', () => {
     expect(run.enemy === null || e.hp <= 0).toBe(true);
   });
 
+  it('Last Vigil forgives what the Bloodstone owes, and no bleed fells the climber while its moment holds', () => {
+    const g = climber(true);
+    const c = hero(g);
+    c.towers[SET_TWO_ORDER[0]].cleared = false;
+    c.perks = { ...c.perks, vigil: 1 };
+    enterTower(g, SET_TWO_ORDER[0]);
+    beginClimb(g);
+    let run = g.run!;
+    for (let i = 0; i < 4000 && !run.enemy; i++) step(g, 0.05);
+    run = g.run!;
+    expect(run.enemy).toBeTruthy();
+    c.penta!.stones.find((s) => s.kind === 'blood')!.tier = 5;
+    allLit(c.penta!);
+    run.lastStand = true;
+    // A blow builds a debt, then one that would fell the climber calls the vigil.
+    run.hp = 1e6;
+    enemyHits(g, run, statsAt(g));
+    expect(run.bleed?.length).toBeGreaterThan(0);
+    run.hp = 1;
+    run.enemy!.power *= 1e6;
+    enemyHits(g, run, statsAt(g));
+    expect(run.vigil).toBe(true);
+    expect(run.phase).not.toBe('dead');
+    expect(run.hp).toBe(1);
+    expect(run.bleed).toBeUndefined();
+    // A debt owed after it (or venom) does not take the last health while the moment holds.
+    run.bleed = [{ dps: 1e6, time: 4 }];
+    tickBleed(g, run, statsAt(g), 0.05);
+    expect(run.phase).not.toBe('dead');
+    expect(run.hp).toBe(1);
+    // Once it has passed, the debt fells the climber, and the stone is named.
+    run.safe = 0;
+    tickBleed(g, run, statsAt(g), 0.05);
+    expect(run.phase).toBe('dead');
+    expect(run.lastHit?.enemy).toMatch(/Bloodstone/);
+  });
+
   it('calls a demon when every line is lit and every stone is at its tier, and only then', () => {
     const p = newPenta(4);
     const lit = litCount(p) === 20;
@@ -275,13 +536,43 @@ describe('the Pentagram', () => {
     expect(pactPowers(c).dread).toBe(0);
     expect(pactPowers(c).dirge[0]).toBeGreaterThanOrEqual(14);
     const before = [...pactOf(p, 'dirge')!.q];
+    const powers = pactPowers(c).dirge;
     expect(reroll(p, 'dirge')).toBe(true);
-    expect(pactOf(p, 'dirge')!.q).not.toEqual(before);
+    // A reroll only offers its figures: the pact keeps its own until they are kept.
+    expect(pactOf(p, 'dirge')!.q).toEqual(before);
+    expect(pactPowers(c).dirge).toEqual(powers);
+    const offered = [...pactOf(p, 'dirge')!.offer!];
+    expect(offered).not.toEqual(before);
+    expect(dropRoll(p, 'dirge')).toBe(true);
+    expect(pactOf(p, 'dirge')!.q).toEqual(before);
+    expect(pactOf(p, 'dirge')!.offer).toBeUndefined();
+    expect(reroll(p, 'dirge')).toBe(true);
+    const kept = [...pactOf(p, 'dirge')!.offer!];
+    expect(keepRoll(p, 'dirge')).toBe(true);
+    expect(pactOf(p, 'dirge')!.q).toEqual(kept);
+    expect(keepRoll(p, 'dirge')).toBe(false);
     expect(pactText(pactOf(p, 'dirge')!)).toMatch(/^Every \d+(\.\d)? seconds, the enemy in front is stunned for/);
     // A dark line puts the pact to sleep.
     p.stones.find((s) => s.id === p.board[0])!.shards = [1, 2, 3, 4];
     p.rev++;
     expect(pactPowers(c).dirge[0]).toBe(0);
+  });
+
+  it('says the range of each pact figure, and has news until the Pacts tab is seen', () => {
+    const p = newPenta(4);
+    allLit(p);
+    takeOut(p, 5);
+    setStone(p, 5, pouchOf(p).find((s) => !STONES[s.kind].big)!.id);
+    expect(answered(p)).toBe(1);
+    expect(pactRange({ id: 'dread', q: [0.5] })).toBe('Rolls between 6% and 12% (now 9%)');
+    expect(pactRange({ id: 'dirge', q: [0, 1] })).toBe('The first figure rolls between 14 seconds and 20 seconds (now 20 seconds); the second between 1 second and 2 seconds (now 2 seconds)');
+    expect(pactNews(p)).toBe(true);
+    expect(seePacts(p)).toBe(true);
+    expect(pactNews(p)).toBe(false);
+    p.seen = -3;
+    const c = { penta: p } as unknown as Parameters<typeof repairPenta>[0];
+    repairPenta(c);
+    expect(p.seen).toBeUndefined();
   });
 
   it('makes the large stones stronger with Covenant, and Dread softens the blows taken', () => {
@@ -334,3 +625,64 @@ describe('the Pentagram', () => {
     expect(c.penta).toBeUndefined();
   });
 });
+
+/* Searches to hold the board's own against. */
+
+const TURNS: number[][] = [];
+const walkTurns = (left: number[], had: number[]): void => {
+  if (!left.length) TURNS.push(had);
+  else left.forEach((x, i) => walkTurns([...left.slice(0, i), ...left.slice(i + 1)], [...had, x]));
+};
+walkTurns([0, 1, 2, 3], []);
+
+function litWith(shards: (number[] | null)[], turn: number[]): number {
+  const at = (q: number, line: number) => {
+    const s = shards[q];
+    return s ? s[TURNS[turn[q]][PLACE_LINES[q].indexOf(line)]] : null;
+  };
+  return LINES.filter(([a, b], line) => {
+    const x = at(a, line);
+    const y = at(b, line);
+    return x !== null && y !== null && (x === y || x === PRISM || y === PRISM);
+  }).length;
+}
+
+/** Every turn of every set stone. */
+function bruteForce(shards: (number[] | null)[]): number {
+  const set = shards.flatMap((s, q) => (s ? [q] : []));
+  const turn = shards.map(() => 0);
+  let best = 0;
+  const go = (i: number) => {
+    if (i === set.length) return void (best = Math.max(best, litWith(shards, turn)));
+    for (let k = 0; k < 24; k++) {
+      turn[set[i]] = k;
+      go(i + 1);
+    }
+  };
+  go(0);
+  return best;
+}
+
+/** Turning one stone at a time to light more, from four random starts. */
+function restarts(shards: number[][], seed: number): number {
+  let r = seed * 2654435761;
+  const rand = () => ((r = (Math.imul(r, 1103515245) + 12345) >>> 0) / 2 ** 32);
+  let best = 0;
+  for (let start = 0; start < 4; start++) {
+    const turn = shards.map(() => Math.floor(rand() * 24));
+    let now = litWith(shards, turn);
+    for (let moved = true; moved; ) {
+      moved = false;
+      for (let q = 0; q < shards.length; q++)
+        for (let k = 0; k < 24; k++) {
+          const was = turn[q];
+          turn[q] = k;
+          const n = litWith(shards, turn);
+          if (n > now) [now, moved] = [n, true];
+          else turn[q] = was;
+        }
+    }
+    best = Math.max(best, now);
+  }
+  return best;
+}

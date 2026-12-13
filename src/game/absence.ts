@@ -6,10 +6,10 @@
  * drops the stretch's climbs would bring, as a tab left open would.
  */
 
-import { TOWERS } from './data';
-import type { Game } from './types';
+import { POTION_IDS, TOWERS } from './data';
+import type { Character, Game, Save } from './types';
 import { merge, placeAt, simulate } from './forecast';
-import { dropsOf, earningSeconds, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
+import { dropsOf, potionCover, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -31,6 +31,8 @@ export interface AbsencePay {
   trophies: Record<string, number>;
   /** Stones for the Pentagram found in a blood tower (`stonesAway`). */
   stones?: number;
+  /** How many stones were ground to dust to make room, the pouch being full (spare ones first, `findStone`). */
+  ground?: number;
   /** Climbs the climber would have made in the whole stretch. */
   climbs: number;
   /** The new best floor its climbs reached, if they beat the old one. */
@@ -70,7 +72,7 @@ function binomial(g: Game, n: number, p: number): number {
  * best. The climbs past those clear at the sample's rate (`clearRate`), so a
  * stretch of many climbs at a small chance clears as often as an open tab
  * would, and the boss drops one drop a kill, kill by kill over the climbs the
- * stretch pays for, not in lumps of what the sample met. A climber out hunting brings its trophies home
+ * stretch pays for, not in lumps of what the sample met (a kill is a clear). A climber out hunting brings its trophies home
  * at the same rate as the rest. The rift's places rest through all of it.
  * Null when no climber was climbing (none chosen, one that never set out, or
  * auto-climb off).
@@ -82,14 +84,22 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   const towerId = g.run?.towerId ?? hero(g).towerId;
   if (!TOWERS[towerId] || !towerOpen(g, towerId)) return null;
   restRift(c, to - from);
+  // The climber climbs through all of it (the act's ending counts it, blood-moon.md B22).
+  c.climbed = (c.climbed ?? 0) + (to - from);
   // Before any clear is credited: the window grows with the towers cleared, and this stretch began before.
   const earning = earningSeconds(g.save, from, to);
   let sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
+  // The potions working cover only part of a long stretch: the rest is paid at what climbs without them bring
+  // (alchemy.md, A7). Progress comes from the first climbs, which have them, as an open tab's would.
+  const cover = potionShareOf(c, to - from);
+  const bare = cover < 1 ? simulate(withoutPotions(g.save), { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount }) : null;
   const climbs = Math.round(((to - from) * sample.climbs) / sample.elapsed);
   // A long stretch plays more of its climbs, so that how far they reach and how often they clear is the stretch's
   // (not when every one cleared: nothing more to learn, and it keeps a farm's return quick).
   const more = Math.min(climbs, SAMPLE_MAX) - SAMPLE_CLIMBS;
   if (more > 0 && sample.clears < sample.climbs) sample = merge(sample, simulate(g.save, { towerId, climbs: more, from: g.save.runCount + SAMPLE_CLIMBS }));
+  // The potions run on through the stretch, the next drunk from the shelf as each runs out if kept up.
+  tickPotions(c, to - from);
   const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, trophies: {}, climbs, played: [], towerId };
   const rooms = totalRooms(towerId);
   const rate = clearRate(sample.clears, sample.climbs, sample.each ?? [], rooms, climbs);
@@ -97,10 +107,18 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   const first = (sample.each ?? []).slice(0, Math.min(pay.climbs, sample.climbs));
   pay.played = first.map(([, depth, xp, gold, seconds]) => ({ depth, xp, gold, seconds }));
   const reach = first.reduce((most, e) => Math.max(most, e[1]), -1);
+  // The boss drops one a kill (`dropMaterials`): its kills over the climbs the stretch pays for, each at the rate.
+  // Drawn before the clear, since a boss kill is a clear (playtest Blood Moon round 1: a Burnt Crown came home
+  // from a tower still not cleared).
+  const share = earning > 0 ? earning / sample.elapsed : 0;
+  const boss = TOWERS[towerId].boss;
+  const bossMat = dropsOf(towerId, boss)[0];
+  const paid = Math.round(sample.climbs * share);
+  let kills = bossMat && reach >= 0 ? binomial(g, paid, rate) : 0;
   if (reach >= 0) {
     // The climbs past those played clear at the sample's rate: the chance that one of them does.
     const rest = Math.max(0, climbs - first.length);
-    const cleared = reach >= rooms || (rest > 0 && rand(g) < 1 - (1 - rate) ** rest);
+    const cleared = reach >= rooms || kills > 0 || (rest > 0 && rand(g) < 1 - (1 - rate) ** rest);
     const news = noteReached(g, towerId, placeAt(towerId, reach).floor, cleared);
     if (news === 'cleared') {
       pay.cleared = true;
@@ -112,11 +130,14 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
       if (!(c.firsts ?? []).includes('cleared')) c.firsts = [...(c.firsts ?? []), 'cleared'];
     }
     if (news) pay.reached = hero(g).towers[towerId].best;
+    // The climb underway knows it too: the map's best flag stands where the header's best is, and a clear made away is
+    // never played again as a first clear (Blood Moon round 2, Ada: BEST at F4 under "Best: floor 8").
+    if (news && g.run?.towerId === towerId) g.run.beatenBefore = Math.max(g.run.beatenBefore, floorsBeaten(g, towerId));
   }
   if (earning <= 0) return pay;
-  const share = earning / sample.elapsed;
-  pay.xp = Math.round(sample.xp[0] * share);
-  pay.gold = Math.round(sample.gold[0] * share);
+  const blend = (a: number, b: number | undefined) => (bare && b !== undefined ? a * cover + ((b * sample.elapsed) / bare.elapsed) * (1 - cover) : a);
+  pay.xp = Math.round(blend(sample.xp[0], bare?.xp[0]) * share);
+  pay.gold = Math.round(blend(sample.gold[0], bare?.gold[0]) * share);
   for (const [m, n] of Object.entries(sample.mats)) {
     // Rares are paid from the kills below, the boss's drop from its kills.
     const kind = matInfo(m)?.kind;
@@ -129,32 +150,41 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
     const k = whole(g, n * share);
     if (k > 0) pay.trophies[type] = k;
   }
-  // The boss drops one a kill (`dropMaterials`): its kills over the climbs the stretch pays for, each at the rate.
-  const boss = TOWERS[towerId].boss;
-  const bossMat = dropsOf(towerId, boss)[0];
-  if (bossMat) {
-    const paid = Math.round(sample.climbs * share);
-    let kills = binomial(g, paid, rate);
-    // A clear credited from this stretch dropped its boss's drop, as a live one does.
-    if (pay.cleared && kills === 0 && paid > 0) kills = 1;
-    if (kills > 0) pay.mats[bossMat] = kills;
-  }
+  // A clear credited from this stretch dropped its boss's drop, as a live one does.
+  if (pay.cleared && kills === 0 && paid > 0) kills = 1;
+  if (bossMat && kills > 0) pay.mats[bossMat] = kills;
   c.xp += pay.xp;
   hero(g).gold += pay.gold;
   for (const [m, n] of Object.entries(pay.mats)) c.mats[m] = (c.mats[m] ?? 0) + n;
   for (const [type, n] of Object.entries(pay.trophies)) c.trophies[type] = (c.trophies[type] ?? 0) + n;
-  let killed = 0;
   for (const [type, [kills, chance]] of Object.entries(sample.odds ?? {})) {
     const k = whole(g, kills * share);
-    killed += k;
     const rare = rareDraws(g, type, k, kills > 0 ? chance / kills : 0, towerId);
     const m = dropsOf(towerId, type)[1];
     if (rare > 0 && m) pay.mats[m] = (pay.mats[m] ?? 0) + rare;
   }
-  // In a blood tower the kills find stones for the Pentagram, as live kills do.
-  const stones = stonesAway(c, towerId, killed, bossMat ? (pay.mats[bossMat] ?? 0) : 0);
+  // In a blood tower the kills find stones and soul for the Pentagram at the chances the sample's kills had (every
+  // kill, elites counted: playtest Blood Moon round 1 found none in the Blood Spire, whose first floors carry no rare).
+  const { found: stones, ground } = stonesAway(c, towerId, whole(g, (sample.stones ?? 0) * share), Math.round((sample.soul ?? 0) * share), bossMat ? (pay.mats[bossMat] ?? 0) : 0);
   if (stones > 0) pay.stones = stones;
+  if (ground > 0) pay.ground = ground;
   return pay;
+}
+
+/** The share of a stretch of `seconds` the potions working now cover, on average over those working (1 with none). */
+function potionShareOf(c: Character, seconds: number): number {
+  const ids = POTION_IDS.filter((id) => (c.alchemy?.active[id] ?? 0) > 0);
+  if (!ids.length || seconds <= 0) return 1;
+  return ids.reduce((sum, id) => sum + Math.min(1, potionCover(c, id) / seconds), 0) / ids.length;
+}
+
+/** A copy of the save whose climber has no potion working. */
+function withoutPotions(save: Save): Save {
+  const copy: Save = { ...save, chars: { ...save.chars } };
+  const id = save.classId!;
+  const c = save.chars[id]!;
+  copy.chars[id] = { ...c, alchemy: c.alchemy ? { ...c.alchemy, active: {}, keep: {}, rev: c.alchemy.rev + 1 } : undefined };
+  return copy;
 }
 
 /**

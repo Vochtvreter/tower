@@ -7,10 +7,10 @@
  * before its icons could be read; round 3: it then lingered for hours).
  */
 
-import { MAT_NAME, TOWERS, TROPHIES } from '../game/data';
+import { MAT_NAME, POUCH_CAP, TOWERS, TROPHIES } from '../game/data';
 import type { EnemyType } from '../game/data';
 import { act, closeAway, game, tipProps, ui } from '../store';
-import { hero, isAttempt, matInfo } from '../game/sim';
+import { gearNeeds, hero, isAttempt, matInfo, spareOf } from '../game/sim';
 import { CoinGlyph, XpGlyph, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
 import { ClearNews, clearShown, nextTowerOf } from './gate';
@@ -30,6 +30,17 @@ export function awayTime(seconds: number): string {
 function scarce(mat: string): number {
   const kind = matInfo(mat)?.kind;
   return kind === 'boss' ? 2 : kind === 'rare' ? 1 : 0;
+}
+
+/**
+ * A boss drop that came home beyond what the pieces still need (T6: 101 Weeping Glyphs for 2 needed read as the game
+ * overpaying): how many are needed, for its line, or null when every one of them is wanted.
+ */
+function bossBeyond(mat: string): number | null {
+  if (matInfo(mat)?.kind !== 'boss') return null;
+  const c = hero(game);
+  const needs = gearNeeds(c);
+  return spareOf(c, mat, needs) > 0 ? (needs[mat] ?? 0) : null;
 }
 
 export function AwayNotice() {
@@ -83,12 +94,17 @@ export function AwayNotice() {
       )}
       {a.mats.length > 0 && (
         <div class="away-mats">
-          {shown.map(([m, n]) => (
-            <span key={m} {...tipProps(MAT_NAME[m], `${fmt(n)} ${MAT_NAME[m]} dropped while you were away.`)}>
-              <MatIcon mat={m} size={20} />
-              {fmt(n)} <span class="away-matname">{MAT_NAME[m]}</span>
-            </span>
-          ))}
+          {shown.map(([m, n]) => {
+            const need = bossBeyond(m);
+            const spare = need === null ? '' : ` Your pieces need ${need ? `only ${fmt(need)} more of them` : 'none of them now'}: the rest are spare, and the Timewarp's rift takes spare drops.`;
+            return (
+              <span key={m} {...tipProps(MAT_NAME[m], `${fmt(n)} ${MAT_NAME[m]} dropped while you were away.${spare}`)}>
+                <MatIcon mat={m} size={20} />
+                {fmt(n)} <span class="away-matname">{MAT_NAME[m]}</span>
+                {need !== null && <span class="away-spare"> ({need ? `${fmt(need)} needed` : 'none needed'})</span>}
+              </span>
+            );
+          })}
           {/* A button, so a tap lands on it and not on the × (round 3: "+1 more" closed the card on a phone). */}
           {rest > 0 && (
             <button type="button" class="away-more" data-track="away-more" onClick={() => act(() => (a.allMats = true))} {...tipProps(`${rest} more`, mats.slice(MATS_SHOWN).map(([m, n]) => `${fmt(n)} ${MAT_NAME[m] ?? m}`).join(', '))}>
@@ -108,8 +124,9 @@ export function AwayNotice() {
       )}
       {(a.stones ?? 0) > 0 && (
         <div class="away-trophies">
-          <span {...tipProps('Stones', 'Found for the Pentagram while you were away; with the pouch full they were ground to dust.')}>
+          <span {...tipProps('Stones', `Found for the Pentagram while you were away. The pouch holds ${POUCH_CAP}: with it full, a stone in the junk box or a spare one is ground to dust to make room for a better one, else the one found.`)}>
             {a.stones === 1 ? '1 stone' : `${fmt(a.stones!)} stones`} for the Pentagram
+            {(a.ground ?? 0) > 0 && ` (${a.ground === 1 ? '1 spare stone' : `${fmt(a.ground!)} spare stones`} ground to dust: the pouch was full)`}
           </span>
         </div>
       )}

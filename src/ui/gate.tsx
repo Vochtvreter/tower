@@ -5,8 +5,8 @@
  */
 
 import { useRef } from 'preact/hooks';
-import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, TOWERS, TOWER_ORDER } from '../game/data';
-import { bossWaits, climbing, finalOpen, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
+import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
+import { bloodMoon, bossWaits, climbing, finalOpen, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
 import { attemptBoss, cancelTravel, game, dismissClear, startClimb, tipProps, toggleAuto, toggleHunt, travel, ui, useFrame } from '../store';
 import { meditationInvites, openMeditation } from '../meditating';
@@ -54,7 +54,8 @@ export function resultLine(r: RunResult): string {
   const tower = TOWERS[r.towerId] ?? TOWERS[game.run!.towerId];
   if (r.final) {
     const phase = FINAL_PHASES[r.final.phase - 1];
-    if (r.outcome === 'cleared') return 'Its power pours up into the moon. The Blood Moon has begun.';
+    // The moon rises once: a later win says so plainly (playtest Blood Moon round 1: a re-win told it again).
+    if (r.outcome === 'cleared') return r.newBest ? 'Its power pours up into the moon. The Blood Moon has begun.' : `${FINAL_BOSS.name} falls again. It has nothing more to give.`;
     // What ended it and what answers it, so that a loss names the next thing to hunt for.
     const answer = PERKS[phase.keystone].name;
     // Not held: the way to it starts lower in the tree, often in another tower (round 3, B5).
@@ -132,8 +133,10 @@ export function AutoClimbRow({ short }: { short?: boolean } = {}) {
  */
 export function HuntRow({ short }: { short?: boolean } = {}) {
   const id = game.run!.towerId;
-  if (huntProblem(game, id)) return null;
+  // The Hunt is for the final boss: offered once this climber has seen it or holds a trophy, not to a new climber in
+  // tower I because another climber went further (playtest Blood Moon rounds 2 and 3, Dana).
   const on = !!hero(game).hunt?.[id];
+  if (huntProblem(game, id) || (!on && !finalOpen(game) && !huntOpen(hero(game)))) return null;
   return (
     <button
       type="button"
@@ -172,11 +175,15 @@ function huntFeeds(towerId: string): string {
 
 /**
  * The way to the final boss from any gate, once the Needle is cleared (docs/specs/final-boss.md, F2): it starts an
- * attempt on the spot. The Towers screen's card has the same button with the phases and a forecast.
+ * attempt on the spot. The Towers screen's card has the same button with the phases and a forecast. Once beaten it
+ * is a rematch, offered only at the Needle's own gate (playtest Blood Moon round 3: it stood on every blood tower's).
  */
 export function BossButton({ short = false }: { short?: boolean } = {}) {
   if (!finalOpen(game)) return null;
-  const won = !!hero(game).towers.summit?.cleared;
+  const c = hero(game);
+  const won = !!c.towers[SUMMIT.id]?.cleared;
+  const at = game.run?.towerId ?? c.towerId;
+  if (won && at !== SUMMIT.requires && at !== SUMMIT.id) return null;
   return (
     <button
       type="button"
@@ -329,8 +336,18 @@ export function nextTowerOf(towerId: string): string | undefined {
   return TOWER_ORDER.find((id) => TOWERS[id].requires === towerId && towerOpen(game, id));
 }
 
-/** What the first clear of `towerId` opened, in a few words. */
+/**
+ * What the first clear of `towerId` opened, in a few words. Under the moon the summit waits no more: the first
+ * set's last tower points on to the Blood Spire, and the second set's last closes the act (playtest Blood Moon
+ * round 1: the Blood Needle's clear said the Unsealed waited at the summit).
+ */
 export function clearOpened(towerId: string): string {
   const next = nextTowerOf(towerId);
-  return next ? `${TOWERS[next].name} is open.` : finalOpen(game) ? `${FINAL_BOSS.name} waits at the summit.` : 'Every floor is yours.';
+  if (next) return `${TOWERS[next].name} is open.`;
+  if (bloodMoon(game)) {
+    if (towerId === SET_TWO_ORDER.at(-1)) return 'The Blood Moon wanes, for now.';
+    if (towerId === SUMMIT.requires) return `The Blood Moon has risen: ${TOWERS[SET_TWO_ORDER[0]].name} is open.`;
+    return 'Every floor is yours.';
+  }
+  return finalOpen(game) ? `${FINAL_BOSS.name} waits at the summit.` : 'Every floor is yours.';
 }

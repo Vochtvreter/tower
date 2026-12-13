@@ -4,6 +4,8 @@ import { useLayoutEffect, useState } from 'preact/hooks';
 import { parseSave } from '../persist';
 import type { Settings } from '../settings';
 import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, saveNow, setSetting, settings, storedSaveText, tipProps, ui, usageLogText } from '../store';
+import { CLASSES } from '../game/data';
+import { newClassWaiting } from '../game/sim';
 import { css } from './css';
 import { CopyButton } from './Notice';
 import { Sprite } from './Sprite';
@@ -173,7 +175,8 @@ function Climber() {
           </>
         ) : (
           <>
-            <button type="button" class="btn small" onClick={() => go('class')} {...tipProps('Change class', 'Climb with another climber. Each keeps their own levels and build.')}>
+            <button type="button" class={`btn small ${newClassWaiting(game.save) ? 'has-news' : ''}`} onClick={() => go('class')} {...tipProps('Change class', `Climb with another climber. Each keeps their own levels and build.${newClassWaiting(game.save) ? ` ${CLASSES[newClassWaiting(game.save)!].name} has joined.` : ''}`)}>
+              {newClassWaiting(game.save) && <i class="upg-dot" aria-hidden="true" />}
               Change class
             </button>
             <button type="button" class="btn small danger-line" onClick={() => act(() => { ui.confirmReset = true; })}>
@@ -188,8 +191,21 @@ function Climber() {
 
 /** The button that opens the settings window: a cog in the top bar, a labelled button elsewhere. */
 export function SettingsButton({ label }: { label?: boolean }) {
+  // A class that has joined and not been seen yet marks the button, until the class select is opened (QA systems 2.14).
+  const joined = newClassWaiting(game.save);
   return (
-    <button type="button" class={label ? 'btn small corner-settings' : 'btn small icon'} aria-label="Settings" onClick={openSettings} {...(label ? {} : tipProps('Settings', 'Sound, music, the view a climb starts in, motion, usage data, and copying or loading your progress.'))}>
+    <button
+      type="button"
+      class={`${label ? 'btn small corner-settings' : 'btn small icon'} ${joined ? 'has-news' : ''}`}
+      aria-label="Settings"
+      onClick={openSettings}
+      {...(joined
+        ? tipProps('Settings', `${CLASSES[joined].name} has joined: Settings › Change class.`)
+        : label
+          ? {}
+          : tipProps('Settings', 'Sound, music, the view a climb starts in, motion, usage data, and copying or loading your progress.'))}
+    >
+      {joined && <i class="upg-dot" aria-hidden="true" />}
       <Sprite name="cog" size={label ? 16 : 20} />
       {label && 'Settings'}
     </button>
@@ -216,6 +232,9 @@ export function SettingsWindow() {
             Close
           </button>
         </header>
+        {/* A climber who has joined puts the Climber row first, where its marked Change class is seen (playtest Blood Moon
+            round 2: on a phone it sat under the fold and the cog's dot led nowhere). */}
+        {newClassWaiting(game.save) && <Climber />}
         <Choice
           id="sound"
           title="Sound effects"
@@ -254,6 +273,16 @@ export function SettingsWindow() {
           ]}
         />
         <Choice
+          id="numbers"
+          title="Damage numbers"
+          hint="The numbers that rise over the enemy as it is hit: every hit, its critical hits only, or none. Words, gold and your own numbers still show."
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'crits', label: 'Crits only' },
+            { value: 'off', label: 'Off' },
+          ]}
+        />
+        <Choice
           id="faceoff"
           title="Final boss face-off"
           hint="The scene before an attempt on the final boss: in full every time, in full the first time and only its last frame after, or never."
@@ -265,7 +294,7 @@ export function SettingsWindow() {
         />
         <Usage />
         <Progress />
-        <Climber />
+        {!newClassWaiting(game.save) && <Climber />}
         <div class="settings-foot muted">Settings are kept in this browser. Resetting progress does not change them.</div>
       </section>
     </div>

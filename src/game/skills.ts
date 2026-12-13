@@ -89,7 +89,7 @@ const SKILL_NUMBERS = {
   quicken: 0.25,
   quickenTime: 6,
 
-  /** Hallowed Bolt: every third shot is blessed for this much power, and this much more again against the moon-touched and the tainted. */
+  /** Hallowed Bolt: every third shot is blessed for this much power, and this much more again against the unholy (`unholy` in combat.ts). */
   hallowed: 1.9,
   hallowedRank: 0.3,
   hallowedHoly: 0.15,
@@ -118,7 +118,7 @@ const SKILL_NUMBERS = {
   beads: 0.22,
   beadsRank: 0.04,
   beadsBelow: 0.4,
-  /** Blood Tithe: heal this share of the damage dealt, `titheHoly` against the moon-touched and the tainted. */
+  /** Blood Tithe: heal this share of the damage dealt, `titheHoly` against the unholy. */
   tithe: 0.025,
   titheHoly: 0.03,
   /**

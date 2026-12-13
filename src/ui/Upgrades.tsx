@@ -5,9 +5,9 @@
  */
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { PACTS, SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
-import { clearsShown, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
+import { clearsShown, diffSentence, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
 import {
   allocate,
@@ -21,35 +21,40 @@ import {
   learn,
   learnProblem,
   levelProblem,
-  lookOf,
+  wornOf,
   rankOf,
   rankUp,
   skillPoints,
+  skillPointsInAll,
   skillRankProblem,
   skillText,
-  train,
   trainProblem,
   unspentPoints,
   weighedStats,
   huntOpen,
+  alchemyOpen,
   levelsReady,
   perksReady,
   firstBossFight,
   rankGain,
   levelCap,
+  leastStat,
+  pactPowers,
 } from '../game/sim';
-import type { PointId, StatId } from '../game/types';
+import type { Character, PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
-import { forecastFor } from '../forecasting';
-import { act, buyLevels, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showRift, shownStat, tipProps, toast, ui, useFrame, viewUpgrades } from '../store';
+import { forecastFor, forecastForBuild } from '../forecasting';
+import { act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
-import { figureStyle, looksOf, navIconStyle } from './gearArt';
+import { looksOf, navIconStyle } from './gearArt';
+import { ClimberArt } from './ClimberArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
 import { PentagramPage, PentaIcon, pentaCalls } from './UpgradesPentagram';
+import { AlchemyPage } from './UpgradesAlchemy';
 import { HuntPage } from './UpgradesHunt';
 import { Glass } from './SpeedControl';
 import { Hold } from './Hold';
@@ -85,14 +90,19 @@ function unitOf(now: Forecast, start: Forecast): string {
   return now.towerId === SUMMIT.id ? ' of its health' : ' of a room';
 }
 
-function Corner({ start, now }: { start: Forecast | null; now: Forecast | undefined }) {
+function Corner({ start }: { start: Forecast | null }) {
+  // The panel's pair (playtest Blood Moon round 2: the corner and the panel read 85% and 80% at once): the forecast
+  // now against the build before the last change, the headline held while the new one is still weighed.
+  const { value: now, before } = forecastForBuild();
   if (!now) return <span class="fs18">…</span>;
-  const d = start ? reachDiff(now, start) : null;
-  const moved = d && d.diff !== '=' && start !== now;
-  const shown = moved && d.diff === '…' ? start! : now;
+  const d = before ? reachDiff(now, before) : null;
+  const moved = d && d.diff !== '=' && before !== now;
+  const shown = moved && d.diff === '…' ? before! : now;
+  const open = start && start !== now ? reachDiff(now, start) : null;
+  const sinceOpen = open && open.diff !== '=' && open.diff !== '…' ? ` Since you opened Upgrades: ${open.diff === '≈' ? 'within luck' : `${open.diff}${open.diff.endsWith('%') ? unitOf(now, start!) : ''}`}.` : '';
   return (
     <>
-      <span class="fs18 upg-fc-at clip" {...tipProps(reachText(shown), healthLeft(shown) || 'Where the next climb is likely to end.')}>
+      <span class="fs18 upg-fc-at clip" {...tipProps(reachText(shown), (healthLeft(shown) || 'Where the next climb is likely to end.') + sinceOpen)}>
         {reachText(shown)}
         {/* The health a sure clear keeps, or the room's share, as the build bar draws it (round 4: "ends wi…"). */}
         {(roomShare(shown) ?? 0) >= 0.05 && (
@@ -101,9 +111,17 @@ function Corner({ start, now }: { start: Forecast | null; now: Forecast | undefi
           </i>
         )}
       </span>
+      {/* The change's line is always there, empty until something moves, so the header keeps its height and the page
+          under it does not slide as a buy brings it (playtest Blood Moon round 3, Pia: on a phone the next tap landed
+          on what slid under the thumb). */}
+      {!moved && (
+        <span class="fs16 upg-fc-diff" aria-hidden="true">
+          {'\u00a0'}
+        </span>
+      )}
       {moved && (
-        <span class={`fs16 upg-fc-diff ${d.tone}`}>
-          {d.diff === '…' ? 'weighing…' : d.diff === '≈' ? '≈ within luck' : `${d.diff}${d.diff.endsWith('%') ? unitOf(now, start!) : ''}`}
+        <span class={`fs16 upg-fc-diff ${d.tone}`} {...tipProps('Since your last change', diffSentence(d.diff, now, before) + sinceOpen)}>
+          {d.diff === '…' ? 'weighing…' : d.diff === '≈' ? '≈ within luck' : `${d.diff}${d.diff.endsWith('%') ? unitOf(now, before!) : ''}`}
         </span>
       )}
     </>
@@ -116,7 +134,11 @@ export function Upgrades() {
   // A layout effect, so Escape works from the first moment the window is on screen.
   useLayoutEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeUpgrades();
+    // Escape steps back (an armed button, then a stone picked) before it closes; Settings or a notice over the window takes it.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || ui.settingsOpen || ui.notice) return;
+      upgradesBack();
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
@@ -168,8 +190,16 @@ function LiveStrip() {
   const max = heroStatsNow().maxHp;
   const head = run.phase === 'dead' ? 'Fallen' : run.phase === 'victory' ? 'Cleared' : 'Still climbing';
   const c = hero(game);
-  // At the gate there is no climb to follow, so the strip has nothing to say.
-  if (run.phase === 'gate') return <div ref={box} />;
+  // At the gate there is no climb to follow: the strip says the next one waits for the window (QA systems 2.15).
+  if (run.phase === 'gate')
+    return (
+      <div ref={box} class="upg-live gate" role="status">
+        <span class="upg-lbl">At the gate</span>
+        <span class="upg-live-room" {...tipProps('At the gate', 'The next climb does not set off while this window is open: close it and the countdown runs on.')}>
+          {game.save.autoClimb ? 'The next climb waits while Upgrades is open' : 'Waiting to climb'}
+        </span>
+      </div>
+    );
   return (
     <div ref={box} class={`upg-live ${run.phase}`} role="status" aria-label={`${head}, floor ${run.floor + 1}`}>
       <span class="upg-lbl">{head}</span>
@@ -207,7 +237,7 @@ function Body({ u }: { u: UpgradesView }) {
     { id: 'skills', name: skillsTitle(c.classId), icon: 'skills', ready: skillReady },
     { id: 'gear', name: 'Gear', icon: 'gear', ready: gearReady },
   ];
-  // The forecast when the window opened, refined for as long as the build is unchanged, against the forecast now.
+  // The forecast when the window opened, refined for as long as the build is unchanged: the corner's tip says how far the build moved since.
   const now = forecastFor(null);
   if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
@@ -243,9 +273,24 @@ function Body({ u }: { u: UpgradesView }) {
             {perksReady(game) > 0 && <span class="sr">{perksReady(game) === 1 ? '1 perk ready' : `${perksReady(game)} perks ready`}</span>}
           </button>
         )}
+        {/* The alchemist sets up with the first clear, so it is never an empty page. */}
+        {alchemyOpen(c) && (
+          <button type="button" class={`upg-navbtn ${u.page === 'alchemy' ? 'on' : ''}`} aria-current={u.page === 'alchemy' ? 'page' : undefined} data-track="nav-alchemy" onClick={() => viewUpgrades((v) => (v.page = 'alchemy'))}>
+            <span class="upg-ico">
+              <Sprite name="potionVoid" size={30} />
+            </span>
+            <b class="upg-navname">Alchemist</b>
+          </button>
+        )}
         {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
         {c.penta && (
-          <button type="button" class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`} aria-current={u.page === 'pentagram' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'pentagram'))}>
+          <button
+            type="button"
+            class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`}
+            aria-current={u.page === 'pentagram' ? 'page' : undefined}
+            onClick={showPentagram}
+            {...(pentaCalls(c.penta) ? tipProps('A better stone is in the pouch', 'A higher tier than the stone set where it fits. Graft it there to keep that stone\'s shards and its lines lit (the pouch\'s Graft grafts every one of its own kind at once); Set puts in its own shards.') : {})}
+          >
             <span class="upg-ico">
               <PentaIcon size={34} lit={pentaCalls(c.penta)} />
               {pentaCalls(c.penta) && <i class="upg-dot" aria-hidden="true" />}
@@ -254,9 +299,9 @@ function Body({ u }: { u: UpgradesView }) {
             {pentaCalls(c.penta) && <span class="sr">A better stone is in the pouch</span>}
           </button>
         )}
-        <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end, the average of many simulated climbs, and how far deeper (or shallower) it reaches than when you opened this window. It moves with every upgrade you buy here; ≈ means the change is smaller than luck could make it.')}>
+        <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end, the average of many simulated climbs, and how far deeper (or shallower) it reaches since your last change, as the panel shows it. It moves with every upgrade you buy here; ≈ means the change is smaller than luck could make it.')}>
           <span class="upg-lbl soft">Next climb · forecast</span>
-          <Corner start={start} now={now ?? undefined} />
+          <Corner start={start} />
         </div>
         {/* A way to meditation from here (ux T10): at the gate it sits down; mid-climb it asks for the next gate, and shows it is asked (R2 ux T5). */}
         {game.run?.phase === 'gate' ? (
@@ -289,6 +334,7 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'rift' && <RiftPage />}
         {u.page === 'hunt' && <HuntPage u={u} />}
         {u.page === 'pentagram' && <PentagramPage u={u} />}
+        {u.page === 'alchemy' && <AlchemyPage />}
       </main>
     </>
   );
@@ -335,7 +381,12 @@ function CharacterPage({ u }: { u: UpgradesView }) {
   const rule = TOWERS[game.run?.towerId ?? hero(game).towerId]?.rule;
   // The Ziggurat weighs the points: the heaviest stat counts more, the lightest less.
   const scales = rule === 'weighing' ? weighedStats(c.points) : null;
-  const looks = looksOf((p) => lookOf(c, p));
+  // A tie for the most points tips the scales to none of them, and says so where it happens (playtest round 3, Mia:
+  // Health and Power on 17 each, and neither counted 25% more, with nothing on the page to say why).
+  const most = Math.max(...STAT_IDS.map((s) => c.points[s]));
+  const tied = scales && !scales.heavy && scales.light.length > 0 ? STAT_IDS.filter((s) => c.points[s] === most) : [];
+  const tieText = tied.length > 1 ? `${tied.map((x) => STAT_INFO[x].name).join(' and ')} tie for the most points, so the scales tip to none of them: neither counts ${Math.round(WEIGH * 100)}% more. One more point in one of them tips it.` : '';
+  const looks = looksOf((p) => wornOf(c, p));
   const place = (stat: PointId, delta: 1 | -1) => act(() => void allocate(game, stat, delta));
   const owned = pointsOwned(c);
   const ready = levelsReady(c);
@@ -351,7 +402,27 @@ function CharacterPage({ u }: { u: UpgradesView }) {
         </div>
         <div class="upg-well">
           {capped ? (
-            <span class="fs18">The highest level in these towers.</span>
+            // The same three rows as below the cap, so the stat rows under it stay where they were (playtest Blood
+            // Moon round 3: buying up to the cap moved them about 55px up and the point clicks after missed).
+            <>
+              <div class="row-between">
+                <span class="fs18">Level cap</span>
+                <span class="upg-cost">
+                  <XpGlyph />
+                  <span>{fmt(c.xp)}</span>
+                </span>
+              </div>
+              <Bar value={1} max={1} color="#8be05c" class="upg-bar10" />
+              <div class="row upg-gap12">
+                <button type="button" class="upg-btn off" disabled {...tipProps('Level cap', `Level ${c.level} is the highest in these towers.`)}>
+                  Level up
+                </button>
+                <span class="upg-btn upg-max upg-max-none" aria-hidden="true">
+                  ×2
+                </span>
+                <span class="dim fs16 upg-lvlnote">The highest level in these towers.</span>
+              </div>
+            </>
           ) : (
             <>
               <div class="row-between">
@@ -373,13 +444,19 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 >
                   Level up
                 </button>
+                {/* The ×N slot stays when there is nothing to buy in bulk, so the row keeps its shape under the pointer. */}
+                {ready <= 1 && (
+                  <span class="upg-btn upg-max upg-max-none" aria-hidden="true">
+                    ×2
+                  </span>
+                )}
                 {ready > 1 && (
-                  <button type="button" class="upg-btn amber upg-max" data-track="level-max" onClick={() => buyLevels(true)} {...tipProps(`Level up ×${ready}`, `Buys the ${ready} levels your experience pays for now, one after another (to level ${c.level + ready}). Each gives its point to place.`)}>
+                  <button type="button" class="upg-btn amber upg-max" data-track="level-max" onClick={() => buyLevels(true)} {...tipProps(`Level up ×${ready}`, `Buys the ${ready} levels your experience pays for now, one after another (to level ${c.level + ready}). Each gives its point to place.${levelsLeave(c, ready)}`)}>
                     ×{ready}
                   </button>
                 )}
                 <PathMark up={{ kind: 'level' }} />
-                <span class="dim fs16">
+                <span class="dim fs16 upg-lvlnote">
                   Level {c.level + 1} gives {growthWords(c.classId, c.level)} and 1 point.
                 </span>
               </div>
@@ -393,6 +470,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           </span>
         </div>
         {STAT_IDS.map((s) => {
+          const balance = pactPowers(c).balance;
           const info = STAT_INFO[s];
           const pts = c.points[s];
           const value = shownStat(stats, s);
@@ -406,11 +484,22 @@ function CharacterPage({ u }: { u: UpgradesView }) {
               <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint} Each point adds ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
                 <span class="fs22">
                   {info.name}
+                  {tied.includes(s) && (
+                    <span class="upg-weighed tie" {...tipProps(`${TOWER_RULES.weighing.name}: a tie`, `${tieText} ${TOWER_RULES.weighing.text}`)}>
+                      {' '}tied · +0%
+                    </span>
+                  )}
                   {weighed !== 0 && (
                     <span class={`upg-weighed ${weighed > 0 ? 'up' : 'down'}`} {...tipProps(TOWER_RULES.weighing.name, TOWER_RULES.weighing.text)}>
                       {' '}
                       {weighed > 0 ? '+' : '−'}
                       {Math.round(WEIGH * 100)}%
+                    </span>
+                  )}
+                  {/* The Balance pact lifts the stat with the fewest points (QA systems 2.16). */}
+                  {balance > 0 && leastStat(c.points) === s && (
+                    <span class="upg-weighed up" {...tipProps(PACTS.balance.name, `Your bound pact: the stat you gave the fewest points counts ${Math.round(balance * 1000) / 10}% more, while all twenty lines are lit.`)}>
+                      {' '}+{Math.round(balance * 1000) / 10}%
                     </span>
                   )}
                 </span>
@@ -500,7 +589,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
             )}
           </span>
           <i class="upg-halo" />
-          <i role="img" aria-label={`${c.name} the ${cls.name}, wearing the gear as upgraded`} class="upg-idle upg-figure-big" style={figureStyle(c.classId, looks, 4)} />
+          <ClimberArt classId={c.classId} worn={looks} k={4} class="upg-figure-big" label={`${c.name} the ${cls.name}, wearing the gear as upgraded`} />
         </div>
         <div class="upg-statrow" {...tipProps('Your stats', 'Under a stat, in green or red: what this visit to Upgrades has changed so far.')}>
           {STAT_IDS.map((s) => {
@@ -593,6 +682,43 @@ function pointsOf(n: number, word: string): string {
   return `${n} ${word} ${n === 1 ? 'point' : 'points'}`;
 }
 
+/** How many trainings the experience and gold held pay for, one after another, and the experience they leave. */
+function trainingsPaid(c: Character, n = Infinity): { n: number; xp: number } {
+  let xp = c.xp;
+  let gold = c.gold;
+  let done = c.trained ?? 0;
+  const all = skillPointsInAll(c.classId);
+  let k = 0;
+  while (k < n && done < all) {
+    const cost = trainCost(done);
+    if (xp < cost.xp || gold < cost.gold) break;
+    xp -= cost.xp;
+    gold -= cost.gold;
+    done++;
+    k++;
+  }
+  return { n: k, xp };
+}
+
+const trainingsReady = (c: Character) => trainingsPaid(c).n;
+
+/** What `n` trainings leave the levels, when a level can be bought now and could not after: experience is a choice, so it is said. */
+function trainingsLeave(c: Character, n: number): string {
+  if (levelProblem(c)) return '';
+  const { xp } = trainingsPaid(c, n);
+  const need = xpToNext(c.level);
+  return xp < need ? ` Leaves ${fmt(xp)} XP: the next level takes ${fmt(need)}.` : '';
+}
+
+/** What `n` levels leave the training, when a training can be paid now and could not after. */
+function levelsLeave(c: Character, n: number): string {
+  if (trainProblem(c, c.gold)) return '';
+  let xp = c.xp;
+  for (let i = 0; i < n; i++) xp -= xpToNext(c.level + i);
+  const need = trainCost(c.trained ?? 0).xp;
+  return xp < need ? ` Leaves ${fmt(Math.max(0, xp))} XP: the next training takes ${fmt(need)}.` : '';
+}
+
 function SkillsPage({ u }: { u: UpgradesView }) {
   const c = hero(game);
   const points = skillPoints(c);
@@ -600,6 +726,9 @@ function SkillsPage({ u }: { u: UpgradesView }) {
   const done = c.trained ?? 0;
   const cost = trainCost(done);
   const problem = trainProblem(c, hero(game).gold);
+  // Nothing left to train for: no price, no button (playtest Blood Moon round 1: "Train for 30.8M XP" with nothing to spend on).
+  const allTrained = done >= skillPointsInAll(c.classId);
+  const trainings = trainingsReady(c);
   const stats = heroStatsNow();
   const heft = hitHere(game);
   const five = CLASS_SKILLS[c.classId] as string[];
@@ -618,6 +747,9 @@ function SkillsPage({ u }: { u: UpgradesView }) {
               <span class="hi fs26">{points}</span> <span class="dim">{word} {points === 1 ? 'point' : 'points'}</span>
             </span>
           </div>
+          {allTrained ? (
+            <span class="dim fs19">{points > 0 ? 'Nothing left to train' : 'Every skill learned'}</span>
+          ) : (
           <div class="row-between">
             <span class="upg-cost">
               <XpGlyph />
@@ -632,13 +764,19 @@ function SkillsPage({ u }: { u: UpgradesView }) {
               type="button"
               class={`upg-btn ${problem ? 'off' : 'amber'}`}
               disabled={!!problem}
-              onClick={() => act(() => void train(game))}
-              {...tipProps('Train', problem ?? `Costs ${fmt(cost.xp)} of your ${fmt(c.xp)} XP and ${fmt(cost.gold)} gold. The same experience buys levels, so this is a choice. Each training costs more than the last.`)}
+              onClick={() => buyTrainings(false)}
+              {...tipProps('Train', problem ?? `Costs ${fmt(cost.xp)} of your ${fmt(c.xp)} XP and ${fmt(cost.gold)} gold. The same experience buys levels, so this is a choice. Each training costs more than the last.${trainingsLeave(c, 1)}`)}
             >
               Train
             </button>
+            {trainings > 1 && (
+              <button type="button" class="upg-btn amber upg-max" data-track="train-max" onClick={() => buyTrainings(true)} {...tipProps(`Train ×${trainings}`, `Trains ${trainings} times, one after another, each at its own price: ${trainings} ${word} points.${trainingsLeave(c, trainings)}`)}>
+                ×{trainings}
+              </button>
+            )}
             </span>
           </div>
+          )}
         </div>
         {five.map((k) => {
           const alts = alterationsOf(k);
@@ -660,6 +798,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
                   <span class="dim fs15 clip">{learned.length ? `With ${learned.join(', ')}` : `${alts.length} ${alts.length === 1 ? 'alteration' : 'alterations'} to learn`}</span>
                 </span>
               </button>
+              {rankOf(c.skillRanks, k) < SKILL_MAX_RANK && (
               <button
                 type="button"
                 class={`upg-btn ${why ? 'off' : 'amber'}`}
@@ -670,6 +809,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
               >
                 +1
               </button>
+              )}
             </div>
           );
         })}
@@ -688,6 +828,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
           <b class="upg-pix15">{skill.name}</b>
           <span class="dim fs18">Rank {rank}</span>
           <PathMark up={{ kind: 'skill', skill: id }} />
+          {rank < SKILL_MAX_RANK && (
           <button
             type="button"
             class={`upg-btn ml-auto ${rankWhy ? 'off' : 'amber'}`}
@@ -697,11 +838,13 @@ function SkillsPage({ u }: { u: UpgradesView }) {
           >
             Rank up · 1 {word} point
           </button>
+          )}
         </div>
         <div class="upg-two">
           <div class="upg-well">
             <span class="upg-lbl soft">Now · rank {rank}</span>
-            <SkillWords cls="fs18 upg-clamp3" title={`${skill.name}, rank ${rank}`} text={skillText(c, id, stats, heft)} />
+            {/* In full, scrolling past six lines: one sentence and "…" left the box half empty (playtest Blood Moon round 2). */}
+            <SkillWords cls="fs18 upg-now" title={`${skill.name}, rank ${rank}`} text={skillText(c, id, stats, heft)} full />
           </div>
           <div class="upg-well upg-next">
             <span class="upg-lbl">{rank >= SKILL_MAX_RANK ? `Rank ${SKILL_MAX_RANK} is the highest` : `Next · rank ${rank + 1}`}</span>

@@ -15,6 +15,7 @@ import scClouds from '../ui/meditation/sc-clouds.png';
 import scFlame from '../ui/meditation/sc-flame.png';
 import scFore from '../ui/meditation/sc-fore.png';
 import scSky from '../ui/meditation/sc-sky.png';
+import scSkyBlood from '../ui/meditation/sc-sky-blood.png';
 import scTwinkleA from '../ui/meditation/sc-twinkle-a.png';
 import scTwinkleB from '../ui/meditation/sc-twinkle-b.png';
 import swBase from '../ui/meditation/sw-base.png';
@@ -100,7 +101,7 @@ function img(src: string): HTMLImageElement | null {
 
 /** Start loading everything, so the first frames are not empty. */
 export function preloadMeditation(): void {
-  for (const src of [scSky, scClouds, scFore, scTwinkleA, scTwinkleB, scFlame, scBeam, swBook, ...Object.values(FIGURES).flatMap((f) => [f.base, f.upper, f.sway])]) img(src);
+  for (const src of [scSky, scSkyBlood, scClouds, scFore, scTwinkleA, scTwinkleB, scFlame, scBeam, swBook, ...Object.values(FIGURES).flatMap((f) => [f.base, f.upper, f.sway])]) img(src);
 }
 
 function along(path: Path, p: number): [number, number, number] {
@@ -159,12 +160,13 @@ const stepOf = (t: number, secs: number, n: number) => Math.floor(((t % secs) / 
  * Paint the scene at `seconds`. `deep` while a meditation is under way: the
  * glow deepens and motes rise from the climber's head.
  */
-export function paintMeditation(ctx: CanvasRenderingContext2D, classId: ClassId, seconds: number, deep: boolean): void {
+export function paintMeditation(ctx: CanvasRenderingContext2D, classId: ClassId, seconds: number, deep: boolean, moon = false): void {
   const t = reducedMotion() ? 0 : seconds;
   const fig = FIGURES[classId];
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, ART_W, ART_H);
-  draw(ctx, scSky, 0, 0);
+  // once the climber has seen the Blood Moon rise, its moon is red here too (Blood Moon round 1, Pia)
+  draw(ctx, moon ? scSkyBlood : scSky, 0, 0);
 
   // The Beacon's light sweeps one way, then the other.
   const beam = (phase: number) => {

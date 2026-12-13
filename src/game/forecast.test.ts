@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CROOKED_SPIRE, GEAR_LINES } from './data';
+import { CROOKED_SPIRE, GEAR_LINES, SET_ONE_ORDER, STONES, SUMMIT } from './data';
 import { buildKey, changed, compareOver, differs, forecast, merge, placeAt, simulate, summarize } from './forecast';
-import { beginClimb, chooseClass, enterTower, hero, newGame, step } from './sim';
+import { beginClimb, bind, chooseClass, enterTower, graft, hero, newGame, noteReached, pouchOf, recut, setStone, step, takeOut } from './sim';
 import type { Build, ClassId, Game } from './types';
 
 const ROOMS = CROOKED_SPIRE.floors.reduce((n, f) => n + f.rooms.length, 0);
@@ -293,6 +293,39 @@ describe('buildKey', () => {
     c.tiers.armor = 1;
     keys.add(buildKey(c, 'crooked'));
     c.tiers.weapon = 1;
+    keys.add(buildKey(c, 'crooked'));
+    expect(keys.size).toBe(5);
+  });
+
+  it('changes with a bind, a graft and a recut on the Pentagram, and not with a stone dropped into the pouch', () => {
+    const g = newGame(7);
+    chooseClass(g, 'knight');
+    for (const id of SET_ONE_ORDER) hero(g).towers[id].cleared = true;
+    noteReached(g, SUMMIT.id, SUMMIT.floors.length, true);
+    const c = hero(g);
+    const p = c.penta!;
+    p.dust = 1e6;
+    p.soul = 1e6;
+    // Every line lit, so a demon answers and a pact can work.
+    for (const id of p.board) p.stones.find((s) => s.id === id)!.shards = [0, 0, 0, 0];
+    takeOut(p, 5);
+    setStone(p, 5, pouchOf(p).find((s) => !STONES[s.kind].big)!.id);
+    const keys = new Set([buildKey(c, 'crooked')]);
+    // A stone found changes no climb.
+    p.stones.push({ id: p.next++, kind: 'heart', tier: 3, shards: [1, 2, 3, 4] });
+    p.rev++;
+    expect(buildKey(c, 'crooked')).toBe([...keys][0]);
+    expect(bind(p, 'dread')).toBe(true);
+    keys.add(buildKey(c, 'crooked'));
+    expect(bind(p, 'dirge')).toBe(true);
+    keys.add(buildKey(c, 'crooked'));
+    const old = p.stones.find((s) => s.id === p.board[5])!;
+    p.stones.push({ id: p.next++, kind: old.kind, tier: old.tier + 1, shards: [1, 1, 1, 1] });
+    expect(graft(p, 5, p.next - 1)).toBe(true);
+    keys.add(buildKey(c, 'crooked'));
+    // A recut that darkens lines puts the pact to sleep and burns the stones lower.
+    expect(recut(p, p.board[0]!, 0)).toBe(true);
+    while (p.stones.find((s) => s.id === p.board[0])!.shards[0] === 0) recut(p, p.board[0]!, 0);
     keys.add(buildKey(c, 'crooked'));
     expect(keys.size).toBe(5);
   });

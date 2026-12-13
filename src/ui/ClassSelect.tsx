@@ -4,8 +4,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { CLASSES, CLASS_IDS, CLASS_SKILLS, FINAL_BOSS, SKILLS, STAT_INFO, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
 import type { Character, ClassId } from '../game/types';
 import { PIECES, STAT_IDS } from '../game/types';
-import { game, go, pickClass, tipProps } from '../store';
-import { classProblem } from '../game/sim';
+import { game, go, pickClass, tipProps, ui } from '../store';
+import { classProblem, skillText } from '../game/sim';
 import { HeroFigure } from './HeroFigure';
 import { Sprite } from './Sprite';
 import { fmt } from './common';
@@ -56,6 +56,8 @@ function ClassCard({ classId }: { classId: ClassId }) {
   const own = ownProgress(char);
   const show = useShowcase(classId);
   const locked = classProblem(game.save, classId);
+  // Mid-climb, another class asks first: the climb would end (the first press armed it).
+  const asking = ui.confirmClass === classId;
   return (
     <section class={`class-card${locked ? ' locked' : ''}`} style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
       <div class="pedestal-stage">
@@ -95,9 +97,12 @@ function ClassCard({ classId }: { classId: ClassId }) {
               </div>
             );
           })}
-          <div class="gear-line" {...tipProps(`Five ${cls.skillWord}s`, `${five.map((id) => SKILLS[id].name).join(', ')}: all in use from the first climb.`)}>
+          {/* One tip a skill, with this climber's own numbers (QA systems 2.14). */}
+          <div class="gear-line">
             {five.map((id) => (
-              <Sprite key={id} name={id} size={24} />
+              <span key={id} class="cs-skill" tabIndex={0} {...tipProps(SKILLS[id].name, skillText(char, id))}>
+                <Sprite name={id} size={24} />
+              </span>
             ))}
           </div>
         </div>
@@ -107,8 +112,9 @@ function ClassCard({ classId }: { classId: ClassId }) {
           Joins under the Blood Moon
         </button>
       ) : (
-        <button type="button" class="btn big" style={css({ background: cls.accent, color: '#12101f', boxShadow: 'inset 0 4px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.25)' })} onClick={() => pickClass(classId)}>
-          {started ? `Continue as ${cls.name} · level ${char.level}` : `Climb as ${cls.name}`}
+        // The card names the class, so the button need not: "Continue as Demon Hunter · level 8" was cut at both ends (Blood Moon round 1, Dana).
+        <button type="button" class="btn big" aria-label={started && !asking ? `Continue as ${cls.name} · level ${char.level}` : undefined} style={css({ background: cls.accent, color: '#12101f', boxShadow: 'inset 0 4px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.25)' })} onClick={() => pickClass(classId)} {...(asking ? tipProps('Leave this climb?', `The climb underway ends here, as walking back does, and ${cls.name} takes over at the gate. Press again to switch.`) : {})}>
+          {asking ? 'Leave this climb? It ends here.' : started ? `Continue · level ${char.level}` : `Climb as ${cls.name}`}
         </button>
       )}
     </section>
