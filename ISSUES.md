@@ -1313,6 +1313,14 @@ The front's own kill is placed right since playtest round 3 (its words and
 gold rise beside the member that steps up, `steppedUp`). Naming the member on
 the `Fx` would let the floats stand it over its own plate.
 
+## Menu and Codex: open findings from the test rounds (2026-12-13)
+
+- The Codex does not hold the climb at the gate while Upgrades does (testers noticed the difference).
+- The Codex has no pages for skills, gear, stones or pacts, no experience or gold per kill, and no way in from
+  the room or the panel (`docs/specs/menu.md`, M6); there is no Records page (M7).
+- The drawer was not shown to players again after the hub and tab bar were removed and the page names were
+  added to the phone's row.
+
 ## `scripts/bench.cjs --save` stops at a save with no warp running
 
 Found 2026-12-13 (Blood Moon audit thread). `node scripts/bench.cjs <url> --save <a save at the Blood Spire>`

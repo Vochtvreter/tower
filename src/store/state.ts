@@ -34,6 +34,18 @@ export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
 export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt' | 'pentagram' | 'alchemy';
+/** The two halves the menus split the Upgrades window's pages into: what grows the climber, and the places with a loop of their own. */
+/** The Codex's pages, and the window while it is open: the tower, monster and floor the Bestiary shows, the stat the Handbook explains. */
+export type CodexTab = 'bestiary' | 'handbook' | 'towers' | 'materials';
+export interface CodexView {
+  tab: CodexTab;
+  tower: string;
+  monster: string;
+  /** The floor (1-based) the monster's numbers are worked out for. */
+  floor: number;
+  stat: string;
+  book: 'stats' | 'effects';
+}
 export type GearTab = Piece | 'bag';
 export type BagKind = 'all' | 'common' | 'rare' | 'boss';
 export type BagSort = 'tower' | 'name' | 'held';
@@ -276,6 +288,10 @@ export const ui = {
   layout: computeLayout(MIN_W, MIN_H),
   /** The Upgrades window, or null while it is closed. */
   upgrades: null as UpgradesView | null,
+  /** The menu (the hub or the drawer) is open. */
+  menu: false,
+  /** The Codex window, or null while it is closed. */
+  codex: null as CodexView | null,
   /** The settings window is open. */
   settingsOpen: false,
   /**

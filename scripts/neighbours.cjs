@@ -74,7 +74,8 @@ async function openGame(browser, state) {
   await page.locator('.enemy-wrap').first().waitFor({ timeout: 30000 });
   await page.getByRole('button', { name: state.startsWith('tower') ? 'Map' : 'Room', exact: true }).click();
   if (state === 'upgrades') {
-    await page.getByRole('button', { name: /^Upgrades\s*\d*$/ }).click();
+    await page.getByRole('button', { name: /^Menu\s*\d*$/ }).click();
+    await page.locator('[data-track="menu-char"]').click();
     await page.getByRole('dialog', { name: 'Upgrades' }).waitFor();
   }
   return ctx;

@@ -7,7 +7,7 @@
 import { shownPart } from '../game/sim';
 import { lens } from './lens';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { PACTS, isSummit, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { PACTS, blockShare, isSummit, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { clearsShown, diffSentence, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
@@ -53,6 +53,7 @@ import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
 import { looksOf, navIconStyle } from './gearArt';
+import { MenuBack } from './Menu';
 import { ClimberArt } from './ClimberArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
@@ -173,6 +174,7 @@ export function Upgrades() {
             {fmt(hero(game).gold)} <span class="dim">gold</span>
           </span>
         </span>
+        <MenuBack />
         <button type="button" class="upg-btn" onClick={closeUpgrades} ref={focusOnce}>
           Close
         </button>
@@ -242,6 +244,7 @@ function Body({ u }: { u: UpgradesView }) {
   const now = forecastFor(null);
   if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
+  // With a menu, the window shows one half of its pages (the climber's, or the camp's): the menu leads to the other.
   return (
     <>
       <nav class="upg-nav" aria-label="Upgrade systems">
@@ -498,7 +501,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           return (
             <div class="upg-well upg-stat" key={s}>
               <i class="upg-swatch" style={{ background: info.color }} />
-              <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint} Each point adds ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
+              <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint}${s === 'armor' ? ` Yours blocks ${Math.round(blockShare(value, hitHere(game)) * 100)}% of a usual hit for the floor.` : ''} Each point adds ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
                 <span class="fs22">
                   {info.name}
                   {tied.includes(s) && (

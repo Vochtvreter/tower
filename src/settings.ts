@@ -37,6 +37,7 @@ export interface Settings {
   usage: boolean;
 }
 
+
 /** The enemy's numbers that float in the room (Blood Moon round 2, owner's call O4: the column is loud for some). */
 export type DamageNumbers = 'all' | 'crits' | 'off';
 

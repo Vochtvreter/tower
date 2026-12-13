@@ -16,6 +16,8 @@ import { Hold, Keep } from './Hold';
 import { css } from './css';
 import { Panel } from './Panel';
 import { Upgrades } from './Upgrades';
+import { Codex } from './Codex';
+import { Menu } from './Menu';
 import { RoomView } from './RoomView';
 import { SettingsButton } from './Settings';
 import { SpeedControl } from './SpeedControl';
@@ -115,7 +117,8 @@ export function MainScreen() {
   // The Upgrades window covers the whole screen. What is under it is not redrawn and not painted
   // (`.covered`), and the room's canvas stops; the camera's own classes still follow the climb, so
   // a zoom that comes due meanwhile has finished out of sight, not when the window closes.
-  const covered = !!ui.upgrades;
+  // The Codex and the hub cover it too; the drawer leaves the climb in view.
+  const covered = !!ui.upgrades || !!ui.codex;
   return (
     <div class={`screen main ${covered ? 'covered' : ''}`}>
       {/* The top bar shows the gold and the run's settings: it only redraws when one of them changes. */}
@@ -148,6 +151,8 @@ export function MainScreen() {
         </Hold>
       </div>
       <Upgrades />
+      <Codex />
+      <Menu />
     </div>
   );
 }

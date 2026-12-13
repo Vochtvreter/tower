@@ -52,9 +52,12 @@ export function openUpgrades(page?: UpgradesPage) {
     const stats = heroStatsNow();
     const five = CLASS_SKILLS[c.classId] as string[];
     const want = page ?? lastPage.page;
+    // The Pentagram is each climber's own: another climber may not have one.
+    const shown: UpgradesPage = want === 'pentagram' && !c.penta ? 'char' : want;
+    ui.menu = false;
+    ui.codex = null;
     ui.upgrades = {
-      // The Pentagram is each climber's own: another climber may not have one.
-      page: want === 'pentagram' && !c.penta ? 'char' : want,
+      page: shown,
       gear: gearTab(),
       skill: lastPage.skill && five.includes(lastPage.skill) ? lastPage.skill : five[0],
       perk: lastPage.perk,
