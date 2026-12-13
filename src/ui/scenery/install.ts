@@ -29,6 +29,7 @@ import {
 import type { SceneryTheme } from './pieces';
 import { SCENERY } from './themes';
 import { bloodSpirePics } from './towers/bloodspire';
+import { bloodBeaconPics } from './towers/bloodbeacon';
 import { bloodFangsPics } from './towers/bloodfangs';
 
 /** The moon's five steps, darkest first, under the Blood Moon. */
@@ -154,7 +155,7 @@ export function moonPic(p: Pic): Pic {
 }
 
 /** The painters of each rebuilt blood tower's own pieces (`MOON_SETS` in sets.ts says where they stand). */
-const MOON_PICS: Partial<Record<keyof typeof SCENERY, (t: SceneryTheme) => Record<string, Pic>>> = { spire: bloodSpirePics, fangs: bloodFangsPics };
+const MOON_PICS: Partial<Record<keyof typeof SCENERY, (t: SceneryTheme) => Record<string, Pic>>> = { spire: bloodSpirePics, fangs: bloodFangsPics, beacon: bloodBeaconPics };
 
 /** A rebuilt blood tower's own pieces, by name; none for a tower still only stained. */
 export function moonPics(theme: keyof typeof SCENERY): Record<string, Pic> {
@@ -172,12 +173,13 @@ export function moonSceneryCss(toUrl: (p: Pic) => string): string {
     vars.push(...Object.entries(sceneryColors(t)).map(([name, c]) => `--${name}: ${moonStain(c)};`));
     blocks.push(`.theme-${theme}.moonlit { ${vars.join(' ')} }`);
   }
-  // A rebuilt blood tower's rooms keep their own stone and lights (`MOON_SETS`), and have pieces of their own.
+  // A rebuilt blood tower's rooms keep their own stone and lights (`MOON_SETS`), and have pieces of their own
+  // (`rebuilt` on the room; a bridge is out under the red sky and stays stained).
   for (const theme of Object.keys(MOON_PICS) as (keyof typeof MOON_PICS)[]) {
     const t = SCENERY[theme];
     const vars = Object.entries({ ...sceneryPics(t), ...moonPics(theme) }).map(([name, p]) => `--sc-${name}: url(${toUrl(p)});`);
     vars.push(...Object.entries(sceneryColors(t)).map(([name, c]) => `--${name}: ${c};`));
-    blocks.push(`.room-view.theme-${theme}.moonlit { ${vars.join(' ')} }`);
+    blocks.push(`.room-view.theme-${theme}.moonlit.rebuilt { ${vars.join(' ')} }`);
   }
   return blocks.join('\n');
 }
