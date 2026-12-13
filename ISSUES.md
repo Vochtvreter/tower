@@ -1288,3 +1288,13 @@ a sweep finishes it) rises over the one in front (`anchor` in `floats.ts`).
 The front's own kill is placed right since playtest round 3 (its words and
 gold rise beside the member that steps up, `steppedUp`). Naming the member on
 the `Fx` would let the floats stand it over its own plate.
+
+## Menu trial: open findings from the test rounds (2026-12-13)
+
+- The Character page's Armor tip says "blocks a share of each hit" with no figure; the figure is in the main
+  panel's Armor tip and the Codex Handbook. Testers who looked on the Character page first took 5 to 10 presses
+  to find it (menu test round 2).
+- On an upright phone the Upgrades window's page row is icons only (a word under the selected one); new
+  players said they could not tell Character from Skills by eye (all designs, classic too).
+- The Codex does not hold the climb at the gate while Upgrades does; the hub is half empty on large screens;
+  "Camp" does not say what is in it (tab bar).

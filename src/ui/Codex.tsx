@@ -67,6 +67,22 @@ function Entry({ v, c }: { v: CodexView; c: Character }) {
             <p>Not met yet. {d.boss ? `It waits on floor ${d.from} of ${tower.name}.` : `It roams ${tower.name} from floor ${d.from}.`}</p>
           </div>
         </div>
+        {/* What it carries is no secret (the Gear page prices it and Materials lists it): every tester looked for a boss's drop here first (menu test round 2). */}
+        <div class="cx-box">
+          <div class="cx-lbl">Drops</div>
+          <div class="cx-drops">
+            {dropLines(c, v.tower, d.from, d.type).map((dr) => (
+              <div key={dr.mat} class={`cx-drop ${dr.kind}`}>
+                <Mat mat={dr.mat} />
+                <div>
+                  <b>{MAT_NAME[dr.mat]}</b>
+                  <em>{dr.kind === 'boss' ? `Every kill · ${PAYS.boss}` : dr.kind === 'rare' ? `Rare · ${PAYS.rare}` : PAYS.common}</em>
+                </div>
+                <u>{fmt(dr.held)} held</u>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     );
   const top = tower.floors.length;

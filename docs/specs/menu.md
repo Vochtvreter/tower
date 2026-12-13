@@ -65,3 +65,14 @@ the drawer keep every page in the Upgrades window's row (the split cost a press 
 alchemist); the alchemist shows as locked before it comes; the Codex says what a material pays for, labels
 what is held, rounds drop chances, names a tower's rule as the tower's, and lists only rules already met.
 Reports: project files, `menu-design/round1/`.
+
+### Test round 2, on behaviour (2026-12-13)
+
+Sixteen fresh simulated players, four to a design (the game as it is, hub, drawer, tab bar), the same four
+kinds of player in each, were given the same things to find; the driver counted presses and places. Everyone
+found everything. Presses for the five trips every design has (gear, alchemist, character, Timewarp, back):
+classic 5.75, hub 6, drawer 6, tab bar 8.25 (its split of the pages costs a press on every hop between
+Upgrades and Camp). A boss's drop: all who used the Codex went to the Bestiary first, where an unmet boss
+showed nothing (fixed: its drops show). Armor's block share: 2 presses through the Handbook, 5 to 10 for those
+who looked on the Character page first, whose tip gives no figure (open). Two of four veterans never opened
+the Codex. Measurements: project files, `menu-design/round2/`.
