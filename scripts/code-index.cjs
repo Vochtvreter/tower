@@ -32,6 +32,7 @@ const FOLDERS = [
   ['src/ui/scenery/towers', 'Each later tower\'s own scenery pieces.'],
   ['src/ui/meditation', 'The meditation scene\'s PNGs, made by `scripts/meditation-art/make.sh`.'],
   ['src/ui/timewarp', 'The Timewarp scene\'s four states, each twelve frames of the whole 355x200 scene in a column, made by `scripts/rift-art/timewarp.py` (drawn by `src/render/timewarp.ts`).'],
+  ['src/ui/timewarp/tall', 'The tall Timewarp scene (355x266: more sky, the black hole higher), for a page near 4:3 such as a tablet on its side; made by the same painter with `RIFT_TALL=1`.'],
   ['src/ui/upgrades', 'The Upgrades window\'s pixel art, read by `gearArt.ts`: each class\'s big climber in every look, every piece at every look, and the nav icons. The scripts that paint them are not in the repository yet (see `ISSUES.md`).'],
   ['src/ui/upgrades/loops', 'A recorded loop of each skill (and each alteration that changes its move) in the climb, shown on the Upgrades window\'s Skills page.'],
   ['scripts', 'Tools run from the command line.'],

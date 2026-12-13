@@ -1,19 +1,24 @@
 """The timewarp as chosen from siphon.py's designs (Siphon), with depth: a big black hole far off in the sky to the left, tilted and hazed by the distance, ringed by the even glow of its event horizon; a stream of particles drawn off its disk that snakes across the sky in a rolling sine wave and grows as it comes nearer, to fall into an ornate hourglass standing close on the right, on an aetherial altar (altar.py), shaped like the owner's reference, whose energy has weight: it pools, drains, falls faster as it drops and splashes. When a warp is ready the stream stops and the power turns gently in the lower bulb; while warping the hole is cut off and the power spirals up out of the glass in a widening column and comes apart into wisps and motes drifting across the scene. The scene fades from darkness on the left to the altar's light on the right. Four states (dormant, filling, ready, warping), twelve frames each, the whole 355x200 scene at 4x.
 
-Run: python3 scripts/rift-art/timewarp.py <out-folder> [src/ui/timewarp]  (needs Pillow). Writes timewarp-<state>.png (the frames in a column), timewarp-bg.png (a still, 1420x800) and timewarp-<state>-still.png for the design canvas; with the second folder, also <state>.webp at the art's own size for the game.
+Run: python3 scripts/rift-art/timewarp.py <out-folder> [src/ui/timewarp]  (needs Pillow; with RIFT_TALL=1 and src/ui/timewarp/tall for the tall scene). Writes timewarp-<state>.png (the frames in a column), timewarp-bg.png (a still, 1420x800) and timewarp-<state>-still.png for the design canvas; with the second folder, also <state>.webp at the art's own size for the game.
 """
 import math, os, sys
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import scene
+# RIFT_TALL=1 paints the tall scene: 355x266, the sky higher over the altar and the black hole further up it, for a page
+# nearer 4:3 (a tablet on its side), where the wide scene would lose its sides or leave an empty band
+TALL = 66 if os.environ.get('RIFT_TALL') else 0
+scene.H += TALL                      # before altar reads it; Px sizes itself from it
 import altar
 from scene import Px, W, H, S, TEAL, GOLD, dith, ramp, mix, hsh, rgb
 from siphon import DISK, NEBULA, PILE, MOTES, nebula_at
 
 F = 12
-BX, BY, BR, BA, BT, ROT = 96, 52, 11, 50, 0.24, math.radians(-12)   # the black hole: centre, horizon, disk radius, tilt of the disk, its turn in the frame
+BX, BY, BR, BA, BT, ROT = 96, 52 + TALL // 3, 11, 50, 0.24, math.radians(-12)   # the black hole: centre, horizon, disk radius, tilt of the disk, its turn in the frame
 HAZE = 0.32                          # how much of the sky lies between us and the black hole
-HX, HB, HH, HW = 236, 150, 98, 20   # the hourglass: centre, foot, height, the glass's half-width (about 0.45 as wide as tall, as in the reference)
+HX, HB, HH, HW = 236, 150 + TALL, 98, 20   # the hourglass: centre, foot, height, the glass's half-width (about 0.45 as wide as tall, as in the reference)
 STATES = {
     #          how bright the hole burns, motes in the stream, its speed, the bulbs' fill, the energy's colour; link: the stream
     #          joins the hole to the glass; swirl: the power spins gently in the lower bulb ('low') or hard in both ('all');

@@ -30,6 +30,11 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; background: #07060d; overflow: hidden; }
+/* On phones and tablets the page itself must never move: pinned, it cannot be dragged or rubber-banded off the
+   game (iOS scrolled it under the game in landscape, leaving a band above or below); a double tap does not zoom;
+   and iOS does not enlarge text in landscape behind the layout's back. */
+html { position: fixed; inset: 0; overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { position: fixed; inset: 0; overscroll-behavior: none; }
 /* The game's boxes clip rather than hide: a hidden box can still be scrolled (by find-in-page, focus or
    scrollIntoView), and at 1280x720 the page once slid 142 x 80 px under the game and stayed there (playtest round 3). */
 body { background: radial-gradient(ellipse at 50% 50%, #14112a 0, #07060d 75%); }
@@ -453,12 +458,19 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .tw-teal { color: var(--teal); }
 .tw-pale { color: #b5fff0; }
 .upg-main > .tw { position: absolute; inset: 0; height: auto; overflow: hidden; background: linear-gradient(90deg, #06050c 25%, #13102a 60%); }
-/* The art's own 355x200 canvas, scaled up without smoothing to fit the page whole. It sits in the bottom right corner, so
-   any room left over is on its dark side (left) or above its sky, where the backdrop carries on the art's own edge. */
-.tw-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 100% 100%; image-rendering: pixelated; }
-.tw-panels { position: absolute; left: 18px; bottom: 18px; width: 430px; max-height: calc(100% - 36px); display: flex; flex-direction: column; gap: 10px; }
-.tw-glass { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #0b0a14c7; border: 1px solid #1f6f67; }
-.tw-rift.on { border-color: var(--teal); }
+/* The art's own canvas (355x200, or the tall scene's 355x266 on a page near 4:3: UpgradesRift.tsx), scaled up without
+   smoothing to fill the page (the owner: the art fills the frame), held by its foot: a wider page loses some of the
+   sky over the black hole, a narrower one a little of both sides. */
+.upg-main > .tw { --shade: 2px 2px 0 var(--ink); }
+.tw-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; image-rendering: pixelated; }
+/* The gauge and the cravings float over the scene's dark corner, under the black hole, as meditation's goals do over its
+   scene: no box round them, each row on its own see-through backing over a haze, so they read clearly and the art shows. */
+.tw-panels { position: absolute; left: 20px; bottom: 18px; width: 400px; max-height: calc(100% - 36px); display: flex; flex-direction: column; gap: 10px; isolation: isolate; }
+.tw-panels::before { content: ''; position: absolute; inset: -70px -90px -18px -20px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 75% 80% at 30% 62%, rgba(9, 8, 18, .88) 35%, rgba(9, 8, 18, .5) 62%, rgba(9, 8, 18, 0) 82%); }
+.tw-glass { display: flex; flex-direction: column; gap: 8px; }
+.tw-rift { padding: 10px 12px; background: rgba(20, 18, 34, .72); box-shadow: inset 0 0 0 2px #1f6f67; }
+.tw-glass .upg-lbl, .tw-glass .dim, .tw-crave { text-shadow: var(--shade); }
+.tw-rift.on { box-shadow: inset 0 0 0 2px var(--teal), 0 0 18px #3fe0c533; }
 .tw-rift > .row-between { justify-content: flex-start; }
 .tw-rift > .row-between > .upg-pix15 { margin-left: auto; }
 .tw-gauge { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 2px; }
@@ -470,11 +482,11 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .tw-run-bar span { display: block; width: 100%; height: 100%; background: var(--teal); transform-origin: 0 50%; }
 .tw-run-bar span { will-change: transform; }
 .tw-cravings { min-height: 0; overflow-y: auto; }
-.tw-crave { display: grid; grid-template-columns: 40px minmax(0, 1fr) 42px 76px; align-items: center; gap: 10px; padding: 6px 8px; background: #12101fcc; border: 1px solid #262248; }
+.tw-crave { display: grid; grid-template-columns: 40px minmax(0, 1fr) 42px 76px; align-items: center; gap: 10px; padding: 6px 8px; background: rgba(20, 18, 34, .72); box-shadow: inset 0 0 0 2px #3a3557; }
 .tw-crave-ico { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--ink); border: 1px solid #262248; }
 .tw-crave-ico .upg-coin { width: 22px; height: 22px; box-shadow: inset -4px -4px 0 var(--amber-lo); }
 .tw-crave .upg-btn.small { width: 100%; }
-.tw-crave.rest { grid-template-columns: 40px minmax(0, 1fr); border-style: dashed; }
+.tw-crave.rest { grid-template-columns: 40px minmax(0, 1fr); box-shadow: inset 0 0 0 1px #3a3557; opacity: .8; }
 .tw-ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Gear */
@@ -2048,6 +2060,8 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .tw-scene { position: relative; inset: auto; height: auto; aspect-ratio: 355 / 200; object-position: 50% 50%; }
 .portrait .tw-panels { position: relative; left: auto; bottom: auto; width: auto; max-height: none; }
 .portrait .tw-crave { grid-template-columns: 40px minmax(0, 1fr) 42px 86px; }
+/* Held upright the scene is whole above the gauge and cravings: nothing floats over it. */
+.portrait:not(.side) .tw-panels::before { display: none; }
 /* Meditation: the scene is a band across the top (Meditation.tsx, SceneCanvas); the goals, the weighing and the answer
    are a column under it. The answer's rows take two lines: what and Show, then impact, wait and value. */
 .portrait .med-haze { background: linear-gradient(180deg, rgba(9, 8, 18, 0) 140px, rgba(9, 8, 18, .94) 250px); }
@@ -2155,3 +2169,38 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .ending .face-name h1 { font-size: 34px; }
 .portrait .ending .face-name p { font-size: 18px; }
 .portrait .ending .face-name .btn { min-height: 54px; min-width: 200px; }
+
+/* ------------------------------------------------------------------
+   A phone on its side (stage.ts, `side`): the portrait layout, with the
+   stage (PORTRAIT_W wide) on the left and the panel scrolling on its right.
+   ------------------------------------------------------------------ */
+.portrait.side .main-body { flex-direction: row; overflow: hidden; }
+.portrait.side .stage { flex: none; width: 440px; height: auto; }
+.portrait.side .panel { flex: 1; min-width: 0; overflow: hidden auto; overflow-x: clip; border-top: 0; border-left: 4px solid var(--ink); }
+/* The Upgrades window on its side: the systems down the left as in the wide layout, the page scrolling on the right. */
+.portrait.side .upg { grid-template-columns: 196px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.portrait.side .upg-nav { flex-direction: column; flex-wrap: nowrap; align-items: stretch; padding: 4px 0; border-bottom: 0; border-right: 2px solid var(--panel-2); overflow: hidden auto; }
+.portrait.side .upg-navbtn { width: 100%; flex: none; min-height: 50px; flex-direction: row; justify-content: flex-start; gap: 8px; padding: 4px 10px; border-bottom: 0; border-left: 4px solid transparent; }
+.portrait.side .upg-navbtn.on { border-left-color: var(--amber); }
+.portrait.side .upg-navname { flex: 1; font-size: 11px; letter-spacing: 1px; text-align: left; }
+.portrait.side .upg-fc { flex: none; margin: 6px 8px 0; }
+.portrait.side .upg-btn.upg-med { margin: 6px 8px 4px; }
+/* Pages with two columns in the wide layout keep them: the window is wide enough. */
+.portrait.side .upg-main > .pg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.portrait.side .pg-board { width: 100%; max-width: 440px; }
+.portrait.side .upg-skills, .portrait.side .upg-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* The Timewarp on its side: as in the wide layout, the scene fills the page and the gauge and cravings float over its dark corner. */
+.portrait.side .upg-main { overflow: hidden; }
+.portrait.side .upg-main > .tw { position: absolute; inset: 0; display: block; overflow: hidden; background: linear-gradient(90deg, #06050c 25%, #13102a 60%); }
+.portrait.side .tw-scene { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-position: 50% 100%; }
+.portrait.side .tw-panels { position: absolute; left: 14px; bottom: 12px; width: 400px; max-height: 64%; gap: 6px; }
+.portrait.side .tw-glass { gap: 5px; }
+.portrait.side .tw-rift, .portrait.side .tw-crave { padding: 5px 8px; }
+.portrait.side .tw-crave-ico { width: 34px; height: 34px; }
+.portrait.side .tw-crave .upg-btn.small { min-height: 40px; }
+.portrait.side .upg-btn.tw-activate { min-height: 40px; padding: 4px 10px; }
+/* Meditation's goals stand on the right of the scene, as in the wide layout. */
+.portrait.side .med-haze { background: radial-gradient(ellipse 600px 560px at calc(100% - 250px) 50%, rgba(9, 8, 18, .94) 40%, rgba(9, 8, 18, .6) 62%, rgba(9, 8, 18, 0) 80%); }
+.portrait.side .med-choices { left: auto; right: 24px; top: 50%; transform: translateY(-50%); width: 460px; }
+/* The Hunt held upright: the tree takes the column's whole width and its perk's card follows under it (its labels ran into each other at half width). */
+.portrait:not(.side) .upg-main > .hunt { grid-template-columns: minmax(0, 1fr); gap: 10px; }

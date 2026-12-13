@@ -5,10 +5,12 @@
  * rest of the space goes to the layout itself: a wider panel, a bigger stage,
  * and the room and tower drawn at a larger zoom step.
  *
- * A phone held upright gets its own layout (`portrait`): PORTRAIT_W design
- * pixels wide, scaled to the window's width, with the room on top at
- * PORTRAIT_ROOM_ZOOM and the panel stacked under it (styles.css, "A phone held
- * upright"). Everything else, a phone on its side included, is the wide layout.
+ * A phone or tablet held upright gets its own layout (`portrait`): at least
+ * PORTRAIT_W design pixels wide, scaled to the window's width (a tablet's
+ * column is wider, not magnified past PORTRAIT_MAX_SCALE), with the room on top
+ * at PORTRAIT_ROOM_ZOOM and the panel stacked under it (styles.css, "A phone
+ * held upright"). A phone on its side gets the same parts side by side
+ * (`side`). Everything else, a tablet on its side included, is the wide layout.
  */
 export const MIN_W = 1420;
 export const MIN_H = 800;
@@ -32,16 +34,22 @@ export const TOWER_GAP = 28;
 
 /** Design width of the portrait layout: the room's 840 at half size, and a margin. */
 export const PORTRAIT_W = 440;
-/** A window narrower than this and taller than wide gets the portrait layout (a phone held upright; a tablet keeps the wide one). */
-export const PORTRAIT_MAX_W = 760;
+/** A window narrower than this and taller than wide gets the portrait layout (a phone or a tablet held upright). */
+export const PORTRAIT_MAX_W = 1100;
 /** The room's zoom in portrait: the 840x440 scene drawn 420x220. */
 export const PORTRAIT_ROOM_ZOOM = 0.5;
 /** Height of the portrait stage: the room's plate, its scene and its readouts (two rows) under it. */
 export const PORTRAIT_STAGE_H = 530;
+/** A window shorter than this and wider than tall is a phone on its side: the portrait column's stage and panel side by side (`side`). */
+export const SIDE_MAX_H = 500;
+/** Design height of a phone on its side: the portrait top bar and stage, so the room shows whole. */
+export const SIDE_H = 580;
 
 export interface Layout {
   /** The phone layout: one column, the stage on top and the panel under it. */
   portrait: boolean;
+  /** A phone on its side: the portrait layout's stage and panel side by side, the panel scrolling (`.portrait.side`). */
+  side: boolean;
   /** Screen pixels per design pixel. */
   scale: number;
   /** Size of the whole game in design pixels. */
@@ -75,8 +83,17 @@ export function isPortrait(windowW: number, windowH: number): boolean {
   return windowW < PORTRAIT_MAX_W && windowH > windowW * 1.15;
 }
 
+/** Widest a portrait design pixel gets, in CSS pixels: a tablet held upright gets a wider column, not bigger type. */
+export const PORTRAIT_MAX_SCALE = 1.5;
+
+/** Whether a window is a phone on its side: too short for the wide layout's text to be read. */
+export function isSideways(windowW: number, windowH: number): boolean {
+  return windowH < SIDE_MAX_H && windowW > windowH * 1.15;
+}
+
 export function computeLayout(windowW: number, windowH: number): Layout {
   if (isPortrait(windowW, windowH)) return portraitLayout(windowW, windowH);
+  if (isSideways(windowW, windowH)) return sideLayout(windowW, windowH);
   const fit = Math.min(windowW / MIN_W, windowH / MIN_H);
   // Small windows shrink the minimum layout to fit. Larger ones grow the scale
   // only by the square root of the extra room, and hand the rest to the layout.
@@ -101,7 +118,7 @@ export function computeLayout(windowW: number, windowH: number): Layout {
   // The roofs and ledges draw a little past the grid: keep TOWER_GAP clear before the cards (playtest round 3: the
   // Ziggurat's roof touched the gate card while 80 px stood empty on its left).
   const towerLeft = Math.round(clamp(free * 0.585 - (TOWER_W * towerZoom) / 2, 24, free - TOWER_GAP - TOWER_W * towerZoom));
-  return { portrait: false, scale, width, height, panel, extra: height - MIN_H, stageW, stageH, roomZoom, towerZoom, towerLeft };
+  return { portrait: false, side: false, scale, width, height, panel, extra: height - MIN_H, stageW, stageH, roomZoom, towerZoom, towerLeft };
 }
 
 /**
@@ -110,11 +127,26 @@ export function computeLayout(windowW: number, windowH: number): Layout {
  * the top bar; the panel takes the rest and scrolls.
  */
 function portraitLayout(windowW: number, windowH: number): Layout {
-  const scale = windowW / PORTRAIT_W;
-  const width = PORTRAIT_W;
+  const scale = Math.min(PORTRAIT_MAX_SCALE, windowW / PORTRAIT_W);
+  const width = Math.floor(windowW / scale);
   const height = Math.floor(windowH / scale);
   const stageH = PORTRAIT_STAGE_H;
   const towerZoom = Math.floor(Math.min((width - 24) / TOWER_W, (stageH - 96) / TOWER_H) * 20) / 20;
   const towerLeft = Math.round((width - TOWER_W * towerZoom) / 2);
-  return { portrait: true, scale, width, height, panel: width, extra: 0, stageW: width, stageH, roomZoom: PORTRAIT_ROOM_ZOOM, towerZoom, towerLeft };
+  return { portrait: true, side: false, scale, width, height, panel: width, extra: 0, stageW: width, stageH, roomZoom: PORTRAIT_ROOM_ZOOM, towerZoom, towerLeft };
+}
+
+/**
+ * A phone on its side: the portrait layout's parts, the stage (PORTRAIT_W wide)
+ * on the left and the panel scrolling on its right, scaled so the top bar and
+ * the stage fill the window's height. The wide layout there drew its text at
+ * under 9 CSS pixels.
+ */
+function sideLayout(windowW: number, windowH: number): Layout {
+  const scale = windowH / SIDE_H;
+  const width = Math.floor(windowW / scale);
+  const height = SIDE_H;
+  const stageH = PORTRAIT_STAGE_H;
+  const portrait = portraitLayout(PORTRAIT_W, PORTRAIT_W * 2);
+  return { ...portrait, side: true, scale, width, height, panel: width - PORTRAIT_W, stageW: PORTRAIT_W, stageH };
 }
