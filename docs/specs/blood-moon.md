@@ -183,8 +183,9 @@ by the red moon, climbed by the same climber with everything it has.
 - **B16** The Pentagram, its stones and dust, as the design page has them
   (built; the demons' pacts are B20). The win gives the board: ten places
   (five points, each for its own large stone, and five crossings for any
-  small one), twenty lines, ten tier I stones with four shards each in five
-  colours (one in 25 prismatic, matching any). A line lights where the two
+  small one), twenty lines, and no stones (the owner's call, 2026-12-13;
+  the design page's ten tier I stones were given until then). A stone has
+  four shards in five colours (one in 25 prismatic, matching any). A line lights where the two
   shards on it match; the shards turn by themselves to light the most. A
   stone burns at 40%, and 15% more for every lit line it meets. Large
   stones: Hourstone (fury builds 6% a tier slower, at most 60%), Pyrestone
@@ -559,3 +560,13 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   junk box; "what it gives" sums the board; a pact's rolls show how good
   they are. No rule changed (`afterSet` only reads). What is not built is
   in `ISSUES.md`.
+- 2026-12-13: the Pentagram starts empty (the owner's call: a player builds
+  it up from the blood towers' drops and learns it on the way). `newPenta`
+  gives no stones; a save from before `EMPTY_BOARD_SINCE` (version 20) has
+  its board taken back whole, with its pouch, dust, soul power and pacts.
+  `fullPenta` is the old starting board, for tests. Pacing with the bot
+  (`blood.cjs`, seed 1), all five blood towers, full board then empty:
+  Knight 49.7 to 51.1 game hours, Spellwright 53.1 to 46.7, Demon Hunter
+  29.2 to 34.4; every tower cleared. One seed moves single towers by
+  hours, so this shows no wall, not a pacing figure. The bot recuts only a
+  dark line between two stones now.

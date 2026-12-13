@@ -941,7 +941,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climber when the player is there to see it (`endingDue`, `playEnding` in
   `store/actions.ts`, `ending` in `c.firsts`; again from the Towers
   screen): a clear made away stays credited away (the away rule), and the
-  ending waits for the player instead. The win also gives the climber the Pentagram
+  ending waits for the player instead. The win also gives the climber the Pentagram,
+  empty (`newPenta`; the owner's call: it is built up from the blood towers' drops;
+  `fullPenta`, a stone in every place, is for tests)
   (`c.penta`, B16): numbers in `data/pentagram.ts` (family `moon`), every
   rule in `pentagram.ts`, which is the one owner of them (settling the
   shards, `stonePowers`, drops live and away, dust, `repairPenta`,
