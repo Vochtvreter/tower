@@ -185,7 +185,6 @@ export interface TowerLeg {
  */
 function farmAhead(g: Game, k: number): number {
   const copy: Game = { save: JSON.parse(JSON.stringify(g.save)) as Save, run: null };
-  copy.save.autoClimb = true;
   copy.save.runCount = Math.max(1, copy.save.runCount);
   enterTower(copy, hero(g).towerId);
   payAbsence(copy, 0, RULES.farmAheadHours * 3600);

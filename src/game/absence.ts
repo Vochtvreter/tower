@@ -74,8 +74,7 @@ function binomial(g: Game, n: number, p: number): number {
  * would, and the boss drops one drop a kill, kill by kill over the climbs the
  * stretch pays for, not in lumps of what the sample met (a kill is a clear). A climber out hunting brings its trophies home
  * at the same rate as the rest. The rift's places rest through all of it.
- * Null when no climber was climbing (none chosen, one that never set out, or
- * auto-climb off).
+ * Null when no climber was climbing (none chosen, or one that never set out).
  */
 export function payAbsence(g: Game, from: number, to: number): AbsencePay | null {
   // The alchemist condenses and brews through all of it, climbing or not (alchemy.md, A16, A17): after the potions
@@ -89,8 +88,8 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
 }
 
 function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
-  // A climber who has never set out, or who waits at the gate for the player (auto-climb off), does not climb alone.
-  if (!g.save.classId || !(to > from) || !g.save.autoClimb || g.save.runCount === 0) return null;
+  // A climber who has never set out does not climb alone.
+  if (!g.save.classId || !(to > from) || g.save.runCount === 0) return null;
   const c = hero(g);
   const towerId = g.run?.towerId ?? hero(g).towerId;
   if (!TOWERS[towerId] || !towerOpen(g, towerId)) return null;

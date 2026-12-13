@@ -40,6 +40,7 @@ import {
   levelCap,
   leastStat,
   pactPowers,
+  idleAtGate,
 } from '../game/sim';
 import type { Character, PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
@@ -60,7 +61,7 @@ import { Glass } from './SpeedControl';
 import { Hold } from './Hold';
 import { PathMark, TrainMark } from './PathMark';
 import { Sprite } from './Sprite';
-import { meditateFromUpgrades } from '../meditating';
+import { meditateFromUpgrades, meditationWaits } from '../meditating';
 import { foeBarColor } from './room/Foe';
 import { paceWait } from './ForecastView';
 
@@ -190,14 +191,12 @@ function LiveStrip() {
   const max = heroStatsNow().maxHp;
   const head = run.phase === 'dead' ? 'Fallen' : run.phase === 'victory' ? 'Cleared' : 'Still climbing';
   const c = hero(game);
-  // At the gate there is no climb to follow: the strip says the next one waits for the window (QA systems 2.15).
+  // At the gate there is no climb to follow: the strip says the next one is about to set off (it does not wait for this window).
   if (run.phase === 'gate')
     return (
       <div ref={box} class="upg-live gate" role="status">
         <span class="upg-lbl">At the gate</span>
-        <span class="upg-live-room" {...tipProps('At the gate', 'The next climb does not set off while this window is open: close it and the countdown runs on.')}>
-          {game.save.autoClimb ? 'The next climb waits while Upgrades is open' : 'Waiting to climb'}
-        </span>
+        <span class="upg-live-room">{idleAtGate(game) ? 'Waiting to climb' : 'The next climb sets off in a moment'}</span>
       </div>
     );
   return (
@@ -303,14 +302,14 @@ function Body({ u }: { u: UpgradesView }) {
           <span class="upg-lbl soft">Next climb · forecast</span>
           <Corner start={start} />
         </div>
-        {/* A way to meditation from here (ux T10): at the gate it sits down; mid-climb it asks for the next gate, and shows it is asked (R2 ux T5). */}
-        {game.run?.phase === 'gate' ? (
+        {/* A way to meditation from here (ux T10): it sits down, ending a climb underway; where that waits for the gate (an attempt on the final boss) it asks for the next gate, and shows it is asked (R2 ux T5). */}
+        {!meditationWaits() ? (
           <button
             type="button"
             class="upg-btn small upg-med"
             data-track="upgrades-meditate"
             onClick={meditateFromUpgrades}
-            {...tipProps('Meditate', 'Closes this and sits down to weigh every upgrade for a goal you pick. Free; the next climb waits.')}
+            {...tipProps('Meditate', 'Closes this and sits down to weigh every upgrade for a goal you pick. Free. A climb underway ends where it stands, as a retreat; the next sets off when you rise.')}
           >
             Meditate
           </button>
@@ -321,7 +320,7 @@ function Body({ u }: { u: UpgradesView }) {
             data-track="upgrades-meditate-next"
             aria-pressed={ui.meditateNext}
             onClick={meditateFromUpgrades}
-            {...tipProps(ui.meditateNext ? 'Meditating at the gate' : 'Meditate at the gate', ui.meditateNext ? 'When this climb ends, this window closes and you sit down to meditate. Press again to take it back.' : 'Meditation is at the gate, between climbs. Press to sit down as soon as this climb ends; the climb goes on until then.')}
+            {...tipProps(ui.meditateNext ? 'Meditating at the gate' : 'Meditate at the gate', ui.meditateNext ? 'When this climb ends, this window closes and you sit down to meditate. Press again to take it back.' : 'Press to sit down as soon as this fight ends; it goes on until then.')}
           >
             {ui.meditateNext ? '✓ Meditate after climb' : 'Meditate after climb'}
           </button>

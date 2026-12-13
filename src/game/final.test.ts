@@ -83,11 +83,11 @@ describe('reaching the final boss', () => {
     expect(hero(g).towers[SUMMIT.id].cleared).toBe(false);
     expect(bloodMoon(g)).toBe(false);
     expect(hero(g).towers[SUMMIT.id].share).toBe(run.result?.final?.share);
-    // Back at a tower, auto-climb goes on as before.
+    // Back at a tower, the climbs go on as before.
     expect(idleAtGate(g)).toBe(false);
   });
 
-  it('auto-climb never starts an attempt', () => {
+  it('the gate never starts an attempt by itself', () => {
     const g = after();
     enterTower(g, SUMMIT.id);
     g.run!.result = null;
@@ -407,7 +407,6 @@ describe('forecasting an attempt', () => {
     // A real attempt on the same dice ends where the forecast's did.
     const real: Game = { save: JSON.parse(JSON.stringify(g.save)), run: null };
     real.save.seed = Math.imul(1, 0x9e3779b1) >>> 0;
-    real.save.autoClimb = false;
     enterTower(real, SUMMIT.id);
     beginClimb(real);
     runUntil(real, (x) => x.run!.phase === 'dead' || x.run!.phase === 'victory', 1800);

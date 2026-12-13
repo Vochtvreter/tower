@@ -80,7 +80,8 @@ often to spend is worth more. Later, upgrades will make the window longer.
   frozen tab, a sleeping computer). The climber is paid for the stretch by
   A1's rule (`earningSeconds`), at the rate a few climbs played on a copy
   of the save earn (`payAbsence`): experience, gold and drops. A climber
-  that never set out or has auto-climb off is paid nothing, and the rift's
+  that never set out is paid nothing (there was an auto-climb switch until
+  2026-12-13; climbs loop by themselves now), and the rift's
   places rest through it. *Revised 2026-12-11 (playtest, round 1: all eight
   players; the owner's rule that closing the game is never worse than
   leaving it open):* it reaches floors and clears as an open tab would. Of

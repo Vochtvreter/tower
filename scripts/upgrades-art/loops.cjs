@@ -54,7 +54,6 @@ async function record(browser, loop) {
         const c = game.save.chars[classId];
         c.level = 12;
         if (loop.learn) c.skills = [...c.skills, loop.learn];
-        game.save.autoClimb = false;
       });
       store.setCamera('room');
       store.startClimb();

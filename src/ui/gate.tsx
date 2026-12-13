@@ -1,16 +1,14 @@
 /**
  * The gate's controls, shared by the tower map's gate card and the room's gate
- * bar (`room/Gate.tsx`): the start button with auto-climb's countdown, Meditate,
- * auto-climb's switch, and the last climb's result in a few words.
+ * bar (`room/Gate.tsx`): the start button with the countdown to the next climb, the boss, the hunt
+ * and the last climb's result in a few words (Meditate is in the top bar).
  */
 
 import { useRef } from 'preact/hooks';
 import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, monsterName } from '../game/data';
 import { bloodMoon, bossWaits, climbing, finalOpen, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
-import { attemptBoss, cancelTravel, game, dismissClear, startClimb, tipProps, toggleAuto, toggleHunt, travel, ui, useFrame } from '../store';
-import { meditationInvites, openMeditation } from '../meditating';
-import { chores } from './chores';
+import { attemptBoss, cancelTravel, chooseOnward, game, dismissClear, startClimb, tipProps, toggleHunt, travel, ui, useFrame } from '../store';
 import { forecastFor } from '../forecasting';
 import { css } from './css';
 import { Sprite } from './Sprite';
@@ -75,55 +73,50 @@ function ordinal(n: number): string {
 }
 
 /**
- * The start button's words, and with auto-climb the countdown to the next climb filling
- * it: redrawn every frame the countdown moves.
+ * The short rest before the next climb sets off by itself, as a line filling: nothing to press (the owner's call:
+ * climbs loop). Redrawn every frame the rest runs.
  */
-function ClimbLabel({ label, counting }: { label: string; counting: boolean }) {
-  const box = useRef<HTMLSpanElement>(null);
+function GateRest() {
+  const box = useRef<HTMLDivElement>(null);
   useFrame(box);
   const run = game.run!;
   return (
-    <>
-      {counting && <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />}
-      <span ref={box}>{label}</span>
-      {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
-    </>
+    <div ref={box} class="gate-rest" role="progressbar" aria-label="The next climb sets off by itself">
+      <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />
+    </div>
   );
 }
 
-/** Start the climb, or climb again, with auto-climb's countdown in it. */
+/**
+ * Before a climber's first climb, and before an attempt on the final boss, the button that starts it. At every
+ * other gate the next climb sets off by itself, and the rest before it shows as a line.
+ */
 export function ClimbButton({ big = false }: { big?: boolean }) {
-  const r = game.run!.result;
+  if (!idleAtGate(game)) return <GateRest />;
   return (
     <button type="button" class={`btn primary ${big ? 'big' : ''} climb-btn`} onClick={startClimb}>
-      <ClimbLabel label={r ? 'Climb again' : 'Start the climb'} counting={!idleAtGate(game)} />
+      {game.run!.result ? 'Climb again' : 'Start the climb'}
     </button>
   );
 }
 
-export function MeditateButton() {
-  const name = hero(game).name;
-  // A ring while it is worth pointing at (ux T10): emphasis, not words.
-  const invite = meditationInvites(chores().length);
+/**
+ * What the climber does once the tower it stands at is cleared: farm it, or progress by itself to the tower the
+ * clear opened (`onwardTower` in the simulation is the rule). It counts from the next gate. Shown once the climber
+ * has set out, at the gate and on the Towers screen.
+ */
+export function OnwardSwitch() {
+  if (!game.save.classId || game.save.runCount === 0) return null;
+  const on = !!hero(game).onward;
+  const tip = 'Farm: the climbs stay in this tower after it is cleared. Progress: once this tower is cleared and the next one is open, the next climb sets off there by itself. Only while you are at the game: a climber left alone stays where it is.';
   return (
-    <button
-      type="button"
-      class={`btn meditate-btn ${invite ? 'todo' : ''}`}
-      onClick={openMeditation}
-      {...tipProps('Meditate', `${name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, and weighs every upgrade (points, levels, gear, tiers and skills) for the goal you pick. Free. The next climb waits until ${name} rises.`)}
-    >
-      Meditate
+    <button type="button" class={`onward ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label="Progress to the next tower when this one is cleared" data-track={on ? 'onward-farm' : 'onward-progress'} onClick={() => chooseOnward(!on)} {...tipProps('Farm or progress', tip)}>
+      <span class={on ? '' : 'lit'}>Farm</span>
+      <i aria-hidden="true">
+        <b />
+      </i>
+      <span class={on ? 'lit' : ''}>Progress</span>
     </button>
-  );
-}
-
-/** Auto-climb's one switch (the top bar's went: docs/ui-audit.md, N4), wherever the gate is shown. */
-export function AutoClimbRow({ short }: { short?: boolean } = {}) {
-  return (
-    <label class="auto-row" {...tipProps('Climb again automatically', 'When on, the next climb starts by itself after a short wait here at the gate. The wait holds while Settings or the Upgrades window is open.')}>
-      <input type="checkbox" checked={game.save.autoClimb} onChange={toggleAuto} />
-      <span>{short ? 'Auto-climb' : 'Climb again automatically'}</span>
-    </label>
   );
 }
 
@@ -208,7 +201,7 @@ export function clearShown(): string | null {
 
 /**
  * After a tower's first clear the gate shows it until the player has seen it (`Character.newClear`), so the moment
- * is not missed however many climbs auto-climb has made since: what opened, a way there, and OK, which puts it away.
+ * is not missed however many climbs have been made since: what opened, a way there, and OK, which puts it away.
  * It holds nothing up for a tab left alone; a player seen in the last 20 seconds holds the gate's countdown with it
  * (store/loop.ts). Null while there is nothing to show. Away from that gate (mid-climb, at another tower, or
  * from time away) the panel shows it (`PanelClear`), so a clear made while the player looked elsewhere waits for them.
@@ -226,8 +219,8 @@ export function ClearNews({ small = false, id = clearShown(), panel = false, bar
   const wins = f && f.towerId === id ? f.clears / f.climbs : null;
   const often = wins !== null && wins < 0.5 ? ` Your climbs beat ${boss} about ${Math.round(wins * 100)}% of the time; each win drops one.` : '';
   const stayTip = waits.waiting
-    ? `Puts this away. Auto-climb goes on climbing this tower to beat ${boss}: each win drops what raises one more piece.${often}`
-    : 'Puts this away. Auto-climb goes on farming this tower either way; the Towers screen takes you on any time.';
+    ? `Puts this away. The climbs go on in this tower to beat ${boss}: each win drops what raises one more piece.${often}`
+    : 'Puts this away. The climbs go on farming this tower either way; the Towers screen takes you on any time.';
   // The pieces in words that add up (round 4: "2 pieces still wait (0 of 3 raised)" left the drop in hand out).
   const inHand = waits.pieces - waits.raised - waits.waiting;
   // Stay and Travel weigh the same (playtest round 3: a bright Stay was clicked meaning to travel); while pieces wait,

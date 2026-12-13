@@ -62,7 +62,6 @@ describe('forecast', () => {
     const tally = simulate(g.save, { climbs: 1 });
     // Replay the first forecast climb for real: same seed, same build.
     g.save.seed = Math.imul(1, 0x9e3779b1) >>> 0;
-    g.save.autoClimb = false;
     enterTower(g);
     beginClimb(g);
     while (g.run!.phase !== 'gate') step(g, 0.05);
@@ -79,7 +78,6 @@ describe('forecast', () => {
     raise(g, 8);
     const tally = simulate(g.save, { climbs: 1 });
     g.save.seed = Math.imul(1, 0x9e3779b1) >>> 0;
-    g.save.autoClimb = false;
     enterTower(g);
     beginClimb(g);
     while (g.run!.phase !== 'gate') step(g, 0.05);

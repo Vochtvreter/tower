@@ -24,7 +24,7 @@ import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
 import { moonIntro } from './moonWords';
 import { moonStain } from './scenery/install';
-import { AutoClimbRow, BossButton, ClimbButton, ClearNews, awayNews, clearShown, HuntRow, MeditateButton, resultLine, resultTitle } from './gate';
+import { BossButton, OnwardSwitch, ClimbButton, ClearNews, awayNews, clearShown, HuntRow, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -663,7 +663,6 @@ function GateCard() {
         )}
       </div>
       <ClimbButton big />
-      <MeditateButton />
       <BossButton />
       <ClearNews />
       {nextTower && !clearShown() && (
@@ -672,7 +671,7 @@ function GateCard() {
         </button>
       )}
       <HuntRow />
-      <AutoClimbRow />
+      <OnwardSwitch />
     </div>
   );
 }
