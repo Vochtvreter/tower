@@ -7,10 +7,10 @@
  * a save at the final boss's fall it plays the blood towers the same way.
  */
 
-import { activateWarp, beginClimb, chooseClass, enterTower, hero, migrateSave, newGame, restRift, spendWarp, step, tierOf } from '../src/game/sim';
+import { activateWarp, bandOwned, beginClimb, chooseClass, enterTower, hero, migrateSave, newGame, restRift, spendWarp, step, tierOf } from '../src/game/sim';
 import { FARM_SECONDS, feedRift, manage, newRiftTally, wayBack } from '../src/game/bot';
 import { payAbsence } from '../src/game/absence';
-import { SET_ONE_ORDER, SET_TWO_ORDER, TOWERS, T_GATE } from '../src/game/data';
+import { BAND_GOLD, SET_ONE_ORDER, SET_TWO_ORDER, TOWERS, T_GATE } from '../src/game/data';
 import { applyTuning } from '../src/game/tuning';
 import type { Tuning } from '../src/game/tuning';
 import { PIECES } from '../src/game/types';
@@ -75,6 +75,11 @@ export interface TowerLeg {
   /** The longest wait between first reaching one floor and the next (or the clear), in game hours, and the floor waited on. */
   dryHours: number;
   dryFloor: number;
+  /** Gold and banked experience held as the tower was left, the gold as a share of what this tower's whole band of gear costs, and the share of that band owned. */
+  gold: number;
+  xp: number;
+  goldOverBand: number;
+  bandOwned: number;
 }
 
 export interface CalendarResult {
@@ -186,6 +191,10 @@ export function playCalendar(playerId: string, classId: ClassId, seed: number, r
       tiers: PIECES.reduce((a, p) => a + tierOf(c, p), 0),
       dryHours: dry / 3600,
       dryFloor,
+      gold: c.gold,
+      xp: c.xp,
+      goldOverBand: c.gold / BAND_GOLD[c.classId][tierBase + index],
+      bandOwned: bandOwned(c, tierBase + index + 1),
     };
   };
 

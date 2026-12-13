@@ -4,7 +4,7 @@
  * (every material, where it drops, what is held).
  */
 
-import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, UP_PAY, statText } from '../game/data';
+import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, UP_PAY, monsterName, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
 import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
 import type { Character, EffectId, Game, Piece } from '../game/types';
@@ -52,7 +52,8 @@ export function MatIcon({ mat, size, dark }: { mat: string; size: number; dark?:
 
 /** The monsters that drop a material, by name. */
 function droppedBy(mat: string): string[] {
-  return droppersOf(mat).map((type) => ENEMIES[type]?.name ?? type);
+  const moon = Object.values(TWINS).includes(mat);
+  return droppersOf(mat).map((type) => monsterName(type, ENEMIES[type]?.name ?? type, moon));
 }
 
 /** Where a material drops, for its tip: who drops it, if any monster does, and in which tower. */
@@ -504,7 +505,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
             </span>
           )}
           {cost && <PathMark up={{ kind: 'tier', piece }} />}
-          {cost && back && back !== here && raiseWhy && <GoChip towerId={back} mat={cost.mat} from={`raise:${piece}`} why={`Raising it takes ${MAT_NAME[cost.mat]}, which ${ENEMIES[TOWERS[back].boss]?.name ?? 'its boss'} drops in ${TOWERS[back].name}.`} />}
+          {cost && back && back !== here && raiseWhy && <GoChip towerId={back} mat={cost.mat} from={`raise:${piece}`} why={`Raising it takes ${MAT_NAME[cost.mat]}, which ${monsterName(TOWERS[back].boss, ENEMIES[TOWERS[back].boss]?.name ?? 'its boss', !!TOWERS[back].moon)} drops in ${TOWERS[back].name}.`} />}
           {cost && (
             <button
               type="button"
