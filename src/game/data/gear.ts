@@ -321,6 +321,16 @@ export let ELITE_RARE = 5;
 export let DROP_BOTTOM = 0.4;
 export let DROP_TOP = 1.6;
 
+/**
+ * Experiments on regen (the Knight's Mending), both off at 0, where the game plays exactly as without them.
+ * Regen is a trickle: late climbs end struck down from four fifths of health in seconds, and a flat trickle,
+ * however big, changes none of them. `MEND_SURGE`: regen is this many times bigger for each share of health
+ * missing (at 8, a climber at half health mends five times as fast). `MEND_KILL`: every kill heals this many
+ * seconds' worth of regen at once.
+ */
+export let MEND_SURGE = 0;
+export let MEND_KILL = 0;
+
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
 export const GEAR_DIALS: Record<string, ScalarDial> = {
   BAND_RISE: { family: 'gear', get: () => BAND_RISE, set: (v) => (BAND_RISE = v) },
@@ -330,6 +340,8 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
   UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
+  MEND_SURGE: { family: 'gear', get: () => MEND_SURGE, set: (v) => (MEND_SURGE = v) },
+  MEND_KILL: { family: 'gear', get: () => MEND_KILL, set: (v) => (MEND_KILL = v) },
   UP_PAY_RANKS: { family: 'gear', get: () => UP_PAY_RANKS, set: (v) => (UP_PAY_RANKS = v) },
   CAP_RARES: { family: 'gear', get: () => CAP_RARES, set: (v) => (CAP_RARES = v) },
   TIER_BOSS: { family: 'gear', get: () => TIER_BOSS, set: (v) => (TIER_BOSS = v) },

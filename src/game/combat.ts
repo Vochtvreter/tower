@@ -40,6 +40,7 @@ import {
   STUN_GUARD,
   ECLIPSE,
   MOON_MOVES,
+  MEND_KILL,
 } from './data';
 import type { MoonMove } from './data';
 import type { TowerRule } from './data';
@@ -406,6 +407,8 @@ function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy, plain = false
   // Hunger heals on a kill; Requiem quickens.
   if (pact.hunger > 0) healHero(g, run, statsAt(g), Math.round(statsAt(g).maxHp * pact.hunger));
   if (pact.requiem[0] > 0) run.requiem = pact.requiem[1];
+  // The kill experiment: a kill mends seconds' worth of regen at once.
+  if (MEND_KILL > 0 && statsAt(g).regen > 0 && run.hp > 0) healHero(g, run, statsAt(g), statsAt(g).regen * MEND_KILL);
   const stones = stonePowers(hero(g));
   // The Soulstone grows with every elite and boss slain this climb.
   if ((e.elite || e.boss) && stones.soul > 0) run.souls = (run.souls ?? 0) + 1;

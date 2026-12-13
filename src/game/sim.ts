@@ -5,7 +5,7 @@
  * code outside `src/game/` may use, so everything there imports from `./sim`.
  */
 
-import { FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, SEAR_TIME } from './data';
+import { MEND_SURGE, FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, SEAR_TIME } from './data';
 import type { Enemy, Game, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
@@ -157,6 +157,8 @@ export function step(g: Game, dt: number) {
     if (hero(g).alchemy) tickPotions(hero(g), dt);
     const stats = statsAt(g);
     let regen = stats.regen;
+    // The surge experiment: the more health is missing, the faster the gear mends.
+    if (MEND_SURGE > 0 && regen > 0) regen *= 1 + MEND_SURGE * Math.max(0, 1 - run.hp / stats.maxHp);
     // Unbroken: a knight below half health pulls himself back together.
     if (uses(hero(g), 'unbroken') && run.hp < stats.maxHp * skillNumbers().unbrokenBelow) regen += stats.maxHp * skillNumbers().unbroken;
     if (regen > 0 && run.hp > 0) healHero(g, run, stats, regen * dt);
