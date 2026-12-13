@@ -11,7 +11,7 @@ import type { Character, Piece, PointId, Save } from './types';
 import type { LineDef } from './data';
 import { PIECES, POINT_IDS } from './types';
 import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
-import { bandOf, bandTop, bandsOpen, rankAfter, canPay, lineOf, lookName, maxRank, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierCost, tierOf, tiersOf, upPays } from './gear';
+import { bandOf, bandTop, bandsOpen, rankAfter, canPay, lineOf, lookName, maxRank, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierChest, tierCost, tierOf, tiersOf, upPays } from './gear';
 import { perkOpen, perkPrice, perkRank } from './perks';
 import { levelCap } from './character';
 import { bind, bindCost, graft, graftCost, pactOf, pactText, stepUps, stoneById } from './pentagram';
@@ -179,6 +179,7 @@ function tierRanks(c: Character, piece: Piece, have: Holdings): number {
   const wallet = { mats: { ...have.mats }, gold: have.gold };
   const t = tierCost(tier);
   payMats(wallet, tier, 'boss', Math.min(t.n, canPay(wallet, tier, 'boss')));
+  payMats(wallet, tier, 'chest', Math.min(tierChest(tier).n, canPay(wallet, tier, 'chest')));
   let k = 0;
   // Each rank in turn as buying steps (`rankAfter`: under the moon the Ascended ranks are passed in one step).
   for (let rank = rankAfter(c, cap); rank <= top; rank = rankAfter(c, rank)) {
@@ -282,6 +283,8 @@ export function costOf(up: Upgrade, c: Character): Cost {
         const tier = tierOf(c, up.piece) + 1;
         const t = tierCost(tier);
         cost.mats.push({ kind: 'boss', band: tier, mat: t.mat, n: t.n });
+        const chest = tierChest(tier);
+        if (chest.n > 0) cost.mats.push({ kind: 'chest', band: tier, mat: chest.mat, n: chest.n });
       }
       // The ranks weighed with it, each line's from where it stands.
       const add = (m: MatPrice) => {

@@ -33,6 +33,7 @@ import {
   PLACE_LINES,
   pouchOf,
   recutCost,
+  carveProblem,
   recutOdds,
   shardLines,
   recutProblem,
@@ -56,7 +57,8 @@ import type { Pact, Penta, Stone } from '../game/types';
 import { addPainter, reducedMotion } from '../render/loop';
 import { PENTA_ART, PRISM_INK, SHARD_HI, SHARD_INK, SHARD_LO, STONE_GLYPH, STONE_INK, TIER_METAL, boardMood, boardPainter, placeBox, stoneArt } from '../render/pentagram';
 import type { BoardView } from '../render/pentagram';
-import { game, pentaBind, pentaTab, pentaFind, pentaGraft, pentaGraftAll, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaKeepRoll, pentaDropRoll, pentaSet, pentaTakeOut, pentaTap, pentaTransmute, pentaUndo, pentaVision, pentaTakeVision, pentaDropVision, pressTwice, tipProps, ui, viewUpgrades } from '../store';
+import { Sprite } from './Sprite';
+import { game, pentaCarve, pentaBind, pentaTab, pentaFind, pentaGraft, pentaGraftAll, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaKeepRoll, pentaDropRoll, pentaSet, pentaTakeOut, pentaTap, pentaTransmute, pentaUndo, pentaVision, pentaTakeVision, pentaDropVision, pressTwice, tipProps, ui, viewUpgrades } from '../store';
 import type { UpgradesView } from '../store';
 import { fmt } from './common';
 import { PathMark } from './PathMark';
@@ -268,6 +270,7 @@ function facing(line: number, props: Record<string, unknown>) {
  */
 function Shards({ p, s, place }: { p: Penta; s: Stone; place: number | null }) {
   const faces = place === null ? [] : shardLines(p, place);
+  const carving = place === null || (p.chisels ?? 0) < 1 ? undefined : ui.upgrades?.carve;
   return (
     <div class="pg-shards">
       {s.shards.map((x, i) => {
@@ -278,8 +281,17 @@ function Shards({ p, s, place }: { p: Penta; s: Stone; place: number | null }) {
               <small>{shardName(x).slice(0, 3)}</small>
             </span>
           );
-        const problem = recutProblem(p, s.id, i);
         const face = faces[i];
+        // Carving with a Moon Chisel: the shards pick which one is carved, and its colour is picked under them (`Carving`).
+        if (carving !== undefined)
+          return (
+            <button type="button" key={i} class={`pg-port ${face.lit ? 'lit' : 'dark'} ${carving === i ? 'armed' : ''}`} aria-pressed={carving === i} data-track="penta-carve-shard" onClick={() => viewUpgrades((v) => (v.carve = i))} {...facing(face.line, tipProps(`Carve the ${shardName(x).toLowerCase()} shard`, `Faces ${lineName(p, face.line)}, ${face.lit ? 'lit' : 'dark'}. Pick it, then the colour it takes.`))}>
+              <ShardGem c={x} />
+              <small>{shardName(x).slice(0, 3)}</small>
+              <span class="pg-cost">carve</span>
+            </button>
+          );
+        const problem = recutProblem(p, s.id, i);
         const key = `penta-recut:${s.id}:${i}`;
         const armed = ui.upgrades?.arm?.id === key;
         const odds = armed ? recutOdds(p, s.id, i) : null;
@@ -537,6 +549,43 @@ function StatBox({ s, value, lines, label, extra, children }: { s: Stone; value:
   );
 }
 
+/**
+ * The Moon Chisels held (a chest's rare bonus under the moon, chests.md C9) and the switch that carves with one: the
+ * shards then pick which is carved, and the five colours show to pick from. Nothing shows with no chisel held.
+ */
+function Chisel({ p, s }: { p: Penta; s: Stone }) {
+  const n = p.chisels ?? 0;
+  if (n < 1) return null;
+  const carving = ui.upgrades?.carve;
+  const on = carving !== undefined;
+  return (
+    <div class="pg-chisel">
+      <button
+        type="button"
+        class={`upg-btn small ${on ? 'on' : ''}`}
+        aria-pressed={on}
+        data-track="penta-carve"
+        onClick={() => viewUpgrades((v) => (on ? delete v.carve : (v.carve = -1)))}
+        {...tipProps('Moon Chisel', `A rare find in the chests of the blood towers. It carves one shard of a stone on the board to the colour you pick, where a recut rolls it anew. You hold ${n}.`)}
+      >
+        <Sprite name="chisel" size={18} /> {on ? 'Carving' : 'Carve'} · {n}
+      </button>
+      {on && carving! < 0 && <span class="pg-h">Pick a shard</span>}
+      {on &&
+        carving! >= 0 &&
+        Array.from({ length: COLOURS }, (_, colour) => {
+          const problem = carveProblem(p, s.id, carving!, colour);
+          return (
+            <button type="button" key={colour} class={`pg-port ${problem ? 'off' : ''}`} data-track="penta-carve-colour" {...guarded(problem, () => pentaCarve(s.id, carving!, colour))} {...tipProps(`Carve it ${shardName(colour).toLowerCase()}`, problem ?? 'Spends one Moon Chisel. For good.')}>
+              <ShardGem c={colour} />
+              <small>{shardName(colour).slice(0, 3)}</small>
+            </button>
+          );
+        })}
+    </div>
+  );
+}
+
 /** The dust held, with its mark. */
 function Dust({ p }: { p: Penta }) {
   return (
@@ -585,6 +634,7 @@ function PlaceCard({ p, place }: { p: Penta; place: number }) {
       <StatBox s={s} value={stoneValue(s.kind, s.tier, burnAt(p, place))} lines={lines} />
       <RecutLabel p={p} s={s} />
       <Shards p={p} s={s} place={place} />
+      <Chisel p={p} s={s} />
       <div class="row pg-acts">
         <Dust p={p} />
         <button type="button" class="upg-btn small" data-track="penta-out" onClick={() => pentaTakeOut(place)}>

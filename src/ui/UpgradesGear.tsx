@@ -8,7 +8,7 @@ import { shownPart } from '../game/sim';
 import { lens } from './lens';
 import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, UP_PAY, monsterName, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
+import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
 import type { Character, EffectId, Game, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
@@ -62,6 +62,7 @@ function droppedBy(mat: string): string[] {
 /** Where a material drops, for its tip: who drops it, if any monster does, and in which tower. */
 function dropsWhere(mat: string): string {
   const by = droppedBy(mat);
+  if (matInfo(mat)?.kind === 'chest') return `Found only in the treasure chests of ${towerOf(mat)}.`;
   return by.length ? `Dropped by ${by.join(', ')} in ${towerOf(mat)}.` : `It drops in ${towerOf(mat)}.`;
 }
 
@@ -403,6 +404,9 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const cost = prog.last ? null : costOf(next);
   const raiseWhy = tierProblem(game, piece);
   const canRaise = cost ? canPay(c, next, 'boss') : 0;
+  // And a few of what only that tower's chests hold (chests.md, C6).
+  const chest = cost ? tierChest(next) : null;
+  const canChest = chest ? canPay(c, next, 'chest') : 0;
   // Only once the piece has nothing left to buy below its tier's top does the raise hold it back.
   const back = prog.full ? tierWaitsOn(c, piece) : null;
   return (
@@ -507,6 +511,14 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
               </span>
             </span>
           )}
+          {chest && chest.n > 0 && (
+            <span class="upg-cost" {...tipProps(MAT_NAME[chest.mat], `Found only in the treasure chests of ${TOWERS[TOWER_ORDER[next - 1]].name}, about one chest in two. A later tower's will do.`)}>
+              <MatIcon mat={chest.mat} size={24} />
+              <span class={canChest < chest.n ? 'short' : ''}>
+                {fmt(canChest)}/{fmt(chest.n)}
+              </span>
+            </span>
+          )}
           {cost && <PathMark up={{ kind: 'tier', piece }} />}
           {cost && back && back !== here && raiseWhy && <GoChip towerId={back} mat={cost.mat} from={`raise:${piece}`} why={`Raising it takes ${MAT_NAME[cost.mat]}, which ${monsterName(TOWERS[back].boss, ENEMIES[TOWERS[back].boss]?.name ?? 'its boss', !!TOWERS[back].moon)} drops in ${TOWERS[back].name}.`} />}
           {cost && (
@@ -592,8 +604,8 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
 
 /* ---------------------------------------------------------------- the material bag */
 
-const RARITY: Record<'common' | 'rare' | 'boss', [name: string, color: string]> = { common: ['Common', '#b9b3d9'], rare: ['Rare', '#c9a7ff'], boss: ['Boss', '#ffb84a'] };
-const rarityOf = (kind: MatKind): 'common' | 'rare' | 'boss' => (kind === 'rare' || kind === 'boss' ? kind : 'common');
+const RARITY: Record<'common' | 'rare' | 'boss' | 'chest', [name: string, color: string]> = { common: ['Common', '#b9b3d9'], rare: ['Rare', '#c9a7ff'], boss: ['Boss', '#ffb84a'], chest: ['Chest', '#f2b53a'] };
+const rarityOf = (kind: MatKind): 'common' | 'rare' | 'boss' | 'chest' => (kind === 'rare' || kind === 'boss' || kind === 'chest' ? kind : 'common');
 
 function Bag({ c, u }: { c: Character; u: UpgradesView }) {
   const b = u.bag;
@@ -606,7 +618,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
     const reached = (hero(game).towers[towerId]?.best ?? 0) > 0 || hero(game).towers[towerId]?.cleared === true;
     // Rares pay for each band's last ranks and boss drops for tiers; a common pays for the lines of its role.
     const used = rarity !== 'common' || (Object.keys(TOWER_MATS[towerId]) as MatKind[]).some((k) => TOWER_MATS[towerId][k] === id && roles.has(k as never));
-    return { id, name: MAT_NAME[id], towerId, tower: TOWERS[towerId].name, rarity, held, found: held > 0 || reached, used, by: droppedBy(id).join(', ') };
+    return { id, name: MAT_NAME[id], towerId, tower: TOWERS[towerId].name, rarity, held, found: held > 0 || reached, used, by: info.kind === 'chest' ? 'Treasure chests' : droppedBy(id).join(', ') };
   });
   const q = b.q.trim().toLowerCase();
   let list = all.filter((m) => (!q || m.name.toLowerCase().includes(q) || m.by.toLowerCase().includes(q)) && (b.tower === 'all' || m.towerId === b.tower) && (b.kind === 'all' || m.rarity === b.kind) && (!b.used || m.used) && (!b.held || m.held > 0));
@@ -641,6 +653,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
               ['common', 'Common'],
               ['rare', 'Rare'],
               ['boss', 'Boss'],
+              ['chest', 'Chest'],
             ] as [BagKind, string][]
           ).map(([id, label]) => (
             <button type="button" key={id} class={`upg-seg ${b.kind === id ? 'on' : ''}`} aria-pressed={b.kind === id} onClick={() => set({ kind: id })}>

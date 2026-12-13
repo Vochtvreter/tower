@@ -6,7 +6,7 @@
  */
 
 import {
-  BREW_QUEUE, BREW_SECONDS, BREW_SPEED, BREW_STILLS, CONDENSE_SECONDS, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
+  BAND_GOLD, BELLOWS_CHEST, BELLOWS_GOLD, BELLOWS_STEP, STILLS, BREW_QUEUE, BREW_SECONDS, BREW_SPEED, BREW_STILLS, CONDENSE_SECONDS, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
   KNOW_SHELF, MAT_NAME, RESEARCH_BATCH, RESEARCH_SECONDS, RESEARCH_SLOTS, SET_ONE_ORDER, TOWER_MATS, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
   TOWERS, TOWER_ORDER, TOWER_TUNE, floorDepth, rewardSteps, tuningChanges,
 } from './data';
@@ -41,11 +41,11 @@ export function knownRecipes(c: Pick<Character, 'alchemy'>): PotionId[] {
 }
 
 let REAGENTS: string[] | null = null;
-/** What research takes: every common of the first set's towers, in tower order (a recipe is made of these only). */
+/** What research takes: every common of the first set's towers and what their chests alone hold, in tower order (a recipe is made of these only). */
 export function researchMats(): string[] {
   if (!REAGENTS) {
     const out: string[] = [];
-    for (const t of SET_ONE_ORDER) for (const kind of ['offense', 'defense', 'swift', 'arcane'] as const) {
+    for (const t of SET_ONE_ORDER) for (const kind of ['offense', 'defense', 'swift', 'arcane', 'chest'] as const) {
       const m = TOWER_MATS[t]?.[kind];
       if (m && !out.includes(m)) out.push(m);
     }
@@ -214,9 +214,9 @@ export function brewCost(id: PotionId): { know: number; mats: Record<string, num
   return { know: 1, mats };
 }
 
-/** Game seconds one brew takes now. */
-export function brewSeconds(): number {
-  return BREW_SECONDS / Math.max(0.01, BREW_SPEED);
+/** Game seconds one brew takes: the still's own time, shorter with each level of the climber's bellows (`BELLOWS_STEP`). */
+export function brewSeconds(c?: Pick<Character, 'alchemy'>): number {
+  return BREW_SECONDS / Math.max(0.01, BREW_SPEED * (1 + BELLOWS_STEP * (c?.alchemy?.bellows ?? 0)));
 }
 
 /** Brews of a recipe waiting at the still (the one brewing included). */
@@ -226,18 +226,78 @@ export function brewing(c: Pick<Character, 'alchemy'>, id?: PotionId): number {
 }
 
 /** How many brews are made at the same time (the first that many waiting). */
-export function stills(): number {
-  return Math.max(1, Math.floor(BREW_STILLS));
+export function stills(c?: Pick<Character, 'alchemy'>): number {
+  return Math.max(1, Math.floor(BREW_STILLS)) + (c?.alchemy?.stills ?? 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* The alchemist's upgrades (chests.md, C7)                             */
+/* ------------------------------------------------------------------ */
+
+/** The alchemist's two upgrades: bellows (a faster still, a level a pale tower) and more stills. */
+export type AlchemyUpgrade = 'bellows' | 'stills';
+
+/** How many levels each upgrade has. */
+export function upgradeMax(what: AlchemyUpgrade): number {
+  return what === 'bellows' ? SET_ONE_ORDER.length : STILLS.length;
+}
+
+/** The levels of an upgrade the climber has. */
+export function upgradeLevel(c: Pick<Character, 'alchemy'>, what: AlchemyUpgrade): number {
+  return c.alchemy?.[what] ?? 0;
+}
+
+/**
+ * What the next level of an upgrade costs, or null at its top: a pale tower's chest material (the kth bellows the
+ * kth tower's) and gold as a share of that tower's band of gear for the climber's class.
+ */
+export function upgradeCost(c: Pick<Character, 'alchemy' | 'classId'>, what: AlchemyUpgrade): { mat: string; n: number; gold: number } | null {
+  const level = upgradeLevel(c, what);
+  if (level >= upgradeMax(what)) return null;
+  const tower = what === 'bellows' ? SET_ONE_ORDER[level] : STILLS[level].tower;
+  const band = BAND_GOLD[c.classId][TOWER_ORDER.indexOf(tower)] ?? 0;
+  const n = what === 'bellows' ? Math.max(1, Math.round(BELLOWS_CHEST)) : STILLS[level].n;
+  return { mat: TOWER_MATS[tower].chest, n, gold: Math.round(band * (what === 'bellows' ? BELLOWS_GOLD : STILLS[level].gold)) };
+}
+
+export function upgradeProblem(c: Character, what: AlchemyUpgrade): string | null {
+  if (!alchemyOpen(c)) return 'The alchemist comes once the first tower is cleared.';
+  const cost = upgradeCost(c, what);
+  if (!cost) return what === 'bellows' ? 'The bellows are as good as they get.' : 'There is no room for another still.';
+  if ((c.mats[cost.mat] ?? 0) < cost.n) return `Takes ${cost.n} ${MAT_NAME[cost.mat] ?? cost.mat}, found in the chests of ${TOWERS[matTower(cost.mat)].name}.`;
+  if (c.gold < cost.gold) return `Takes ${cost.gold.toLocaleString('en-US')} gold.`;
+  return null;
+}
+
+const matTower = (mat: string) => SET_ONE_ORDER.find((t) => TOWER_MATS[t].chest === mat) ?? SET_ONE_ORDER[0];
+
+/** Buy the next level of an upgrade. The brews under way keep the time they had. */
+export function buyUpgrade(c: Character, what: AlchemyUpgrade): boolean {
+  if (upgradeProblem(c, what)) return false;
+  const cost = upgradeCost(c, what)!;
+  const a = alchemyOf(c);
+  c.mats[cost.mat] -= cost.n;
+  c.gold -= cost.gold;
+  a[what] = upgradeLevel(c, what) + 1;
+  return true;
+}
+
+/** Put a finished potion on the shelf (a chest's bonus), if the shelf has room for it. No brew is counted. */
+export function stock(c: Character, id: PotionId): boolean {
+  const a = alchemyOf(c);
+  if ((a.shelf[id] ?? 0) + brewing(c, id) >= POTION_SHELF) return false;
+  a.shelf[id] = (a.shelf[id] ?? 0) + 1;
+  return true;
 }
 
 /** Game seconds until the still is done with everything waiting at it. */
 export function stillLeft(c: Pick<Character, 'alchemy'>): number {
   const still = c.alchemy?.still ?? [];
   // Each slot takes the next brew as it frees: play it out on the slots' times.
-  const slots = still.slice(0, stills()).map((b) => b.left);
-  for (let k = stills(); k < still.length; k++) {
+  const slots = still.slice(0, stills(c)).map((b) => b.left);
+  for (let k = stills(c); k < still.length; k++) {
     const i = slots.indexOf(Math.min(...slots));
-    slots[i] += brewSeconds();
+    slots[i] += brewSeconds(c);
   }
   return slots.length ? Math.max(...slots) : 0;
 }
@@ -260,7 +320,7 @@ export function brew(c: Character, id: PotionId): boolean {
   const cost = brewCost(id);
   a.know -= cost.know;
   for (const [m, n] of Object.entries(cost.mats)) c.mats[m] -= n;
-  a.still.push({ id, left: brewSeconds() });
+  a.still.push({ id, left: brewSeconds(c) });
   return true;
 }
 
@@ -283,13 +343,13 @@ export function tickBrews(c: Character, dt: number) {
   let time = dt;
   while (still.length && time > 0) {
     // The brews under way are the first `stills()`; the soonest done decides the step.
-    const working = still.slice(0, stills());
+    const working = still.slice(0, stills(c));
     const soonest = Math.min(...working.map((b) => b.left));
     const passed = Math.min(time, soonest);
     for (const b of working) b.left -= passed;
     time -= passed;
     if (passed < soonest) return;
-    for (let i = 0; i < Math.min(stills(), still.length); ) {
+    for (let i = 0; i < Math.min(stills(c), still.length); ) {
       if (still[i].left <= 0) brewed(c, still.splice(i, 1)[0].id as PotionId);
       else i++;
     }
@@ -366,7 +426,7 @@ export function tickPotions(c: Character, dt: number) {
 
 /** What the potions working now give: a share of each stat, of skill damage, and of drops, gold and experience. All 0 with none. */
 export type PotionPowers = Record<PotionGives, number>;
-export const NO_POTIONS: PotionPowers = { health: 0, armor: 0, power: 0, speed: 0, skills: 0, drops: 0, gold: 0, xp: 0 };
+export const NO_POTIONS: PotionPowers = { health: 0, armor: 0, power: 0, speed: 0, skills: 0, drops: 0, gold: 0, xp: 0, stones: 0 };
 const KEPT = new WeakMap<Alchemy, { rev: number; tuning: number; powers: PotionPowers }>();
 
 /** The working potions' powers, kept until a potion starts or ends, a mastery is reached or a dial changes. */
@@ -421,7 +481,10 @@ export function repairAlchemy(c: Character) {
   const found = Array.isArray(raw.found) ? POTION_IDS.filter((id) => (raw.found as unknown[]).includes(id)) : undefined;
   const cond = Math.floor(num(raw.condensing));
   const condenseLeft = Math.min(condenseSeconds(), num(raw.condenseLeft) || condenseSeconds());
-  c.alchemy = { ...(cond > 0 ? { condensing: cond, condenseLeft } : {}), ...(researching ? { research: researching } : {}), ...(found ? { found } : {}), known, know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf: table(raw.shelf, true), active: table(raw.active, false), keep, brewed: table(raw.brewed, true), still: still.slice(0, Math.max(BREW_QUEUE, 1)), rev: Math.floor(num(raw.rev)) };
+  const level = (v: unknown, max: number) => Math.min(max, Math.floor(num(v)));
+  const bellows = level(raw.bellows, upgradeMax('bellows'));
+  const more = level(raw.stills, upgradeMax('stills'));
+  c.alchemy = { ...(bellows > 0 ? { bellows } : {}), ...(more > 0 ? { stills: more } : {}), ...(cond > 0 ? { condensing: cond, condenseLeft } : {}), ...(researching ? { research: researching } : {}), ...(found ? { found } : {}), known, know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf: table(raw.shelf, true), active: table(raw.active, false), keep, brewed: table(raw.brewed, true), still: still.slice(0, Math.max(BREW_QUEUE, 1)), rev: Math.floor(num(raw.rev)) };
 }
 
 /** The recipes there were before the book: a save from then knows those whose tower it had reached. */

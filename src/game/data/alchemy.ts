@@ -9,9 +9,10 @@ import type { ScalarDial } from './dials';
 
 /**
  * What a potion strengthens: a stat by a share of it, skill damage (`spellPower`), or what the climb brings: the
- * chance of a common drop (`drops`), the gold of kills and floors (`gold`), the experience gained (`xp`).
+ * chance of a common drop (`drops`), the gold of kills and floors (`gold`), the experience gained (`xp`), the
+ * chance a kill under the Blood Moon drops a stone of power (`stones`).
  */
-export type PotionGives = 'health' | 'armor' | 'power' | 'speed' | 'skills' | 'drops' | 'gold' | 'xp';
+export type PotionGives = 'health' | 'armor' | 'power' | 'speed' | 'skills' | 'drops' | 'gold' | 'xp' | 'stones';
 
 /** What the recipe book calls a drink (the owner's words): only its name, each works the same way. */
 export type PotionKind = 'potion' | 'tincture' | 'elixir';
@@ -52,6 +53,9 @@ export const POTIONS = {
   plenty: { name: 'Gatherer’s Elixir', short: 'Plenty', kind: 'elixir', gives: 'drops', share: 0.3, tower: 'crooked', mats: { wick: 3, gel: 3 }, color: '#7fd06a' },
   sage: { name: 'Tincture of Insight', short: 'Insight', kind: 'tincture', gives: 'xp', share: 0.3, tower: 'beacon', mats: { pearl: 2, stormgel: 2 }, color: '#4fd6c4' },
   gilt: { name: 'Scarab Gilt Elixir', short: 'Gilt', kind: 'elixir', gives: 'gold', share: 0.3, tower: 'ziggurat', mats: { scarab: 5, linen: 5 }, color: '#c99a2e' },
+  // From what only the Needle's chests hold (chests.md, C8): kills under the Blood Moon drop stones more often
+  // (not chests or bosses, which always hold one). Brewed before the moon, it does nothing yet.
+  seeker: { name: 'Seeker’s Philter', short: 'Seeker', kind: 'potion', gives: 'stones', share: 0.5, tower: 'needle', mats: { prism: 2, glass: 6 }, color: '#e06a8c' },
 } as const satisfies Record<string, PotionDef>;
 
 export type PotionId = keyof typeof POTIONS;

@@ -6,17 +6,18 @@
  */
 
 import { useRef, useState } from 'preact/hooks';
-import { RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MAT_NAME, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, TOWERS } from '../game/data';
+import { BELLOWS_STEP, RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MAT_NAME, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, TOWERS } from '../game/data';
 import type { PotionId } from '../game/data';
-import { brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseLeft, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen } from '../game/sim';
+import type { AlchemyUpgrade } from '../game/sim';
+import { upgradeCost, upgradeLevel, upgradeMax, upgradeProblem, brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseLeft, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen } from '../game/sim';
 import type { Character } from '../game/types';
-import { alchemyBrew, alchemyResearch, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame } from '../store';
+import { alchemyUpgrade, alchemyBrew, alchemyResearch, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
 import { Sprite } from './Sprite';
 
-const ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid', plenty: 'potionPlenty', sage: 'potionSage', gilt: 'potionGilt' };
-const GIVES: Record<string, string> = { health: 'health', armor: 'armor', power: 'power', speed: 'speed', skills: 'skill damage', drops: 'material drops', gold: 'gold', xp: 'experience' };
+const ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid', plenty: 'potionPlenty', sage: 'potionSage', gilt: 'potionGilt', seeker: 'potionSeeker' };
+const GIVES: Record<string, string> = { health: 'health', armor: 'armor', power: 'power', speed: 'speed', skills: 'skill damage', drops: 'material drops', gold: 'gold', xp: 'experience', stones: 'stones from kills' };
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 const minutes = (s: number) => {
@@ -102,9 +103,9 @@ function Still({ c }: { c: Character }) {
   useFrame(box);
   const still = c.alchemy?.still ?? [];
   const first = still[0];
-  const done = first ? 1 - first.left / brewSeconds() : 0;
-  const n = stills();
-  const tip = `The alchemist brews ${n > 1 ? `${n} potions` : 'one potion'} at a time, ${minutes(brewSeconds())} each, in the order you set them. It works on at the gate and while you are away. The still takes ${BREW_QUEUE} brews at a time.`;
+  const done = first ? 1 - first.left / brewSeconds(c) : 0;
+  const n = stills(c);
+  const tip = `The alchemist brews ${n > 1 ? `${n} potions` : 'one potion'} at a time, ${minutes(brewSeconds(c))} each, in the order you set them. It works on at the gate and while you are away. The still takes ${BREW_QUEUE} brews at a time.`;
   return (
     <div ref={box} class="upg-card alc-still" style={first ? ({ '--alc': POTIONS[first.id as PotionId].color } as Record<string, string>) : undefined}>
       <div class="row upg-gap6">
@@ -117,9 +118,42 @@ function Still({ c }: { c: Character }) {
         <div class="alc-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, done))})` }} />
       </div>
       <div class="alc-queue" aria-label={`${still.length} of ${BREW_QUEUE} brews at the still`}>
-        {still.length ? still.slice(0, BREW_QUEUE).map((b, i) => <Sprite key={i} name={ICON[b.id as PotionId]} size={i ? 18 : 24} />) : <span class="dim fs15">Set a recipe brewing below.</span>}
+        {still.length ? still.slice(0, BREW_QUEUE).map((b, i) => <Sprite key={i} name={ICON[b.id as PotionId]} size={i < n ? 24 : 18} />) : <span class="dim fs15">Set a recipe brewing below.</span>}
+      </div>
+      <div class="row upg-gap6 alc-ups">
+        <UpgradeButton c={c} what="bellows" />
+        <UpgradeButton c={c} what="stills" />
       </div>
     </div>
+  );
+}
+
+const UPGRADE: Record<AlchemyUpgrade, { name: string; track: string; does: (c: Character) => string }> = {
+  bellows: { name: 'Bellows', track: 'alchemy-bellows', does: () => `Each level makes the still ${Math.round(BELLOWS_STEP * 100)}% faster.` },
+  stills: { name: 'Still', track: 'alchemy-still', does: () => 'Another still: one more potion brews at the same time.' },
+};
+
+/** One of the alchemist's upgrades (chests.md, C7): its level, and its next level's price in what a tower's chests hold and gold. */
+function UpgradeButton({ c, what }: { c: Character; what: AlchemyUpgrade }) {
+  const level = upgradeLevel(c, what);
+  const cost = upgradeCost(c, what);
+  const why = upgradeProblem(c, what);
+  const def = UPGRADE[what];
+  const shown = what === 'stills' ? level + 1 : level;
+  return (
+    <button type="button" class={`upg-btn small alc-up ${why ? 'off' : 'amber'}`} data-track={def.track} {...guarded(why, () => alchemyUpgrade(what))} {...tipProps(`${def.name} ${shown} of ${upgradeMax(what) + (what === 'stills' ? 1 : 0)}`, `${def.does(c)} ${cost ? `The next takes ${cost.n} ${MAT_NAME[cost.mat]} and ${fmt(cost.gold)} gold. ` : ''}${why ?? 'For good.'}`)}>
+      <span>
+        {def.name} {shown}
+      </span>
+      {cost && (
+        <span class="alc-upcost">
+          <MatIcon mat={cost.mat} size={16} />
+          <span class={(c.mats[cost.mat] ?? 0) < cost.n ? 'short' : ''}>{cost.n}</span>
+          <CoinGlyph />
+          <span class={c.gold < cost.gold ? 'short' : ''}>{fmt(cost.gold)}</span>
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -298,10 +332,10 @@ function Recipe({ c, id }: { c: Character; id: PotionId }) {
       <div class="row upg-gap4 alc-acts">
         <Working c={c} id={id} />
         <span class="ml-auto row upg-gap4">
-          <button type="button" class={`upg-btn small ${why ? 'off' : 'amber'}`} data-track="alchemy-brew" {...guarded(why, () => alchemyBrew(id, 1))} {...tipProps(`Brew ${def.short}`, why ?? `Pays now and sets one brewing at the still: ${minutes(brewSeconds())}, after what waits there.`)}>
+          <button type="button" class={`upg-btn small ${why ? 'off' : 'amber'}`} data-track="alchemy-brew" {...guarded(why, () => alchemyBrew(id, 1))} {...tipProps(`Brew ${def.short}`, why ?? `Pays now and sets one brewing at the still: ${minutes(brewSeconds(c))}, after what waits there.`)}>
             Brew
           </button>
-          <button type="button" class={`upg-btn small ${why ? 'off' : ''}`} data-track="alchemy-brew-5" {...guarded(why, () => alchemyBrew(id, 5))} {...tipProps(`Brew ${def.short} ×5`, why ?? `Sets up to five brewing, as far as your knowledge, materials, the shelf and the still go: ${minutes(brewSeconds())} each.`)}>
+          <button type="button" class={`upg-btn small ${why ? 'off' : ''}`} data-track="alchemy-brew-5" {...guarded(why, () => alchemyBrew(id, 5))} {...tipProps(`Brew ${def.short} ×5`, why ?? `Sets up to five brewing, as far as your knowledge, materials, the shelf and the still go: ${minutes(brewSeconds(c))} each.`)}>
             ×5
           </button>
           <button type="button" class={`upg-btn small ${drinkWhy ? 'off' : ''}`} data-track="alchemy-drink" {...guarded(drinkWhy, () => alchemyDrink(id))} {...tipProps(`Drink ${def.short}`, drinkWhy ?? `Works for ${minutes(POTION_SECONDS)} of climbing, more if one works already.`)}>
