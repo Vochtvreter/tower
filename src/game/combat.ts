@@ -73,12 +73,12 @@ export function unholy(c: Pick<Character, 'towers'>, e: Enemy): boolean {
 }
 
 /** One hit of the climber's on the enemy in front. Returns the damage it did (0 with no enemy). `sure` makes it a crit (Heartseeker on an elite or a boss). */
-export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: string | null, sure = false): number {
+export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: string | null, sure = false, heft = 1): number {
   const e = run.enemy;
   if (!e) return 0;
   const c = hero(g);
   const n = skillNumbers();
-  const { dmg: struck, crit } = strike(g, stats, e, mult, sure);
+  const { dmg: struck, crit } = strike(g, stats, e, mult, sure, heft);
   let dmg = struck;
   // The Gravestone: what is left under its line after the blow is cut down (a boss's line is half as high; never the final boss).
   const grave = e.final ? 0 : stonePowers(c).grave * (e.boss ? 0.5 : 1);
@@ -119,8 +119,12 @@ export function lastRites(g: Game, run: Run): number {
   return left;
 }
 
-/** What one hit of the climber's does to an enemy: its damage, and whether it was a crit (always with `sure`). Sears it if the Hunt's perks do. */
-function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false): { dmg: number; crit: boolean } {
+/**
+ * What one hit of the climber's does to an enemy: its damage, and whether it was a crit (always with `sure`). Sears it
+ * if the Hunt's perks do. A swing that stands for `heft` plain swings (`swingOf`) does `heft` times the damage, and
+ * armor weighs it as the plain swings it stands for, so a slower, heavier swing is not a way through armor.
+ */
+function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false, heft = 1): { dmg: number; crit: boolean } {
   const c = hero(g);
   const n = skillNumbers();
   const crit = rand(g) * 100 < stats.crit || sure;
@@ -131,7 +135,7 @@ function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false)
   // The final boss's Weighing finds the climber's blows wanting, more with each blow it strikes, by as much of it as still counts (`tip`; none with Unweighed).
   const wanting = e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'weighing' ? Math.max(0, 1 - FINAL_WEIGH * (e.press ?? 0) * edge.tip) : 1;
   const raw = stats.power * execute * open * mult * (crit ? (edge.crit || CRIT_MULT) + stats.critOver : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting * soulOf(g.run, stonePowers(c)) * pactEdge(g.run, c, e);
-  const dmg = Math.max(1, Math.round(raw * (1 - blockShare(armorOf(e) * (1 - edge.sunder), raw)) * guardOf(c, e) * shellOf(e)));
+  const dmg = Math.max(1, Math.round(raw * heft * (1 - blockShare(armorOf(e) * (1 - edge.sunder), raw)) * guardOf(c, e) * shellOf(e)));
   if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
   return { dmg, crit };
 }
@@ -142,11 +146,11 @@ function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false)
  * splashes and Storm Canto chains once. Nothing floats over them (their health bars show it) and nothing heals the
  * climber. Returns the damage done.
  */
-export function sweep(g: Game, run: Run, stats: HeroStats, mult: number, count = Infinity): number {
+export function sweep(g: Game, run: Run, stats: HeroStats, mult: number, count = Infinity, heft = 1): number {
   if (!run.pack?.length || mult <= 0) return 0;
   let total = 0;
   for (const e of run.pack.slice(0, count)) {
-    const { dmg } = strike(g, stats, e, mult);
+    const { dmg } = strike(g, stats, e, mult, false, heft);
     e.hp -= dmg;
     e.hurts = (e.hurts ?? 0) + 1;
     total += dmg;

@@ -326,7 +326,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   up to the second tower's top, then 7% more per depth, because gear tiers
   and points keep piling on armor and it would otherwise stop nearly every
   hit, and Iron Will would make the knight untouchable), enemy armor against the
-  hit's damage, speed also shortens cooldowns through `tempo`, and fury
+  hit's damage, speed is swings a second only up to `SWING_KNEE` and past
+  it makes each swing heavier instead (`swingOf` in `data/classes.ts`, the
+  one rule: the rate rises with the logarithm of speed and a swing stands
+  for `heft` plain ones, weighed by armor as those, so damage a second is
+  still power times speed; the owner's call after late climbers swung 30
+  to 50 times a second: never tie anything new to the number of swings
+  without scaling it by `heft`), speed also shortens cooldowns through
+  `tempo`, and fury
   (`furyOf`) makes long fights costly, which is the one thing health cannot
   fix. Experience is banked and a level is bought with it (`levelUp` in
   `actions.ts`, `levelProblem` in `character.ts`; the price is `xpToNext`, with

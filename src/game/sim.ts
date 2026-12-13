@@ -5,7 +5,7 @@
  * code outside `src/game/` may use, so everything there imports from `./sim`.
  */
 
-import { FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, SEAR_TIME } from './data';
+import { FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, SEAR_TIME, swingHead, swingOf } from './data';
 import type { Enemy, Game, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
@@ -44,7 +44,7 @@ function stepFight(g: Game, run: Run, dt: number) {
       run.enemyAttackSeq = 0;
       run.enemyHurtSeq = 0;
       run.roomIndex++;
-      run.swing = 0;
+      run.swing = swingHead(statsAt(g).speed);
       if (!run.enemy) roomCleared(g, run, true);
     }
     return;
@@ -67,8 +67,9 @@ function stepFight(g: Game, run: Run, dt: number) {
   // Under the moon: Web slows the climber's swings and Coil holds them, and the Red Beam burns.
   const pace = moonOnClimber(g, run, stats, dt);
   if (run.phase !== 'fight') return;
-  // Requiem quickens the climber for a while after a kill.
-  if (!held) run.swing += dt * stats.speed * pace * ((run.requiem ?? 0) > 0 ? 1 + pactPowers(c).requiem[0] : 1);
+  // Requiem quickens the climber for a while after a kill. Speed past the knee makes each swing heavier, not sooner (`swingOf`).
+  const { rate, heft } = swingOf(stats.speed * ((run.requiem ?? 0) > 0 ? 1 + pactPowers(c).requiem[0] : 1));
+  if (!held) run.swing += dt * rate * pace;
   while (run.swing >= 1 && run.enemy && run.phase === 'fight') {
     run.swing -= 1;
     run.hits++;
@@ -103,14 +104,14 @@ function stepFight(g: Game, run: Run, dt: number) {
     const blessed = label === 'Hallowed Bolt';
     pushAct(run, rends ? 'rend' : blessed ? 'hallowed' : label ? 'cleave' : 'attack');
     // Cleave sweeps the pack behind the one it lands on (Rend's wound stays on the one in front); a Hallowed Bolt pierces it.
-    if (label) sweep(g, run, stats, mult * (blessed ? n.hallowedReach : n.cleaveReach));
-    heroDeals(g, run, stats, mult, label);
+    if (label) sweep(g, run, stats, mult * (blessed ? n.hallowedReach : n.cleaveReach), Infinity, heft);
+    heroDeals(g, run, stats, mult, label, false, heft);
     if (rends) openWound(run, struck, n.rendTime);
     if (run.enemy && uses(c, 'storm') && run.hits % SKILLS.storm.nth! === 0) {
       pushAct(run, 'storm');
       // Storm Canto chains once, to the nearest of the pack behind.
-      sweep(g, run, stats, ranked(stats.ranks, 'storm') * n.stormReach, 1);
-      heroDeals(g, run, stats, ranked(stats.ranks, 'storm'), 'Storm Canto');
+      sweep(g, run, stats, ranked(stats.ranks, 'storm') * n.stormReach, 1, heft);
+      heroDeals(g, run, stats, ranked(stats.ranks, 'storm'), 'Storm Canto', false, heft);
     }
   }
   if (run.phase !== 'fight' || !run.enemy) return;
