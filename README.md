@@ -259,10 +259,12 @@ you shop.
   browser, or the computer asleep) the climber earns by the same rule: on
   coming back it is paid what its climbs here bring for the time gone, as
   if the tab had been open, and reaches the floors and clears its climbs
-  would have reached (the notice says so); a climber with auto-climb off
-  earns nothing alone.
-- **Meditation.** At the gate, the climber can sit down on top of the tower
-  and meditate, for free: thousands of imagined climbs that make a shopping
+  would have reached (the notice says so).
+- **Meditation.** At any time (the top bar's Meditate, the gate, the
+  Upgrades window) the climber can sit down on top of the tower and
+  meditate, for free; a climb underway ends where it stands, as a retreat
+  (only an attempt on the final boss is finished first). It is the one thing
+  that stops the climbs. It plays thousands of imagined climbs that make a shopping
   list for a goal. The player picks only the goal (Push floors, More XP or
   More gold); the climber is taken as they are and everything is weighed:
   the stat points, the next level, every gear line's next rank, every skill
@@ -306,14 +308,19 @@ you shop.
 - **The gate.** Every climb starts and ends at the gate. Both views show it:
   the tower map as a card with the last climb's result, the room as a bar
   under the scene (the result in a few words, the first thing worth doing
-  before the next climb, Climb again, Meditate and auto-climb), so the camera
-  stays where the player put it from one climb to the next. With auto-climb
-  on, the gate counts down to the next climb after every climb, and also
+  before the next climb, the rest before the next climb as a filling line, and
+  the Farm / Progress switch), so the
+  camera stays where the player put it from one climb to the next. Climbs
+  loop by themselves (there is no switch for it): the gate rests four
+  seconds and the next climb sets off, after every climb, and also
   when the game is opened again (the climb it closed on ends where it stood;
   when time away played climbs, the gate says what they did) or the climber
   arrives at another tower; only a climber's very first climb waits for the
-  player. A tower's first clear holds nothing up for a tab left alone
-  (auto-climb farms on), but its gate's countdown waits while a player who
+  player. With **Progress** chosen (at the gate or on the Towers screen; Farm
+  is the default), a climber at the gate of a tower it has cleared sets off
+  in the tower that clear opened, while the player is at the game; a climber
+  left alone stays where it is. A tower's first clear holds nothing up for a tab left alone
+  (the climbs farm on), but its gate's countdown waits while a player who
   was seen in the last 20 seconds has the clear in front of them; both gate
   views and the welcome-back card show it, with what it opened and a way
   there, until the player puts it away or travels. Travelling asks first in
@@ -369,8 +376,9 @@ you shop.
   burns brighter for each lit line. Five large stones slow the enemies'
   fury, burst the fallen onto the next, bleed out part of every blow,
   grow with every elite slain and cut down the nearly dead; five small
-  ones add health, armor, power, speed or crit. Better stones drop in the
-  blood towers; spare ones grind to dust, which recuts a shard, grafts a
+  ones add health, armor, power, speed or crit. Every blood tower can
+  drop a stone of every tier, most often its own (I in the Blood Spire to
+  V in the Blood Needle), lower ones more often than higher; spare ones grind to dust, which recuts a shard, grafts a
   stone in place of another (keeping its colours) or transmutes one. With
   every line lit and every stone at a tier, a demon answers and offers
   three pacts (stuns, slows, a wave over the room, more from the large
@@ -418,9 +426,8 @@ you shop.
 - **Falling.** Defeat sends the climber back to the gate. Level, experience,
   gold, gear and materials are kept, you are paid gold for the floor you reached
   (`10 x (floor - 1) x floor`, more for a full clear), and the next climb
-  starts by itself after a short wait (12 seconds at every speed, held while
-  Settings or the Upgrades window is open) unless "Climb again
-  automatically" at the gate is switched off.
+  starts by itself after a short rest (4 seconds at every speed). Nothing
+  holds it but meditating.
 
 **Pacing.** The first climbs end on floor 2. Levels and gear upgrades carry the
 climber a floor or two further every few climbs. Enemy strength grows by a
