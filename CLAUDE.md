@@ -978,7 +978,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and, on the room's canvas behind the figures, what moves: dust in the
   shaft, drips, swinging cages, the rune's lights, swaying cocoons, an egg sac's glow, a tentacle through a porthole, a block hanging in the air, a ring of shards (`moonRoomFx` in
   `render/moonRoom.ts`, few nodes on purpose: each costs every frame; a test
-  checks every rebuilt room's pieces, light and motion), its
+  checks every rebuilt room's pieces, light and motion; on the Towers
+  screen each blood tower's silhouette has what the moon did to it laid
+  over as one still picture, `scenery/moonTowers.ts`, `BloodArt`), its
   pale tower's tune a step lower and slower (`moon-<theme>`, `moonTune`),
   and every monster in it is moon-touched (`Enemy.moon`: named by `MOON_NAMES`, drawn in
   its own colours with only its glows burned red (`moonBurn`), a crest of

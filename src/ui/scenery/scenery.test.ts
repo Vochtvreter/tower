@@ -3,6 +3,7 @@ import { TOWERS, SET_ONE_ORDER } from '../../game/data';
 import { moonPics, moonSceneryCss, sceneryCss, sceneryPics } from './install';
 import { SCENERY } from './themes';
 import { CHAIN, LIGHT_PICS, MOON_SETS, ROOM_SETS, dressFor, shaftFloor } from './sets';
+import { MOON_TOWERS, moonTowerPic } from './moonTowers';
 import { moonRoomFx } from '../../render/moonRoom';
 import { SET_TWO_ORDER } from '../../game/data';
 import css from '../../styles.css?raw';
@@ -61,6 +62,21 @@ describe('scenery', () => {
         expect(shared.length, `${themes[i]} and ${themes[j]} share ${shared.join(', ')}`).toBeLessThan(Math.min(props[i].size, props[j].size) / 2);
       }
     expect(new Set(themes.map((th) => ROOM_SETS[th].light)).size).toBeGreaterThanOrEqual(4);
+  });
+
+  it('paints what the moon did to every tower for the Towers screen, each its own picture', () => {
+    const rules = moonSceneryCss((p) => `pic-${p.w}x${p.h}`);
+    const seen = new Set<string>();
+    for (const theme of Object.keys(MOON_TOWERS) as (keyof typeof MOON_TOWERS)[]) {
+      const p = moonTowerPic(theme);
+      expect(moonTowerPic(theme), `${theme}: painted once`).toBe(p);
+      expect(p.px.filter(Boolean).length, `${theme}: an empty picture`).toBeGreaterThan(150);
+      // most of it is see-through: the silhouette under it stays the tower
+      expect(p.px.filter(Boolean).length / p.px.length, `${theme}: covers its tower`).toBeLessThan(0.35);
+      expect(rules).toContain(`.t-blood.theme-${theme} {`);
+      seen.add(p.px.join());
+    }
+    expect(seen.size).toBe(Object.keys(MOON_TOWERS).length);
   });
 
   it('rebuilds a blood tower with pieces of its own: every one painted to size, its stone kept, its light from its own window', () => {
