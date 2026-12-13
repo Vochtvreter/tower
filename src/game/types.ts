@@ -3,7 +3,7 @@
  * (enemies, moves, effects, the log) and the game.
  */
 
-import type { AlteredMoveId, CooldownSkillId, NthSkillId, PactId, StoneKind } from './data';
+import type { AlteredMoveId, ChestBonus, CooldownSkillId, NthSkillId, PactId, StoneKind } from './data';
 
 export type ClassId = 'knight' | 'spellwright' | 'hunter';
 /** The four fighting stats: points, growth and gear all add to them. */
@@ -120,12 +120,25 @@ export interface Alchemy {
   research?: { mats: string[]; left: number };
   /** What the last research found (recipe ids; empty when it found nothing), until the next starts. */
   found?: string[];
+  /** The alchemist's upgrades, bought with what chests hold (`buyUpgrade`): levels of bellows, and stills beyond the first. */
+  bellows?: number;
+  stills?: number;
   /** Brews made of each recipe (its mastery). */
   brewed: Record<string, number>;
   /** The still: brews paid for and waiting, in order; the first is brewing, with `left` game seconds to go. */
   still: { id: string; left: number }[];
   /** Bumped when a potion starts or ends or a mastery is reached, so `heroStats` notices. */
   rev: number;
+}
+
+/** What a chest held (`openChest` in chest.ts): its gold (a jackpot counted), materials, a stone under the moon, and its bonus if it had one. */
+export interface ChestLoot {
+  gold: number;
+  mats: Record<string, number>;
+  stone?: { kind: StoneKind; tier: number };
+  bonus?: ChestBonus;
+  /** The recipe of the potion a bonus put on the shelf. */
+  potion?: string;
 }
 
 /** A stone of power: its kind, tier (1 to `STONE_TIERS`) and four shards, each a colour (0 to `COLOURS` - 1, or `PRISM`). */
@@ -150,6 +163,8 @@ export interface Penta {
   seed: number;
   /** Bumped on every change, so what is worked out from it (`stonePowers`, `heroStats`) can be kept until then. */
   rev: number;
+  /** Moon Chisels held: each carves one shard to a colour picked (`carve`). A chest's bonus under the moon. */
+  chisels?: number;
   /** What the last grind took, until dust is next spent (`undoGrind`). */
   ground?: Stone[];
   /** How the shards are turned to light the most (`settle`): an index into the turns of four shards per place,
@@ -164,6 +179,8 @@ export interface Penta {
   binds?: number;
   /** How many of the demons that answered the player has seen on the Pacts tab (its dot). Missing for none. */
   seen?: number;
+  /** The arrangement the last vision found (`seekVision`), until it is taken or let go: the stone for each place. */
+  vision?: { board: (number | null)[] };
 }
 
 /** A pact a demon offers: which, and where each of its figures fell in its range. */
@@ -248,7 +265,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 21;
+  version: 22;
   classId: ClassId | null;
   /** The climbers, one a class. Gold, towers and every other kind of progress are each climber's own (docs/specs/character-progress.md). */
   chars: Record<ClassId, Character>;
@@ -556,6 +573,10 @@ export interface Run {
   tide?: number;
   /** The Soulstone: elites and bosses slain on this climb, each giving it health and power until the climb ends. */
   souls?: number;
+  /** What the last chest opened on this climb held, for the room to show (`openChest`). */
+  chest?: ChestLoot;
+  /** The sum of the chances of a bonus the chests opened on this climb had: what time away draws its bonuses from. */
+  bonusChance?: number;
   /** Stones of power found on this climb. */
   stones?: number;
   /**

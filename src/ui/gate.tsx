@@ -5,17 +5,20 @@
  */
 
 import { useRef } from 'preact/hooks';
-import { ENEMIES, FINAL_BOSS, FINAL_PHASES, PERKS, PERK_IDS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, monsterName } from '../game/data';
-import { bloodMoon, bossWaits, climbing, finalOpen, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
+import { BLOOD_SUMMIT, ENEMIES, FINAL_BOSS, FINAL_PHASES, LINES, PERKS, PERK_IDS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, finalOf, monsterName } from '../game/data';
+import { bloodMoon, bossWaits, climbing, finalOpen, litCount, summitNow, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
 import { attemptBoss, cancelTravel, chooseOnward, game, dismissClear, startClimb, tipProps, toggleHunt, travel, ui, useFrame } from '../store';
 import { forecastFor } from '../forecasting';
 import { css } from './css';
 import { Sprite } from './Sprite';
 
+/** The final boss fought at a summit, by name. */
+const bossAt = (towerId: string) => finalOf(towerId)?.boss.name ?? FINAL_BOSS.name;
+
 /** The result's headline: how far the climb got. */
 export function resultTitle(r: RunResult): string {
-  if (r.final) return r.outcome === 'cleared' ? `${FINAL_BOSS.name} has fallen` : `${Math.floor(r.final.share * 100)}% of its health taken`;
+  if (r.final) return r.outcome === 'cleared' ? `${bossAt(r.towerId)} has fallen` : `${Math.floor(r.final.share * 100)}% of its health taken`;
   return r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
 }
 
@@ -52,6 +55,14 @@ export function resultLine(r: RunResult): string {
   const tower = TOWERS[r.towerId] ?? TOWERS[game.run!.towerId];
   if (r.final) {
     const phase = FINAL_PHASES[r.final.phase - 1];
+    // The Blood Moon's final boss is locked by nothing: what is short is power, and the Pentagram is where it is.
+    if (r.towerId === BLOOD_SUMMIT.id) {
+      if (r.outcome === 'cleared') return r.newBest ? 'This time nothing of it rises. The red drains from the moon.' : `${bossAt(r.towerId)} falls again.`;
+      const p = hero(game).penta;
+      const lit = !!p && litCount(p) >= LINES.length;
+      const next = !p || !lit ? 'Your Pentagram does not burn: light every line and a demon answers.' : p.bound === undefined ? 'You are bound to no demon: a pact is the power this fight is short of.' : 'Higher stones, a pact rolled better, levels and gear will carry the rest.';
+      return `${r.outcome === 'fell' ? 'You fell to' : 'You walked away from'} ${bossAt(r.towerId)} in its ${ordinal(r.final.phase)} phase, ${phase.name.replace(/^The /, 'the ')}. ${next}`;
+    }
     // The moon rises once: a later win says so plainly (playtest Blood Moon round 1: a re-win told it again).
     if (r.outcome === 'cleared') return r.newBest ? 'Its power pours up into the moon. The Blood Moon has begun.' : `${FINAL_BOSS.name} falls again. It has nothing more to give.`;
     // What ended it and what answers it, so that a loss names the next thing to hunt for.
@@ -172,22 +183,25 @@ function huntFeeds(towerId: string): string {
  * is a rematch, offered only at the Needle's own gate (playtest Blood Moon round 3: it stood on every blood tower's).
  */
 export function BossButton({ short = false }: { short?: boolean } = {}) {
-  if (!finalOpen(game)) return null;
+  const summit = summitNow(game);
+  if (!summit) return null;
   const c = hero(game);
-  const won = !!c.towers[SUMMIT.id]?.cleared;
+  const won = !!c.towers[summit]?.cleared;
   const at = game.run?.towerId ?? c.towerId;
-  if (won && at !== SUMMIT.requires && at !== SUMMIT.id) return null;
+  if (won && at !== TOWERS[summit].requires && at !== summit) return null;
+  const name = bossAt(summit);
+  const under = TOWERS[TOWERS[summit].requires!].name.replace(/^The /, 'the ');
   return (
     <button
       type="button"
       class="btn boss-btn"
       data-track="attempt-final-gate"
-      aria-label={won ? `Face ${FINAL_BOSS.name} again` : undefined}
-      onClick={attemptBoss}
-      {...tipProps(`Face ${FINAL_BOSS.name}`, `Climb to the Needle's summit and fight ${FINAL_BOSS.name}: one fight in five phases. An attempt is free, pays nothing, and a fall costs nothing. Its phases and your chances are on the Towers screen.`)}
+      aria-label={won ? `Face ${name} again` : undefined}
+      onClick={() => attemptBoss(summit)}
+      {...tipProps(`Face ${name}`, `Climb to ${under}'s summit and fight ${name}: one fight in five phases. An attempt is free, pays nothing, and a fall costs nothing. Its phases and your chances are on the Towers screen.`)}
     >
       {/* In the room's gate bar, once won, the short word: the long one pushed Hunting over the minimap (playtest round 3). */}
-      {won ? (short ? 'Face again' : `Face ${FINAL_BOSS.name} again`) : `Face ${FINAL_BOSS.name}`}
+      {won ? (short ? 'Face again' : `Face ${name} again`) : short && summit === BLOOD_SUMMIT.id ? 'Face the Reborn' : `Face ${name}`}
     </button>
   );
 }
@@ -338,7 +352,7 @@ export function clearOpened(towerId: string): string {
   const next = nextTowerOf(towerId);
   if (next) return `${TOWERS[next].name} is open.`;
   if (bloodMoon(game)) {
-    if (towerId === SET_TWO_ORDER.at(-1)) return 'The Blood Moon wanes, for now.';
+    if (towerId === BLOOD_SUMMIT.requires) return hero(game).towers[BLOOD_SUMMIT.id]?.cleared ? 'The Blood Moon wanes, for now.' : `${bossAt(BLOOD_SUMMIT.id)} waits at the summit.`;
     if (towerId === SUMMIT.requires) return `The Blood Moon has risen: ${TOWERS[SET_TWO_ORDER[0]].name} is open.`;
     return 'Every floor is yours.';
   }

@@ -178,6 +178,20 @@ export function huntOpen(c: Pick<Character, 'perks' | 'trophies'>): boolean {
   return Object.keys(c.trophies ?? {}).length > 0 || Object.keys(c.perks ?? {}).length > 0;
 }
 
+/** The Hunt is done when every perk stands at its top rank: nothing is left to buy, and the tainted have nothing left to teach. */
+export function huntDone(c: Pick<Character, 'perks'>): boolean {
+  return PERK_IDS.every((id) => perkRank(c, id) >= PERKS[id].max);
+}
+
+/**
+ * Whether the Hunt has a page, a row in the menu and a place at the gate: from the first trophy until the tree is
+ * whole. A finished tree is folded away (the owner's call, 2026-12-13: it was dead UI); what it gives is one line
+ * on the Character page, and it goes on counting (`perkVs`).
+ */
+export function huntShown(c: Pick<Character, 'perks' | 'trophies'>): boolean {
+  return huntOpen(c) && !huntDone(c);
+}
+
 /** Whether the climber holds the keystone that answers a phase (from 1) of the final boss. */
 export function hasKeystone(c: Pick<Character, 'perks'>, phase: number): boolean {
   return PERK_IDS.some((id) => PERKS[id].phase === phase && perkRank(c, id) > 0);
@@ -245,6 +259,21 @@ export function perkVs(c: Pick<Character, 'perks'>, e: Pick<Enemy, 'tainted' | '
 
 /** A share as a whole percent, for the words below. */
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/** What the perks held come to against the tainted, in a few words: the ranked perks as figures, the one-rank perks by name. For a climber whose tree is whole, where no page lists them any more (`huntShown`). */
+export function huntText(c: Pick<Character, 'perks'>): string {
+  const e = perkVs(c, { tainted: true, moon: false });
+  const parts = [
+    e.dmg > 1 && `they take ${pct(e.dmg - 1)} more damage`,
+    e.sunder > 0 && `your hits ignore ${pct(e.sunder)} of their armor`,
+    e.quick > 1 && `your skills come back ${pct(1 - 1 / e.quick)} sooner`,
+    e.soften < 1 && `they hit ${pct(1 - e.soften)} softer`,
+    e.patience > 1 && `they enrage ${pct(e.patience - 1)} later`,
+    e.fury < 1 && `their fury builds ${pct(1 - e.fury)} slower`,
+  ].filter(Boolean);
+  const named = PERK_IDS.filter((id) => PERKS[id].kind !== 'rank' && perkRank(c, id) > 0).map((id) => PERKS[id].name);
+  return [parts.length ? `${parts.join('; ')}.` : '', named.length ? `Held: ${named.join(', ')}.` : ''].filter(Boolean).join(' ');
+}
 
 /** What a perk does at a rank, in words, against the tainted. `rank` 0 reads as its first rank. */
 export function perkText(id: PerkId, rank: number): string {

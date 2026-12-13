@@ -1,5 +1,5 @@
 /**
- * How each material looks: one of seven shapes (`mat_<shape>` in sprites.ts) in
+ * How each material looks: one of ten shapes (`mat_<shape>` in sprites.ts) in
  * its own tint, as the Upgrades design drew them.
  */
 
@@ -42,6 +42,12 @@ export const MAT_ART: Record<string, MatArt> = {
   stariron: art('iron', 'hue-rotate(200deg) brightness(1.3)'),
   fallenstar: art('pearl', 'hue-rotate(180deg) brightness(1.4)'),
   ember: art('pearl', 'hue-rotate(-60deg) saturate(4)'),
+  // What only chests hold.
+  wax: art('seal'),
+  antivenom: art('vial'),
+  whaleoil: art('vial', 'hue-rotate(-75deg) saturate(1.4)'),
+  myrrh: art('seal', 'hue-rotate(25deg) saturate(1.3) brightness(1.15)'),
+  prism: art('prism'),
 };
 /**
  * The Blood Moon's twins (docs/specs/blood-moon.md, B10): the pale material's shape, stained red by the moon. The

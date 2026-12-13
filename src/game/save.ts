@@ -1,6 +1,6 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, isSummit, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
 import type {
   Character,
   ClassId,
@@ -31,8 +31,15 @@ import { repairAlchemy } from './alchemy';
  * 19: progress is each climber's own (gold, towers, where it stands, its hunts and its firsts), and the save keeps who cleared what (`OWN_SINCE`).
  * 20: the Pentagram starts empty (`EMPTY_BOARD_SINCE`).
  * 21: climbs loop by themselves, and the save's `autoClimb` switch is gone.
+ * 22: chests hold more than gold, and a piece's tier takes what only its tower's chests hold (`CHEST_SINCE`).
  */
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
+/**
+ * The version from which a piece's tier takes a few of what only its tower's chests hold (docs/specs/chests.md,
+ * C6). An older save's climber is given what the tiers of every tower it has cleared still take, so no piece that
+ * could be raised before waits on a chest now.
+ */
+export const CHEST_SINCE = 22;
 /**
  * The version from which gold, towers and the rest of the progress are each
  * climber's own (docs/specs/character-progress.md). An older save held them
@@ -168,7 +175,7 @@ function repairTowers(raw: unknown): Record<string, TowerProgress> {
   for (const id of STAGES) {
     const t = towers[id];
     out[id] = isObject(t) ? { best: count(t.best, 0), cleared: t.cleared === true, lastDeath: isObject(t.lastDeath) ? { ...t.lastDeath } : null } : { best: 0, cleared: false, lastDeath: null };
-    if (id === SUMMIT.id && isObject(t) && count(t.attempts, 0) > 0) {
+    if (isSummit(id) && isObject(t) && count(t.attempts, 0) > 0) {
       const share = typeof t.share === 'number' && Number.isFinite(t.share) ? Math.min(1, Math.max(0, t.share)) : 0;
       Object.assign(out[id], { attempts: count(t.attempts, 0), share, phase: Math.min(FINAL_PHASES.length, count(t.phase, 1)) });
     }
@@ -205,6 +212,16 @@ function repairProgress(c: Character) {
   if (c.climbed !== undefined && !(typeof c.climbed === 'number' && Number.isFinite(c.climbed) && c.climbed >= 0)) delete c.climbed;
   // Nor does the clear under the summit wait to be seen once the summit has fallen: it said the summit waits.
   if (moonRisen(c) && c.newClear === SUMMIT.requires) delete c.newClear;
+}
+
+/** A climber from before `CHEST_SINCE`: for each tower it has cleared, the chest material the tiers its pieces have not taken there still cost. */
+function giveChestMats(c: Character) {
+  TOWER_ORDER.forEach((t, i) => {
+    if (!c.towers[t]?.cleared) return;
+    const owed = PIECES.filter((p) => (c.tiers[p] ?? 0) <= i).length * Math.max(0, Math.round(TIER_CHEST));
+    const mat = TOWER_MATS[t].chest;
+    if (owed > (c.mats[mat] ?? 0)) c.mats[mat] = owed;
+  });
 }
 
 /** How far a climber's own things show it came, as places in `TOWER_ORDER` (-1 for none): the last tower it cleared and the last it entered. */
@@ -362,6 +379,7 @@ export function migrateSave(raw: unknown): Save | null {
     // The Pentagram: mended, and given to a climber already under the Blood Moon (a save from before it was built).
     // A board from before boards started empty was given full: it is taken back, with its pouch, dust and pacts (the owner's call).
     if (save.version < EMPTY_BOARD_SINCE) delete c.penta;
+    if (save.version < CHEST_SINCE) giveChestMats(c);
     repairPenta(c);
     givePenta(c, save.seed);
   }

@@ -152,7 +152,10 @@ by the red moon, climbed by the same climber with everything it has.
   feed, draws the call, the fall and the shards breaking out
   (`moonMoveFx`, by `moonBy.move`), and the moon's fall has its own sound
   (`moonfall`); the shards' breaking is the glass's `shatter`.
-- **B22 (Must, built)** The act's ending (owner, round 2). When a climber
+- **B22 (Must, built)** The act's ending (owner, round 2). Since
+  2026-12-13 it plays when the Blood Moon's final boss falls
+  (`blood-final.md`), not at the Blood Needle's first clear: read "cleared
+  the Blood Needle" below as "beaten the Unsealed Reborn". When a climber
   has cleared the Blood Needle and the player is there to see it (any
   input in the last `PRESENT_SECONDS`, or in the last `WATCHING_SECONDS`
   with the tab shown and in front since, `watching` in `store/away.ts`, so
@@ -196,8 +199,8 @@ by the red moon, climbed by the same climber with everything it has.
   tier harder and blows taken as much softer), Gravestone (an enemy under
   2% a tier of its health falls, a boss under half that, never the final
   boss). Small stones: 2% a tier of health, armor, power or speed, or 1
-  crit a tier. Stones drop in the blood towers: 1 in 80 kills, four times that
-  from elites, every boss; 40% are large. A stone's tier is rolled round
+  crit a tier. Stones drop in the blood towers: 1 in 250 kills, four times that
+  from elites, one boss in four (`STONE_BOSS`); 40% are large. A stone's tier is rolled round
   the tower's own (I in VI to V in X; the owner's call, 2026-12-13): each
   tier above it a quarter as likely as the one before (`STONE_TIER_UP`),
   each tier below it half as likely (`STONE_TIER_DOWN`), so every tower
@@ -615,6 +618,36 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   Spire's and Fangs' as well): a bridge is not `rebuilt` and stays stained.
   The Ziggurat and Needle and the Towers screen are still the stained pale
   ones.
+- 2026-12-13: the Blood Ziggurat's rooms rebuilt the same way
+  (`MOON_SETS.ziggurat`, `scenery/towers/bloodziggurat.ts`): the Hanging
+  Ziggurat's own blocks, frieze and braziers, with windows on a red night
+  and the bleeding moon, the gold suns eclipsed and weeping down the wall,
+  the gardens dead, glowing cracks in the walls and across the floor and a
+  broken plinth; on the canvas the block torn from it hanging in the air,
+  bronze cages and dust in the shaft. Four halls and their mirrors, the
+  boss's hall and the corridor, all seen in a browser. The Needle and the
+  Towers screen are still the stained pale ones.
+- 2026-12-13: the Blood Needle's rooms rebuilt the same way
+  (`MOON_SETS.needle`, `scenery/towers/bloodneedle.ts`), so every blood
+  tower is now rebuilt: the Starless Needle's own black glass, floor and
+  crystal lights, with the rift torn wide on the red night and the bleeding
+  moon in it, red cracks through the glass, crystals grown up from the
+  floor and the moon mirrored in it; on the canvas a ring of shards
+  circling the room and dust in the shaft. Four halls and their mirrors,
+  the boss's hall and the corridor, all seen in a browser. Kept against the
+  design page: the floating crystal lights (it drops them; a room needs its
+  light). The Towers screen is still the stained pale one.
+- 2026-12-13: the Towers screen's blood towers after the design page's map
+  (`scenery/moonTowers.ts`, `BloodArt` in `TowerSelect.tsx`): each
+  silhouette keeps its stained shape and has what the moon did to it laid
+  over as one still picture: the Spire split by glowing cracks, wound in
+  flesh, with an eye and its roof torn off; the Fangs with thorns, a web
+  for their bridges and a cocoon; the Beacon's lamp an eye, tentacles out
+  of the red sea, a wreck's mast; the Ziggurat split by seams of red
+  light, a flame on it, cages under it, one chain snapped; the Needle
+  broken through with red crystal under a red halo and shards. Still, not
+  animated as the design page's map is (bobbing pieces, the eye's beam,
+  bats round the moon), and the screen's sky and moon are as they were.
 - 2026-12-13: the Pentagram page rebuilt after the design page's look (the
   owner asked where the design had gone: the rules were built from it on
   2026-12-12, the page as a plain diagram). The board is pixel art on one
@@ -668,3 +701,43 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   the Beacon, 6 to 11 of the Ziggurat and 12 of the Needle. Pacing: Knight
   74.2 game hours, Spellwright 73.9, Demon Hunter 55.6; every tower
   cleared.
+- 2026-12-13: the owner, playing it live, found the board surprisingly easy
+  to fill and asked for a meditation of the Pentagram's own that costs
+  souls. Two changes. (1) A boss's stone is no longer certain: one in four
+  (`STONE_BOSS`). A geared climber beats the Blood Spire's boss sixty times
+  an hour, which was half of that tower's stones. For a climber new to the
+  moon it changes nothing: the bot (`stones.cjs --fill on`, seed 1) has its
+  first stone 2 to 17 minutes into the Blood Spire, five places set after
+  about half an hour and all ten after 83 (Knight), 163 (Hunter) and 184
+  (Spellwright) minutes, all before it first beats that boss. (2) The
+  vision (the page's third tab): for soul power (`VISION_SOUL`, 150 for
+  each tier of the highest stone held) the moon searches the stones held,
+  set and in the pouch, for the arrangement worth the most (`arrange`,
+  `worthOf`: each stone's tier at the game's curve times the share it burns
+  at; with a pact bound, all twenty lines first), a little each frame
+  (`arranging`, `stepVision`), and shows it: lines lit and power now and
+  then, and each place it changes. "Lay it" sets the board so, free; the
+  soul is paid when the vision lands, whatever it shows. A crossing keeps
+  the kind of stone it holds (another kind is a different stat, which is
+  the player's to choose); it never recuts, grafts or transmutes. It is a
+  climbing search, not a proof.
+- 2026-12-13: the cutscene's fall and replay, after the owner's design
+  page: thrown off the summit, the climber is followed down the Needle's
+  flank under the red moon, past hanging shards toward the clouds, and it
+  is black before the climber lands; the words come over black. "Replay"
+  on the Unsealed's card (Towers screen, once beaten) plays it again. Not
+  built from the page: its first beats (the Eclipse sliding off the moon,
+  the captions), since the game's scene tells the Unsealed's power going
+  up into the moon (final-boss.md, F22). Left of the audit: moon move
+  poses and sounds.
+- 2026-12-13: a new board fills slowly (the owner's answer, "Slowly yes",
+  to whether ten places in one and a half to three hours was too fast): an
+  ordinary kill drops a stone one time in 250 (`STONE_DROP`, from one in
+  80). The bot from the win (`stones.cjs --fill on`, seed 1), before and
+  after: first stone after 2 to 17 minutes, now 3 to 92; five places set
+  after about half an hour, now 83 to 158 minutes; all ten after 83 to 184
+  minutes in the Blood Spire, now 260 (Spellwright, still in the Spire),
+  628 (Hunter) and 1031 (Knight) minutes, the last two in the Blood Fangs.
+  At one in 400 the same seed gave 270, 642 and 1284: with so few stones
+  one seed is mostly luck, so these are a range, not a figure. Chest
+  stones were not on main when this was measured.

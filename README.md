@@ -157,7 +157,7 @@ you shop.
     little, more against the moon-touched and the tainted).
 
   Nothing bought with skill points is taken back, and there is more to buy
-  than the towers' training pays for, so the order is the build. The Upgrades button and the gate card say when there are skill
+  than the towers' training pays for, so the order is the build. The Menu button and the gate card say when there are skill
   points to spend or a training that can be paid for.
 - **Gear.** Every climber has three pieces for good: one weapon, one off hand
   and one armor (the Knight's Sword, Tower Shield and Plate; the
@@ -193,7 +193,7 @@ you shop.
   so somewhere every tower runs short of gold, a material or a rare, and the
   rest is farmed. A tower's boss
   always drops its own, which raises a piece's tier (a later tower's boss
-  drop will do for an earlier tier). Chests hold gold.
+  drop will do for an earlier tier). Chests hold gold, a few of the tower's materials, often a material only that tower's chests hold (a piece's tier takes two, and the alchemist's bellows and stills take them), under the Blood Moon sometimes a stone, and rarely a bonus.
 - **Each climber's progress is their own.** Level, gear, materials, gold, the
   towers cleared, the hunts chosen and the place they stand all belong to one
   climber. A tower opens for the climber who cleared the one before it, and
@@ -208,7 +208,7 @@ you shop.
   with the change since your last edit next to each figure. A `≈` means the
   change is smaller than the luck between one climb and the next.
 - **Upgrades.** The one place to change your climber: a window over the
-  whole game, opened by the Upgrades button in the build bar, which counts
+  whole game, opened from the Menu button in the build bar (a drawer that also leads to the Codex, the game's reference for monsters, stats, towers and materials), which counts
   what is waiting there. **Character**: buy levels and place stat points,
   next to the climber in their gear and what this visit has changed.
   **Skills** (or Spells): training, ranks and alterations. **Gear**: all
@@ -362,7 +362,11 @@ you shop.
   the Upgrades window shows what a change does in the tower ahead. More on the rules, and what forecasts show they do, is in
   `docs/tower-mechanics.md`.
 - **The Blood Moon.** Beating the final boss raises the Blood Moon, and
-  nothing is taken back. Five blood towers (VI to X) open one after another:
+  nothing is taken back. It ends with a final boss of its own: once the
+  Blood Needle is cleared, the Unsealed Reborn waits on its summit, the
+  first final boss whole again and far stronger. Nothing locks that fight;
+  it takes the power of a burning Pentagram and a demon's pact to win, and
+  its fall plays the act's ending. Five blood towers (VI to X) open one after another:
   the Blood Spire, Fangs, Beacon, Ziggurat and Needle, the first five again
   deeper, under red light, with their rules and their monsters, every one
   moon-touched (drawn red; the Hunt's perks count against them all). Their
@@ -379,7 +383,9 @@ you shop.
   ones add health, armor, power, speed or crit. Every blood tower can
   drop a stone of every tier, most often its own (I in the Blood Spire to
   V in the Blood Needle), lower ones more often than higher; spare ones grind to dust, which recuts a shard, grafts a
-  stone in place of another (keeping its colours) or transmutes one. With
+  stone in place of another (keeping its colours) or transmutes one. For soul
+  power the moon shows a vision: the best way it finds to lay the stones
+  held, to follow or not. With
   every line lit and every stone at a tier, a demon answers and offers
   three pacts (stuns, slows, a wave over the room, more from the large
   stones and more); one is bound at a time with soul power from kills in

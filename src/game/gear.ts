@@ -27,7 +27,7 @@ import {
   FIRST_RANKS,
   RARE_EVERY,
   TIER_BONUS,
-  TIER_BOSS,
+  TIER_BOSS, TIER_CHEST,
   TIER_SCALE,
   TIER_SCALE_SOFT,
   TOWERS,
@@ -217,6 +217,16 @@ export function tierCost(tier: number): { mat: string; n: number } {
   return { mat: TOWER_MATS[TOWER_ORDER[Math.min(BANDS, tier) - 1]].boss, n: TIER_BOSS };
 }
 
+/** And what it takes of that tower's chest material beside the boss's drop (`TIER_CHEST`; a later tower's will do). */
+export function tierChest(tier: number): { mat: string; n: number } {
+  return { mat: TOWER_MATS[TOWER_ORDER[Math.min(BANDS, tier) - 1]].chest, n: Math.max(0, Math.round(TIER_CHEST)) };
+}
+
+/** Whether what the climber holds pays for a tier: its boss's drop and its chest material. */
+export function tierPayable(c: Pick<Character, 'mats'>, tier: number): boolean {
+  return canPay(c, tier, 'boss') >= tierCost(tier).n && canPay(c, tier, 'chest') >= tierChest(tier).n;
+}
+
 /** What a line gives at a rank, with the piece's tiers: its stat, or what it does for skills. */
 export function lineAt(c: Pick<Character, 'classId' | 'tiers'>, line: LineDef, rank: number): { stats: GearStats; fx?: { id: EffectId; value: number } } {
   const mult = tierMult(c, line.piece);
@@ -376,6 +386,7 @@ export function bandCost(classId: ClassId, mat: string): number {
   const info = matInfo(mat);
   if (!info) return 0;
   if (info.kind === 'boss') return PIECES.length * TIER_BOSS;
+  if (info.kind === 'chest') return PIECES.length * tierChest(1).n;
   if (info.kind === 'rare') return GEAR_LINES[classId].length * CAP_RARES;
   const k = TOWER_ORDER.indexOf(info.towerId) + 1;
   let n = 0;
@@ -409,7 +420,10 @@ export function gearNeeds(c: Character): Record<string, number> {
       add(cost.rare, cost.rares);
     }
   }
-  for (const piece of PIECES) for (let tier = tierOf(c, piece) + 1; tier <= BANDS; tier++) add(tierCost(tier).mat, tierCost(tier).n);
+  for (const piece of PIECES) for (let tier = tierOf(c, piece) + 1; tier <= BANDS; tier++) {
+    add(tierCost(tier).mat, tierCost(tier).n);
+    add(tierChest(tier).mat, tierChest(tier).n);
+  }
   return out;
 }
 
@@ -423,7 +437,7 @@ export function openRanksGold(c: Character): number {
   const open = Math.min(bandTop(bandsOpen(c)), bandTop(BANDS));
   for (const line of GEAR_LINES[c.classId]) {
     const tier = tierOf(c, line.piece);
-    const next = tier < BANDS && canPay(c, tier + 1, 'boss') >= tierCost(tier + 1).n ? tier + 1 : tier;
+    const next = tier < BANDS && tierPayable(c, tier + 1) ? tier + 1 : tier;
     const cap = Math.min(open, rankCap(next));
     for (let rank = rankAfter(c, c.ranks[line.id] ?? 0); rank <= cap; rank = rankAfter(c, rank)) sum += rankCost(c.classId, line, rank).gold;
   }
@@ -444,7 +458,7 @@ export function goldNeeds(c: Character): number {
   const wallet = { mats: { ...c.mats } };
   for (const line of GEAR_LINES[c.classId]) {
     const tier = tierOf(c, line.piece);
-    const next = tier < BANDS && canPay(c, tier + 1, 'boss') >= tierCost(tier + 1).n ? tier + 1 : tier;
+    const next = tier < BANDS && tierPayable(c, tier + 1) ? tier + 1 : tier;
     const cap = Math.min(open, rankCap(next));
     for (let rank = rankAfter(c, c.ranks[line.id] ?? 0); rank <= cap; rank = rankAfter(c, rank)) {
       const cost = rankCost(c.classId, line, rank);
@@ -485,7 +499,7 @@ export function upPays(rank: number): boolean {
 export function paidWith(k: number, kind: MatKind, up = true): [mat: string, rate: number][] {
   const out: [string, number][] = [];
   for (const t of TOWER_ORDER.slice(k - 1)) out.push([TOWER_MATS[t][kind], 1]);
-  if (up && UP_PAY > 0 && kind !== 'boss') for (const t of TOWER_ORDER.slice(0, k - 1).reverse()) out.push([TOWER_MATS[t][kind], UP_PAY]);
+  if (up && UP_PAY > 0 && kind !== 'boss' && kind !== 'chest') for (const t of TOWER_ORDER.slice(0, k - 1).reverse()) out.push([TOWER_MATS[t][kind], UP_PAY]);
   const seen = new Set<string>();
   return out.filter(([m]) => (seen.has(m) ? false : (seen.add(m), true)));
 }
@@ -587,6 +601,8 @@ export function tierProblem(g: Game, piece: Piece): string | null {
   const cost = tierCost(tier);
   const tower = TOWERS[TOWER_ORDER[tier - 1]];
   if (canPay(c, tier, 'boss') < cost.n) return `Needs ${cost.n === 1 ? 'a' : cost.n} ${MAT_NAME[cost.mat]}, dropped by the boss of ${tower.name}.`;
+  const chest = tierChest(tier);
+  if (canPay(c, tier, 'chest') < chest.n) return `Needs ${chest.n} ${MAT_NAME[chest.mat]}, found in the chests of ${tower.name}.`;
   return null;
 }
 
@@ -603,7 +619,7 @@ function openTo(c: Character, towerId: string): boolean {
  */
 export function tierWaitsOn(c: Character, piece: Piece): string | null {
   const tier = tierOf(c, piece) + 1;
-  if (tier > BANDS || canPay(c, tier, 'boss') >= tierCost(tier).n) return null;
+  if (tier > BANDS || tierPayable(c, tier)) return null;
   const id = TOWER_ORDER[tier - 1];
   return openTo(c, id) ? id : null;
 }
@@ -634,6 +650,7 @@ export function tierUp(g: Game, piece: Piece): boolean {
   const c = hero(g);
   const tier = tierOf(c, piece) + 1;
   payMats(c, tier, 'boss', tierCost(tier).n);
+  payMats(c, tier, 'chest', tierChest(tier).n);
   c.tiers = { ...c.tiers, [piece]: tier };
   return true;
 }
@@ -730,6 +747,16 @@ export function droppersOf(mat: string): string[] {
  * as often), and always by the `rareEvery`th kill without one. Chances grow
  * with the floor and with luck (`boonOf`). Returns what dropped.
  */
+/**
+ * How much more often things drop on the climb's floor than `DROP_COMMON` and the rares' rates say: from
+ * `DROP_BOTTOM` on a tower's first floor to `DROP_TOP` at its top, and more with luck (not the boss's drop, nor a
+ * rare's pity). A chest's commons are counted with it too (`chest.ts`).
+ */
+export function dropWeight(c: Character, run: Pick<Run, 'towerId' | 'floor'>): number {
+  const floors = TOWERS[run.towerId].floors.length;
+  return (DROP_BOTTOM + ((DROP_TOP - DROP_BOTTOM) * run.floor) / Math.max(1, floors - 1)) * (1 + boonOf(c, 'luck'));
+}
+
 export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, boss: boolean, part = 1): Record<string, number> {
   const c = hero(g);
   const out: Record<string, number> = {};
@@ -747,10 +774,8 @@ export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, b
     add(common, 1);
     return out;
   }
-  const floors = TOWERS[run.towerId].floors.length;
-  // Luck makes commons and rares come more often (not the boss's drop, nor the rare's pity).
   // A pack member (`part` under 1) drops as often as its part of a lone monster.
-  const w = (DROP_BOTTOM + ((DROP_TOP - DROP_BOTTOM) * run.floor) / Math.max(1, floors - 1)) * (1 + boonOf(c, 'luck')) * part;
+  const w = dropWeight(c, run) * part;
   // A hunt brings trophies in place of common materials (perks.md, P11); rares and boss drops still drop.
   if (run.hunt) void 0;
   else if (elite && ELITE_COMMONS > 1) add(common, ELITE_COMMONS);

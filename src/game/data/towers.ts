@@ -320,6 +320,28 @@ const SET_TWO: TowerDef[] = [
   }),
 ];
 
+/**
+ * The Blood Needle's summit, where the Blood Moon's final boss is fought (docs/specs/blood-final.md): the summit
+ * again, under the red moon. Like the first it is a place of one room and no tower: no band, no materials, no pools.
+ */
+export const BLOOD_SUMMIT: TowerDef = {
+  ...SUMMIT,
+  id: 'bloodsummit',
+  name: 'The Blood Summit',
+  blurb: 'The tip of the Blood Needle, inside its ring of shards. The red moon is coming down.',
+  requires: 'bloodneedle',
+  moon: { pale: SUMMIT.id },
+  floors: [{ rooms: [{ name: 'The Ring of Shards', type: 'gate', cols: [1, 3] }, { name: 'The Blood Summit', type: 'boss', cols: [4, 6] }] }],
+};
+
+/** The summits, in the order they open: each closes a set of towers with its final boss (`finalOf` in `final.ts`). */
+export const SUMMITS: TowerDef[] = [SUMMIT, BLOOD_SUMMIT];
+
+/** Whether a place is a summit: one fight with a final boss, not a tower to climb. */
+export function isSummit(towerId: string | undefined): boolean {
+  return SUMMITS.some((s) => s.id === towerId);
+}
+
 /** A set of towers climbed one after another: the Towers screen shows one set at a time, and the gear ladder has a stretch after each. */
 export interface TowerSetDef {
   id: string;
@@ -347,15 +369,15 @@ const TOWER_LIST: TowerDef[] = SET_LIST.flatMap((s) => s.defs);
 export const SET_ONE_ORDER: string[] = TOWER_SETS[0].towers;
 /** The Blood Moon's towers, in order (docs/specs/blood-moon.md). */
 export const SET_TWO_ORDER: string[] = TOWER_SETS[1].towers;
-/** Every place a run can stand on, by id: the towers, and the summit (which `TOWER_ORDER` leaves out). */
-export const TOWERS: Record<string, TowerDef> = Object.fromEntries([...TOWER_LIST, SUMMIT].map((t) => [t.id, t]));
+/** Every place a run can stand on, by id: the towers, and the summits (which `TOWER_ORDER` leaves out). */
+export const TOWERS: Record<string, TowerDef> = Object.fromEntries([...TOWER_LIST, ...SUMMITS].map((t) => [t.id, t]));
 export const TOWER_ORDER: string[] = TOWER_LIST.map((t) => t.id);
-/** Everything a climber keeps progress in (`c.towers`) and the account record counts (`save.cleared`): the towers, then the summit. */
-export const STAGES: string[] = [...TOWER_ORDER, SUMMIT.id];
+/** Everything a climber keeps progress in (`c.towers`) and the account record counts (`save.cleared`): the towers, then the summits. */
+export const STAGES: string[] = [...TOWER_ORDER, ...SUMMITS.map((s) => s.id)];
 
-/** Which set a tower is in, from 0 (`TOWER_SETS`); the summit stands with the set it closes. */
+/** Which set a tower is in, from 0 (`TOWER_SETS`); a summit stands with the set it closes. */
 export function setOf(towerId: string): number {
-  const id = towerId === SUMMIT.id ? SUMMIT.requires! : towerId;
+  const id = SUMMITS.find((s) => s.id === towerId)?.requires ?? towerId;
   return Math.max(0, TOWER_SETS.findIndex((s) => s.towers.includes(id)));
 }
 

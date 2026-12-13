@@ -30,7 +30,7 @@ type UiState = typeof ui;
  * page and tab), or on the main screen the camera's view. `away` while the
  * tab is hidden.
  */
-export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'settingsOpen' | 'meditation' | 'notice'> & Partial<Pick<UiState, 'faceoff' | 'bloodMoon' | 'ending'>>, hidden = false): string {
+export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'settingsOpen' | 'meditation' | 'notice'> & Partial<Pick<UiState, 'faceoff' | 'bloodMoon' | 'ending' | 'menu' | 'codex'>>, hidden = false): string {
   if (hidden) return 'away';
   if (u.notice) return `notice/${u.notice.kind}`;
   if (u.settingsOpen) return 'settings';
@@ -40,6 +40,8 @@ export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'set
   if (u.ending) return 'ending';
   // The answer as a path or a tree (or weighing one) is a place of its own.
   if (u.meditation) return `meditation/${u.meditation.screen}${u.meditation.view && u.meditation.view !== 'list' ? `/${u.meditation.view}` : ''}`;
+  if (u.codex) return `codex/${u.codex.tab}`;
+  if (u.menu) return 'menu';
   if (u.upgrades) return u.upgrades.page === 'gear' ? `upgrades/gear/${u.upgrades.gear}` : `upgrades/${u.upgrades.page}`;
   return `main/${u.camera}`;
 }
@@ -246,6 +248,7 @@ export function noteClimb(result: RunResult, c: Character, start: { level: numbe
 /** An attempt on the final boss ended: how far it got, and the build that made it. */
 export function noteFinal(result: RunResult, c: Character) {
   noteUsage('final', {
+    summit: result.towerId,
     outcome: result.outcome,
     share: round(result.final?.share ?? 0, 3),
     phase: result.final?.phase ?? 0,
@@ -332,7 +335,7 @@ export function noteRift(what: 'fed' | 'warp' | 'spent', data: UsageData = {}) {
 }
 
 /** The alchemist: knowledge condensed, a potion brewed or drunk, a recipe kept up or let go. */
-export function noteAlchemy(what: 'condense' | 'research' | 'brew' | 'drink' | 'keep' | 'unkeep', data: UsageData = {}) {
+export function noteAlchemy(what: 'condense' | 'research' | 'brew' | 'drink' | 'keep' | 'unkeep' | 'upgrade', data: UsageData = {}) {
   if (!game.save.classId) return;
   const c = hero(game);
   noteUsage('alchemy', { what, ...data, know: c.alchemy?.know ?? 0, gold_held: Math.round(c.gold), xp_held: Math.round(c.xp), ...progress() });

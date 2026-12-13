@@ -5,13 +5,13 @@
  * code outside `src/game/` may use, so everything there imports from `./sim`.
  */
 
-import { FINAL_PHASES, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, SKILLS, TOLL_SLOW, TOWERS, T_WALK, rewardSteps, floorDepth, SEAR_TIME, swingHead, swingOf } from './data';
+import { FINAL_PHASES, SKILLS, TOLL_SLOW, T_WALK, SEAR_TIME, swingHead, swingOf } from './data';
 import type { Enemy, Game, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
-import { earn } from './away';
 import { cleaveEvery } from './stats';
 import { pactPowers } from './pentagram';
+import { chestWords, openChest } from './chest';
 import { alchemyBusy, tickAlchemy, tickPotions } from './alchemy';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, enterTower, onwardTower, seeClear, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy, wearOff } from './combat';
@@ -21,6 +21,7 @@ export * from './gear';
 export * from './alchemy';
 export * from './rift';
 export * from './pentagram';
+export * from './chest';
 export * from './perks';
 export * from './stats';
 export * from './shown';
@@ -29,7 +30,7 @@ export * from './character';
 export { awayWindow, earningSeconds, rateAfter, earnRate } from './away';
 export { rand } from './random';
 export * from './save';
-export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, ruleOf, attemptFinal, finalOpen, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, setOnward, onwardTower, wardTop } from './run';
+export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, ruleOf, attemptFinal, finalOpen, summitNow, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, setOnward, onwardTower, wardTop } from './run';
 export { seaMends } from './combat';
 export { levelUp, chooseClass, classProblem, newClassWaiting, seeClasses, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
 export * from './upgrades';
@@ -221,12 +222,8 @@ export function step(g: Game, dt: number) {
     case 'loot':
       run.timer -= dt;
       if (run.timer <= 0) {
-        const tower = TOWERS[run.towerId];
-        const depth = floorDepth(tower, run.floor + 1);
-        const bonus = earn(g, Math.round(FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * 6));
-        hero(g).gold += bonus;
-        run.gold += bonus;
-        pushLog(run, `The chest holds ${bonus} gold.`, 'gold');
+        const loot = openChest(g, run);
+        pushLog(run, `The chest holds ${chestWords(loot)}.`, 'gold');
         roomCleared(g, run, true);
       }
       break;

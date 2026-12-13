@@ -34,6 +34,7 @@ import {
   PERKS,
   PERK_IDS,
   FINAL_BOSS,
+  BLOOD_FINAL_BOSS,
   FINAL_PHASES,
   retuned,
 } from './data';
@@ -111,6 +112,8 @@ function build(): Dial[] {
   for (const type of Object.keys(TROPHY_WEIGHT)) out.push(field(`trophy.${type}`, 'perk', TROPHY_WEIGHT, type as keyof typeof TROPHY_WEIGHT));
   for (const k of ['hp', 'power', 'interval'] as const) out.push(field(`final.boss.${k}`, 'final', FINAL_BOSS, k));
   out.push(field('final.boss.armor', 'final', FINAL_BOSS.armor, 0));
+  for (const k of ['hp', 'power', 'interval'] as const) out.push(field(`final.blood.${k}`, 'final', BLOOD_FINAL_BOSS, k));
+  out.push(field('final.blood.armor', 'final', BLOOD_FINAL_BOSS.armor, 0));
   for (const phase of FINAL_PHASES) out.push(field(`final.phase.${phase.id}.guard`, 'final', phase, 'guard'));
   TIER_SCALE.forEach((_, i) => out.push(field(`tier.scale.${i}`, 'gear', TIER_SCALE, i)));
   TIER_SCALE_SOFT.forEach((_, i) => out.push(field(`tier.soft.${i}`, 'gear', TIER_SCALE_SOFT, i)));

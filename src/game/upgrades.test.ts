@@ -1,6 +1,6 @@
 /** Tests for upgrades as data (meditation's planner): what may be weighed, prices, waits, names, and imagining a purchase as the real one plays. */
 import { describe, expect, it } from 'vitest';
-import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, LEVEL_CAP, SKILLS, TOWER_MATS, SET_ONE_ORDER, STONES, SUMMIT, TROPHIES, TOWERS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
+import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, TIER_CHEST, LEVEL_CAP, SKILLS, TOWER_MATS, SET_ONE_ORDER, STONES, SUMMIT, TROPHIES, TOWERS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
 import { forecast } from './forecast';
 import {
   WEIGH_ALL,
@@ -61,7 +61,7 @@ function rich(g: Game) {
   const c = hero(g);
   hero(g).gold = 1e9;
   c.xp = 1e9;
-  for (const t of Object.values(TOWER_MATS)) for (const m of [t.offense, t.defense, t.swift, t.arcane, t.rare, t.boss]) c.mats[m] = 1000;
+  for (const t of Object.values(TOWER_MATS)) for (const m of [t.offense, t.defense, t.swift, t.arcane, t.rare, t.boss, t.chest]) c.mats[m] = 1000;
 }
 
 const copy = (s: Save): Save => JSON.parse(JSON.stringify(s));
@@ -106,7 +106,7 @@ describe('upgrades as data', () => {
     const rank = costOf({ kind: 'rank', line: 'edge' }, c);
     expect(rank.gold).toBe(next.gold);
     expect(rank.mats[0]).toMatchObject({ mat: next.mat, n: next.n });
-    expect(costOf({ kind: 'tier', piece: 'armor' }, c).mats).toEqual([{ kind: 'boss', band: 1, mat: TOWER_MATS.crooked.boss, n: TIER_BOSS }]);
+    expect(costOf({ kind: 'tier', piece: 'armor' }, c).mats).toEqual([{ kind: 'boss', band: 1, mat: TOWER_MATS.crooked.boss, n: TIER_BOSS }, { kind: 'chest', band: 1, mat: TOWER_MATS.crooked.chest, n: TIER_CHEST }]);
     // A skill rank with no points in hand includes its training; an alteration all of its points'.
     const skill = costOf({ kind: 'skill', skill: 'cleave' }, c);
     expect(skill.trains).toBe(1);

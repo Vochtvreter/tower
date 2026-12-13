@@ -29,7 +29,7 @@ export function awayTime(seconds: number): string {
 /** How scarce a material is, for the order the card lists them in: boss drops, then rares, then the rest. */
 function scarce(mat: string): number {
   const kind = matInfo(mat)?.kind;
-  return kind === 'boss' ? 2 : kind === 'rare' ? 1 : 0;
+  return kind === 'boss' ? 3 : kind === 'rare' ? 2 : kind === 'chest' ? 1 : 0;
 }
 
 /**
@@ -128,6 +128,11 @@ export function AwayNotice() {
             {a.stones === 1 ? '1 stone' : `${fmt(a.stones!)} stones`} for the Pentagram
             {(a.ground ?? 0) > 0 && ` (${a.ground === 1 ? '1 spare stone' : `${fmt(a.ground!)} spare stones`} ground to dust: the pouch was full)`}
           </span>
+        </div>
+      )}
+      {(a.chisels ?? 0) > 0 && (
+        <div class="away-trophies">
+          <span {...tipProps('Moon Chisel', 'A rare find in a chest of the blood towers. It carves one shard of a stone on the Pentagram to the colour you pick.')}>{a.chisels === 1 ? 'A Moon Chisel' : `${fmt(a.chisels!)} Moon Chisels`} from the chests</span>
         </div>
       )}
       {faded && (

@@ -11,19 +11,21 @@ import { PERKS } from '../game/data';
 import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
-import { bestPlaceFor, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
+import type { AlchemyUpgrade } from '../game/sim';
+import { arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
 import { brew, condense, condensable, drink, research, setKeep } from '../game/sim';
 import { POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
-import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
+import { boonOf, buyPerk, huntDone, huntShown, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
-import type { BoonId, HeroStats, StatId } from '../game/types';
+import type { BoonId, HeroStats, Penta, StatId } from '../game/types';
 import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
 import { act } from './saving';
 import { game, heroStatsNow, ui } from './state';
 import { toast } from './tips';
 import { noteAlchemy, notePenta, noteRift } from './usage';
-import type { GearTab, UpgradesPage, UpgradesView } from './state';
+import type { GearTab, PentaTab, UpgradesPage, UpgradesView } from './state';
+import { notifySoon } from './redraw';
 
 /** A stat as the Upgrades window shows it: health is the climber's most, and health, power and armor are on the shown scale (`shown.ts`). */
 export function shownStat(stats: HeroStats, stat: StatId): number {
@@ -31,7 +33,7 @@ export function shownStat(stats: HeroStats, stat: StatId): number {
 }
 
 /** The page and tab the window last showed, so it opens where the player left it. */
-let lastPage: { page: UpgradesPage; gear: GearTab; skill: string | null; perk: string; pentaTab: 'stones' | 'pacts' } = { page: 'char', gear: 'weapon', skill: null, perk: 'eye', pentaTab: 'stones' };
+let lastPage: { page: UpgradesPage; gear: GearTab; skill: string | null; perk: string; pentaTab: PentaTab } = { page: 'char', gear: 'weapon', skill: null, perk: 'eye', pentaTab: 'stones' };
 
 /** The page the Upgrades window was last left on, which it opens on unless asked for another. */
 export function lastUpgradesPage(): UpgradesPage {
@@ -52,9 +54,13 @@ export function openUpgrades(page?: UpgradesPage) {
     const stats = heroStatsNow();
     const five = CLASS_SKILLS[c.classId] as string[];
     const want = page ?? lastPage.page;
+    // The Pentagram is each climber's own: another climber may not have one.
+    // And the Hunt's page is gone once its tree is whole (`huntShown`).
+    const shown: UpgradesPage = (want === 'pentagram' && !c.penta) || (want === 'hunt' && !huntShown(c)) ? 'char' : want;
+    ui.menu = false;
+    ui.codex = null;
     ui.upgrades = {
-      // The Pentagram is each climber's own: another climber may not have one.
-      page: want === 'pentagram' && !c.penta ? 'char' : want,
+      page: shown,
       gear: gearTab(),
       skill: lastPage.skill && five.includes(lastPage.skill) ? lastPage.skill : five[0],
       perk: lastPage.perk,
@@ -170,6 +176,18 @@ export function alchemyResearch(mats: string[]) {
   });
 }
 
+/** Buy the next level of one of the alchemist's upgrades (bellows, a still) with what chests hold and gold. */
+export function alchemyUpgrade(what: AlchemyUpgrade) {
+  act(() => {
+    if (!game.save.classId) return;
+    const c = hero(game);
+    if (!buyUpgrade(c, what)) return;
+    noteAlchemy('upgrade', { id: what, n: upgradeLevel(c, what) });
+    play('levelup');
+    toast(what === 'bellows' ? 'Bellows: the still brews faster' : 'Another still set up');
+  });
+}
+
 /** Brew `n` potions of a recipe (fewer if the knowledge, reagent or shelf runs out). */
 export function alchemyBrew(id: PotionId, n: number) {
   act(() => {
@@ -224,6 +242,11 @@ export function buyPerkRank(id: PerkId) {
     if (!game.save.classId || !buyPerk(game, id)) return;
     const rank = hero(game).perks[id];
     toast(PERKS[id].max > 1 ? `${PERKS[id].name}, rank ${rank}` : `${PERKS[id].name} learned`);
+    // The last rank of the tree folds the Hunt away: its page goes, and the Character page says what it gives.
+    if (huntDone(hero(game))) {
+      if (ui.upgrades?.page === 'hunt') ui.upgrades.page = 'char';
+      toast('The Hunt is complete. Its perks are yours for good; the Character page keeps them.');
+    }
   });
 }
 
@@ -260,7 +283,7 @@ export function pentaSet(place: number, id: number) {
 }
 
 /** Show the Pentagram page's stones or its pacts; the pacts shown, every demon that answered has been seen (the tab's dot). */
-export function pentaTab(tab: 'stones' | 'pacts') {
+export function pentaTab(tab: PentaTab) {
   act(() => {
     const u = ui.upgrades;
     if (!u) return;
@@ -347,6 +370,12 @@ export function pentaGraftAll() {
   viewUpgrades((u) => (u.stone = null));
 }
 
+/** Carve a shard to a colour with a Moon Chisel (a chest's bonus). */
+export function pentaCarve(id: number, shard: number, colour: number) {
+  onPenta('carve', (p) => carve(p, id, shard, colour), { id, shard, colour }, 'Shard carved');
+  viewUpgrades((u) => delete u.carve);
+}
+
 export function pentaRecut(id: number, shard: number) {
   onPenta('recut', (p) => recut(p, id, shard), { id, shard });
 }
@@ -369,6 +398,72 @@ export function pentaGrind() {
 
 export function pentaUndo() {
   onPenta('undo', (p) => undoGrind(p), {}, 'Stones back in the pouch');
+}
+
+/** The vision being searched for now: the board it is for, and the search on a copy of it. Not saved: nothing is paid until it lands. */
+let seeking: { p: Penta; search: ReturnType<typeof arranging>; from: number; found?: (number | null)[] } | null = null;
+/** The milliseconds of a drawn frame a vision's search may take, and the least time it shows itself searching. */
+const VISION_SLICE_MS = 4;
+const VISION_SHOW_MS = 1200;
+
+/** Start a vision (the Pentagram's own meditation): the search runs a little each frame (`stepVision`) and is paid when it lands. */
+export function pentaVision() {
+  act(() => {
+    const u = ui.upgrades;
+    const p = game.save.classId ? hero(game).penta : undefined;
+    if (!u || !p || seeking || visionProblem(p)) return;
+    dropVision(p);
+    seeking = { p, search: arranging(structuredClone(p)), from: performance.now() };
+    u.seeking = 0;
+  });
+}
+
+/** A frame's share of the vision's search; when it ends, the vision is paid and kept (`keepVision`). Called by the game loop. */
+export function stepVision() {
+  if (!seeking) return;
+  const job = seeking;
+  const u = ui.upgrades;
+  const p = game.save.classId ? hero(game).penta : undefined;
+  if (!u || p !== job.p) {
+    seeking = null;
+    if (u) delete u.seeking;
+    return;
+  }
+  const until = performance.now() + VISION_SLICE_MS;
+  let share = u.seeking ?? 0;
+  while (!job.found && performance.now() < until) {
+    const step = job.search.next();
+    if (step.done) job.found = step.value;
+    else share = Math.max(share, step.value);
+  }
+  // The search is quick for a few stones: the bar still fills at a pace the eye can follow.
+  const shown = Math.min(1, (performance.now() - job.from) / VISION_SHOW_MS);
+  const found = job.found;
+  if (!found || shown < 1) {
+    u.seeking = found ? shown : Math.min(share, shown);
+    notifySoon();
+    return;
+  }
+  seeking = null;
+  const board = found;
+  act(() => {
+    delete u.seeking;
+    if (!keepVision(job.p, board)) return;
+    notePenta('vision', {});
+  });
+}
+
+/** Lay the vision's arrangement on the board. */
+export function pentaTakeVision() {
+  onPenta('vision-take', (p) => takeVision(p), {}, 'The board is laid as the vision showed');
+  viewUpgrades((u) => {
+    u.stone = null;
+  });
+}
+
+/** Let the vision go. */
+export function pentaDropVision() {
+  onPenta('vision-drop', (p) => dropVision(p));
 }
 
 /** Bind a demon's pact (it takes the place of the one bound). */

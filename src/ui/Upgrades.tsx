@@ -7,7 +7,7 @@
 import { shownPart } from '../game/sim';
 import { lens } from './lens';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { PACTS, SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { PACTS, blockShare, isSummit, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { clearsShown, diffSentence, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
@@ -33,7 +33,10 @@ import {
   trainProblem,
   unspentPoints,
   weighedStats,
-  huntOpen,
+  huntDone,
+  huntShown,
+  huntText,
+  moonRisen,
   alchemyOpen,
   levelsReady,
   perksReady,
@@ -53,6 +56,7 @@ import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
 import { looksOf, navIconStyle } from './gearArt';
+import { MenuBack } from './Menu';
 import { ClimberArt } from './ClimberArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
@@ -89,8 +93,8 @@ function focusOnce(el: HTMLButtonElement | null) {
 /** What a bare percentage in the corner's change counts: the share of climbs that clear, the health a sure clear keeps, or a share of a room. */
 function unitOf(now: Forecast, start: Forecast): string {
   if (now.clears === now.climbs && start.clears === start.climbs) return ' health';
-  if (clearsShown(now) || clearsShown(start)) return now.towerId === SUMMIT.id ? ' wins' : ' clears';
-  return now.towerId === SUMMIT.id ? ' of its health' : ' of a room';
+  if (clearsShown(now) || clearsShown(start)) return isSummit(now.towerId) ? ' wins' : ' clears';
+  return isSummit(now.towerId) ? ' of its health' : ' of a room';
 }
 
 function Corner({ start }: { start: Forecast | null }) {
@@ -173,6 +177,7 @@ export function Upgrades() {
             {fmt(hero(game).gold)} <span class="dim">gold</span>
           </span>
         </span>
+        <MenuBack />
         <button type="button" class="upg-btn" onClick={closeUpgrades} ref={focusOnce}>
           Close
         </button>
@@ -242,6 +247,7 @@ function Body({ u }: { u: UpgradesView }) {
   const now = forecastFor(null);
   if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
+  // With a menu, the window shows one half of its pages (the climber's, or the camp's): the menu leads to the other.
   return (
     <>
       <nav class="upg-nav" aria-label="Upgrade systems">
@@ -263,8 +269,8 @@ function Body({ u }: { u: UpgradesView }) {
           <b class="upg-navname">Timewarp</b>
           {riftCalls(c) && <span class="sr">A warp is ready</span>}
         </button>
-        {/* The Hunt shows itself with the first trophy, so it arrives as a find and never as an empty page (P23). */}
-        {huntOpen(c) && (
+        {/* The Hunt shows itself with the first trophy, so it arrives as a find and never as an empty page (P23), and is folded away once its tree is whole (`huntShown`). */}
+        {huntShown(c) && (
           <button type="button" class={`upg-navbtn ${u.page === 'hunt' ? 'on' : ''}`} aria-current={u.page === 'hunt' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'hunt'))}>
             <span class="upg-ico hunt-ico">
               <Sprite name="grave" size={30} />
@@ -333,7 +339,8 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'skills' && <SkillsPage u={u} />}
         {u.page === 'gear' && <GearPage u={u} />}
         {u.page === 'rift' && <RiftPage />}
-        {u.page === 'hunt' && <HuntPage u={u} />}
+        {u.page === 'hunt' && huntShown(c) && <HuntPage u={u} />}
+        {u.page === 'hunt' && !huntShown(c) && <CharacterPage u={u} />}
         {u.page === 'pentagram' && <PentagramPage u={u} />}
         {u.page === 'alchemy' && <AlchemyPage />}
       </main>
@@ -498,7 +505,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           return (
             <div class="upg-well upg-stat" key={s}>
               <i class="upg-swatch" style={{ background: info.color }} />
-              <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint} Each point adds ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
+              <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint}${s === 'armor' ? ` Yours blocks ${Math.round(blockShare(value, hitHere(game)) * 100)}% of a usual hit for the floor.` : ''} Each point adds ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
                 <span class="fs22">
                   {info.name}
                   {tied.includes(s) && (
@@ -597,6 +604,12 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           </span>
           <i class="upg-halo" />
           <ClimberArt classId={c.classId} worn={looks} k={4} class="upg-figure-big" label={`${c.name} the ${cls.name}, wearing the gear as upgraded`} />
+          {/* A whole tree of the Hunt has no page any more (`huntShown`): this is where it still shows, and its tip says what it gives. */}
+          {huntDone(c) && (
+            <span class="upg-lbl soft upg-huntdone" {...tipProps('The Hunt · complete', `Every perk is learned, for good. Against the tainted${moonRisen(c) ? ' and every moon-touched monster' : ' and the final boss'}, ${huntText(c)}`)}>
+              <Sprite name="grave" size={16} /> The Hunt · complete
+            </span>
+          )}
         </div>
         <div class="upg-statrow" {...tipProps('Your stats', 'Under a stat, in green or red: what this visit to Upgrades has changed so far.')}>
           {STAT_IDS.map((s) => {

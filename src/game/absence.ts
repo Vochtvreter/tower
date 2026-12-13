@@ -9,7 +9,7 @@
 import { POTION_IDS, TOWERS } from './data';
 import type { Character, Game, Save } from './types';
 import { merge, placeAt, simulate } from './forecast';
-import { dropsOf, potionCover, alchemyBusy, tickAlchemy, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
+import { bonusesAway, dropsOf, potionCover, alchemyBusy, tickAlchemy, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -29,6 +29,9 @@ export interface AbsencePay {
   mats: Record<string, number>;
   /** Trophies of the Hunt, when the climber was hunting: the sample's hunts paid by the same rule as the rest. */
   trophies: Record<string, number>;
+  /** Potions and Moon Chisels the chests' bonuses held (`bonusesAway`). */
+  potions?: number;
+  chisels?: number;
   /** Stones for the Pentagram found in a blood tower (`stonesAway`). */
   stones?: number;
   /** How many stones were ground to dust to make room, the pouch being full (spare ones first, `findStone`). */
@@ -177,6 +180,15 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   // In a blood tower the kills find stones and soul for the Pentagram at the chances the sample's kills had (every
   // kill, elites counted: playtest Blood Moon round 1 found none in the Blood Spire, whose first floors carry no rare).
   const { found: stones, ground } = stonesAway(c, towerId, whole(g, (sample.stones ?? 0) * share), Math.round((sample.soul ?? 0) * share), bossMat ? (pay.mats[bossMat] ?? 0) : 0);
+  // The chests' bonuses, drawn from the chances the sample's chests had (chests.md, C10). A jackpot's gold is in
+  // the sample's gold already; a rare, a potion or a chisel is given as a live chest gives it.
+  const bonuses = whole(g, (sample.bonus ?? 0) * share);
+  if (bonuses > 0) {
+    const got = bonusesAway(c, towerId, bonuses, () => rand(g));
+    for (const [m, n] of Object.entries(got.mats)) pay.mats[m] = (pay.mats[m] ?? 0) + n;
+    if (got.potions > 0) pay.potions = got.potions;
+    if (got.chisels > 0) pay.chisels = got.chisels;
+  }
   if (stones > 0) pay.stones = stones;
   if (ground > 0) pay.ground = ground;
   return pay;

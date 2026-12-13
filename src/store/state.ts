@@ -34,8 +34,20 @@ export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
 export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt' | 'pentagram' | 'alchemy';
+/** The two halves the menus split the Upgrades window's pages into: what grows the climber, and the places with a loop of their own. */
+/** The Codex's pages, and the window while it is open: the tower, monster and floor the Bestiary shows, the stat the Handbook explains. */
+export type CodexTab = 'bestiary' | 'handbook' | 'towers' | 'materials';
+export interface CodexView {
+  tab: CodexTab;
+  tower: string;
+  monster: string;
+  /** The floor (1-based) the monster's numbers are worked out for. */
+  floor: number;
+  stat: string;
+  book: 'stats' | 'effects';
+}
 export type GearTab = Piece | 'bag';
-export type BagKind = 'all' | 'common' | 'rare' | 'boss';
+export type BagKind = 'all' | 'common' | 'rare' | 'boss' | 'chest';
 export type BagSort = 'tower' | 'name' | 'held';
 /** How meditation's answer is ordered: the most gain a minute waited, the soonest had, or the biggest gain. */
 export type MeditationSort = 'value' | 'soon' | 'big';
@@ -45,6 +57,9 @@ export type MeditationSort = 'value' | 'soon' | 'big';
  * pages preview, the material bag's filters, and what the climber was like
  * when it opened (for "what this visit has changed").
  */
+/** The Pentagram page's tabs. */
+export type PentaTab = 'stones' | 'pacts' | 'vision';
+
 export interface UpgradesView {
   page: UpgradesPage;
   gear: GearTab;
@@ -55,8 +70,12 @@ export interface UpgradesView {
   /** The Pentagram page: the place picked on the board, and the stone picked in the pouch (null for none). */
   place: number;
   stone: number | null;
-  /** What the Pentagram page's side shows: the stones (the one picked and the pouch) or the demons' pacts. */
-  pentaTab: 'stones' | 'pacts';
+  /** Carving with a Moon Chisel on the stone card: missing for off, -1 with no shard picked yet, else the shard (0 to 3) whose colour is being picked. */
+  carve?: number;
+  /** What the Pentagram page's side shows: the stones (the one picked and the pouch), the demons' pacts, or the vision (the board's own meditation). */
+  pentaTab: PentaTab;
+  /** How far a vision's search has come (0 to 1) while it runs; missing when none does. */
+  seeking?: number;
   /** The line a shard under the pointer (or in focus) faces, drawn stronger on the board; missing for none. */
   line?: number | null;
   /** The pouch shows only the stones that fit the place picked (set by a tap on a place, cleared by its ×), and of those only the ones with a shard of each of these colours. */
@@ -132,6 +151,8 @@ export interface AwayNotice {
   /** Stones for the Pentagram found in a blood tower, and how many of them were ground to dust (the pouch was full). */
   stones?: number;
   ground?: number;
+  /** Moon Chisels the chests' bonuses held. */
+  chisels?: number;
   climbs: number;
   /** The best floor raised meanwhile (the deepest tower's, if several), or null. */
   best: { towerId: string; floor: number } | null;
@@ -276,13 +297,17 @@ export const ui = {
   layout: computeLayout(MIN_W, MIN_H),
   /** The Upgrades window, or null while it is closed. */
   upgrades: null as UpgradesView | null,
+  /** The menu (the hub or the drawer) is open. */
+  menu: false,
+  /** The Codex window, or null while it is closed. */
+  codex: null as CodexView | null,
   /** The settings window is open. */
   settingsOpen: false,
   /**
    * The face-off before an attempt on the final boss, while it plays (src/ui/FaceOff.tsx): whether the
    * split frame is reached (or skipped to) and when it opened, in `performance.now()` time. The game waits under it.
    */
-  faceoff: null as { vs: boolean; at: number } | null,
+  faceoff: null as { vs: boolean; at: number; summit: string } | null,
   /**
    * The scene after a climber's first win over the final boss, while it shows (src/ui/BloodMoon.tsx): whether it
    * rests on its last frame, and when it opened in `performance.now()` time. The game waits under it.

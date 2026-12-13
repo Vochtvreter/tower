@@ -4,8 +4,9 @@
  * floating numbers.
  */
 
-import { ENEMIES, T_LOOT } from '../game/data';
-import type { ActKind, ClassId } from '../game/types';
+import { ENEMIES, MAT_NAME, POTIONS, STONES, TOWER_MATS, TWINS, T_LOOT } from '../game/data';
+import type { PotionId } from '../game/data';
+import type { ActKind, ChestLoot, ClassId } from '../game/types';
 import { clip, play } from './anim';
 import { foeLook } from './looks';
 import type { FxNode } from './fx';
@@ -717,6 +718,47 @@ export function chestGold(x: number, y: number, gold: number): FxNode {
   return floatFx('gold', text, x - (floatWidth('gold', text) - 6) / 2 + 20, y - PRIZE_UP - 8);
 }
 
+/** How far apart the lines of what a chest held stand over its gold, design pixels. */
+const LOOT_LINE = 17;
+
+/**
+ * What the chest held beside its gold (chests.md, C11), each on a line of its own over the gold's number, the
+ * scarcest on top: its commons in words, what only chests hold with its picture, a stone, and a bonus in its own
+ * colour. The floats the kills' gold rises as, so they last no longer and read the same.
+ */
+export function chestLoot(x: number, y: number, loot: ChestLoot): FxNode[] {
+  const lines: { kind: string; text: string; sprite?: string }[] = [];
+  for (const [m, n] of Object.entries(loot.mats)) {
+    const kind = matKinds()[m];
+    const text = `+${n} ${MAT_NAME[m] ?? m}`;
+    if (kind === 'rare') lines.push({ kind: 'prize', text, sprite: 'star' });
+    else if (kind === 'chest') lines.push({ kind: 'find', text, sprite: PALE_ICON[m] });
+    else lines.unshift({ kind: 'loot', text });
+  }
+  if (loot.stone) lines.push({ kind: 'find', text: `+${STONES[loot.stone.kind].name}`, sprite: 'star' });
+  if (loot.potion) lines.push({ kind: 'prize', text: `+${POTIONS[loot.potion as PotionId]?.name ?? 'Potion'}`, sprite: `potion${loot.potion[0].toUpperCase()}${loot.potion.slice(1)}` });
+  if (loot.bonus === 'chisel') lines.push({ kind: 'prize', text: '+Moon Chisel', sprite: 'chisel' });
+  if (loot.bonus === 'jackpot') lines.push({ kind: 'prize', text: 'Jackpot!' });
+  return lines.map((line, i) => {
+    const icon = line.sprite ? 20 : 0;
+    const node = floatFx(line.kind, line.text, x - (floatWidth(line.kind, line.text) - 6) / 2 + icon / 2, y - PRIZE_UP - 8 - LOOT_LINE * (i + 1));
+    if (line.sprite) node.kids = [{ box: [-20, -1, 16, 16], paint: { sprite: line.sprite } }];
+    return node;
+  });
+}
+
+let MAT_KINDS: Record<string, string> | null = null;
+/** Every material's kind, a twin's too, and the picture of what only chests hold (a twin shows its pale one's: the canvas has no stain). */
+function matKinds(): Record<string, string> {
+  if (!MAT_KINDS) {
+    MAT_KINDS = {};
+    for (const mats of Object.values(TOWER_MATS)) for (const [kind, m] of Object.entries(mats)) MAT_KINDS[m] = kind;
+  }
+  return MAT_KINDS;
+}
+const CHEST_ICON: Record<string, string> = { wax: 'mat_seal', antivenom: 'mat_vial', whaleoil: 'mat_vial', myrrh: 'mat_seal', prism: 'mat_prism' };
+const PALE_ICON: Record<string, string> = { ...CHEST_ICON, ...Object.fromEntries(Object.entries(CHEST_ICON).map(([pale, icon]) => [TWINS[pale], icon])) };
+
 /* ================================================================== */
 /* Numbers that float up from a hit (`.float` in styles.css)            */
 /* ================================================================== */
@@ -729,6 +771,10 @@ const FLOAT_STYLE: Record<string, { size: number; color: string; shadow?: [numbe
   ward: { size: 12, color: '#9ff7e6' },
   crit: { size: 22, color: '#fff3c4', shadow: [2, 2, '#b3401f'] },
   gold: { size: 14, color: '#ffd166' },
+  // What a chest held (`chestLoot`): commons, what only chests hold and stones, and a bonus.
+  loot: { size: 12, color: '#d8d3f2' },
+  find: { size: 13, color: '#ffe9a8' },
+  prize: { size: 14, color: '#d9b8ff', shadow: [2, 2, '#3a1f6b'] },
   poison: { size: 12, color: '#a5ec7c' },
   burn: { size: 13, color: '#ff9a4a' },
   status: { size: 12, color: '#f4c4ff' },

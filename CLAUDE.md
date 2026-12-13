@@ -919,7 +919,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   then rerun the pacing test.
 - The panel shows; the Upgrades window changes. The main screen's panel is
   the climber (with the experience banked and when a level is ready), the
-  build bar (forecast and the Upgrades button, which counts the `chores()`
+  build bar (forecast and the Menu button, which counts the `chores()`
   waiting) and the progress chart. Every change to the climber is made in
   the Upgrades window (`src/ui/Upgrades.tsx`, `src/ui/UpgradesGear.tsx`,
   `ui.upgrades` in the store): a full-stage window with Character, Skills,
@@ -929,6 +929,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   of its menu moves with them. A new upgrade system is a page there. Do not
   add build controls to the panel. Change class and resetting progress are
   in Settings.
+- The menu and the Codex (`docs/specs/menu.md`, the owner's pick after two
+  test rounds): the build bar's Menu button opens a drawer over part of the
+  screen (`src/ui/Menu.tsx`, `ui.menu`, `src/store/menu.ts`) with a row for
+  every page of the Upgrades window, the Codex's pages, Settings and the
+  climbers, each row saying how its page stands (`menuGroups`). A new page
+  is a row there, with its status, and its window gets `MenuBack`. The
+  Upgrades window keeps every page in its own row too: splitting them cost
+  a press on every hop. The Codex (`src/ui/Codex.tsx`, `ui.codex`) is the
+  game's reference: Bestiary, Handbook, Tower lore, Materials. It makes up
+  nothing: every figure comes from the game's tables and formulas through
+  `src/codex.ts`, so a new monster, stat or material shows there with no
+  upkeep; a new kind of content (skills, stones, pacts) is a new tab. It
+  shows what the climber has met, an unmet monster as "? ? ?" with its
+  floor and drops.
 - Climb history: `save.climbs` holds the last `CLIMBS_KEPT` climbs of each
   class in each tower (`ClimbRecord`), written by `backAtGate` in `store/actions.ts`
   through `recordClimb`; the simulation never reads it. It is left out of
@@ -949,6 +963,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   boss's phases share their icons (`src/ui/huntArt.ts`), and the boss's
   health is drawn the same way wherever it shows (`.boss-bar`: the fight's
   plate, the result card, the Towers screen's card).
+- The Hunt is folded away once its tree is whole (the owner's call,
+  2026-12-13: a finished tree was dead UI). `huntShown(c)` in `perks.ts` is
+  the one rule for whether it has a page, a menu row and a place at the
+  gate (from the first trophy until `huntDone`); `huntProblem` then refuses
+  every hunt, so a switch left on hunts no more. The perks go on counting
+  (`perkVs`), and the Character page's figure says so in one line with a
+  tip (`huntText`). Anything new that points at the Hunt asks `huntShown`,
+  never `huntOpen` (which still says the climber has met it: the rift's
+  gold and the trophies' cravings).
 - The Blood Moon begins when the final boss falls, and `bloodMoon(g)`
   (`run.ts`, passed on by `sim.ts`, asking `moonRisen(c)` in
   `character.ts`) is the one place that says so: whatever the Blood Moon
@@ -969,16 +992,18 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   stained red by `installMoonScenery` the first time the moon is seen, and
   a static shaft of moonlight with its pool on the floor, `.moonlight`,
   where the climber wears a red rim, `moonlit` on its look; a blood tower
-  with an entry in `MOON_SETS` (`scenery/sets.ts`: the Blood Spire, Fangs and Beacon so far; a bridge is out under the red sky and stays stained)
+  with an entry in `MOON_SETS` (`scenery/sets.ts`: all five; a bridge is out under the red sky and stays stained)
   is rebuilt, not tinted, as the owner's design page has it: its rooms keep
   the pale tower's stone, floor and lights, unstained
   (`.room-view.theme-<theme>.moonlit`, `.rebuilt`), and have pieces of their
   own painted by `scenery/towers/blood<tower>.ts` (`moonPics`), a still
   shaft of moonlight from the room's own window (`MoonShaft`, `shaftFloor`)
   and, on the room's canvas behind the figures, what moves: dust in the
-  shaft, drips, swinging cages, the rune's lights, swaying cocoons, an egg sac's glow, a tentacle through a porthole (`moonRoomFx` in
+  shaft, drips, swinging cages, the rune's lights, swaying cocoons, an egg sac's glow, a tentacle through a porthole, a block hanging in the air, a ring of shards (`moonRoomFx` in
   `render/moonRoom.ts`, few nodes on purpose: each costs every frame; a test
-  checks every rebuilt room's pieces, light and motion), its
+  checks every rebuilt room's pieces, light and motion; on the Towers
+  screen each blood tower's silhouette has what the moon did to it laid
+  over as one still picture, `scenery/moonTowers.ts`, `BloodArt`), its
   pale tower's tune a step lower and slower (`moon-<theme>`, `moonTune`),
   and every monster in it is moon-touched (`Enemy.moon`: named by `MOON_NAMES`, drawn in
   its own colours with only its glows burned red (`moonBurn`), a crest of
@@ -1006,7 +1031,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the win, `--from` it). The Blood Needle's boss is the act's last fight, in
   three phases at marks of its health (`MOON_MOVES.eclipse`, blood-moon.md
   B21: the moon called down, the shards it withdraws behind, Totality), and
-  the Blood Needle's first clear plays the act's ending once for each
+  the fall of the Blood Moon's final boss (below) plays the act's ending once for each
   climber when the player is there to see it (`endingDue`, `playEnding` in
   `store/actions.ts`, `ending` in `c.firsts`; again from the Towers
   screen): a clear made away stays credited away (the away rule), and the
@@ -1027,7 +1052,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   there, and `stoneTierOf` is only the tower's own tier.
   `node scripts/stones.cjs --from win.json` measures the farm (stones an
   hour by tower, hours to a tier V board); rerun it after changing the
-  drop chance, the odds or the blood towers' pacing. The bot uses `botPenta`, never the UI. The page
+  drop chance, the odds or the blood towers' pacing. The vision is the
+  board's own meditation (the owner's call: it costs souls to run):
+  `arrange` searches the stones held for the arrangement worth the most
+  (`worthOf`), the store runs it a little each drawn frame on a copy
+  (`arranging`, `stepVision` in `store/upgrades.ts`) and pays the soul when
+  it lands (`keepVision`, `visionCost`), and the page's Vision tab shows it
+  to lay or let go (`takeVision`); it only ever sets stones, and a crossing
+  keeps its kind. The bot uses `botPenta`, never the UI. The page
   (`src/ui/UpgradesPentagram.tsx`) follows the owner's design page: the
   board is pixel art on one small canvas (`src/render/pentagram.ts`, 240
   art pixels square, 20 frames a second and only while the page is open),
@@ -1039,6 +1071,27 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   bound (`bind`, `reroll` with soul power, `gainSoul`), and
   `pactPowers(c)` is what it does, nothing unless every line is lit: read
   it there, never the bound pact directly.
+- The Blood Moon's final boss (`docs/specs/blood-final.md`): the Unsealed
+  Reborn, on a summit of its own over the Blood Needle (`BLOOD_SUMMIT`,
+  `BLOOD_FINAL_BOSS`, `BLOOD_FINAL_DEPTH` in `data/`; dials `final.blood.*`).
+  The summits are a list (`SUMMITS`; `isSummit`, `finalOf(towerId)` for a
+  summit's boss and depth, `summitNow(g)` for the one a climber faces): code
+  that means "an attempt on a final boss" asks those, and code that means
+  the first one (the Hunt showing itself, the Blood Moon rising) says
+  `SUMMIT` and `finalOpen`. It is the first boss's fight (`e.final`, the
+  five phases, the keystones the climber already holds), moon-touched, far
+  stronger. It wears its own figure (`BLOOD_FINAL_WEARS`, `reborn` in the
+  summit's two files), drawn bigger than a boss: a figure's own box is
+  `size` on its look (`FINAL_LOOKS` in `looks.ts`), which `enemySizeOf` asks
+  first. Nothing locks it (the owner's call, 2026-12-13: not a lock like
+  the Hunt's keystones): it is sized so that a burning Pentagram and a pact
+  bound for the fight are the power that wins it. Never add a guard or a
+  phase that asks for a pact. `node scripts/bloodfinal.cjs` measures it
+  with the bot (`autofinal` in `bot.ts`): what an attempt takes at the
+  Blood Needle's clear and the hours to its fall, with the whole Pentagram,
+  with no pact, with no stone over tier III and with an empty board. Rerun
+  it after changing `final.blood.*`, the stones, the pacts or set two's
+  pacing. Meditation's boss goal is the first boss's only.
 - The alchemist (`docs/specs/alchemy.md`, the owner's answer to the late
   piles of experience and gold): every rule in `src/game/alchemy.ts`, numbers
   in `data/alchemy.ts` (family 'alchemy'), the page `src/ui/UpgradesAlchemy.tsx`.
@@ -1072,6 +1125,27 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   A pact's reroll is an offer (`Pact.offer`) the player keeps or drops.
   `scripts/calendar.cjs` reports the biggest return (the most of a set one
   absence and the session after it moved a climber): keep it small.
+- Treasure chests (`docs/specs/chests.md`): a room's chest is rolled on a
+  loot table (`CHEST_TABLE` in `data/chests.ts`, family 'chest') by its one
+  owner, `openChest` in `chest.ts`, in the loot phase on the room's own luck
+  (after its fights, so no fight moves with it): gold, a handful of one of
+  the tower's commons (as `CHEST_COMMON_KILLS` kills there drop, often none
+  low in a tower; `DROP_COMMON` gave up that share, so retune the two
+  together), the
+  material only that tower's chests hold (`TOWER_MATS[tower].chest`, kind
+  `chest`: about every other chest, never more than `CHEST_ONLY_DRY` dry),
+  under the Blood Moon sometimes a stone (through `dropStone`, at
+  `CHEST_STONE_KILLS` kills' chance: never fix its tier here), and rarely a
+  bonus (`CHEST_BONUSES`, `giveBonus`). What it held is on `run.chest` and
+  pops over the gold (`chestLoot` in `render/effects.ts`). Chest materials
+  pay a piece's tier beside the boss's drop (`TIER_CHEST`, `tierChest`,
+  `tierPayable`: ask these, not the boss drop alone), the alchemist's
+  upgrades (`buyUpgrade`: bellows, stills) and the Seeker's Philter; the
+  Moon Chisel (`carve` in `pentagram.ts`) is the blood chests' bonus. Time
+  away draws bonuses from `Run.bonusChance` (`bonusesAway`); everything else
+  a chest gives is in the sampled climbs already. Keep every chest size a
+  ratio of a drop or price that exists. A new thing for chests to hold is a
+  row in the table and a line in `chestLoot` and `chestWords`.
 - The Demon Hunter (`hunter`, `docs/specs/demon-hunter.md`) is the third
   class and joins when the Blood Moon rises: `classProblem` (`actions.ts`)
   refuses him until any climber has beaten the final boss (`clearedBy` the

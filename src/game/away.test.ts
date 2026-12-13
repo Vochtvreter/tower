@@ -5,6 +5,7 @@ import { PIECES } from './types';
 import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, noteReached, rareDraws, rareEvery, rateAfter, step } from './sim';
 import { placeAt, simulate } from './forecast';
 import type { ClassId, Game } from './types';
+import { applyTuning, resetTuning } from './tuning';
 
 function fresh(classId: ClassId = 'knight', seed = 11): Game {
   const g = newGame(seed);
@@ -257,6 +258,8 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
       g.save.runCount = 1;
       return g;
     };
+    // Stones are rare (`STONE_DROP`): the two are set side by side at a chance that gives enough of them to compare.
+    applyTuning({ STONE_DROP: 0.0125 });
     const closed = moon();
     const soulBefore = hero(closed).penta!.soul ?? 0;
     const paid = payAbsence(closed, 0, h)!;
@@ -268,6 +271,7 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     play(open, h);
     const liveStones = p.next - before.next;
     const liveSoul = (p.soul ?? 0) - before.soul;
+    resetTuning();
     expect(liveStones).toBeGreaterThan(5);
     expect(paid.stones ?? 0).toBeGreaterThan(liveStones * 0.5);
     expect(paid.stones ?? 0).toBeLessThan(liveStones * 2);
