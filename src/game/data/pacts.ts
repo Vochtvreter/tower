@@ -42,7 +42,7 @@ export const DEMONS: DemonDef[] = [
 ];
 
 export const PACTS: Record<PactId, PactDef> = {
-  dirge: { name: 'Dirge', text: 'Every {0}, the enemy in front is stunned for {1}', rolls: [[20, 14], [1, 2]], kinds: ['s', 's'] },
+  dirge: { name: 'Dirge', text: 'Every {0}, every enemy in the room is stunned for {1}', rolls: [[20, 14], [1, 2]], kinds: ['s', 's'] },
   dread: { name: 'Dread', text: 'Enemies deal {0} less', rolls: [[0.06, 0.12]], kinds: ['%'] },
   requiem: { name: 'Requiem', text: 'A kill gives {0} speed for {1}', rolls: [[0.15, 0.3], [4, 6]], kinds: ['%', 's'] },
   bloodthorn: { name: 'Bloodthorn', text: 'Your blows bleed the enemy for {0} more over 3 seconds', rolls: [[0.1, 0.2]], kinds: ['%'] },
@@ -54,7 +54,7 @@ export const PACTS: Record<PactId, PactDef> = {
   balance: { name: 'Balance', text: '{0} more of the stat you gave the fewest points', rolls: [[0.15, 0.3]], kinds: ['%'] },
   judgement: { name: 'Judgement', text: 'Every {0}, the enemy in front loses {1} of its health (a boss half that)', rolls: [[25, 15], [0.06, 0.12]], kinds: ['s', '%'] },
   noon: { name: 'Noon', text: '{0} more damage to elites and bosses', rolls: [[0.2, 0.4]], kinds: ['%'] },
-  stillness: { name: 'Stillness', text: 'Every {0}, the enemy in front freezes for {1}', rolls: [[45, 30], [2, 4]], kinds: ['s', 's'] },
+  stillness: { name: 'Stillness', text: 'Every {0}, time stops for {1}: every enemy in the room freezes, you do not', rolls: [[45, 30], [2, 4]], kinds: ['s', 's'] },
   covenant: { name: 'Covenant', text: 'Your large stones give {0} more (never past their caps)', rolls: [[0.25, 0.5]], kinds: ['%'] },
   hunger: { name: 'Hunger', text: 'A kill restores {0} of your health', rolls: [[0.03, 0.06]], kinds: ['%'] },
 };
@@ -64,8 +64,12 @@ export let SOUL_PER_TIER = 1;
 export let SOUL_BOSS = 2;
 /** Rerolling a pact's figures costs this much soul power for each tier of its demon. */
 export let PACT_REROLL = 50;
-/** Binding a pact costs this much soul power for each tier of its demon; the first pact a climber binds is free. */
-export let PACT_BIND = 25;
+/**
+ * Binding a pact is free, the first and every one after (the design page: "Binding another pact, from any demon that
+ * has answered, is free. Every pact keeps its own rolls, so switching never loses one."). It cost 25 a tier until the
+ * audit of 2026-12-13; the dial stays for a tuning set that wants a price.
+ */
+export let PACT_BIND = 0;
 /** Tidebound counts at most this many rooms. */
 export let TIDE_MAX = 20;
 

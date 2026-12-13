@@ -517,7 +517,7 @@ function Pacts({ p }: { p: Penta }) {
                 `Bind ${PACTS[id].name}`,
                 both(
                   (p.bound ? `One pact is bound at a time: it takes the place of ${PACTS[p.bound].name}, whose figures are kept should you bind it again. ` : '') +
-                    (cost ? `Costs ${fmt(cost)} soul power.` : 'Your first pact is free.') +
+                    (cost ? `Costs ${fmt(cost)} soul power.` : 'Binding is free.') +
                     (p.bound ? (armedBind(id) ? ' Press again to bind it.' : ' The first press asks, the second binds it.') : ''),
                   bindWhy,
                 ),

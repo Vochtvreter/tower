@@ -47,7 +47,7 @@ import {
   step,
 } from './sim';
 import { roomCleared } from './run';
-import { enemyHits, heroDeals, tickBleed } from './combat';
+import { enemyHits, heroDeals, tickBleed, tickPact } from './combat';
 import { bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
@@ -529,10 +529,12 @@ describe('the Pentagram', () => {
     expect(bindCost(p, 'dread')).toBe(0);
     expect(bind(p, 'dread')).toBe(true);
     expect(pactPowers(c).dread).toBeCloseTo(pactFigure(pactOf(p, 'dread')!, 0));
-    expect(bindProblem(p, 'dirge')).toMatch(/soul power/);
+    // Binding another is free too (the design page): switching never costs.
+    expect(bindCost(p, 'dirge')).toBe(0);
+    expect(bindProblem(p, 'dirge')).toBeNull();
     p.soul = 1000;
     expect(bind(p, 'dirge')).toBe(true);
-    expect(p.soul).toBe(1000 - bindCost(p, 'dirge'));
+    expect(p.soul).toBe(1000);
     expect(pactPowers(c).dread).toBe(0);
     expect(pactPowers(c).dirge[0]).toBeGreaterThanOrEqual(14);
     const before = [...pactOf(p, 'dirge')!.q];
@@ -551,7 +553,7 @@ describe('the Pentagram', () => {
     expect(keepRoll(p, 'dirge')).toBe(true);
     expect(pactOf(p, 'dirge')!.q).toEqual(kept);
     expect(keepRoll(p, 'dirge')).toBe(false);
-    expect(pactText(pactOf(p, 'dirge')!)).toMatch(/^Every \d+(\.\d)? seconds, the enemy in front is stunned for/);
+    expect(pactText(pactOf(p, 'dirge')!)).toMatch(/^Every \d+(\.\d)? seconds, every enemy in the room is stunned for/);
     // A dark line puts the pact to sleep.
     p.stones.find((s) => s.id === p.board[0])!.shards = [1, 2, 3, 4];
     p.rev++;
@@ -589,6 +591,33 @@ describe('the Pentagram', () => {
     bind(p, 'covenant');
     expect(stonePowers(c).soul).toBeCloseTo(soul * (1 + pactPowers(c).covenant));
     expect(stonePowers(c).hour).toBeLessThanOrEqual(STONES.hour.cap);
+  });
+
+  it('Dirge and Stillness hold every enemy in the room, the pack behind the one in front too', () => {
+    for (const id of ['dirge', 'stillness'] as const) {
+      const g = climber(true);
+      const c = hero(g);
+      const p = c.penta!;
+      for (const s of p.stones) s.tier = 5;
+      allLit(p);
+      takeOut(p, 5);
+      setStone(p, 5, pouchOf(p)[0].id);
+      bind(p, id);
+      expect(enterTower(g, SET_TWO_ORDER[0])).toBe(true);
+      beginClimb(g);
+      const run = g.run!;
+      while (!run.enemy) step(g, 0.1);
+      const front = run.enemy!;
+      front.hp = front.maxHp = 1e12;
+      const behind = { ...front, uid: 9001, stun: 0, frozen: 0 };
+      run.pack = [behind];
+      front.stun = 0;
+      run.pactClock = 0;
+      tickPact(g, run, statsAt(g), pactPowers(c)[id][0] + 0.01);
+      expect(front.stun, id).toBeGreaterThan(0);
+      expect(behind.stun, id).toBeGreaterThan(0);
+      if (id === 'stillness') expect(behind.frozen).toBeGreaterThan(0);
+    }
   });
 
   it('gains soul power from kills in the blood towers, twice from a boss', () => {
