@@ -4,7 +4,7 @@ import { BLOOD_SUMMIT, SUMMITS, finalOf, CLASSES, CROOKED_SPIRE, FINAL_BOSS, FIN
 import { useLayoutEffect } from 'preact/hooks';
 import { climbing, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
 import { forecastFor } from '../forecasting';
-import { act, attemptBoss, game, go, playEnding, tipProps, travel, ui } from '../store';
+import { act, attemptBoss, game, go, playBloodMoon, playEnding, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { phaseIcon } from './huntArt';
@@ -236,9 +236,17 @@ export function FinalCard({ inPanel = false, summit = SUMMIT.id }: { inPanel?: b
         </span>
         {/* In the panel during an attempt there is nothing to start. */}
         {!inPanel && (
-          <button type="button" class="btn primary small" data-track={blood ? 'attempt-reborn' : 'attempt-final'} onClick={() => attemptBoss(summit)} title={out ? 'Your current climb ends as a retreat.' : undefined}>
-            {progress?.attempts ? 'Attempt again' : 'Attempt'}
-          </button>
+          <span class="final-acts">
+            {/* The moon's rising, to see again once it has been won. */}
+            {!blood && progress?.cleared && (
+              <button type="button" class="btn small" data-track="bloodmoon-again" onClick={playBloodMoon} {...tipProps('The Blood Moon rises', 'Watch the moon turn red again.')}>
+                Replay
+              </button>
+            )}
+            <button type="button" class="btn primary small" data-track={blood ? 'attempt-reborn' : 'attempt-final'} onClick={() => attemptBoss(summit)} title={out ? 'Your current climb ends as a retreat.' : undefined}>
+              {progress?.attempts ? 'Attempt again' : 'Attempt'}
+            </button>
+          </span>
         )}
       </div>
     </div>

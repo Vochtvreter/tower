@@ -4,7 +4,8 @@
  * walking in as it looks now, the glass cracking, the Unsealed rising, and the
  * split frame with both close up; and the scene after a first win on the same
  * summit (F22): the thing's power pours into the moon, the moon turns red and
- * the pulse throws the climber off; and the act's ending, after the Blood
+ * the pulse throws the climber off, and the scene follows the fall down the
+ * Needle's flank into black (the owner's design page); and the act's ending, after the Blood
  * Needle's first clear (blood-moon.md, B22): the red drains from the moon.
  * Painted on one small canvas in whole art pixels, a frame only when what it
  * shows has changed.
@@ -253,13 +254,180 @@ export function paintFaceoff(ctx: CanvasRenderingContext2D, cast: FaceCast, seco
   else playing(ctx, cast, t);
 }
 
+/** When the scene after a win cuts from the summit to the fall: the pulse has thrown the climber out of the frame. */
+const FALL_AT = 4.6;
+/** The fall, in seconds from `FALL_AT`: when it starts to fade and when all is black. */
+const FALL_FADE = [1.7, 2.5] as const;
 /** How long the scene after a win plays before it rests on its last frame, in seconds. */
-export const MOON_END = 5.4;
+export const MOON_END = FALL_AT + 2.7;
+
+/** How far the camera has dropped `s` seconds into the fall, in art pixels: it follows the climber, faster all the way. */
+const dropAt = (s: number) => 120 * s + 110 * s * s;
+/** The Needle's flank in the fall's world, `wy` under its summit: its left edge, the glass running on past the frame. */
+const flankAt = (wy: number) => 216 - wy * 0.05;
+/** Where the summit's top stands in the frame before the camera drops. */
+const FALL_TOP = 118;
+
+/** Shards of black glass hanging in the air beside the Needle: place, size, and how fast each passes the camera (over 1 is in front). */
+const FALL_SHARDS: [number, number, number, number][] = (() => {
+  const r = dice(21);
+  return Array.from({ length: 44 }, () => {
+    const near = r() < 0.3;
+    return [Math.floor(r() * 210), 40 + Math.floor(r() * 700), near ? 8 + Math.floor(r() * 6) : 3 + Math.floor(r() * 5), near ? 1.35 : 0.55 + r() * 0.3] as [number, number, number, number];
+  });
+})();
+/** Veins of red crystal in the flank's glass: how far in, how far down, how long. */
+const FALL_VEINS: [number, number, number][] = (() => {
+  const r = dice(5);
+  return Array.from({ length: 70 }, () => [r(), 14 + Math.floor(r() * 900), 3 + Math.floor(r() * 5)] as [number, number, number]);
+})();
+const FALL_STARS: [number, number, number][] = (() => {
+  const r = dice(7);
+  return Array.from({ length: 80 }, () => [Math.floor(r() * FACE_W), Math.floor(r() * 260) - 20, r()] as [number, number, number]);
+})();
+const FALL_SKY = ['#080204', '#120306', '#1c050a', '#28070e', '#360a12', '#460e18'];
+
+/**
+ * The fall (the owner's design page, "The fall" and "Black, mid-fall"), `s` seconds after the cut: the camera
+ * follows the climber tumbling down the Needle's flank under the red moon, past its hanging shards toward the
+ * clouds, and it fades to black before the climber lands.
+ */
+function falling(g: CanvasRenderingContext2D, cast: FaceCast, s: number) {
+  const cam = dropAt(s);
+  const deep = Math.min(1, cam / 700);
+  // The red sky in bands, sliding up and darker the further down.
+  for (let y = 16; y < FACE_H - 16; y += 2) {
+    const f = Math.min(5, Math.floor(Math.min(1, (y + cam * 0.25) / 200) * 5.99));
+    g.fillStyle = FALL_SKY[f];
+    g.fillRect(0, y, FACE_W, 2);
+  }
+  if (deep > 0) {
+    g.globalAlpha = Math.round(deep * 3) / 10;
+    g.fillStyle = '#000000';
+    g.fillRect(0, 0, FACE_W, FACE_H);
+    g.globalAlpha = 1;
+  }
+  for (const [x, y, k] of FALL_STARS) {
+    const sy = Math.round(y - cam * 0.3);
+    if (sy < 16 || sy >= FACE_H - 16) continue;
+    g.fillStyle = k > 0.5 ? '#ff6a6a' : '#6a1a24';
+    g.fillRect(x, sy, 1, 1);
+  }
+  // The red moon over the summit, left behind above.
+  const my = Math.round(34 - cam * 0.45);
+  if (my > -MOON.r - 8) {
+    disk(g, 292, my, MOON.r + 6, '#3a1c2a');
+    disk(g, 292, my, MOON.r + 3, '#5a1020');
+    disk(g, 292, my, MOON.r, '#b3262f');
+    disk(g, 289, my - 3, MOON.r - 5, '#d8434a');
+    for (const [x, y, r] of [[-14, -10, 6], [10, 6, 8], [-6, 16, 4], [16, -16, 3], [-22, 8, 3]]) disk(g, 292 + x, my + y, r, '#8a2432');
+  }
+  const shard = (x: number, y: number, size: number, body: string, tip: string) => {
+    g.fillStyle = body;
+    for (let i = 0; i < size; i++) {
+      const half = Math.floor((size - i) / 2);
+      g.fillRect(x - half, y + i, half * 2 + 1, 1);
+    }
+    g.fillStyle = tip;
+    g.fillRect(x, y, 1, 1);
+  };
+  for (const [x, y, size, pace] of FALL_SHARDS) {
+    if (pace > 1) continue;
+    const sy = Math.round(y - cam * pace);
+    if (sy > 4 && sy < FACE_H) shard(x, sy, size, '#2c0c18', '#ff3446');
+  }
+  // The Needle: black glass with a lit edge, facets and veins, running down out of sight.
+  for (let sy = 16; sy < FACE_H - 16; sy++) {
+    const wy = sy - FALL_TOP + cam;
+    if (wy < 0) continue;
+    const l = Math.round(flankAt(wy));
+    g.fillStyle = '#12060a';
+    g.fillRect(l, sy, FACE_W - l, 1);
+    // A lit face along the edge, a darker one past the first facet line.
+    g.fillStyle = '#2a0a14';
+    g.fillRect(l, sy, 30 + Math.floor(wy * 0.04), 1);
+    g.fillStyle = '#5a1422';
+    g.fillRect(l, sy, 3, 1);
+    g.fillStyle = '#ff4050';
+    g.fillRect(l, sy, 1, 1);
+    g.fillStyle = '#3a0c18';
+    g.fillRect(l + 30 + Math.floor(wy * 0.04), sy, 1, 1);
+    g.fillRect(l + 84 - Math.floor(wy * 0.03), sy, 1, 1);
+    if ((Math.floor(wy) >> 4) & 1) g.fillRect(l + 12, sy, 1, 1);
+    if (Math.floor(wy) % 37 === 0) g.fillRect(l + 3, sy, 27 + Math.floor(wy * 0.04), 1);
+  }
+  const top = Math.round(FALL_TOP - cam);
+  if (top >= 16) {
+    g.fillStyle = '#ff4050';
+    g.fillRect(flankAt(0), top, FACE_W, 1);
+    g.fillStyle = '#3a0c18';
+    g.fillRect(flankAt(0) + 2, top + 1, FACE_W, 1);
+  }
+  for (const [f, wy, size] of FALL_VEINS) {
+    const sy = Math.round(FALL_TOP + wy - cam);
+    if (sy < 18 || sy >= FACE_H - 16) continue;
+    const x = Math.round(flankAt(wy) + 5 + f * 110);
+    g.fillStyle = '#ff3446';
+    for (let i = 0; i < size; i++) g.fillRect(x + i, sy - i, 1, 1);
+    g.fillStyle = '#ffb0a0';
+    g.fillRect(x, sy, 1, 1);
+  }
+  // The climber, tumbling: turned in eighths so its pixels stay whole pixels.
+  const im = bitmap(cast.climber, 1);
+  // Kept near the middle and by the flank: an upright phone shows only the middle of the scene.
+  const hx = Math.round(180 - 30 * (1 - Math.exp(-s * 1.4)));
+  const hy = Math.round(78 + 10 * s);
+  g.save();
+  g.translate(hx, hy);
+  g.rotate((-Math.floor(s * 8) * Math.PI) / 4);
+  g.drawImage(im, -Math.round(im.width / 2), -Math.round(im.height / 2));
+  g.restore();
+  // Wind rushing up past the climber.
+  if (s > 0.3) {
+    const r = dice(31);
+    g.globalAlpha = 0.3;
+    g.fillStyle = '#ff8a7a';
+    for (let i = 0; i < 18; i++) {
+      const x = Math.floor(r() * 215);
+      const y = ((((r() * 300 - s * 520) % 200) + 200) % 200) - 20;
+      g.fillRect(x, Math.round(y), 1, 6 + Math.floor(r() * 10));
+    }
+    g.globalAlpha = 1;
+  }
+  for (const [x, y, size, pace] of FALL_SHARDS) {
+    if (pace <= 1) continue;
+    const sy = Math.round(y + 60 - cam * pace);
+    if (sy > 4 && sy < FACE_H) shard(x, sy, size, '#0c0407', '#ff3446');
+  }
+  // The cloud floor, coming up to meet the fall.
+  // Far below, so it rises slowly, and it has not reached the climber when all is black.
+  const cloud = FACE_H - 12 - Math.max(0, cam - 330) * 0.1;
+  if (cloud < FACE_H) {
+    for (let x = 0; x < FACE_W; x += 2) {
+      const y = Math.max(16, Math.round(cloud + Math.sin(x * 0.09 + s) * 3 + ((x * 7) % 5)));
+      g.fillStyle = '#5a1a24';
+      g.fillRect(x, y, 2, 2);
+      g.fillStyle = '#2a080e';
+      g.fillRect(x, y + 2, 2, FACE_H - y);
+    }
+  }
+  const fade = Math.max(0, Math.min(1, (s - FALL_FADE[0]) / (FALL_FADE[1] - FALL_FADE[0])));
+  if (fade > 0) {
+    g.globalAlpha = Math.round(fade * 8) / 8;
+    g.fillStyle = '#000000';
+    g.fillRect(0, 0, FACE_W, FACE_H);
+    g.globalAlpha = 1;
+  }
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, FACE_W, 16);
+  g.fillRect(0, FACE_H - 16, FACE_W, 16);
+}
 
 /**
  * The scene after a first win (F22), `seconds` in: the boss comes apart into a column of red light that climbs to
- * the moon, the moon turns red, a pulse rolls out from it and throws the climber off the summit. From `MOON_END`
- * (or with `done`, skipped to) it rests: the red moon over the empty, broken glass.
+ * the moon, the moon turns red, a pulse rolls out from it and throws the climber off the summit; from `FALL_AT` it
+ * follows the fall (`falling`). From `MOON_END` (or with `done`, skipped to) it rests on black: nobody sees where
+ * the climber lands.
  */
 export function paintMoonrise(ctx: CanvasRenderingContext2D, cast: FaceCast, seconds: number, done: boolean, drawn: FaceCanvasState): void {
   const t = done ? MOON_END : Math.min(MOON_END, Math.floor(seconds * STEP) / STEP);
@@ -268,6 +436,7 @@ export function paintMoonrise(ctx: CanvasRenderingContext2D, cast: FaceCast, sec
   drawn.shown = key;
   const g = ctx;
   g.imageSmoothingEnabled = false;
+  if (t >= FALL_AT) return falling(g, cast, t - FALL_AT);
   g.drawImage(summit(), 0, 0);
   const red = Math.max(0, Math.min(1, (t - 1.2) / 1.8));
   // The sky takes the moon's colour.

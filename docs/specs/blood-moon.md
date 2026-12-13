@@ -721,6 +721,15 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   the kind of stone it holds (another kind is a different stat, which is
   the player's to choose); it never recuts, grafts or transmutes. It is a
   climbing search, not a proof.
+- 2026-12-13: the cutscene's fall and replay, after the owner's design
+  page: thrown off the summit, the climber is followed down the Needle's
+  flank under the red moon, past hanging shards toward the clouds, and it
+  is black before the climber lands; the words come over black. "Replay"
+  on the Unsealed's card (Towers screen, once beaten) plays it again. Not
+  built from the page: its first beats (the Eclipse sliding off the moon,
+  the captions), since the game's scene tells the Unsealed's power going
+  up into the moon (final-boss.md, F22). Left of the audit: moon move
+  poses and sounds.
 - 2026-12-13: a new board fills slowly (the owner's answer, "Slowly yes",
   to whether ten places in one and a half to three hours was too fast): an
   ordinary kill drops a stone one time in 250 (`STONE_DROP`, from one in
