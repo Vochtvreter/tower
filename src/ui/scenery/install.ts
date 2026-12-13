@@ -28,6 +28,7 @@ import {
 } from './pieces';
 import type { SceneryTheme } from './pieces';
 import { SCENERY } from './themes';
+import { bloodNeedlePics } from './towers/bloodneedle';
 import { bloodSpirePics } from './towers/bloodspire';
 import { bloodBeaconPics } from './towers/bloodbeacon';
 import { bloodFangsPics } from './towers/bloodfangs';
@@ -156,7 +157,7 @@ export function moonPic(p: Pic): Pic {
 }
 
 /** The painters of each rebuilt blood tower's own pieces (`MOON_SETS` in sets.ts says where they stand). */
-const MOON_PICS: Partial<Record<keyof typeof SCENERY, (t: SceneryTheme) => Record<string, Pic>>> = { spire: bloodSpirePics, fangs: bloodFangsPics, beacon: bloodBeaconPics, ziggurat: bloodZigguratPics };
+const MOON_PICS: Partial<Record<keyof typeof SCENERY, (t: SceneryTheme) => Record<string, Pic>>> = { spire: bloodSpirePics, fangs: bloodFangsPics, beacon: bloodBeaconPics, ziggurat: bloodZigguratPics, needle: bloodNeedlePics };
 
 /** A rebuilt blood tower's own pieces, by name; none for a tower still only stained. */
 export function moonPics(theme: keyof typeof SCENERY): Record<string, Pic> {

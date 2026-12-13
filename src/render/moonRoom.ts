@@ -128,6 +128,26 @@ function floatBlock(f: { x: number; y: number }, i: number, still: boolean): FxN
   };
 }
 
+/** Six shards circling the room in a slow ring, as the rune's lights go round: dark glass with a red tip, dimmer along the back. */
+function orbit(o: { cx: number; cy: number; rx: number; ry: number }, still: boolean): FxNode[] {
+  const out: FxNode[] = [];
+  for (let i = 0; i < 6; i++) {
+    const keys: Keys = [];
+    for (let k = 0; k <= 16; k++) {
+      const a = ((k / 16 + i / 6) % 1) * Math.PI * 2;
+      keys.push([k / 16, { x: Math.cos(a) * o.rx, y: Math.sin(a) * o.ry, o: 0.6 + 0.4 * Math.sin(a) }]);
+    }
+    const a0 = (i / 6) * Math.PI * 2;
+    out.push({
+      box: [o.cx - 1, o.cy, 3, 3],
+      rest: { x: Math.cos(a0) * o.rx, y: Math.sin(a0) * o.ry, o: 0.6 + 0.4 * Math.sin(a0) },
+      paint: { squares: [[0, 0, '#ff6a5a'], [0, 3, '#6a48cc'], [-3, 6, '#2a1a50'], [0, 6, '#4a3590'], [3, 6, '#2a1a50'], [-3, 9, '#2a1a50'], [0, 9, '#4a3590'], [3, 9, '#2a1a50'], [0, 12, '#2a1a50']] },
+      clip: still ? undefined : loop(44, 'linear', keys),
+    });
+  }
+  return out;
+}
+
 /** The eggs of a sac, lit from inside on a slow pulse: one node over each sac's four eggs. */
 function eggGlow(e: { x: number; y: number; flip?: boolean }, i: number, still: boolean): FxNode[] {
   if (still) return [];
@@ -169,6 +189,7 @@ export function moonRoomFx(m: MoonDress, still: boolean, ladder = false): FxNode
       kids: [...dust(m.window, still), ...drips(m.drips, still, top, m.drip), ...m.cages.filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => cage(c.x, c.len, i, still, top, m.metal)), ...m.ground.filter((p) => p.pic === 'rune').flatMap((p) => runeLights(p, still)),
         ...(m.cocoons ?? []).filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => cocoon(c.x, c.len, i, still, top)),
         ...(m.eggs ?? []).flatMap((e, i) => eggGlow(e, i, still)),
+        ...(m.orbit ? orbit(m.orbit, still) : []),
         ...(m.floats ?? []).map((f, i) => floatBlock(f, i, still)),
         ...(m.tentacles ?? []).filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => tentacle(c, i, still)),
       ],
