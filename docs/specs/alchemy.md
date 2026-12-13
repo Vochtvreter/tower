@@ -93,15 +93,15 @@ sold a whole set's levels at its door.
   of a set, in towers, that one absence and the first 20 minutes back moved
   the climber on. Small is the target.
 - **A16 (must).** Brewing takes time (the owner's call, 2026-12-13: "a
-  reasonably significant amount of time", faster later with upgrades). A
-  brew is paid when set and goes to a still that works one brew at a time,
-  in order, `BREW_SECONDS` each (20 minutes: two thirds of a potion's
-  working time, so one recipe kept up gets ahead slowly and two want more
-  than the still makes), at most `BREW_QUEUE` waiting. The still runs in
+  reasonably significant amount of time", then "1 hour to brew 1 potion",
+  with brewing several at once later). A brew is paid when set and goes to
+  a still that works one brew at a time, in order, `BREW_SECONDS` each (an
+  hour, twice a potion's working time), at most `BREW_QUEUE` waiting. The still runs in
   game time in every step, at the gate too, and through the whole of a time
   away whether the climber climbs or not (`tickBrews`). Its mastery and the
   shelf count a brew once it is done; the shelf's limit counts those
-  brewing. `BREW_SPEED` is the dial upgrades to come will raise.
+  brewing. `BREW_SPEED` and `BREW_STILLS` (brews made at the same time) are
+  the dials upgrades to come will raise.
 
 ## Open questions
 

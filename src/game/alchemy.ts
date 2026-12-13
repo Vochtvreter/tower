@@ -6,7 +6,7 @@
  */
 
 import {
-  BREW_QUEUE, BREW_SECONDS, BREW_SPEED, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
+  BREW_QUEUE, BREW_SECONDS, BREW_SPEED, BREW_STILLS, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
   KNOW_SHELF, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
   TOWERS, TOWER_ORDER, TOWER_TUNE, floorDepth, rewardSteps, tuningChanges,
 } from './data';
@@ -101,10 +101,21 @@ export function brewing(c: Pick<Character, 'alchemy'>, id?: PotionId): number {
   return id ? still.filter((b) => b.id === id).length : still.length;
 }
 
+/** How many brews are made at the same time (the first that many waiting). */
+export function stills(): number {
+  return Math.max(1, Math.floor(BREW_STILLS));
+}
+
 /** Game seconds until the still is done with everything waiting at it. */
 export function stillLeft(c: Pick<Character, 'alchemy'>): number {
   const still = c.alchemy?.still ?? [];
-  return still.length ? still[0].left + (still.length - 1) * brewSeconds() : 0;
+  // Each slot takes the next brew as it frees: play it out on the slots' times.
+  const slots = still.slice(0, stills()).map((b) => b.left);
+  for (let k = stills(); k < still.length; k++) {
+    const i = slots.indexOf(Math.min(...slots));
+    slots[i] += brewSeconds();
+  }
+  return slots.length ? Math.max(...slots) : 0;
 }
 
 export function brewProblem(c: Character, id: PotionId): string | null {
@@ -147,15 +158,17 @@ export function tickBrews(c: Character, dt: number) {
   if (!still?.length) return;
   let time = dt;
   while (still.length && time > 0) {
-    const first = still[0];
-    if (first.left > time) {
-      first.left -= time;
-      return;
+    // The brews under way are the first `stills()`; the soonest done decides the step.
+    const working = still.slice(0, stills());
+    const soonest = Math.min(...working.map((b) => b.left));
+    const passed = Math.min(time, soonest);
+    for (const b of working) b.left -= passed;
+    time -= passed;
+    if (passed < soonest) return;
+    for (let i = 0; i < Math.min(stills(), still.length); ) {
+      if (still[i].left <= 0) brewed(c, still.splice(i, 1)[0].id as PotionId);
+      else i++;
     }
-    time -= first.left;
-    still.shift();
-    brewed(c, first.id as PotionId);
-    if (still.length) still[0].left = Math.min(still[0].left, brewSeconds());
   }
 }
 

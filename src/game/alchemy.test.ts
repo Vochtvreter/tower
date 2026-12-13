@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, REWIND_DROPS, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWER_ORDER } from './data';
+import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, REWIND_DROPS, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWER_ORDER } from './data';
 import { alchemyOpen, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, rewinding, setKeep, step, tickPotions, beginClimb } from './sim';
 import { payAbsence } from './absence';
 import type { Character, Game } from './types';
@@ -91,6 +91,25 @@ describe('the alchemist', () => {
     tickBrews(c, 10 * brewSeconds());
     expect(c.alchemy!.shelf).toEqual({ vigor: 2, fury: 1 });
     expect(brewing(c)).toBe(0);
+  });
+
+  it('makes several at once with more stills (an upgrade to come)', () => {
+    const g = alchemist();
+    const c = hero(g);
+    condense(c, 3);
+    SCALAR_DIALS.BREW_STILLS.set(2);
+    try {
+      brew(c, 'vigor');
+      brew(c, 'fury');
+      brew(c, 'vigor');
+      expect(stillLeft(c)).toBeCloseTo(2 * brewSeconds(), 6);
+      tickBrews(c, brewSeconds());
+      expect(c.alchemy!.shelf).toEqual({ vigor: 1, fury: 1 });
+      tickBrews(c, brewSeconds());
+      expect(c.alchemy!.shelf.vigor).toBe(2);
+    } finally {
+      SCALAR_DIALS.BREW_STILLS.set(1);
+    }
   });
 
   it('brews on at the gate, and counts what is brewing against the shelf and the still', () => {

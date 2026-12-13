@@ -7,7 +7,7 @@
 import { useRef } from 'preact/hooks';
 import { BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MAT_NAME, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REWIND_DROPS, TOWERS } from '../game/data';
 import type { PotionId } from '../game/data';
-import { brewCost, brewProblem, brewSeconds, brewing, stillLeft, condensable, condenseProblem, drinkProblem, hero, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen } from '../game/sim';
+import { brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condensable, condenseProblem, drinkProblem, hero, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen } from '../game/sim';
 import type { Character } from '../game/types';
 import { alchemyBrew, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
@@ -18,7 +18,11 @@ const ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury
 const GIVES: Record<string, string> = { health: 'health', armor: 'armor', power: 'power', speed: 'speed', skills: 'skill damage' };
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
-const minutes = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60)}m` : `${Math.max(1, Math.ceil(s / 60))}m`);
+const minutes = (s: number) => {
+  if (s < 3600) return `${Math.max(1, Math.ceil(s / 60))}m`;
+  const m = Math.round((s % 3600) / 60);
+  return m ? `${Math.floor(s / 3600)}h ${m}m` : `${Math.floor(s / 3600)}h`;
+};
 
 /** The page's guard: a button that cannot act says why on its tip. */
 function guarded(problem: string | null, fn: () => void) {
@@ -73,7 +77,8 @@ function Still({ c }: { c: Character }) {
   const still = c.alchemy?.still ?? [];
   const first = still[0];
   const done = first ? 1 - first.left / brewSeconds() : 0;
-  const tip = `The alchemist brews one potion at a time, ${minutes(brewSeconds())} each, in the order you set them. It works on at the gate and while you are away. The still takes ${BREW_QUEUE} brews at a time.`;
+  const n = stills();
+  const tip = `The alchemist brews ${n > 1 ? `${n} potions` : 'one potion'} at a time, ${minutes(brewSeconds())} each, in the order you set them. It works on at the gate and while you are away. The still takes ${BREW_QUEUE} brews at a time.`;
   return (
     <div ref={box} class="upg-card alc-still" style={first ? ({ '--alc': POTIONS[first.id as PotionId].color } as Record<string, string>) : undefined}>
       <div class="row upg-gap6">
