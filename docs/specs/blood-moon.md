@@ -741,3 +741,12 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   At one in 400 the same seed gave 270, 642 and 1284: with so few stones
   one seed is mostly luck, so these are a range, not a figure. Chest
   stones were not on main when this was measured.
+- 2026-12-13: moon move poses and sounds, the last of the audit's list.
+  As a monster makes its move its whole figure strikes a pose (`moonPose`:
+  swelling for a summons or a burst, rearing up to cast, snapping at the
+  climber, setting itself like stone, rising in jerks as bones knit; a
+  charged blow landing snaps), and the one shared sound became nine by the
+  kind of move (`MOON_SFX`: a summons, a mending, a curse, a snare, stone,
+  bones, a burst, a beam, a heavy blow landing). Not built: the design
+  page's per-part moves in each rig; and nobody has heard the sounds
+  (`ISSUES.md`).

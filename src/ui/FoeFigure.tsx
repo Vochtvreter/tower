@@ -8,6 +8,7 @@ import { game } from '../store';
 import { newLook } from '../render/figure';
 import type { FoeLook } from '../render/figure';
 import { FOE_RIGS } from '../render/foes';
+import { moonPose } from '../render/moonPose';
 import { ENEMY_MID, HERO_FRONT } from './climbView';
 import type { SceneFigure } from '../render/scene';
 import { SceneContext } from './SceneLayer';
@@ -27,6 +28,10 @@ interface FoeFigureProps {
   hurtId?: number;
   /** Its place in a pack, 0 in front: those behind are drawn behind it, and measured again as they step up. */
   slot?: number;
+  /** The number of its last moon move (`Run.moonSeq` when the move was its own, else 0): its pose starts when it changes. */
+  moonId?: number;
+  /** That move was a charged blow landing. */
+  moonLanded?: boolean;
 }
 
 /**
@@ -40,11 +45,11 @@ interface FoeFigureProps {
  * A move starts when its counter changes, so the same move can play twice in
  * a row.
  */
-export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0 }: FoeFigureProps) {
+export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, moonId = 0, moonLanded = false }: FoeFigureProps) {
   const rig = FOE_RIGS[type];
   const scene = useContext(SceneContext);
   const box = useRef<HTMLDivElement>(null);
-  const seen = useRef<{ fig: SceneFigure; actId: number; hurtId: number } | null>(null);
+  const seen = useRef<{ fig: SceneFigure; actId: number; hurtId: number; moonId: number } | null>(null);
   const now = performance.now();
   const words = state.split(' ');
 
@@ -53,7 +58,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
     const look = newLook(rig, size, now, type);
     if (act) look.actAt = now;
     if (hurtId > 0) look.hurtAt = now;
-    seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId };
+    seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId, moonId };
   }
   const s = seen.current;
   const look: FoeLook = s.fig.look;
@@ -65,6 +70,12 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   if (actId !== s.actId) {
     s.actId = actId;
     look.actAt = act ? now : null;
+  }
+  // its moon move: the pose starts when the move's number changes to one of its own
+  if (moonId !== s.moonId) {
+    s.moonId = moonId;
+    look.moonClip = moonPose(type, moonLanded);
+    look.moonAt = moonId > 0 ? now : null;
   }
   look.actB = act === 'attack-b';
   look.alt = words.includes('alt');

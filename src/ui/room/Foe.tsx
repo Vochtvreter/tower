@@ -55,7 +55,9 @@ function foeMoves(run: Run, e: Enemy) {
   // (the canvas draws the ice, flames, drips and stars on the enemy itself)
   const state = [windup ? 'windup' : '', windup && attacks % 2 ? 'alt' : '', e.elite ? 'elite' : '', e.tainted && !e.final ? 'tainted' : '', e.moon ? 'moon-touched' : '', e.stun > 0 ? 'stunned' : '', e.slow > 0 ? 'slowed' : '', e.frozen > 0 ? 'frozen' : '', e.burn ? 'burning' : '', e.open > 0 ? 'wounded' : '', e.charging ? 'charging' : '', (e.stone ?? 0) > 0 ? 'stone' : ''].join(' ');
   const act = attacks > 0 ? (attacks % 2 ? 'attack' : 'attack-b') : null;
-  return { state, act, actId: attacks, hurtId: front ? run.enemyHurtSeq : (e.hurts ?? 0) };
+  // its moon move, when the last one made in the room was its own
+  const mine = e.uid !== undefined && run.moonBy?.uid === e.uid;
+  return { state, act, actId: attacks, hurtId: front ? run.enemyHurtSeq : (e.hurts ?? 0), moonId: mine ? (run.moonSeq ?? 0) : 0, moonLanded: mine && !!run.moonBy?.landed };
 }
 
 /**

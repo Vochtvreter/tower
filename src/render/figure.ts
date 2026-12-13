@@ -102,6 +102,9 @@ export interface FoeLook {
   /** The last attack was the second form (`attack-b`). */
   actB: boolean;
   windupAt: number | null;
+  /** When its moon move began, and the pose it strikes for it (`moonPose`). Missing until it makes one. */
+  moonAt?: number | null;
+  moonClip?: Clip;
   /** The wind-up is for the second form (`.alt`). */
   alt: boolean;
   hurtAt: number | null;
@@ -375,6 +378,8 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     if (x !== (all?.x ?? 0)) all = { ...(all ?? REST), x };
   }
   apply(g, all, rig.pivot, size, tint);
+  // its moon move's pose, over whatever else it is doing
+  if (mode !== 'parts' && !dying && l.moonClip && l.moonAt != null) apply(g, run(l.moonClip, since(l.moonAt, now), speed), rig.pivot, size, tint);
 
   // idle: stops while dying, for reduced motion, and holds still (paused) while stunned
   if (!dying && !still) apply(g, run(rig.idle, idleAt, 1), rig.pivot, size, tint);

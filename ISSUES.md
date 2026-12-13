@@ -101,19 +101,16 @@ softened. The Eclipse's shards (B21) throw nothing back for this. Softening
 them like a blow is a balance change to the Blood Needle's and the Blood
 Beacon's halls, so it waits for a pacing pass.
 
-## Moon moves have no poses of their own in the rigs
+## Moon move poses move the whole figure, and their sounds were never heard
 
-Each moon move (blood-moon.md, B8) now has an effect of its own on the
-room's canvas (`moonMoveFx` in `src/render/moonFx.ts`: a pale crescent and
-ring over the monster, held 1.2 s, with the move's name written over a
-pack's member behind the front (round 2, R2), and a summoning circle, a throw at the climber,
-stone dust, bones knitting, a burst, the falling moon or a charged blow
-landing), a charge shows a red ring tightening round the monster, Petrify
-draws it gray, and Hex Flame, Web, Coil and the Red Beam show on the
-climber while they last (`heroMoonFx`). Still missing from the design
-page: a third rig form for the monster's own pose (`attackM`, `windupM`;
-the charge holds the usual wind-up) and a sound per move (`MOON_ATTACK`;
-one shared sound now).
+Every monster strikes a pose for its moon move (`src/render/moonPose.ts`:
+five poses of the whole figure, picked by monster) and the moves have nine
+sounds between them (`MOON_SFX` in `soundEvents.ts`). The design page's
+`attackM` meant a move of the rig's own parts (a spider's legs throwing a
+web, the priest's arms raised): that is not built, and a charge still
+holds the usual wind-up. The sounds were written in a cloud session with
+no speakers: the tests check they are short and each move picks one, and
+nobody has listened to them.
 
 ## The Demon Hunter's Hanging Ziggurat has an hour of nothing new
 
