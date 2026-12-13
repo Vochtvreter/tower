@@ -1,12 +1,20 @@
 // The Pentagram (docs/specs/blood-moon.md, B16): the board the win gives, how shards light lines, what the stones
 // give in stats and in a fight, stones found in the blood towers, dust and what it buys, and mending a saved board.
 import { describe, expect, it } from 'vitest';
-import { LINES, PLACES, POUCH_CAP, PRISM, PRISM_CHANCE, SET_ONE_ORDER, SET_TWO_ORDER, SOUL_BOSS, SOUL_PER_TIER, STONES, SUMMIT, STONE_BASE, STONE_LINE } from './data';
+import { LINES, PLACES, POUCH_CAP, PRISM, PRISM_CHANCE, SET_ONE_ORDER, SET_TWO_ORDER, SOUL_BOSS, SOUL_PER_TIER, STONES, SUMMIT, STONE_BASE, STONE_BOSS, STONE_LINE, VISION_SOUL } from './data';
 import {
   burnAt,
   chooseClass,
   dropStone,
   rollStoneTier,
+  arrange,
+  boardWorth,
+  seekVision,
+  takeVision,
+  dropVision,
+  visionCost,
+  visionOf,
+  visionProblem,
   stoneTierOdds,
   enterTower,
   beginClimb,
@@ -18,6 +26,7 @@ import {
   hero,
   heroStats,
   litCount,
+  stoneById,
   newGame,
   newPenta,
   fullPenta,
@@ -239,7 +248,7 @@ describe('the Pentagram', () => {
     expect(pouchOf(p)).not.toContain(hour);
   });
 
-  it('drops stones in the blood towers only, and a boss always does', () => {
+  it('drops stones in the blood towers only, a boss at its own chance', () => {
     const g = climber(true);
     const c = hero(g);
     enterTower(g, SET_ONE_ORDER[0]);
@@ -248,7 +257,16 @@ describe('the Pentagram', () => {
     for (const id of SET_TWO_ORDER.slice(0, 2)) c.towers[id].cleared = true;
     expect(enterTower(g, SET_TWO_ORDER[2])).toBe(true);
     beginClimb(g);
-    const s = dropStone(g, g.run!, false, true)!;
+    let s = dropStone(g, g.run!, false, true);
+    let tries = 1;
+    for (; !s && tries < 200; tries++) s = dropStone(g, g.run!, false, true);
+    expect(s).not.toBeNull();
+    if (!s) return;
+    // A boss's stone is not certain (`STONE_BOSS`).
+    let none = 0;
+    for (let i = 0; i < 40; i++) if (!dropStone(g, g.run!, false, true)) none++;
+    expect(none).toBeGreaterThan(0);
+    expect(STONE_BOSS).toBeLessThan(1);
     expect(s.tier).toBeGreaterThanOrEqual(1);
     expect(s.tier).toBeLessThanOrEqual(5);
     expect(pouchOf(c.penta!)).toContain(s);
@@ -256,7 +274,7 @@ describe('the Pentagram', () => {
     while (pouchOf(c.penta!).length < POUCH_CAP) c.penta!.stones.push({ ...s, id: c.penta!.next++ });
     for (const id of c.penta!.board) c.penta!.stones.find((x) => x.id === id)!.tier = 5;
     const dust = c.penta!.dust;
-    expect(dropStone(g, g.run!, false, true)).toBeNull();
+    for (let i = 0; i < 200 && c.penta!.dust === dust; i++) expect(dropStone(g, g.run!, false, true)).toBeNull();
     expect([1, 2, 3, 4, 5].map(grindOf)).toContain(c.penta!.dust - dust);
   });
 
@@ -709,6 +727,55 @@ describe('the Pentagram', () => {
     repairPenta(c);
     expect(c.penta).toBeUndefined();
   });
+
+  it('a vision costs soul power, finds an arrangement worth no less than the board, and is laid only when taken', () => {
+    const p = newPenta(5);
+    expect(visionProblem(p)).toMatch(/no stones/);
+    for (let i = 0; i < 30; i++) findStone(p, 1 + (i % 3));
+    expect(visionCost(p)).toBe(VISION_SOUL * 3);
+    expect(visionProblem(p)).toMatch(/soul power/);
+    expect(seekVision(p)).toBe(false);
+    p.soul = VISION_SOUL * 3 + 7;
+    const board = [...p.board];
+    expect(seekVision(p)).toBe(true);
+    expect(p.soul).toBe(7);
+    // The board is untouched until the vision is taken.
+    expect(p.board).toEqual(board);
+    const v = visionOf(p)!;
+    expect(v.moves.length).toBeGreaterThan(0);
+    expect(v.then.worth).toBeGreaterThan(v.now.worth);
+    // Every stone fits its place and is used once; every place is filled when the stones allow it.
+    const ids = v.board.filter((id) => id != null);
+    expect(new Set(ids).size).toBe(ids.length);
+    v.board.forEach((id, place) => id != null && expect(fits(place, stoneById(p, id)!.kind)).toBe(true));
+    expect(takeVision(p)).toBe(true);
+    expect(p.board).toEqual(v.board);
+    expect(p.vision).toBeUndefined();
+    expect(litCount(p)).toBe(v.then.lit);
+    // A second look from the board it laid finds nothing better (the search ends where no single change helps).
+    const again = arrange(p);
+    expect(boardWorth(p, again).worth).toBeCloseTo(boardWorth(p).worth, 9);
+    // The same stones give the same vision; a crossing keeps the kinds it held.
+    const q = fullPenta(9);
+    for (let i = 0; i < 15; i++) findStone(q, 1);
+    const kinds = (b: (number | null)[]) => b.slice(5).map((id) => stoneById(q, id)!.kind).sort();
+    expect(arrange(q)).toEqual(arrange(structuredClone(q)));
+    expect(kinds(arrange(q))).toEqual(kinds(q.board));
+    expect(boardWorth(q, arrange(q)).lit).toBeGreaterThanOrEqual(litCount(q));
+  }, 60000);
+
+  it('a vision ends when a stone of it is ground, and can be let go', () => {
+    const p = newPenta(6);
+    for (let i = 0; i < 20; i++) findStone(p, 2);
+    p.soul = 10000;
+    expect(seekVision(p)).toBe(true);
+    const id = visionOf(p)!.board.find((x) => x != null)!;
+    stoneById(p, id)!.junk = true;
+    expect(visionOf(p)).toBeNull();
+    expect(takeVision(p)).toBe(false);
+    expect(dropVision(p)).toBe(true);
+    expect(dropVision(p)).toBe(false);
+  }, 60000);
 });
 
 /* Searches to hold the board's own against. */

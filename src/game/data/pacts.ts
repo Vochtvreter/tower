@@ -72,6 +72,11 @@ export let PACT_REROLL = 50;
  * audit of 2026-12-13; the dial stays for a tuning set that wants a price.
  */
 export let PACT_BIND = 0;
+/**
+ * A vision of the board (the Pentagram's own meditation, the owner's call, 2026-12-13: it costs souls to run) takes
+ * this much soul power for each tier of the highest stone held.
+ */
+export let VISION_SOUL = 150;
 /** Tidebound counts at most this many rooms. */
 export let TIDE_MAX = 20;
 
@@ -79,6 +84,7 @@ export const PACT_DIALS: Record<string, ScalarDial> = {
   SOUL_PER_TIER: { family: 'moon', get: () => SOUL_PER_TIER, set: (v) => (SOUL_PER_TIER = v) },
   SOUL_BOSS: { family: 'moon', get: () => SOUL_BOSS, set: (v) => (SOUL_BOSS = v) },
   PACT_REROLL: { family: 'moon', get: () => PACT_REROLL, set: (v) => (PACT_REROLL = v) },
+  VISION_SOUL: { family: 'moon', get: () => VISION_SOUL, set: (v) => (VISION_SOUL = v) },
   PACT_BIND: { family: 'moon', get: () => PACT_BIND, set: (v) => (PACT_BIND = v) },
   TIDE_MAX: { family: 'moon', get: () => TIDE_MAX, set: (v) => (TIDE_MAX = v) },
 };

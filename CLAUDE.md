@@ -1027,7 +1027,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   there, and `stoneTierOf` is only the tower's own tier.
   `node scripts/stones.cjs --from win.json` measures the farm (stones an
   hour by tower, hours to a tier V board); rerun it after changing the
-  drop chance, the odds or the blood towers' pacing. The bot uses `botPenta`, never the UI. The page
+  drop chance, the odds or the blood towers' pacing. The vision is the
+  board's own meditation (the owner's call: it costs souls to run):
+  `arrange` searches the stones held for the arrangement worth the most
+  (`worthOf`), the store runs it a little each drawn frame on a copy
+  (`arranging`, `stepVision` in `store/upgrades.ts`) and pays the soul when
+  it lands (`keepVision`, `visionCost`), and the page's Vision tab shows it
+  to lay or let go (`takeVision`); it only ever sets stones, and a crossing
+  keeps its kind. The bot uses `botPenta`, never the UI. The page
   (`src/ui/UpgradesPentagram.tsx`) follows the owner's design page: the
   board is pixel art on one small canvas (`src/render/pentagram.ts`, 240
   art pixels square, 20 frames a second and only while the page is open),

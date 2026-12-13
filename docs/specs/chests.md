@@ -34,7 +34,7 @@ Until now a room's chest held gold only (six floor rewards).
   `CHEST_ONLY` (a half, luck counted), and always after `CHEST_ONLY_DRY` (2)
   chests without.
 - **C5 (must).** Under the Blood Moon a chest may hold a stone, at the chance
-  of `CHEST_STONE_KILLS` (8) ordinary kills (0.4), found through `dropStone`
+  of `CHEST_STONE_KILLS` (4) ordinary kills (1 in 20 at `STONE_DROP` 1 in 80; halved from 8 after the owner found the Pentagram easy to fill: 8 added about a fifth to a tower's stones an hour), found through `dropStone`
   so whatever decides a stone's tier decides it here. Not every chest: the
   owner (2026-12-13), "stones shouldn't drop all the time, it's part of the
   grind". Kills' own chance is untouched.
@@ -90,3 +90,4 @@ Until now a room's chest held gold only (six floor rewards).
   the tower's three, which eases the one she is short of. The tier's chest cost never held the bot back (the same
   hours with `TIER_CHEST` 0). Set two (`scripts/blood.cjs --from` the three saves at the win, one seed a class, where
   a tower moves by hours on luck): 85.7 / 77.5 / 50.7 hours on main, 79.5 / 81.9 / 52.6 here, every tower cleared.
+- 2026-12-13 evening: main merged twice (save version 22; the boss's stone at `STONE_BOSS`). Stones an hour, Knight with every blood tower cleared, six hours a tower: with `CHEST_STONE_KILLS` 8 chests added about a fifth (Spire 63.5 to 76.5 on two hours), so it is 4: Spire 68.7 without chests and 76.0 with, Fangs 61.8 and 67.7, Beacon 38.8 and 42.2, Ziggurat 16.5 and 15.5, Needle 4.8 and 4.8. Set two, Knight, seeds 1 to 3: main 65.6 / 82.2 / 104.9 h, branch 95.4 / 90.2 / 64.2 h (the same with `TIER_CHEST` 0): luck moves a seed more than chests do.

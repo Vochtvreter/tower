@@ -29,10 +29,10 @@ export let CHEST_ONLY = 0.5;
 export let CHEST_ONLY_DRY = 2;
 /**
  * The chance a chest in a blood tower holds a stone, as this many ordinary kills' chances of one (`STONE_DROP`):
- * two chests in five. Not every chest (the owner, 2026-12-13: stones should not drop all the time, they are part
+ * one chest in twenty. Not every chest (the owner, 2026-12-13: stones should not drop all the time, they are part
  * of the grind). The stone is found as a kill's is (`dropStone`), so whatever decides a stone's tier decides it here.
  */
-export let CHEST_STONE_KILLS = 8;
+export let CHEST_STONE_KILLS = 4;
 /** The chance a chest holds a bonus too. */
 export let CHEST_BONUS = 0.05;
 /** A jackpot is the chest's gold this many times over again. */

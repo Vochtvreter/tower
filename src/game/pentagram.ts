@@ -24,6 +24,7 @@ import {
   STONE_TIER_UP,
   STONE_TIER_DOWN,
   STONE_ELITE,
+  STONE_BOSS,
   STONE_LINE,
   STONES,
   STONE_TIERS,
@@ -32,7 +33,7 @@ import {
   TRANSMUTE_COST,
   tuningChanges,
 } from './data';
-import { DEMONS, PACTS, PACT_BIND, PACT_REROLL, SOUL_BOSS, SOUL_PER_TIER, TIDE_MAX } from './data';
+import { DEMONS, PACTS, PACT_BIND, PACT_REROLL, SOUL_BOSS, SOUL_PER_TIER, TIDE_MAX, VISION_SOUL } from './data';
 import type { BigStone, PactId, StoneKind } from './data';
 import type { Character, Game, Pact, Penta, Run, Stone } from './types';
 import { STAT_IDS } from './types';
@@ -135,6 +136,7 @@ export function repairPenta(c: Character) {
   p.soul = Number.isFinite(p.soul) && p.soul! > 0 ? Math.floor(p.soul!) : 0;
   p.binds = Number.isInteger(p.binds) && p.binds! > 0 ? p.binds : 0;
   if (!Number.isInteger(p.seen) || p.seen! < 0) delete p.seen;
+  if (!p.vision || !Array.isArray(p.vision.board) || !visionFits(p as Penta, p.vision.board)) delete p.vision;
   // Pacts: only whole demons' offers, in order, each figure's roll between 0 and 1.
   const pacts = Array.isArray(p.pacts) ? p.pacts : [];
   const kept: Pact[] = [];
@@ -694,7 +696,7 @@ export function grindOf(tier: number): number {
 }
 
 /**
- * A kill in a blood tower may drop a stone (a boss always does; a chest may hold one, `kills`) of a tier rolled for the tower (`rollStoneTier`), kept at the away rate like
+ * A kill in a blood tower may drop a stone (a boss at `STONE_BOSS`; a chest may hold one, `kills`) of a tier rolled for the tower (`rollStoneTier`), kept at the away rate like
  * any drop. With the pouch full, something is ground to make room (`findStone`). Returns the stone kept, or null.
  */
 export function dropStone(g: Game, run: Run, elite: boolean, boss: boolean, kills = 1): Stone | null {
@@ -702,7 +704,7 @@ export function dropStone(g: Game, run: Run, elite: boolean, boss: boolean, kill
   if (!p || stoneTierOf(run.towerId) <= 0) return null;
   // A Seeker's Philter makes the kills' stones come more often (chests.md, C8). A chest's stone is found here too,
   // at the chance of `kills` ordinary kills (`CHEST_STONE_KILLS`), the philter not counted.
-  const chance = boss ? 1 : Math.min(1, STONE_DROP * (elite ? STONE_ELITE : 1) * (kills === 1 ? 1 + potionPowers(hero(g)).stones : kills));
+  const chance = boss ? STONE_BOSS : Math.min(1, STONE_DROP * (elite ? STONE_ELITE : 1) * (kills === 1 ? 1 + potionPowers(hero(g)).stones : kills));
   if (!boss) run.stoneChance = (run.stoneChance ?? 0) + chance;
   if (randOf(p) >= chance || !keep(g, 1)) return null;
   run.stones = (run.stones ?? 0) + 1;
@@ -739,7 +741,7 @@ export function findStone(p: Penta, tier: number): { stone: Stone | null; ground
 /**
  * Stones and soul from time the game did not play (`payAbsence`): `found` stones and `soul` power from the
  * ordinary kills (drawn from the chances the sample's kills had, elites and the Tithe counted, scaled to the stretch and the away
- * rate), and a stone and the boss's soul for each of `bosses` boss kills. Returns how many stones were found, and how
+ * rate), and the boss's soul, and a stone at the boss's chance, for each of `bosses` boss kills. Returns how many stones were found, and how
  * many stones were ground to dust to make room, the pouch being full (`findStone`).
  */
 export function stonesAway(c: Character, towerId: string, found: number, soul: number, bosses: number): { found: number; ground: number } {
@@ -748,8 +750,11 @@ export function stonesAway(c: Character, towerId: string, found: number, soul: n
   if (!p || tier <= 0) return { found: 0, ground: 0 };
   p.soul = (p.soul ?? 0) + soul + Math.round(SOUL_PER_TIER * tier * bosses * SOUL_BOSS * (1 + pactPowers(c).tithe));
   let ground = 0;
-  for (let i = 0; i < found + bosses; i++) if (findStone(p, rollStoneTier(p, towerId)).ground) ground++;
-  return { found: found + bosses, ground };
+  // A boss's stone is drawn kill by kill at its chance, as a live kill's is.
+  let fromBosses = 0;
+  for (let i = 0; i < bosses; i++) if (randOf(p) < STONE_BOSS) fromBosses++;
+  for (let i = 0; i < found + fromBosses; i++) if (findStone(p, rollStoneTier(p, towerId)).ground) ground++;
+  return { found: found + fromBosses, ground };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1069,6 +1074,175 @@ export function junkSpare(p: Penta): number {
   for (const s of spare) s.junk = true;
   if (spare.length) changed(p);
   return spare.length;
+}
+
+/* ------------------------------------------------------------------ */
+/* The vision: the board's own meditation                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * What a board is worth, to set one arrangement beside another: every set stone's tier at the game's own curve
+ * (`STONE_TIER_POWER`) times the share it burns at (`STONE_BASE`, and `STONE_LINE` for each lit line it meets), so a
+ * stone of any kind counts as much of its own best; and the lines lit.
+ */
+function worthOf(stones: (Stone | undefined)[]): { worth: number; lit: number } {
+  const order = bestTurns(stones);
+  const shardAt = (place: number, line: number) => {
+    const s = stones[place];
+    return s ? s.shards[ORDERS[order[place]][PLACE_LINES[place].indexOf(line)]] : null;
+  };
+  const lit = LINES.map(([a, b], line) => matches(shardAt(a, line), shardAt(b, line)));
+  let worth = 0;
+  stones.forEach((s, place) => {
+    if (s) worth += Math.pow(s.tier, STONE_TIER_POWER) * (STONE_BASE + STONE_LINE * PLACE_LINES[place].filter((line) => lit[line]).length);
+  });
+  return { worth, lit: lit.filter(Boolean).length };
+}
+
+/** What the board is worth as it stands, and its lines lit (`worthOf`): the figure a vision is set beside. */
+export function boardWorth(p: Penta, board: (number | null)[] = p.board): { worth: number; lit: number } {
+  return worthOf(board.map((id) => stoneById(p, id)));
+}
+
+/** The most arrangements a vision weighs: enough for a full pouch, and under a tenth of a second. */
+const VISION_TRIES = 6000;
+
+/**
+ * The best arrangement of the stones held that a search finds: which stone sits in each place, for the most worth
+ * (`worthOf`: higher tiers and more lit lines; with a pact bound, all twenty lit comes first, since a pact works only
+ * then). Every stone out of the junk box may be used, set or in the pouch. A crossing that holds a stone keeps its
+ * kind (another kind there would swap one stat for another, which is the player's to choose), but small stones may
+ * change crossings; an empty place takes any stone that fits. The search climbs from the board as it stands, the
+ * best single change or swap at a time, so it is the same for the same stones; it is a search, not a proof.
+ */
+export function arrange(p: Penta): (number | null)[] {
+  const search = arranging(p);
+  for (;;) {
+    const step = search.next();
+    if (step.done) return step.value;
+  }
+}
+
+/**
+ * `arrange` a little at a time, for a page that must not stop while it searches: it yields the share of the search
+ * done (a guess: the tries used of the most it takes) every few tries, and returns the arrangement. It reads `p` as
+ * it runs, so give it a copy.
+ */
+export function* arranging(p: Penta): Generator<number, (number | null)[]> {
+  const free = p.stones.filter((s) => !s.junk);
+  const kindAt = PLACES.map((_, place) => stoneById(p, p.board[place])?.kind);
+  // One stone of each tier and set of colours is enough to try at a place: the rest are its twins.
+  const seen = new Set<string>();
+  const board = p.board.map((id) => stoneById(p, id));
+  const sign = (s: Stone) => `${s.kind}:${s.tier}:${[...s.shards].sort().join('')}`;
+  board.forEach((s) => s && seen.add(sign(s)));
+  const pool = [...free].sort((a, b) => b.tier - a.tier || a.id - b.id).filter((s) => board.includes(s) || (!seen.has(sign(s)) && !!seen.add(sign(s))));
+  const allowed = (place: number, s: Stone) => fits(place, s.kind) && (!kindAt[place] || kindAt[place] === s.kind || !!PLACES[place].kind);
+  let tries = 0;
+  const bound = !!p.bound;
+  const score = (stones: (Stone | undefined)[]) => {
+    tries++;
+    const w = worthOf(stones);
+    return w.worth + (bound && w.lit === LINES.length ? 1e6 : 0) + w.lit * 1e-6;
+  };
+  // Empty places first take the highest stone that fits.
+  for (let place = 0; place < PLACES.length; place++) {
+    if (board[place]) continue;
+    const fit = pool.filter((s) => allowed(place, s) && !board.includes(s));
+    // Of the highest that fit, a kind the board does not hold yet.
+    board[place] = fit.find((s) => s.tier === fit[0].tier && !board.some((x) => x?.kind === s.kind)) ?? fit[0];
+  }
+  let best = score(board);
+  for (let round = 0; round < 60 && tries < VISION_TRIES; round++) {
+    let better: (Stone | undefined)[] | null = null;
+    let top = best + 1e-9;
+    const tryIt = (next: (Stone | undefined)[]) => {
+      const v = score(next);
+      if (v > top) [top, better] = [v, next];
+    };
+    for (let place = 0; place < PLACES.length && tries < VISION_TRIES; place++) {
+      yield Math.min(0.99, Math.max(tries / VISION_TRIES, (round * PLACES.length + place) / (12 * PLACES.length)));
+      for (const s of pool) {
+        if (board.includes(s) || !allowed(place, s)) continue;
+        tryIt(board.map((x, i) => (i === place ? s : x)));
+      }
+      // Two crossings change stones (each keeps a kind it held only if both hold the same, or one is empty).
+      for (let other = place + 1; other < PLACES.length; other++) {
+        if (PLACES[place].kind || PLACES[other].kind) continue;
+        const [a, b] = [board[place], board[other]];
+        if (a === b || (a && b && sign(a) === sign(b))) continue;
+        tryIt(board.map((x, i) => (i === place ? b : i === other ? a : x)));
+      }
+    }
+    if (!better) break;
+    board.splice(0, board.length, ...(better as (Stone | undefined)[]));
+    best = top;
+  }
+  return board.map((s) => s?.id ?? null);
+}
+
+/** Whether an arrangement can still be laid: every stone is held, out of the junk box, fits its place and is used once. */
+function visionFits(p: Penta, board: (number | null)[]): boolean {
+  if (board.length !== PLACES.length) return false;
+  const used = new Set<number>();
+  return board.every((id, place) => {
+    if (id == null) return true;
+    const s = stoneById(p, id);
+    if (!s || s.junk || !fits(place, s.kind) || used.has(id)) return false;
+    used.add(id);
+    return true;
+  });
+}
+
+/** What a vision costs in soul power: `VISION_SOUL` for each tier of the highest stone held. */
+export function visionCost(p: Penta): number {
+  return Math.round(VISION_SOUL * Math.max(1, ...p.stones.map((s) => s.tier)));
+}
+
+export function visionProblem(p: Penta): string | null {
+  if (!p.stones.some((s) => !s.junk)) return 'There are no stones to arrange yet.';
+  if ((p.soul ?? 0) < visionCost(p)) return `A vision takes ${visionCost(p)} soul power.`;
+  return null;
+}
+
+/** Pay for a vision and keep what it finds (`arrange`) until it is taken or let go. The board itself is not touched. */
+export function seekVision(p: Penta): boolean {
+  return keepVision(p, arrange(p));
+}
+
+/** Pay for a vision found (`arranging`, on a copy, by the page) and keep it; nothing when it can no longer be paid or laid. */
+export function keepVision(p: Penta, board: (number | null)[]): boolean {
+  if (visionProblem(p) || !visionFits(p, board)) return false;
+  p.soul = (p.soul ?? 0) - visionCost(p);
+  p.vision = { board: [...board] };
+  return true;
+}
+
+/**
+ * The vision kept, if it can still be laid (a stone of it ground or junked since ends it): its arrangement, the
+ * places it changes, and the worth and lines lit now and with it.
+ */
+export function visionOf(p: Penta): { board: (number | null)[]; moves: number[]; now: { worth: number; lit: number }; then: { worth: number; lit: number } } | null {
+  const v = p.vision;
+  if (!v || !visionFits(p, v.board)) return null;
+  return { board: v.board, moves: PLACES.map((_, i) => i).filter((i) => v.board[i] !== p.board[i]), now: boardWorth(p), then: boardWorth(p, v.board) };
+}
+
+/** Lay the vision's arrangement on the board (setting and moving stones is free); what it replaces goes to the pouch. */
+export function takeVision(p: Penta): boolean {
+  const v = visionOf(p);
+  if (!v) return false;
+  p.board = [...v.board];
+  delete p.vision;
+  changed(p);
+  return true;
+}
+
+/** Let the vision go, the board as it is. */
+export function dropVision(p: Penta): boolean {
+  if (!p.vision) return false;
+  delete p.vision;
+  return true;
 }
 
 /* ------------------------------------------------------------------ */
