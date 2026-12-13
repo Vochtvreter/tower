@@ -1,7 +1,7 @@
 // Moon moves (docs/specs/blood-moon.md, B8): every monster has one, only the moon-touched use them, and each does
 // what its words say.
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, MOON_MOVES, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
+import { ENEMIES, GORE_DROPLET, MOON_MOVES, MOON_NAMES, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
 import { beginClimb, chooseClass, enterTower, hero, newClassWaiting, newGame, seeClasses, skillText, statsAt } from './sim';
 import { enterRoom } from './run';
 import { enemyHits, heroDeals, moveOf, stepPack, stunFor, sweep } from './combat';
@@ -41,6 +41,17 @@ describe('moon moves', () => {
     expect(moveOf(pale.run!.enemy!)).toBeUndefined();
     const blood = fight(SET_TWO_ORDER[0]);
     expect(moveOf(blood.run!.enemy!)).toBeDefined();
+  });
+
+  it('go by their moon names in a blood tower, and by their own in a pale one', () => {
+    for (const type of Object.keys(ENEMIES)) {
+      expect(MOON_NAMES[type as keyof typeof MOON_NAMES], type).toBeTruthy();
+      expect(MOON_NAMES[type as keyof typeof MOON_NAMES]).not.toBe(ENEMIES[type].name);
+    }
+    const pale = fight(SET_ONE_ORDER[0]).run!.enemy!;
+    expect(pale.name.replace(/^Elite /, '')).toBe(ENEMIES[pale.type].name);
+    const blood = fight(SET_TWO_ORDER[0]).run!.enemy!;
+    expect(blood.name.replace(/^Elite /, '')).toBe(MOON_NAMES[blood.type as keyof typeof MOON_NAMES]);
   });
 
   it('Drink: a bat’s bite heals it by the share of health it took', () => {
@@ -110,7 +121,7 @@ describe('moon moves', () => {
     e.hp = e.maxHp * 0.51;
     e.armor = 0;
     heroDeals(g, run, statsAt(g), 1e6, 'test');
-    expect(run.pack?.some((x) => x.type === 'slime' && x.summoned && x.xp === 0)).toBe(true);
+    expect(run.pack?.some((x) => x.type === 'slime' && x.summoned && x.xp === 0 && x.name === GORE_DROPLET)).toBe(true);
     expect(run.roomTotal).toBe(total + 1);
   });
 
