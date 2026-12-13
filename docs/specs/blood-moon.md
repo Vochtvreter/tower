@@ -213,7 +213,7 @@ by the red moon, climbed by the same climber with everything it has.
   pact is bound at a time and works only while all twenty lines are lit.
   Soul power comes from every kill in a blood tower (1 to 5 by tower, a
   boss twice that; Tithe adds to it), live and in time away; a reroll
-  costs 50 a tier of the demon, a bind 25 a tier, the first bind free
+  costs 50 a tier of the demon, a bind is free (`PACT_BIND` 0, as the design page has it; it was 25 a tier, the first free)
   (the design page said only "the first pact is free"). Requiem's speed,
   Tidebound's power and the Soulstone's growth last the climb (or the
   seconds) and are kept on the run; the rest are in `pactPowers`. Dirge,
@@ -545,3 +545,25 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   (`wornOf`, `src/ui/moonCast.ts`). The Blood Fangs and Blood Beacon have
   moonlit colours of their own on the Towers screen; a pack of four stands
   inside the room (`packGap`).
+- 2026-12-13: audit against the owner's design page (thread "Audit Blood
+  Moon against the design"). Fixed: every moon-touched monster has its
+  moon name (`MOON_NAMES`, `monsterName`); binding a pact is free; Dirge
+  and Stillness hold every enemy in the room, the pack included; the Blood
+  Moon card lists what the moon brings; monsters keep their own colours
+  with only their glows burned red, grow a crest of spines and wear the
+  red rim on the light-facing side; the demons have the design's titles
+  and colours again ("a piece of the Unsealed" is in the name's tip).
+  Bands VI to X cost twice the gold (the owner's call): sized from the
+  bot they ran short only for a player at the game all day, and a
+  check-in player held up to 2.7 times a band's gold with every band
+  owned (`calendar.cjs --towers`, which now prints gold held over the
+  band's gold). Not built yet, approved by the owner: each blood tower's
+  own room pieces and moving parts, the Towers screen's blood art, moon
+  move poses and sounds, the cutscene's fall and replay.
+  Measured with the doubled bands, seed 1 from the win: the bot's set two
+  is 79.7 game hours for the Knight (45.4 before), 77.2 for the
+  Spellwright (49.0) and 49.9 for the Hunter (27.9); a player at the game
+  all day clears it in 3.6, 4.0 and 3.0 days (2.3, 2.4, 2.0) holding under
+  0.02 of a band's gold; one who checks in twice a day in 6.0, 5.5 and 4.5
+  days (5.5, 4.5, 4.0) holding at most 0.55. The hour figures under
+  "Pacing" are from before this. One seed a class.

@@ -911,7 +911,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   a static shaft of moonlight with its pool on the floor, `.moonlight`,
   where the climber wears a red rim, `moonlit` on its look), its
   pale tower's tune a step lower and slower (`moon-<theme>`, `moonTune`),
-  and every monster in it is moon-touched (`Enemy.moon`: drawn half red with
+  and every monster in it is moon-touched (`Enemy.moon`: named by `MOON_NAMES`, drawn in
+  its own colours with only its glows burned red (`moonBurn`), a crest of
+  spines (`moonArt` in `lantern.ts`), a red rim on its light-facing side and
   a dark red outline, and the Hunt's perks count against it, `perkVs`; no
   trophies, and no hunts there). Its monsters drop the twins of what they
   drop in the pale tower (`TWINS`, `dropsOf`), which pay its band. The
