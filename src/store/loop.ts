@@ -6,7 +6,7 @@
  * player (time away, `away.ts`) and saves on leaving.
  */
 
-import { firstBossFight, hero, rewinding, idleAtGate, isAttempt, restRift, settleSpeed, spendWarp, statsAt, step, touchGate } from '../game/sim';
+import { alchemyMade, firstBossFight, hero, rewinding, idleAtGate, isAttempt, restRift, settleSpeed, spendWarp, statsAt, step, touchGate } from '../game/sim';
 import { TOWERS } from '../game/data';
 import type { Run } from '../game/types';
 import { initAudio } from '../audio';
@@ -126,6 +126,8 @@ function advance() {
   let steps = 0;
   let changed = false;
   game.rewind = rewinding(game.save, hero(game), game.run.towerId);
+  // What the alchemist finishes in these steps shows on the held pages too.
+  const made = alchemyMade(hero(game));
   while (acc >= DT && game.run) {
     if (budgeted && (++steps & 31) === 0 && performance.now() - now > CATCH_UP_BUDGET_MS) break;
     const dt = acc > CATCH_UP_AFTER ? CATCH_UP_DT : DT;
@@ -165,6 +167,7 @@ function advance() {
       if (before === 'gate') markClimbStart();
     }
   }
+  if (game.save.classId && alchemyMade(hero(game)) !== made) notifySoon();
   sinceSave += elapsed;
   if (sinceSave > 5) {
     sinceSave = 0;

@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, REWIND_DROPS, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWER_ORDER } from './data';
-import { alchemyOpen, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, rewinding, setKeep, step, tickPotions, beginClimb } from './sim';
+import { alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, rewinding, setKeep, step, tickPotions, beginClimb } from './sim';
 import { payAbsence } from './absence';
 import type { Character, Game } from './types';
 import type { PotionId } from './data';
+
+/** Condense `n` knowledge and wait for it. */
+function known(c: Character, n: number): boolean {
+  const ok = condense(c, n);
+  tickCondense(c, n * condenseSeconds());
+  return ok;
+}
 
 /** Brew one and wait for the still to finish it. */
 function made(c: Character, id: PotionId): boolean {
@@ -46,7 +53,17 @@ describe('the alchemist', () => {
     const c = hero(g);
     const p = knowPrice(c);
     expect(condense(c, 3)).toBe(true);
+    // Paid now, held once condensed: 20 minutes each, one at a time.
+    expect(c.alchemy!.know).toBe(0);
+    expect(condensing(c)).toBe(3);
+    expect(condenseSeconds()).toBe(20 * 60);
+    expect(condenseLeft(c)).toBe(3 * condenseSeconds());
+    tickCondense(c, condenseSeconds() + 1);
+    expect(c.alchemy!.know).toBe(1);
+    expect(condenseLeft(c)).toBe(2 * condenseSeconds() - 1);
+    tickCondense(c, 10 * condenseSeconds());
     expect(c.alchemy!.know).toBe(3);
+    expect(condensing(c)).toBe(0);
     expect(c.xp).toBe(1e9 - 3 * p.xp);
     expect(c.gold).toBe(1e9 - 3 * p.gold);
     expect(condense(c, KNOW_SHELF)).toBe(false);
@@ -58,7 +75,7 @@ describe('the alchemist', () => {
     const g = alchemist();
     const c = hero(g);
     expect(brewProblem(c, 'vigor')).toMatch(/knowledge/);
-    condense(c, 5);
+    known(c, 5);
     expect(brewProblem(c, 'shell')).toMatch(/Known once/);
     const hide = c.mats.hide;
     expect(brew(c, 'vigor')).toBe(true);
@@ -75,7 +92,7 @@ describe('the alchemist', () => {
   it('brews one at a time, in order, for a good while each', () => {
     const g = alchemist();
     const c = hero(g);
-    condense(c, 4);
+    known(c, 4);
     brew(c, 'vigor');
     brew(c, 'fury');
     brew(c, 'vigor');
@@ -96,7 +113,7 @@ describe('the alchemist', () => {
   it('makes several at once with more stills (an upgrade to come)', () => {
     const g = alchemist();
     const c = hero(g);
-    condense(c, 3);
+    known(c, 3);
     SCALAR_DIALS.BREW_STILLS.set(2);
     try {
       brew(c, 'vigor');
@@ -116,7 +133,7 @@ describe('the alchemist', () => {
     const g = alchemist();
     const c = hero(g);
     c.mats.hide = 1e6;
-    condense(c, KNOW_SHELF);
+    known(c, KNOW_SHELF);
     enterTower(g);
     brew(c, 'vigor');
     for (let i = 0; i < 20; i++) step(g, 0.5);
@@ -127,11 +144,24 @@ describe('the alchemist', () => {
     expect(brewProblem(c, 'vigor')).toMatch(/shelf|still/);
   });
 
+  it('condenses on at the gate and through time away, and counts what is condensing against the shelf', () => {
+    const g = alchemist(9);
+    const c = hero(g);
+    g.save.autoClimb = false;
+    enterTower(g);
+    condense(c, 2);
+    for (let i = 0; i < 20; i++) step(g, 0.5);
+    expect(c.alchemy!.condenseLeft).toBeCloseTo(condenseSeconds() - 10, 6);
+    expect(condense(c, KNOW_SHELF - 1)).toBe(false);
+    expect(payAbsence(g, 0, 2 * condenseSeconds())).toBeNull();
+    expect(c.alchemy!.know).toBe(2);
+  });
+
   it('brews through time away, climbing or not', () => {
     const g = alchemist(9);
     const c = hero(g);
     g.save.autoClimb = false;
-    condense(c, 2);
+    known(c, 2);
     brew(c, 'vigor');
     brew(c, 'vigor');
     expect(payAbsence(g, 0, 3 * brewSeconds())).toBeNull();
@@ -141,7 +171,7 @@ describe('the alchemist', () => {
   it('makes the climber stronger while a potion works, and not after', () => {
     const g = alchemist();
     const c = hero(g);
-    condense(c, 2);
+    known(c, 2);
     made(c, 'vigor');
     made(c, 'fury');
     const before = heroStats(c);
@@ -158,7 +188,7 @@ describe('the alchemist', () => {
   it('runs only while the climber climbs, and drinks the next when kept up', () => {
     const g = alchemist();
     const c = hero(g);
-    condense(c, 3);
+    known(c, 3);
     made(c, 'vigor');
     made(c, 'vigor');
     setKeep(c, 'vigor', true);
@@ -182,7 +212,7 @@ describe('the alchemist', () => {
     c.mats.hide = 1e6;
     expect(masteryOf(c, 'vigor')).toBe(0);
     for (let i = 0; i < MASTERY_FIRST; i++) {
-      condense(c, 1);
+      known(c, 1);
       made(c, 'vigor');
     }
     expect(masteryOf(c, 'vigor')).toBe(1);
@@ -193,7 +223,7 @@ describe('the alchemist', () => {
   it('keeps its alchemy through a save, and puts a broken one right', () => {
     const g = alchemist();
     const c = hero(g);
-    condense(c, 2);
+    known(c, 2);
     made(c, 'vigor');
     const json = JSON.parse(JSON.stringify(g.save));
     json.chars.knight.alchemy.shelf.vigor = -4;
@@ -211,7 +241,7 @@ describe('the alchemist', () => {
     g.save.autoClimb = true;
     g.save.runCount = 1;
     enterTower(g, TOWER_ORDER[0]);
-    condense(c, 2);
+    known(c, 2);
     made(c, 'vigor');
     drink(c, 'vigor');
     const pay = payAbsence(g, 0, 4 * 3600);

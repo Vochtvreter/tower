@@ -226,7 +226,8 @@ you shop.
   time: while it runs, their monsters drop three of their materials at once.
 - **The alchemist.** Once the first tower is cleared, the Upgrades window's
   Alchemist page condenses experience and gold into knowledge (priced from
-  what a kill pays at the deepest floor you have reached), and brews
+  what a kill pays at the deepest floor you have reached; 20 minutes each,
+  one at a time), and brews
   potions from a knowledge and a material of one of the first five towers:
   more health, power, armor, speed or skill damage for 30 minutes of
   climbing. A brew takes an hour at the still, one at a time in the order

@@ -70,7 +70,12 @@ export let BREW_QUEUE = 24;
 export let BREW_SPEED = 1;
 /** Brews made at the same time, the first ones waiting (upgrades to come raise it). */
 export let BREW_STILLS = 1;
-/** Condensed knowledge kept at most. */
+/**
+ * Game seconds condensing one knowledge takes (the owner's call, 2026-12-13: 20 minutes). Paid when set, made one
+ * at a time, live, at the gate and away, like the still's brews.
+ */
+export let CONDENSE_SECONDS = 1200;
+/** Condensed knowledge kept at most (what is condensing counted). */
 export let KNOW_SHELF = 60;
 /** A multiple on every recipe's reagent count. */
 export let REAGENT_MULT = 1;
@@ -94,6 +99,7 @@ export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   KNOW_GOLD_KILLS: { family: 'alchemy', get: () => KNOW_GOLD_KILLS, set: (v) => (KNOW_GOLD_KILLS = v) },
   POTION_SECONDS: { family: 'alchemy', get: () => POTION_SECONDS, set: (v) => (POTION_SECONDS = v) },
   POTION_SHELF: { family: 'alchemy', get: () => POTION_SHELF, set: (v) => (POTION_SHELF = v) },
+  CONDENSE_SECONDS: { family: 'alchemy', get: () => CONDENSE_SECONDS, set: (v) => (CONDENSE_SECONDS = v) },
   KNOW_SHELF: { family: 'alchemy', get: () => KNOW_SHELF, set: (v) => (KNOW_SHELF = v) },
   REAGENT_MULT: { family: 'alchemy', get: () => REAGENT_MULT, set: (v) => (REAGENT_MULT = v) },
   MASTERY_FIRST: { family: 'alchemy', get: () => MASTERY_FIRST, set: (v) => (MASTERY_FIRST = v) },

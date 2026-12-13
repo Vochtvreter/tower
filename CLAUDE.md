@@ -959,7 +959,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   It opens with the first clear (`alchemyOpen`). Knowledge is condensed from
   experience and gold priced from an ordinary kill at the climber's frontier
   (`frontierKill`, `knowPrice`), so it follows what the climber earns and an
-  old tower never makes it cheaper; potions are brewed from a knowledge and a
+  old tower never makes it cheaper (paid when set, made one at a time,
+  `CONDENSE_SECONDS` each, `tickCondense`); potions are brewed from a knowledge and a
   first-set tower's common (`POTIONS`, one recipe a tower: the owner wants the
   first set's materials, gathered again under the moon), kept on a shelf,
   and drunk for `POTION_SECONDS` of climbing (never at the gate). A brew is

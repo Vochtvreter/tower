@@ -7,7 +7,7 @@
 import { useRef } from 'preact/hooks';
 import { BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MAT_NAME, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REWIND_DROPS, TOWERS } from '../game/data';
 import type { PotionId } from '../game/data';
-import { brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condensable, condenseProblem, drinkProblem, hero, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen } from '../game/sim';
+import { brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseLeft, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen } from '../game/sim';
 import type { Character } from '../game/types';
 import { alchemyBrew, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
@@ -29,6 +29,30 @@ function guarded(problem: string | null, fn: () => void) {
   return problem ? { disabled: true, 'aria-disabled': true } : { onClick: fn };
 }
 
+/** Knowledge condensing: the one under way with its bar, its time left and how many wait. */
+function Condensing({ c }: { c: Character }) {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const n = condensing(c);
+  const left = c.alchemy?.condenseLeft ?? condenseSeconds();
+  return (
+    <div ref={box} class="alc-still alc-cond">
+      {n > 0 ? (
+        <>
+          <div class="row upg-gap6 fs15">
+            <Sprite name="knowledge" size={16} />
+            <span class="soft">Condensing {n}</span>
+            <span class="ml-auto soft">{`${minutes(left)}${n > 1 ? ` · all in ${minutes(condenseLeft(c))}` : ''}`}</span>
+          </div>
+          <div class="alc-bar" aria-hidden="true">
+            <div class="alc-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, 1 - left / condenseSeconds()))})` }} />
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 /** Knowledge held, its price now, and the buttons that condense it. */
 function Condense({ c }: { c: Character }) {
   const price = knowPrice(c);
@@ -38,7 +62,7 @@ function Condense({ c }: { c: Character }) {
   return (
     <div class="upg-card alc-know">
       <div class="row upg-gap6">
-        <span class="upg-lbl" tabIndex={0} {...tipProps('Condensed knowledge', `Experience and gold, condensed. Every potion takes one. Its price follows what an ordinary kill pays at the deepest floor you have reached, so it rises as you climb and an old tower does not make it cheaper. Keeps ${KNOW_SHELF} at most.`)}>
+        <span class="upg-lbl" tabIndex={0} {...tipProps('Condensed knowledge', `Experience and gold, condensed. Every potion takes one. Paid when you condense, ready ${minutes(condenseSeconds())} later, one at a time (at the gate and while you are away too). Its price follows what an ordinary kill pays at the deepest floor you have reached, so it rises as you climb and an old tower does not make it cheaper. Keeps ${KNOW_SHELF} at most, what is condensing counted.`)}>
           Knowledge
         </span>
         <span class="ml-auto row upg-gap4 fs18" aria-label={`${know} of ${KNOW_SHELF} knowledge`}>
@@ -56,16 +80,17 @@ function Condense({ c }: { c: Character }) {
           <CoinGlyph /> {fmt(price.gold)}
         </span>
         <span class="ml-auto row upg-gap4">
-          <button type="button" class={`upg-btn small ${one ? 'off' : 'amber'}`} data-track="alchemy-condense" {...guarded(one, () => alchemyCondense(1))} {...tipProps('Condense', one ?? 'Turns the experience and gold above into one knowledge.')}>
+          <button type="button" class={`upg-btn small ${one ? 'off' : 'amber'}`} data-track="alchemy-condense" {...guarded(one, () => alchemyCondense(1))} {...tipProps('Condense', one ?? `Pays the experience and gold above for one knowledge, ready in ${minutes(condenseSeconds())} after any condensing now.`)}>
             Condense
           </button>
           {can > 1 && (
-            <button type="button" class="upg-btn small" data-track="alchemy-condense-all" onClick={() => alchemyCondense('all')} {...tipProps(`Condense ×${can}`, `As many as your experience, gold and the shelf allow: ${fmt(price.xp * can)} experience and ${fmt(price.gold * can)} gold.`)}>
+            <button type="button" class="upg-btn small" data-track="alchemy-condense-all" onClick={() => alchemyCondense('all')} {...tipProps(`Condense ×${can}`, `As many as your experience, gold and the shelf allow: ${fmt(price.xp * can)} experience and ${fmt(price.gold * can)} gold, ready one every ${minutes(condenseSeconds())}.`)}>
               ×{can}
             </button>
           )}
         </span>
       </div>
+      <Condensing c={c} />
     </div>
   );
 }
