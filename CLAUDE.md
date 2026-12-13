@@ -544,7 +544,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   clip them). The room's DOM motion that is left (plates and shadows
   following their figures) is in the last section of `styles.css`. The room
   itself does not shake (the owner dropped it: each jolt gave the whole room a
-  layer and had it rasterised again). Outside the room, `HeroFigure` draws a climber
+  layer and had it rasterised again). The treasure room's chest is static art in the DOM (`src/ui/chestArt.ts`, which also says
+  where it stands); what it gives pops out on the canvas (`chestFx`, `chestGold` in `effects.ts`), started by
+  `FxLayer` from the loot phase and the climb's gold, for as long as the loot lasts (`T_LOOT`) and no longer. Outside the room, `HeroFigure` draws a climber
   from its rig on a small canvas of its own (the class select pedestals).
 - Class animations: the simulation only reports what happened (`run.acts`, one
   entry per move). The climber is a rig in `src/render/hero.ts` (stance loops,
@@ -989,13 +991,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   kept up drinks the next when one runs out, live and away (`tickPotions`,
   which `step` and `payAbsence` both call; the absence pays the share of the
   stretch the potions cover with them and the rest without). Brews master a
-  recipe (`masteryOf`). What the potions give is `potionPowers`, read in
-  `heroStats` (the alchemy's `rev` is an input: bump it on any change to
+  recipe (`masteryOf`). A recipe is brewed only once research has put it in
+  the climber's book (`known`, `research`, `discoveries`; a save from before
+  the book keeps what it could brew then, `repairAlchemy`). What the potions give is `potionPowers`, read in
+  `heroStats` (and the drinks for drops, gold and experience in
+  `dropMaterials`, the kill and floor gold and `gainXp`) (the alchemy's `rev` is an input: bump it on any change to
   what works). The bot brews only from what nothing else of its wants
   (`brewSpare` in `bot.ts`), so set one's pacing does not count potions.
-  Under the Blood Moon a warp spent in a first-set tower goes back in time
-  (`rewinding` in `rift.ts`; the loop sets `g.rewind`, never saved and unset
-  in forecasts, the bot and time away): commons drop `REWIND_DROPS` at once.
   Levels past `LEVEL_CAP` cost `MOON_XP_STEP` times the curve (`xpToNext`), the
   step between the sets, so a pile carried to a set's door never buys the set.
   Crit past `MAX_CRIT` and haste past `HASTE_CAP` are never wasted: they turn
@@ -1016,7 +1018,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `scripts/upgrades-art/make.sh`.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
-  same information; do not wire `onMouseEnter` by hand. `Tooltip` is mounted
+  same information; do not wire `onMouseEnter` by hand. A touch opens a tip
+  as the finger lifts where it landed, never under a finger that drags to
+  scroll (the owner's report), and a scroll closes a tip a touch opened. `Tooltip` is mounted
   in `App`, over every screen. A tip opens on hover only once the pointer has
   moved in its element (browsers send "enter" when the page changes under a
   still pointer), on focus only for the keyboard, and `checkTip` closes it in

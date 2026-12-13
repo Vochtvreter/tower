@@ -799,6 +799,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pole { width: 4px; height: 18px !important; background: linear-gradient(90deg, #e2deef 0 2px, #8f89b3 2px) !important; position: relative; }
 .flag { position: absolute; left: 4px; top: 0; width: 16px; height: 10px; background: linear-gradient(180deg, #ffe08a 0 2px, var(--amber) 2px 8px, #c97a2a 8px); clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%); }
 .occupants { display: flex; align-items: flex-end; gap: 12px; align-self: flex-end; }
+/* A chest opened on the map: a coin pops out of it once (transform and opacity only: the camera zooms this). */
+.map-chest { position: relative; display: flex; }
+.map-coin { position: absolute; left: 6px; top: 0; animation: mapCoin .9s var(--ease-out) both; }
+@keyframes mapCoin { 0% { opacity: 0; transform: translateY(6px) scale(.5); } 25% { opacity: 1; transform: translateY(-15px) scale(1.15); } 40% { transform: translateY(-12px) scale(1); } 80% { opacity: 1; transform: translateY(-12px) scale(1); } 100% { opacity: 0; transform: translateY(-17px) scale(1); } }
 .boss-tag { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-family: var(--pix); font-size: 12px; color: #ff8087; }
 
 .focus-card { position: absolute; right: 30px; top: 82px; width: 272px; padding: 14px; border: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink); color: var(--text); cursor: pointer; }
@@ -897,8 +901,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* The floor's sign hangs by the ladder's top, over the heads and plates of a pack standing at its foot (Blood Moon
    round 1, Nico: a Star Herald stood on "To floor 5"). */
 .sign { position: absolute; right: 100px; top: 92px; padding: 5px 8px; background: var(--sc-plank) 0 0 / 48px 18px, #7a4a22; box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px rgba(7, 6, 13, .45); font-family: var(--pix); font-size: 11px; color: var(--amber-hi); text-shadow: 0 1px 0 #3a2210; }
-.big-chest { position: absolute; left: 640px; bottom: 60px; }
-.big-chest.open { filter: drop-shadow(0 0 14px rgba(255, 201, 74, .8)); }
+/* The treasure room's chest (chestArt.ts places it). Open, it lights the wall behind it: a still gradient, not
+   a blurred filter, and what it gave pops out on the canvas (`chestFx`). */
+.big-chest { position: absolute; }
+.big-chest .sprite { position: relative; display: block; }
+.big-chest.open::before { content: ''; position: absolute; left: -42px; right: -42px; top: -48px; bottom: 6px; background: radial-gradient(closest-side, rgba(255, 201, 74, .34), rgba(255, 201, 74, .12) 55%, rgba(255, 201, 74, 0)); }
 
 /* The climber is authored for a 144px climber in a 900x744 room (render/hero.ts). That space is
    drawn here at two thirds, placed so its floor line and the climber's spot line up with this
@@ -1822,6 +1829,12 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .alc-time.on { color: var(--alc); font-weight: 700; }
 .alc-recipe .warn { color: #ff8a7a; }
 /* The still: the brew under way with its bar (a transform, drawn in the climb's frames), and the queue after it. */
+/* Research: the first towers' materials to pick from (a batch each), and the one under way. */
+.alc-research { display: flex; flex-direction: column; gap: 8px; }
+.alc-mats { display: flex; flex-wrap: wrap; gap: 4px; }
+.alc-mat { width: 34px; height: 34px; display: grid; place-items: center; background: var(--night); border: 2px solid #262248; padding: 0; cursor: pointer; }
+.alc-mat.on { border-color: var(--alc); background: #1d2a44; }
+.alc-mat.short { opacity: 0.4; cursor: default; }
 .alc-cond { display: flex; flex-direction: column; gap: 4px; --alc: #6fb6ff; }
 .alc-cond:empty { display: none; }
 .alc-still .alc-bar { position: relative; height: 10px; background: #14112a; border: 2px solid #262248; overflow: hidden; }
@@ -1978,8 +1991,9 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .room-steps b { font-size: 16px; white-space: nowrap; }
 .portrait .enemy-pips { min-height: 30px; font-size: 17px; }
 .portrait .pip { width: 30px; height: 30px; }
-.portrait .camera { top: 38px; right: 8px; padding: 2px; }
-.portrait .camera button { height: 30px; padding: 0 10px; font-size: 11px; }
+.portrait .camera { top: 30px; right: 8px; padding: 2px; }
+/* a thumb's size across, as tall as the row over the room allows (UX pass: 41x27 CSS pixels on an iPhone) */
+.portrait .camera button { height: 37px; min-width: 56px; padding: 0 10px; font-size: 11px; }
 .portrait .room-hud { flex: 1; min-height: 0; height: auto; display: grid; grid-template-columns: minmax(0, 1fr) 84px; grid-template-rows: auto minmax(0, 1fr); gap: 6px; }
 .portrait .room-hud > .action-bar { grid-column: 1 / 3; grid-row: 1; width: auto; padding: 8px 10px; }
 .portrait .room-hud > .climb-feed { grid-row: 2; padding: 8px 10px; font-size: 17px; gap: 3px; }
@@ -2037,7 +2051,7 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-navbtn.on { border-bottom-color: var(--amber); }
 .portrait .upg-navname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The page shown names itself under its icon, in the row (playtest Blood Moon round 2: "I had to guess the gravestone is The Hunt"). */
-.portrait .upg-navbtn.on .upg-navname { position: static; width: auto; height: auto; clip-path: none; overflow: visible; font-family: inherit; font-size: 12px; letter-spacing: 0; line-height: 1; margin-top: -3px; }
+.portrait .upg-navbtn.on .upg-navname { position: static; width: auto; height: auto; clip-path: none; overflow: visible; font-family: inherit; font-size: 12px; letter-spacing: 0; line-height: 1; margin-top: 1px; padding: 0 2px; background: var(--panel-2); position: relative; }
 .portrait .upg-ico > i:first-child { transform: scale(.8); }
 .portrait .upg-fc { flex: 1 1 55%; min-width: 0; margin: 4px 8px 0; padding: 4px 9px; gap: 2px; }
 .portrait .upg-btn.upg-med { flex: none; margin: 4px 8px 0 0; }
@@ -2063,6 +2077,7 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-main > .alc { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .portrait .alc-recipes { overflow: visible; }
 .portrait .alc-acts .upg-btn { min-height: 54px; }
+.portrait .alc-mat { width: 54px; height: 54px; }
 .portrait .pg-pacts > .pg-demon.shut { position: static; margin-bottom: 0; padding: 8px 0 0; }
 .portrait .pg-board { flex: none; width: 100%; }
 .portrait .pg-chip { width: 54px; height: 54px; }
@@ -2187,6 +2202,9 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .notice { width: calc(100% - 16px); max-height: calc(100% - 16px); overflow-y: auto; padding: 16px 14px; }
 .portrait .notice-body { font-size: 19px; }
 .portrait .corner-settings, .portrait .corner-back { top: 10px; }
+/* The buttons that leave a screen, and the chart's ranges, at a thumb's size (UX pass: 32 and 21 CSS pixels tall on an iPhone). */
+.portrait .corner-settings, .portrait .corner-back, .portrait .settings-head .btn.small { min-height: 46px; padding-left: 14px; padding-right: 14px; }
+.portrait .pc-seg button { height: 38px; min-width: 42px; font-size: 11px; }
 .portrait .corner-settings { right: 10px; } .portrait .corner-back { left: 10px; }
 /* Choosing a climber: the cards one under the other, scrolling. */
 .portrait .class-select { justify-content: flex-start; gap: 14px; padding: 60px 10px 24px; overflow: hidden auto; overflow-x: clip; }
@@ -2239,3 +2257,11 @@ button.hunt-go:hover i { opacity: 1; }
 /* The Hunt held upright: the tree takes the column's whole width and its perk's card follows under it (its labels ran into each other at half width). */
 .portrait button.hunt-go { min-height: 44px; }
 .portrait:not(.side) .upg-main > .hunt { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+/* Six perks stand in a row of the tree: each keeps to its own column and its name wraps (UX pass: the names ran into each other). */
+.portrait:not(.side) .hunt-node { width: 68px; margin-left: -34px; }
+/* Names read over the tree's lines: larger, on the card's own colour, two words on two lines, and the rows further apart
+   to make room (the owner: the labels were hard to read). */
+.portrait:not(.side) .hunt-node b { font-size: 14px; line-height: 1.05; white-space: normal; text-align: center; padding: 1px 3px 2px; background: #171430; text-shadow: none; }
+.portrait:not(.side) .hunt-graph { min-height: 560px; }
+/* a keystone's frame stands on its corner, which reaches under its name */
+.portrait:not(.side) .hunt-node.keystone b { margin-top: 10px; }

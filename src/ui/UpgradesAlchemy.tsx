@@ -1,21 +1,22 @@
 /**
- * The Upgrades window's Alchemist page (docs/specs/alchemy.md): experience and gold condensed into knowledge, and the
- * five recipes, each set brewing at the still from knowledge and a first-set tower's material, onto a shelf once
- * brewed, drunk for a while of climbing or kept up, and mastered a step at a time by brewing.
+ * The Upgrades window's Alchemist page (docs/specs/alchemy.md): experience and gold condensed into knowledge, research
+ * that fills the recipe book from batches of materials, and the book's recipes, each set brewing at the still from
+ * knowledge and first-set materials, onto a shelf once brewed, drunk for a while of climbing or kept up, and
+ * mastered a step at a time by brewing.
  */
 
-import { useRef } from 'preact/hooks';
-import { BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MAT_NAME, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REWIND_DROPS, TOWERS } from '../game/data';
+import { useRef, useState } from 'preact/hooks';
+import { RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MAT_NAME, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, TOWERS } from '../game/data';
 import type { PotionId } from '../game/data';
-import { brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseLeft, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen } from '../game/sim';
+import { brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseLeft, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen } from '../game/sim';
 import type { Character } from '../game/types';
-import { alchemyBrew, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame } from '../store';
+import { alchemyBrew, alchemyResearch, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
 import { Sprite } from './Sprite';
 
-const ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid' };
-const GIVES: Record<string, string> = { health: 'health', armor: 'armor', power: 'power', speed: 'speed', skills: 'skill damage' };
+const ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid', plenty: 'potionPlenty', sage: 'potionSage', gilt: 'potionGilt' };
+const GIVES: Record<string, string> = { health: 'health', armor: 'armor', power: 'power', speed: 'speed', skills: 'skill damage', drops: 'material drops', gold: 'gold', xp: 'experience' };
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 const minutes = (s: number) => {
@@ -122,6 +123,98 @@ function Still({ c }: { c: Character }) {
   );
 }
 
+/** Research under way: what it studies, its bar and its time left. Drawn with the climb as it runs down. */
+function Researching({ c }: { c: Character }) {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const r = c.alchemy?.research;
+  if (!r) return <div ref={box} />;
+  const all = researchSeconds(r.mats.length);
+  return (
+    <div ref={box} class="alc-still">
+      <div class="row upg-gap6 fs15">
+        {r.mats.map((m) => (
+          <MatIcon key={m} mat={m} size={18} />
+        ))}
+        <span class="soft">Researching</span>
+        <span class="ml-auto soft">{minutes(r.left)}</span>
+      </div>
+      <div class="alc-bar" aria-hidden="true">
+        <div class="alc-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, 1 - r.left / all))})` }} />
+      </div>
+    </div>
+  );
+}
+
+/** The recipe book's research: pick up to `RESEARCH_SLOTS` materials, a batch of each, and what they make is found. */
+function Research({ c }: { c: Character }) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const a = c.alchemy;
+  const known = knownRecipes(c).length;
+  const mats = researchMats();
+  const chosen = picked.filter((m) => (c.mats[m] ?? 0) >= RESEARCH_BATCH);
+  const why = researchProblem(c, chosen);
+  const toggle = (m: string) => setPicked((p) => (p.includes(m) ? p.filter((x) => x !== m) : p.length >= RESEARCH_SLOTS ? p : [...p, m]));
+  const found = a?.found;
+  return (
+    <div class="upg-card alc-research" style={{ '--alc': '#9fd0ff' } as Record<string, string>}>
+      <div class="row upg-gap6">
+        <span
+          class="upg-lbl"
+          tabIndex={0}
+          {...tipProps('Research', `The alchemist knows no recipe at first. Put up to ${RESEARCH_SLOTS} batches of ${RESEARCH_BATCH} of the first towers' materials into research: after ${minutes(researchSeconds(1))} a batch, every recipe made only of materials researched together is in your book. The batches are used up whatever it finds. It goes on at the gate and while you are away.`)}
+        >
+          Research
+        </span>
+        <span class="ml-auto fs15 soft" aria-label={`${known} of ${POTION_IDS.length} recipes in the book`}>
+          Book {known}/{POTION_IDS.length}
+        </span>
+      </div>
+      {a?.research ? (
+        <Researching c={c} />
+      ) : (
+        <>
+          <div class="alc-mats" role="group" aria-label="Materials to research">
+            {mats.map((m) => {
+              const held = c.mats[m] ?? 0;
+              const on = picked.includes(m);
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  class={`alc-mat ${on ? 'on' : ''} ${held < RESEARCH_BATCH ? 'short' : ''}`}
+                  aria-pressed={on}
+                  data-track="alchemy-research-mat"
+                  disabled={held < RESEARCH_BATCH && !on}
+                  onClick={() => toggle(m)}
+                  {...tipProps(MAT_NAME[m], `${fmt(held)} held. A batch is ${RESEARCH_BATCH}.`)}
+                >
+                  <MatIcon mat={m} size={20} />
+                </button>
+              );
+            })}
+          </div>
+          <div class="row upg-gap6 fs15">
+            <span class="soft">{found ? (found.length ? `Found: ${found.map((id) => POTIONS[id as PotionId].name).join(', ')}` : 'The last research found nothing.') : `${chosen.length}/${RESEARCH_SLOTS} batches`}</span>
+            <button
+              type="button"
+              class={`ml-auto upg-btn small ${why ? 'off' : 'amber'}`}
+              data-track="alchemy-research"
+              {...guarded(why, () => {
+                alchemyResearch(chosen);
+                setPicked([]);
+              })}
+              {...tipProps('Research', why ?? `Uses ${chosen.map((m) => `${RESEARCH_BATCH} ${MAT_NAME[m]}`).join(', ')} and takes ${minutes(researchSeconds(chosen.length))}.`)}
+            >
+              Research
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** The time a potion has left, drawn in every frame of the climb as it runs down. */
 function Working({ c, id }: { c: Character; id: PotionId }) {
   const box = useRef<HTMLSpanElement>(null);
@@ -150,10 +243,16 @@ function Recipe({ c, id }: { c: Character; id: PotionId }) {
   const gives = `+${pct(potionShare(c, id))} ${GIVES[def.gives]}`;
   if (!open)
     return (
-      <div class="alc-recipe shut" tabIndex={0} {...tipProps(def.name, `Known once you reach ${TOWERS[def.tower].name}: it is brewed from its ${MAT_NAME[def.mat]}.`)}>
+      <div
+        class="alc-recipe shut"
+        tabIndex={0}
+        {...tipProps(`An unknown ${def.kind}`, `Not in your book yet. It is made of ${Object.keys(def.mats).length === 1 ? 'one material' : `${Object.keys(def.mats).length} materials`} from ${TOWERS[def.tower].name}: research them together to discover it.`)}
+      >
         <Sprite name={ICON[id]} size={36} style={{ filter: 'brightness(0)', opacity: 0.5 }} />
-        <b class="dim">{def.name}</b>
-        <span class="dim fs15">{TOWERS[def.tower].name}</span>
+        <b class="dim">Unknown {def.kind}</b>
+        <span class="dim fs15">
+          {Object.keys(def.mats).length === 1 ? '1 material' : `${Object.keys(def.mats).length} materials`} · {TOWERS[def.tower].name}
+        </span>
       </div>
     );
   return (
@@ -181,11 +280,19 @@ function Recipe({ c, id }: { c: Character; id: PotionId }) {
           Mastery {level}
           {next ? <span class="dim"> · {brewed}/{next}</span> : null}
         </span>
-        <span class="ml-auto row upg-gap4" tabIndex={0} {...tipProps('Brewing takes', `One knowledge and ${cost.n} ${MAT_NAME[cost.mat]}, from ${TOWERS[def.tower].name}. You hold ${fmt(c.mats[cost.mat] ?? 0)}.`)}>
-          <Sprite name="knowledge" size={16} />1 +
-          <MatIcon mat={cost.mat} size={16} />
-          {cost.n}
-          <span class={(c.mats[cost.mat] ?? 0) >= cost.n ? 'dim' : 'warn'}>({fmt(c.mats[cost.mat] ?? 0)})</span>
+        <span
+          class="ml-auto row upg-gap4"
+          tabIndex={0}
+          {...tipProps('Brewing takes', `One knowledge and ${Object.entries(cost.mats).map(([m, n]) => `${n} ${MAT_NAME[m]} (you hold ${fmt(c.mats[m] ?? 0)})`).join(' and ')}, from ${TOWERS[def.tower].name}.`)}
+        >
+          <Sprite name="knowledge" size={16} />1
+          {Object.entries(cost.mats).map(([m, n]) => (
+            <span key={m} class="row upg-gap4">
+              +<MatIcon mat={m} size={16} />
+              {n}
+              <span class={(c.mats[m] ?? 0) >= n ? 'dim' : 'warn'}>({fmt(c.mats[m] ?? 0)})</span>
+            </span>
+          ))}
         </span>
       </div>
       <div class="row upg-gap4 alc-acts">
@@ -218,20 +325,15 @@ function Recipe({ c, id }: { c: Character; id: PotionId }) {
 
 export function AlchemyPage() {
   const c = hero(game);
-  const moon = !!c.towers.summit?.cleared;
   return (
     <div class="alc">
       <div class="alc-side">
         <Condense c={c} />
+        <Research c={c} />
         <Still c={c} />
-        {moon && (
-          <div class="upg-card fs15 soft alc-note" tabIndex={0} {...tipProps('Back in time', 'The recipes take the first towers\' materials. Travel to one of them and start a warp there: while it runs, you are in the past.')}>
-            {`A warp spent in one of the first five towers goes back in time: its monsters drop ${REWIND_DROPS} of their materials at once.`}
-          </div>
-        )}
       </div>
       <div class="alc-recipes">
-        {POTION_IDS.map((id) => (
+        {[...knownRecipes(c), ...POTION_IDS.filter((id) => !knownRecipes(c).includes(id))].map((id) => (
           <Recipe key={id} c={c} id={id} />
         ))}
       </div>

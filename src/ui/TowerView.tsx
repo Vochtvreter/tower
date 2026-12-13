@@ -382,7 +382,13 @@ function TowerLive({ tower, run, template }: { tower: TowerDef; run: Run; templa
             <span class="occupants">
               {dead ? <Sprite name="grave" size={24} /> : <Sprite name={hero(game).classId} size={32} class="bob" />}
               {run.enemy && !dead && <Sprite name={run.enemy.boss && width < 150 ? iconOf(run.enemy.type) : run.enemy.type} size={run.enemy.boss && width >= 150 ? 48 : 32} />}
-              {run.phase === 'loot' && <Sprite name="chestOpen" size={24} />}
+              {run.phase === 'loot' && (
+                <span class="map-chest">
+                  <Sprite name="chestOpen" size={24} />
+                  {/* what it gave pops out of it, once */}
+                  <Sprite name="coin" size={12} class="map-coin" />
+                </span>
+              )}
             </span>
           )}
         </div>

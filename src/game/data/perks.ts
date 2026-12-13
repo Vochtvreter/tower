@@ -27,10 +27,11 @@ export let PERK_COUNT = 4;
 export let PERK_GROWTH = 1.35;
 /**
  * Gold for rank 1 of a perk; it grows like the trophies. At 5,000 the whole tree took 0.87M while a climber
- * held 14M to 34M after the Needle, so it never bound (round 3, B3); at 15,000 (2.6M) `scripts/hunt.cjs`'s
- * Knight ends the grind with about 0.17M left and the Spellwright with 2M, and the grind is as long.
+ * held 14M to 34M after the Needle, so it never bound (round 3, B3). At 15,000 (2.6M) `scripts/hunt.cjs`'s
+ * climbers ended the grind with 6.4M to 7.2M unspent once the later gold had grown (2026-12-13); at 45,000
+ * (7.8M) they end with 1.2M to 3.2M, and the boss falls within about two hours of when it did (one seed each).
  */
-export let PERK_GOLD = 15000;
+export let PERK_GOLD = 45000;
 /** A keystone takes this many seal shards, and this many of its other trophy. GUESS. */
 export let PERK_SEALS = 8;
 export let PERK_KEY_COUNT = 50;

@@ -70,10 +70,10 @@ sold a whole set's levels at its door.
 
 ### Back in time
 
-- **A10 (must).** Under the Blood Moon, a warp spent in a first-set tower goes
-  back in time: kills there drop `REWIND_DROPS` of their commons (`rewinding`
-  in `rift.ts`, set as `g.rewind` by the game loop; never in forecasts, the bot
-  or time away). The Timewarp page and the Alchemist page say so.
+- **A10 (dropped 2026-12-13).** A warp spent in a first-set tower under the
+  Blood Moon went back in time and multiplied its commons. The owner removed
+  it: climbers travel freely between the sets, so the warp is not tied to
+  set one.
 
 ### One pace
 
@@ -107,6 +107,28 @@ sold a whole set's levels at its door.
   knowledge comes one at a time, `CONDENSE_SECONDS` each, live, at the gate
   and away (`tickCondense`, with the still in `tickAlchemy`). The shelf's
   limit counts what is condensing.
+- **A18 (must).** Drinks for what a climb brings (the owner's ask,
+  2026-12-13): the Gatherer's Elixir (common drops, `drops`: a chance past
+  one is a second drop, rares untouched), the Tincture of Insight
+  (experience, added beside wisdom in `gainXp`) and the Scarab Gilt Elixir
+  (kill and floor gold, beside luck), each from two commons of one tower. A
+  knowledge costs about a third of what a potion's half hour brings, so
+  insight turns gold into experience and gilt experience into gold, a little
+  ahead of even and more with mastery: they do not feed the piles. Time
+  away pays the share they cover with them and the rest without, commons
+  included.
+- **A19 (must).** The recipe book (the owner's ask, 2026-12-13): the
+  alchemist knows no recipe at first. Up to `RESEARCH_SLOTS` batches of
+  `RESEARCH_BATCH` of the first towers' commons (`researchMats`) are put
+  into research, paid at once, for `RESEARCH_SECONDS` a batch (live, at the
+  gate and away, `tickResearch`), and every recipe made only of materials
+  researched together is then in the book (`discoveries`), whatever else
+  was in. A recipe has a kind (potion, tincture or elixir), and the book
+  shows an unknown one by its kind, its count of materials and its tower.
+  Old saves: a climber whose alchemy is from before the book keeps every
+  recipe it could brew then (the first five, those of the towers it had
+  reached); the three new drinks are researched like any. A climber who
+  never used the alchemist starts with an empty book.
 
 ## Open questions
 
@@ -131,4 +153,5 @@ sold a whole set's levels at its door.
   Set one's balance report is unchanged. The calendar's biggest return in
   set two: 0.92 to 1.33 towers before, 0.75 to 1.25 after (ISSUES.md).
 - 2026-12-13: A16, the still (simulation, absence, bot, page, tests); an
-  hour a brew and `BREW_STILLS`. A17, timed condensing.
+  hour a brew and `BREW_STILLS`. A17, timed condensing. A18 and A19, the
+  drinks for drops, gold and experience, and the recipe book.
