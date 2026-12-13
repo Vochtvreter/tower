@@ -627,6 +627,27 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   bronze cages and dust in the shaft. Four halls and their mirrors, the
   boss's hall and the corridor, all seen in a browser. The Needle and the
   Towers screen are still the stained pale ones.
+- 2026-12-13: the Blood Needle's rooms rebuilt the same way
+  (`MOON_SETS.needle`, `scenery/towers/bloodneedle.ts`), so every blood
+  tower is now rebuilt: the Starless Needle's own black glass, floor and
+  crystal lights, with the rift torn wide on the red night and the bleeding
+  moon in it, red cracks through the glass, crystals grown up from the
+  floor and the moon mirrored in it; on the canvas a ring of shards
+  circling the room and dust in the shaft. Four halls and their mirrors,
+  the boss's hall and the corridor, all seen in a browser. Kept against the
+  design page: the floating crystal lights (it drops them; a room needs its
+  light). The Towers screen is still the stained pale one.
+- 2026-12-13: the Towers screen's blood towers after the design page's map
+  (`scenery/moonTowers.ts`, `BloodArt` in `TowerSelect.tsx`): each
+  silhouette keeps its stained shape and has what the moon did to it laid
+  over as one still picture: the Spire split by glowing cracks, wound in
+  flesh, with an eye and its roof torn off; the Fangs with thorns, a web
+  for their bridges and a cocoon; the Beacon's lamp an eye, tentacles out
+  of the red sea, a wreck's mast; the Ziggurat split by seams of red
+  light, a flame on it, cages under it, one chain snapped; the Needle
+  broken through with red crystal under a red halo and shards. Still, not
+  animated as the design page's map is (bobbing pieces, the eye's beam,
+  bats round the moon), and the screen's sky and moon are as they were.
 - 2026-12-13: the Pentagram page rebuilt after the design page's look (the
   owner asked where the design had gone: the rules were built from it on
   2026-12-12, the page as a plain diagram). The board is pixel art on one

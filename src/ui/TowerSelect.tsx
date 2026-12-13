@@ -12,6 +12,7 @@ import { css } from './css';
 import { LeaveAsk, OnwardSwitch } from './gate';
 import { THEME_LOOKS } from './themes';
 import { moonIntro } from './moonWords';
+import { MOON_TOWERS, MOON_TOWER_SCALE, moonTowerPic } from './scenery/moonTowers';
 import type { JSX } from 'preact';
 import type { TowerTheme } from '../game/data';
 
@@ -27,8 +28,15 @@ function Lock({ top = '50%' }: { top?: string }) {
 interface ShapeProps {
   open: boolean;
   best: number;
-  /** A Blood Moon tower: its pale tower's shape, stained red. */
+  /** A Blood Moon tower: its pale tower's shape, stained red, with what the moon did to it laid over (`BloodArt`). */
   moon?: boolean;
+}
+
+/** What the moon did to a tower, laid over its silhouette (a still picture, `scenery/moonTowers.ts`). */
+function BloodArt({ theme }: { theme: TowerTheme }) {
+  const p = moonTowerPic(theme);
+  const at = MOON_TOWERS[theme];
+  return <div class={`t-blood theme-${theme}`} aria-hidden="true" style={css({ left: at.left, top: at.top, width: p.w * MOON_TOWER_SCALE, height: p.h * MOON_TOWER_SCALE })} />;
 }
 
 function CrookedSpire({ best, moon }: ShapeProps) {
@@ -59,6 +67,7 @@ function CrookedSpire({ best, moon }: ShapeProps) {
               </div>
             );
           })}
+        {moon && <BloodArt theme="spire" />}
       </div>
     </div>
   );
@@ -78,6 +87,7 @@ function TwinFangs({ open, moon }: ShapeProps) {
           <div key={i} class={`sil ${open ? (bridge ? 'open-bridge' : 'open') : ''}`} style={css({ gridColumn: col, gridRow: row, ...(bridge ? { alignSelf: 'center', height: 12 } : {}) })} />
         ))}
       </div>
+      {moon && open && <BloodArt theme="fangs" />}
       {!open && <Lock />}
     </div>
   );
@@ -94,6 +104,7 @@ function DrownedBeacon({ open, moon }: ShapeProps) {
         <div class={`sil ${open ? 'open-sea' : ''}`} style={css({ gridColumn: '3/7', gridRow: '5/9' })} />
         <div class={`sil ${open ? 'open-sea' : ''}`} style={css({ gridColumn: '2/8', gridRow: '9/14' })} />
       </div>
+      {moon && open && <BloodArt theme="beacon" />}
       <div class="water" />
       {!open && <Lock />}
     </div>
@@ -114,6 +125,7 @@ function HangingZiggurat({ open, moon }: ShapeProps) {
         <div class={cls} style={css({ gridColumn: '4/7', gridRow: '10/12' })} />
         <div class={cls} style={css({ gridColumn: '5/6', gridRow: '12/13' })} />
       </div>
+      {moon && open && <BloodArt theme="ziggurat" />}
       <div class="float-shadow" />
       {!open && <Lock top="46%" />}
     </div>
@@ -134,6 +146,7 @@ function StarlessNeedle({ open, moon }: ShapeProps) {
         <div class={isle} style={css({ gridColumn: '1/3', gridRow: '9/10' })} />
         <div class={isle} style={css({ gridColumn: '8/10', gridRow: '12/13' })} />
       </div>
+      {moon && open && <BloodArt theme="needle" />}
       {!open && <Lock />}
     </div>
   );
