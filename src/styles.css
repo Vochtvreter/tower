@@ -799,6 +799,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pole { width: 4px; height: 18px !important; background: linear-gradient(90deg, #e2deef 0 2px, #8f89b3 2px) !important; position: relative; }
 .flag { position: absolute; left: 4px; top: 0; width: 16px; height: 10px; background: linear-gradient(180deg, #ffe08a 0 2px, var(--amber) 2px 8px, #c97a2a 8px); clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%); }
 .occupants { display: flex; align-items: flex-end; gap: 12px; align-self: flex-end; }
+/* A chest opened on the map: a coin pops out of it once (transform and opacity only: the camera zooms this). */
+.map-chest { position: relative; display: flex; }
+.map-coin { position: absolute; left: 6px; top: 0; animation: mapCoin .9s var(--ease-out) both; }
+@keyframes mapCoin { 0% { opacity: 0; transform: translateY(6px) scale(.5); } 25% { opacity: 1; transform: translateY(-15px) scale(1.15); } 40% { transform: translateY(-12px) scale(1); } 80% { opacity: 1; transform: translateY(-12px) scale(1); } 100% { opacity: 0; transform: translateY(-17px) scale(1); } }
 .boss-tag { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-family: var(--pix); font-size: 12px; color: #ff8087; }
 
 .focus-card { position: absolute; right: 30px; top: 82px; width: 272px; padding: 14px; border: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink); color: var(--text); cursor: pointer; }
@@ -897,8 +901,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* The floor's sign hangs by the ladder's top, over the heads and plates of a pack standing at its foot (Blood Moon
    round 1, Nico: a Star Herald stood on "To floor 5"). */
 .sign { position: absolute; right: 100px; top: 92px; padding: 5px 8px; background: var(--sc-plank) 0 0 / 48px 18px, #7a4a22; box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px rgba(7, 6, 13, .45); font-family: var(--pix); font-size: 11px; color: var(--amber-hi); text-shadow: 0 1px 0 #3a2210; }
-.big-chest { position: absolute; left: 640px; bottom: 60px; }
-.big-chest.open { filter: drop-shadow(0 0 14px rgba(255, 201, 74, .8)); }
+/* The treasure room's chest (chestArt.ts places it). Open, it lights the wall behind it: a still gradient, not
+   a blurred filter, and what it gave pops out on the canvas (`chestFx`). */
+.big-chest { position: absolute; }
+.big-chest .sprite { position: relative; display: block; }
+.big-chest.open::before { content: ''; position: absolute; left: -42px; right: -42px; top: -48px; bottom: 6px; background: radial-gradient(closest-side, rgba(255, 201, 74, .34), rgba(255, 201, 74, .12) 55%, rgba(255, 201, 74, 0)); }
 
 /* The climber is authored for a 144px climber in a 900x744 room (render/hero.ts). That space is
    drawn here at two thirds, placed so its floor line and the climber's spot line up with this
@@ -1752,70 +1759,164 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .weighed.up { color: #8be05c; }
 .weighed.down { color: #ff5d6c; }
 
-/* The Pentagram (ui/UpgradesPentagram.tsx): the board on the left, the stone picked and the pouch beside it */
-.upg-main > .pg { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
-.pg-boardcard { min-height: 0; }
-.pg-pouchhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.pg-pouch .pg-pouchhead { flex-wrap: wrap; row-gap: 6px; }
-.pg-pouchhead > .upg-lbl, .pg-dust { white-space: nowrap; }
-.pg-lit, .pg-dust { font-size: 17px; color: var(--soft); }
-.pg-board { position: relative; flex: 1 1 0; min-height: 0; aspect-ratio: 1; width: auto; max-width: 100%; align-self: center; }
-.pg-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pg-ring { fill: none; stroke: #3a2440; stroke-width: .03; }
-.pg-lines line { stroke: #2a2246; stroke-width: .025; stroke-linecap: round; }
-.pg-lines line.lit { stroke-width: .04; }
-/* The place in focus (the picked stone's target, or the place shown): its four lines drawn stronger. */
-.pg-lines line.mine { stroke: #4a4580; stroke-width: .045; }
-.pg-lines line.lit.mine { stroke-width: .07; }
-.pg-lines line.face { stroke-dasharray: .06 .04; }
-.pg-lines line.face:not(.lit) { stroke: #8f89b3; }
-.pg-place { position: absolute; width: 84px; margin: -21px 0 0 -42px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; font: inherit; background: none; border: 0; cursor: pointer; color: var(--soft); }
-.pg-place.point { margin-top: -24px; }
-.pg-place.point b { margin-top: 6px; }
-.pg-place b { font-size: 14px; font-weight: normal; white-space: nowrap; text-shadow: 0 0 4px var(--ink), 0 0 4px var(--ink); }
-.pg-place.on .pg-gem { outline: 2px solid #e8e4ff; outline-offset: 3px; }
-.pg-place.fits .pg-gem { box-shadow: 0 0 0 3px var(--night), 0 0 12px 3px rgba(255, 184, 74, .7); }
-/* Where the picked stone would go: its own ring, apart from the other places it fits. */
-.pg-place.target .pg-gem { outline: 3px solid var(--amber); outline-offset: 4px; }
-.pg-gem { position: relative; display: grid; place-items: center; flex: none; background: var(--gem, #3a3566); border: 2px solid #0b0a14; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .3), inset 0 4px 0 rgba(255, 255, 255, .25); }
-.pg-gem.small { border-radius: 50%; }
-.pg-gem.big { transform: rotate(45deg); }
-.pg-gem.big b { transform: rotate(-45deg); }
-.pg-gem b { font-family: var(--pix); font-size: 9px; font-weight: normal; color: #0b0a14; }
-.pg-gem.hollow { width: 34px; height: 34px; background: var(--night); border: 2px dashed #4a4580; box-shadow: none; }
-.pg-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
-/* The place card and the pouch card swap after every graft or Set: one height for both, so the pouch below stays put. */
-.pg-detail { flex: none; min-height: 292px; }
-.pg-shards { display: flex; gap: 8px; }
-.pg-shard { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; font: inherit; font-size: 14px; color: var(--soft); background: var(--night); border: 2px solid #262248; }
-button.pg-shard { cursor: pointer; }
-button.pg-shard:not(.off):hover { border-color: var(--amber); }
-.pg-shard.off { color: #8f89b3; cursor: default; }
-.pg-shard i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #0b0a14; }
-.pg-shard.armed { border-color: var(--amber); color: var(--amber); }
-/* The line a recut shard faces: filled for a lit line (a recut may darken it), a hollow ring for a dark one. */
-.pg-face { width: 8px; height: 8px; border-radius: 50%; border: 2px solid #0b0a14; }
-.pg-face.dark { background: transparent; border-color: #8f89b3; }
-.pg-shard i.prism { background: conic-gradient(#ff4d5e, #ffb84a, #8be05c, #5fb0ff, #c07cff, #ff4d5e) !important; }
-.pg-acts { display: flex; flex-wrap: wrap; gap: 6px; }
-.pg-pouch { flex: 1; min-height: 0; overflow: auto; gap: 8px; }
-.pg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.pg-chip { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: var(--night); border: 2px solid #262248; cursor: pointer; }
-.pg-chip.fits { border-color: #4a4580; }
-.pg-chip.on { border-color: var(--amber); }
+/* The Pentagram (ui/UpgradesPentagram.tsx), after the owner's design page "The Blood Moon": the board with what it gives on the left, the stone picked and the pouch beside it, in the red moon's colours */
+.upg-main > .pg { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; --blood: #e8283c; --blood-hi: #ff8a7a; --blood-lo: #8a1424; --pgline: #3e2436; --pgink: #07050b; --pgpanel: #1a1222; --pgpanel2: #2a1a2e; --pgmuted: #b3a2b4; }
+.pg .upg-card { background: var(--pgpanel); border-color: var(--pgline); }
+.pg .upg-lbl { color: var(--blood-hi); }
+.pg .upg-lbl.soft, .pg .dim { color: var(--pgmuted); }
+.pg .upg-btn { background: var(--pgpanel2); border-color: var(--pgline); color: #f4efe1; }
+.pg .upg-btn:hover:not(:disabled) { border-color: var(--blood-hi); }
+.pg .upg-btn.amber { background: var(--blood-lo); border-color: var(--blood); color: #f4efe1; box-shadow: 0 3px 0 #4a0a14; }
+.pg .upg-btn.amber:active { box-shadow: 0 1px 0 #4a0a14; }
+.pg .upg-btn.off { background: var(--pgink); color: #8a7888; border-color: #2a1a26; box-shadow: none; cursor: default; }
+.pg .upg-btn.armed { background: #3a161c; color: #ffc9cd; border-color: #ff5d6c; box-shadow: none; }
+.pg .row.upg-tabs { border-bottom-color: var(--pgline); }
+.pg .upg-tab.on { color: #ffd0c8; background: var(--pgpanel2); border-bottom-color: var(--blood); }
+.pg .upg-card.pg-boardcard { min-height: 0; gap: 8px; padding: 12px 14px; background: radial-gradient(ellipse 120% 60% at 50% 0, #2a0a14 0, #100b16 70%); }
+.pg-boardhead { display: flex; align-items: center; gap: 14px; }
+.pg-boardhead > .upg-lbl { white-space: nowrap; }
+.pg-lines { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-family: var(--pix); font-size: 11px; color: var(--pgmuted); white-space: nowrap; }
+.pg-lines > i { flex: 1; display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; }
+.pg-lines u { display: block; height: 8px; background: var(--pgline); }
+.pg-lines u.lit { background: #ff2a3a; box-shadow: 0 0 4px rgba(255, 42, 58, .6); }
+.pg-lines b { color: var(--text); font-weight: 400; }
+.pg-eye { position: relative; flex: none; width: 16px; height: 8px; border: 2px solid var(--pgline); border-radius: 50%; }
+.pg-lines.awake .pg-eye { border-color: #ff2a3a; }
+.pg-lines.awake .pg-eye::after { content: ''; position: absolute; left: 5px; top: 1px; width: 2px; height: 2px; background: #ff5a5a; box-shadow: 0 0 4px #ff2a3a; }
+.pg-asleep { color: var(--amber); }
+/* The board is the largest square its room holds (a room wider than tall, or taller than wide on a tablet on its side). */
+.pg-boardwrap { flex: 1 1 0; min-height: 0; display: grid; place-items: center; container-type: size; }
+.pg-board { position: relative; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); background: #060308; border: 3px solid var(--pgline); box-shadow: 0 0 0 3px var(--pgink); }
+.pg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+.pg-mood { position: absolute; left: 0; right: 0; top: 7px; text-align: center; font-family: var(--pix); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--pgmuted); text-shadow: 2px 2px 0 #000; pointer-events: none; }
+.pg-mood.awake { color: #ff6a5a; }
+.pg-place { position: absolute; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; }
+.pg-place:focus-visible { outline: 2px solid var(--blood-hi); outline-offset: 2px; }
+/* What the whole board gives: the small stones' stats, then each large stone's power with the lines it has lit. */
+.pg-gives { flex: none; display: flex; flex-direction: column; gap: 5px; }
+.pg-smalls, .pg-bigs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.pg-sb, .pg-bigrow { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; padding: 4px 7px; background: #0b0610; border: 1px solid var(--pgline); font-size: 15px; line-height: 1.1; white-space: nowrap; }
+.pg-sb > span, .pg-bigrow > span { color: var(--pgmuted); overflow: hidden; text-overflow: ellipsis; }
+.pg-sb b, .pg-bigrow b { font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
+.pg-sb > i { grid-column: 1 / -1; display: block; height: 4px; background: var(--pgline); overflow: hidden; }
+.pg-sb em { display: block; height: 100%; transform-origin: 0 50%; }
+.pg-bigrow { grid-template-columns: auto minmax(0, 1fr); }
+.pg-bigrow .pg-gl { grid-row: 1 / 3; }
+.pg-bigrow > span:not(.pg-veins) { grid-column: 2; }
+.pg-bigrow .pg-veins { grid-column: 2; grid-row: 2; }
+.pg-bigrow b { grid-column: 2; grid-row: 2; }
+.pg-bigrow.none { opacity: .55; }
+.pg-pactline { font-size: 15px; color: var(--blood-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-veins { display: inline-flex; gap: 2px; height: 10px; }
+.pg-veins i { width: 3px; height: 10px; background: #2e1e2a; transform: skewX(-18deg); }
+.pg-veins i.lit { background: #ff3a44; box-shadow: 0 0 4px #ff2030; }
+.pg-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
 .pg-tabs { display: flex; gap: 6px; }
-.pg-pacts { flex: 1; min-height: 0; overflow: auto; gap: 10px; }
-.pg-demon { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 2px solid #262248; }
+/* The stone card. The place's card and a pouch stone's swap after every graft or Set: one height for both, so the pouch below stays put. */
+.pg .upg-card.pg-card { flex: none; min-height: 378px; gap: 7px; padding: 12px 14px 10px; background: linear-gradient(#1c0c14, #12080d); border-color: var(--blood-lo); }
+.pg .upg-card.pg-card.empty { background: var(--pgpanel); border-color: var(--pgline); }
+.pg-chead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pg-art { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+.pg-art.none { border-radius: 50%; transform: scale(.5); }
+.pg-chead > .pg-art { flex: none; background: #0b0710; border: 2px solid var(--pgline); }
+.pg-ctitle { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.pg-ctitle > b { font-family: var(--pix); font-size: 15px; letter-spacing: 1px; }
+.pg-badges { display: flex; align-items: center; gap: 6px; }
+.pg-badge { display: inline-flex; align-items: center; padding: 1px 3px; background: var(--pgink); border: 1px solid var(--pgline); }
+.pg-badge.big { flex: none; padding: 16px; border-width: 2px; }
+.pg-where { font-size: 15px; color: var(--pgmuted); }
+.pg-tier { display: inline-block; flex: none; line-height: 0; }
+.pg-tier text { font-family: var(--pix); letter-spacing: 1px; }
+.pg-tiers { flex: none; margin-left: auto; display: grid; grid-template-columns: repeat(5, 38px); gap: 3px; align-items: end; }
+.pg-tiers > div { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--pgmuted); }
+.pg-tiers b { font-weight: 400; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pg-tiers i { display: flex; align-items: flex-end; width: 100%; height: 30px; background: #120b14; border: 1px solid var(--pgline); }
+.pg-tiers u { display: block; width: 100%; background: #4a3048; }
+.pg-tnum { font-family: var(--pix); font-size: 9px; }
+.pg-tiers .on { color: var(--text); }
+.pg-tiers .on i { border-color: var(--blood); }
+.pg-stat { display: grid; gap: 4px; padding: 8px 10px; background: #0b0610; border: 1px solid var(--pgline); }
+.pg-slabel { justify-self: start; display: inline-flex; align-items: center; gap: 8px; font-family: var(--pix); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--pgmuted); cursor: help; }
+.pg-q { display: inline-grid; place-items: center; width: 15px; height: 15px; border: 1px solid var(--pgline); color: var(--soft); font-size: 9px; }
+.pg-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pg-big > b { font-size: 42px; font-weight: 400; line-height: .9; text-shadow: 2px 2px 0 #000; font-variant-numeric: tabular-nums; }
+.pg-note { font-size: 15px; line-height: 1.15; color: var(--pgmuted); }
+.pg-note.warn, .pg-h.warn { color: var(--amber); }
+.pg-delta { font-style: normal; font-family: var(--pix); font-size: 11px; padding: 2px 5px; }
+.pg-delta.up { color: #8be05c; background: #12260e; }
+.pg-delta.down { color: #ff8a7a; background: #2a0c10; }
+.pg-lrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.pg-lrow > div { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px 2px; background: #120b14; border: 1px solid var(--pgline); color: var(--pgmuted); }
+.pg-lrow b { font-weight: 400; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pg-lrow > div.on { background: linear-gradient(#6a1020, #3a0812); border-color: #ff8a7a; color: var(--text); box-shadow: 0 0 8px rgba(255, 32, 48, .4); }
+.pg-h { font-family: var(--pix); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--pgmuted); }
+.pg-shards { display: flex; flex-wrap: wrap; gap: 6px; }
+.pg-port { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 46px; padding: 5px 6px 3px; font: inherit; color: var(--pgmuted); background: var(--pgink); border: 2px solid var(--pgline); }
+.pg-port small { font-family: var(--pix); font-size: 8px; letter-spacing: 1px; text-transform: uppercase; }
+button.pg-port { cursor: pointer; }
+button.pg-port:not(.off):hover { border-color: var(--blood-hi); }
+.pg-port.lit { border-color: #b0142a; box-shadow: inset 0 0 10px rgba(255, 32, 48, .45); color: #ffb0a0; }
+.pg-port.dark .pg-sh { opacity: .55; }
+.pg-port.off { cursor: default; }
+.pg-port.off .pg-cost { color: #8a7888; }
+.pg-port.armed { border-color: var(--amber); color: var(--amber); box-shadow: none; }
+.pg-cost { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 1; color: #ffe9a8; }
+.pg-dusticon { display: inline-block; flex: none; width: 5px; height: 5px; margin: 0 4px 4px 2px; background: #cfcbee; box-shadow: 3px 3px 0 #8a86a6, -2px 4px 0 #8a86a6; }
+.pg-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pg-card > .pg-acts { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--pgline); }
+.pg-have { margin-right: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 15px; color: var(--soft); white-space: nowrap; }
+.pg-have b { font-weight: 400; color: var(--text); }
+/* The pouch: a shelf a tier, the place's filter over them, the junk box under them. */
+.pg .upg-card.pg-pouch { flex: 1; min-height: 0; gap: 8px; padding: 10px 14px; overflow: hidden; }
+.pg-pouchhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pg-pouchhead > .upg-lbl { white-space: nowrap; }
+.pg-cap { margin-left: auto; display: flex; align-items: center; gap: 8px; font-family: var(--pix); font-size: 10px; color: var(--pgmuted); white-space: nowrap; }
+.pg-cap > i { display: block; width: 100px; height: 6px; background: var(--pgline); overflow: hidden; }
+.pg-cap > i b { display: block; height: 100%; background: var(--soft); transform-origin: 0 50%; }
+.pg-cap span b { color: var(--text); font-weight: 400; }
+.pg-cap.full > i b { background: var(--blood-hi); }
+.pg-cap.full span b { color: #ff8a7a; }
+.pg-find { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 8px; background: var(--pgpanel); border: 2px solid var(--blood-lo); box-shadow: inset 0 0 12px rgba(255, 32, 48, .15); }
+.pg-fplace { display: inline-flex; }
+.pg-fcols { display: flex; gap: 4px; }
+.pg-fcol { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 30px; min-height: 34px; padding: 4px 6px 3px; font: inherit; line-height: 1; color: var(--soft); background: var(--pgink); border: 2px solid var(--pgline); cursor: pointer; }
+.pg-fcol[aria-pressed="true"] { border-color: var(--blood); background: var(--pgpanel2); box-shadow: inset 0 -2px 0 var(--blood); }
+.pg-fcol.x { font-size: 20px; padding: 0 8px 2px; }
+.pg-near { display: flex; gap: 2px; height: 3px; }
+.pg-near i { width: 3px; height: 3px; background: var(--blood-hi); }
+.pg-fcount { margin-left: auto; font-size: 16px; color: var(--pgmuted); }
+.pg-fcount b { color: var(--text); font-weight: 400; }
+.pg-shelves { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--pgline) transparent; }
+.pg-shelves > * { flex: none; }
+.pg-shelf { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; align-items: start; }
+.pg-shelf + .pg-shelf { border-top: 1px dashed var(--pgline); padding-top: 8px; }
+.pg-shelfhead { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-top: 6px; font-family: var(--pix); font-size: 10px; color: var(--pgmuted); }
+.pg-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 4px; }
+.pg-cell { aspect-ratio: 1; min-width: 0; padding: 0; background: var(--pgpanel); border: 2px solid var(--pgline); cursor: pointer; }
+.pg-cell:hover { border-color: #6a5068; }
+.pg-cell.on { border-color: var(--blood-hi); background: var(--pgpanel2); }
+.pg-none { font-family: var(--pix); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--pgmuted); }
+.pg-junk { display: grid; gap: 6px; padding: 8px 10px; border: 2px dashed var(--pgline); background: repeating-linear-gradient(-45deg, rgba(0, 0, 0, .18) 0 6px, transparent 6px 12px), var(--pgink); }
+.pg-junkhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pg-sp { flex: 1; }
+.pg-junk .pg-cell { opacity: .7; }
+/* The demons' pacts. */
+.pg .upg-card.pg-pacts { flex: 1; min-height: 0; overflow: auto; gap: 10px; scrollbar-width: thin; scrollbar-color: var(--pgline) transparent; }
+.pg-dust { font-size: 17px; color: var(--soft); white-space: nowrap; }
+.pg-demon { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 2px solid var(--pgline); }
 .pg-demon.shut { padding: 8px 0 0; }
 /* The next demon's line stays in sight at the foot of the scrolling list (playtest Blood Moon round 3, Mia: cut by the panel's edge until scrolled). */
-.pg-pacts > .pg-demon.shut { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 8px 0 14px; background: #171430; }
-.pg-pact { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--night); border: 2px solid #262248; }
-.pg-pact.on { border-color: var(--amber); }
+.pg-pacts > .pg-demon.shut { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 8px 0 14px; background: var(--pgpanel); }
+.pg-pact { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--pgink); border: 2px solid var(--pgline); }
+.pg-pact.on { border-color: var(--blood); box-shadow: 0 0 16px rgba(232, 40, 60, .3); }
 .pg-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 2px dashed var(--amber); }
 .pg-offer > span { flex: 1 1 60%; }
 .pg-pacttext { display: flex; flex-direction: column; gap: 2px; }
-.pg-pacttext b { font-weight: normal; color: #e8e4ff; font-size: 17px; }
-.pg-junk { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 2px solid #262248; }
+.pg-pacttext b { font-weight: normal; color: #ffd0c8; font-size: 17px; }
+.pg-rolls { display: grid; gap: 3px; }
+.pg-roll { display: grid; grid-template-columns: 7ch minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.pg-roll > i { display: block; height: 6px; background: var(--pgline); overflow: hidden; }
+.pg-roll > i b { display: block; height: 100%; background: var(--blood); transform-origin: 0 50%; }
 
 /* The Hunt (ui/UpgradesHunt.tsx), the hunt's trophies at the gate and the final boss's card on the Towers screen */
 .upg-main > .alc { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 16px; }
@@ -1831,6 +1932,12 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .alc-time.on { color: var(--alc); font-weight: 700; }
 .alc-recipe .warn { color: #ff8a7a; }
 /* The still: the brew under way with its bar (a transform, drawn in the climb's frames), and the queue after it. */
+/* Research: the first towers' materials to pick from (a batch each), and the one under way. */
+.alc-research { display: flex; flex-direction: column; gap: 8px; }
+.alc-mats { display: flex; flex-wrap: wrap; gap: 4px; }
+.alc-mat { width: 34px; height: 34px; display: grid; place-items: center; background: var(--night); border: 2px solid #262248; padding: 0; cursor: pointer; }
+.alc-mat.on { border-color: var(--alc); background: #1d2a44; }
+.alc-mat.short { opacity: 0.4; cursor: default; }
 .alc-cond { display: flex; flex-direction: column; gap: 4px; --alc: #6fb6ff; }
 .alc-cond:empty { display: none; }
 .alc-still .alc-bar { position: relative; height: 10px; background: #14112a; border: 2px solid #262248; overflow: hidden; }
@@ -2073,9 +2180,21 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-main > .alc { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .portrait .alc-recipes { overflow: visible; }
 .portrait .alc-acts .upg-btn { min-height: 54px; }
+.portrait .alc-mat { width: 54px; height: 54px; }
 .portrait .pg-pacts > .pg-demon.shut { position: static; margin-bottom: 0; padding: 8px 0 0; }
-.portrait .pg-board { flex: none; width: 100%; }
-.portrait .pg-chip { width: 54px; height: 54px; }
+.portrait .pg-boardwrap { flex: none; display: block; container-type: normal; }
+.portrait .pg-board { width: 100%; height: auto; aspect-ratio: 1; }
+.portrait .pg .upg-card.pg-card { min-height: 0; }
+.portrait .pg-chead { flex-wrap: wrap; }
+.portrait .pg-tiers { margin-left: 0; flex: 1 1 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.portrait .pg .upg-card.pg-pouch, .portrait .pg-shelves, .portrait .pg .upg-card.pg-pacts { overflow: visible; }
+.portrait .pg-cells { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
+.portrait .pg-port, .portrait .pg-fcol { min-width: 54px; min-height: 54px; justify-content: center; }
+.portrait .pg-smalls, .portrait .pg-bigs { gap: 3px; }
+.portrait .pg-sb, .portrait .pg-bigrow { padding: 3px 4px; font-size: 13px; gap: 2px 3px; }
+.portrait .pg-sb { grid-template-columns: minmax(0, 1fr); }
+.portrait .pg-sb b { text-align: left; }
+.portrait .pg-lines { font-size: 10px; }
 /* Skills: the list, then the chosen skill. */
 .portrait .upg-skills { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .portrait .upg-skrow { padding: 4px 6px 4px 0; }
@@ -2236,8 +2355,8 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait.side .upg-fc { flex: none; margin: 6px 8px 0; }
 .portrait.side .upg-btn.upg-med { margin: 6px 8px 4px; }
 /* Pages with two columns in the wide layout keep them: the window is wide enough. */
-.portrait.side .upg-main > .pg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-.portrait.side .pg-board { width: 100%; max-width: 440px; }
+.portrait.side .upg-main > .pg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; position: absolute; inset: 6px 8px 0; padding-bottom: 20px; overflow: hidden auto; scrollbar-width: thin; }
+.portrait.side .pg-boardwrap { max-width: 440px; }
 .portrait.side .upg-skills, .portrait.side .upg-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 /* The Timewarp on its side: as in the wide layout, the scene fills the page and the gauge and cravings float over its dark corner. */
 .portrait.side .upg-main { overflow: hidden; }

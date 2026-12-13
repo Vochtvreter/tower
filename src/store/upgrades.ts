@@ -11,7 +11,7 @@ import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import { bestPlaceFor, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
-import { brew, condense, condensable, drink, setKeep } from '../game/sim';
+import { brew, condense, condensable, drink, research, setKeep } from '../game/sim';
 import { POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
 import { boonOf, buyPerk, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
@@ -161,6 +161,14 @@ export function alchemyCondense(n: number | 'all') {
   });
 }
 
+/** Put a batch of each of `mats` into research for the recipe book. */
+export function alchemyResearch(mats: string[]) {
+  act(() => {
+    if (!game.save.classId) return;
+    if (research(hero(game), mats)) noteAlchemy('research', { batches: mats.length });
+  });
+}
+
 /** Brew `n` potions of a recipe (fewer if the knowledge, reagent or shelf runs out). */
 export function alchemyBrew(id: PotionId, n: number) {
   act(() => {
@@ -294,8 +302,21 @@ export function pentaTap(place: number, aim: boolean) {
   viewUpgrades((u) => {
     u.arm = null;
     u.line = null;
+    // The board is the pouch's filter: a place tapped shows only what fits it, and the place tapped again shows the whole pouch.
+    const again = !aim && u.stone == null && u.place === place && !!u.find;
+    if (u.place !== place) u.cols = [];
+    u.find = !again;
     u.place = place;
     if (!aim) u.stone = null;
+  });
+}
+
+/** Show the whole pouch again (`on` false), or narrow it by a shard colour the stones must have (a colour pressed again is let go). */
+export function pentaFind(on: boolean, colour?: number) {
+  viewUpgrades((u) => {
+    u.find = on;
+    if (!on) u.cols = [];
+    else if (colour !== undefined) u.cols = (u.cols ?? []).includes(colour) ? (u.cols ?? []).filter((c) => c !== colour) : [...(u.cols ?? []), colour];
   });
 }
 

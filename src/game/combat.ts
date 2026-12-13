@@ -47,6 +47,7 @@ import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
 import { rand, spread } from './random';
 import { ranked, skillNumbers, uses } from './skills';
 import { boonOf, hero, moonRisen } from './character';
+import { potionPowers } from './alchemy';
 import { earn, keep } from './away';
 import { dropMaterials, dropsOf } from './gear';
 import { bleedSeconds, dropStone, gainSoul, pactPowers, stonePowers } from './pentagram';
@@ -382,7 +383,7 @@ function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy, plain = false
     roomCleared(g, run, true);
     return;
   }
-  const gold = earn(g, Math.round(e.gold * (1 + boonOf(hero(g), 'luck'))));
+  const gold = earn(g, Math.round(e.gold * (1 + boonOf(hero(g), 'luck') + potionPowers(hero(g)).gold)));
   run.kills++;
   hero(g).gold += gold;
   run.gold += gold;

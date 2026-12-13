@@ -109,6 +109,12 @@ export interface Alchemy {
   active: Record<string, number>;
   /** Recipes kept up: the next is drunk when one runs out. */
   keep: Record<string, boolean>;
+  /** Recipes in the book (discovered by research). Missing on a save from before the book: see `repairAlchemy`. */
+  known?: string[];
+  /** Research under way: the materials studied (one batch each) and the game seconds left. */
+  research?: { mats: string[]; left: number };
+  /** What the last research found (recipe ids; empty when it found nothing), until the next starts. */
+  found?: string[];
   /** Brews made of each recipe (its mastery). */
   brewed: Record<string, number>;
   /** The still: brews paid for and waiting, in order; the first is brewing, with `left` game seconds to go. */
@@ -605,12 +611,6 @@ export interface Game {
    * bot and tests leave it so. Earnings fall with it (`earnRate`).
    */
   away?: number;
-  /**
-   * Set by the game loop while a warp runs in a tower of the first set under the Blood Moon, with the player there
-   * (never saved; unset in forecasts, the bot, tests and time away): the warp goes back in time and kills drop
-   * `REWIND_DROPS` of their commons (`dropMaterials`).
-   */
-  rewind?: boolean;
 }
 
 export interface HeroStats {

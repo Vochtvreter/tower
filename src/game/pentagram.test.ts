@@ -48,7 +48,7 @@ import {
 } from './sim';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed, tickPact } from './combat';
-import { bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
+import { bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, afterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
 function climber(won: boolean): Game {
@@ -422,6 +422,9 @@ describe('the Pentagram', () => {
     p.stones.push(loose);
     const before = JSON.stringify(p.board);
     expect(litAfterSet(p, 5, loose.id)).toBeLessThan(20);
+    const after = afterSet(p, 5, loose.id);
+    expect(after.board).toBe(litAfterSet(p, 5, loose.id));
+    expect(after.here).toBeLessThanOrEqual(4);
     expect(JSON.stringify(p.board)).toBe(before);
     expect(litCount(p)).toBe(20);
   });

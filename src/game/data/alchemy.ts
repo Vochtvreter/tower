@@ -7,37 +7,51 @@
 
 import type { ScalarDial } from './dials';
 
-/** What a potion strengthens: a stat by a share of it, or skill damage (`spellPower`). */
-export type PotionGives = 'health' | 'armor' | 'power' | 'speed' | 'skills';
+/**
+ * What a potion strengthens: a stat by a share of it, skill damage (`spellPower`), or what the climb brings: the
+ * chance of a common drop (`drops`), the gold of kills and floors (`gold`), the experience gained (`xp`).
+ */
+export type PotionGives = 'health' | 'armor' | 'power' | 'speed' | 'skills' | 'drops' | 'gold' | 'xp';
 
-/** A recipe: its name, what it strengthens and by how much at its first mastery, and its reagent from the first set. */
+/** What the recipe book calls a drink (the owner's words): only its name, each works the same way. */
+export type PotionKind = 'potion' | 'tincture' | 'elixir';
+
+/** A recipe: its name, what it strengthens and by how much at its first mastery, and its reagents from the first set. */
 export interface PotionDef {
   name: string;
   /** Short, for chips and buttons. */
   short: string;
+  kind: PotionKind;
   gives: PotionGives;
   /** The share it adds to what it gives, before mastery. */
   share: number;
-  /** The first-set tower whose material it takes; the recipe is known once the climber has reached it. */
+  /** The first-set tower its reagents drop in (a hint in the book). */
   tower: string;
-  /** The material, and how many a brew takes (times `REAGENT_MULT`). */
-  mat: string;
-  n: number;
+  /** Its reagents and how many of each a brew takes (times `REAGENT_MULT`). Researching all of them discovers it. */
+  mats: Record<string, number>;
   /** Its colour on the page and in the panel. */
   color: string;
 }
 
 /**
- * One recipe a first-set tower, each brewed from a common of that tower that is plentiful on its climb (counts are
- * about a twentieth of what the bot's climb up the tower brings: `MAT_YIELD`). The reagents are the pale towers'
- * on purpose (the owner's call): under the Blood Moon the climber goes back to the first set to gather them.
+ * The recipe book: one drink a first-set tower from one of its commons, and three from two commons of one tower,
+ * each a twentieth or so of what the bot's climb up that tower brings (`MAT_YIELD`). The reagents are the pale
+ * towers' on purpose (the owner's call): under the Blood Moon the climber goes back to the first set to gather them.
+ * None is known at first: researching batches of materials discovers every recipe made of them (`research`).
  */
 export const POTIONS = {
-  vigor: { name: 'Draught of Vigor', short: 'Vigor', gives: 'health', share: 0.12, tower: 'crooked', mat: 'hide', n: 7, color: '#e0584f' },
-  fury: { name: 'Fang Tonic', short: 'Fury', gives: 'power', share: 0.1, tower: 'fangs', mat: 'fang', n: 9, color: '#f0a040' },
-  shell: { name: 'Pearlshell Tincture', short: 'Shell', gives: 'armor', share: 0.15, tower: 'beacon', mat: 'shell', n: 4, color: '#6fb6e0' },
-  sun: { name: 'Sunfire Elixir', short: 'Haste', gives: 'speed', share: 0.06, tower: 'ziggurat', mat: 'sunstone', n: 6, color: '#f2d45c' },
-  void: { name: 'Starless Philter', short: 'Arcana', gives: 'skills', share: 0.15, tower: 'needle', mat: 'voidsilk', n: 9, color: '#b07ef0' },
+  vigor: { name: 'Draught of Vigor', short: 'Vigor', kind: 'potion', gives: 'health', share: 0.12, tower: 'crooked', mats: { hide: 7 }, color: '#e0584f' },
+  fury: { name: 'Fang Tonic', short: 'Fury', kind: 'potion', gives: 'power', share: 0.1, tower: 'fangs', mats: { fang: 9 }, color: '#f0a040' },
+  shell: { name: 'Pearlshell Tincture', short: 'Shell', kind: 'tincture', gives: 'armor', share: 0.15, tower: 'beacon', mats: { shell: 4 }, color: '#6fb6e0' },
+  sun: { name: 'Sunfire Elixir', short: 'Haste', kind: 'elixir', gives: 'speed', share: 0.06, tower: 'ziggurat', mats: { sunstone: 6 }, color: '#f2d45c' },
+  void: { name: 'Starless Philter', short: 'Arcana', kind: 'potion', gives: 'skills', share: 0.15, tower: 'needle', mats: { voidsilk: 9 }, color: '#b07ef0' },
+  // Three that strengthen what a climb brings, not the climber (the owner's ask, 2026-12-13), each from two commons.
+  // They do not make a pile: a knowledge costs about a third of the experience and gold a potion's half hour brings,
+  // so the insight tincture turns gold into experience and the gilt elixir experience into gold, a little ahead of
+  // even, more with mastery. Plenty is commons only (rares stay rare).
+  plenty: { name: 'Gatherer’s Elixir', short: 'Plenty', kind: 'elixir', gives: 'drops', share: 0.3, tower: 'crooked', mats: { wick: 3, gel: 3 }, color: '#7fd06a' },
+  sage: { name: 'Tincture of Insight', short: 'Insight', kind: 'tincture', gives: 'xp', share: 0.3, tower: 'beacon', mats: { pearl: 2, stormgel: 2 }, color: '#4fd6c4' },
+  gilt: { name: 'Scarab Gilt Elixir', short: 'Gilt', kind: 'elixir', gives: 'gold', share: 0.3, tower: 'ziggurat', mats: { scarab: 5, linen: 5 }, color: '#c99a2e' },
 } as const satisfies Record<string, PotionDef>;
 
 export type PotionId = keyof typeof POTIONS;
@@ -75,6 +89,15 @@ export let BREW_STILLS = 1;
  * at a time, live, at the gate and away, like the still's brews.
  */
 export let CONDENSE_SECONDS = 1200;
+/**
+ * Research (the owner's call, 2026-12-13): the alchemist knows no recipe at first. Batches of materials put into
+ * research, `RESEARCH_BATCH` of one material each and `RESEARCH_SLOTS` at most, are studied for `RESEARCH_SECONDS`
+ * a batch, and every recipe made only of the materials studied together is then known. Spent whether or not it finds
+ * anything: what to put in is the player's guess, and the book's hints (each unknown recipe's kind and tower) help.
+ */
+export let RESEARCH_BATCH = 10;
+export let RESEARCH_SLOTS = 3;
+export let RESEARCH_SECONDS = 1800;
 /** Condensed knowledge kept at most (what is condensing counted). */
 export let KNOW_SHELF = 60;
 /** A multiple on every recipe's reagent count. */
@@ -87,11 +110,6 @@ export let REAGENT_MULT = 1;
 export let MASTERY_FIRST = 4;
 export let MASTERY_STEP = 0.1;
 export let MASTERY_MAX = 10;
-/**
- * Under the Blood Moon a warp spent in a tower of the first set goes back in time (the owner's call): its kills
- * drop this many of their commons, so the materials the potions take are gathered quickly in the past.
- */
-export let REWIND_DROPS = 3;
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
 export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
@@ -100,6 +118,9 @@ export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   POTION_SECONDS: { family: 'alchemy', get: () => POTION_SECONDS, set: (v) => (POTION_SECONDS = v) },
   POTION_SHELF: { family: 'alchemy', get: () => POTION_SHELF, set: (v) => (POTION_SHELF = v) },
   CONDENSE_SECONDS: { family: 'alchemy', get: () => CONDENSE_SECONDS, set: (v) => (CONDENSE_SECONDS = v) },
+  RESEARCH_BATCH: { family: 'alchemy', get: () => RESEARCH_BATCH, set: (v) => (RESEARCH_BATCH = v) },
+  RESEARCH_SLOTS: { family: 'alchemy', get: () => RESEARCH_SLOTS, set: (v) => (RESEARCH_SLOTS = v) },
+  RESEARCH_SECONDS: { family: 'alchemy', get: () => RESEARCH_SECONDS, set: (v) => (RESEARCH_SECONDS = v) },
   KNOW_SHELF: { family: 'alchemy', get: () => KNOW_SHELF, set: (v) => (KNOW_SHELF = v) },
   REAGENT_MULT: { family: 'alchemy', get: () => REAGENT_MULT, set: (v) => (REAGENT_MULT = v) },
   MASTERY_FIRST: { family: 'alchemy', get: () => MASTERY_FIRST, set: (v) => (MASTERY_FIRST = v) },
@@ -109,5 +130,4 @@ export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   BREW_QUEUE: { family: 'alchemy', get: () => BREW_QUEUE, set: (v) => (BREW_QUEUE = v) },
   BREW_SPEED: { family: 'alchemy', get: () => BREW_SPEED, set: (v) => (BREW_SPEED = v) },
   BREW_STILLS: { family: 'alchemy', get: () => BREW_STILLS, set: (v) => (BREW_STILLS = v) },
-  REWIND_DROPS: { family: 'alchemy', get: () => REWIND_DROPS, set: (v) => (REWIND_DROPS = v) },
 };

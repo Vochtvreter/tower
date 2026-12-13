@@ -7,6 +7,7 @@
 import type { RoomDef, TowerDef } from '../../game/data';
 import { Sprite } from '../Sprite';
 import { css } from '../css';
+import { CHEST_BOX } from '../chestArt';
 import { CHAIN, LIGHT_PICS, MOON_SETS, ROOM_SETS, dressFor } from '../scenery/sets';
 import { FLOOR_Y, shaftFloor } from '../scenery/sets';
 import type { LightAt, LightKind, MoonDress, Prop } from '../scenery/sets';
@@ -144,8 +145,8 @@ export function RoomScenery({ tower, room, floor, hasLadder, chestOpen }: Scener
         room.type !== 'boss' && <div class="doorway exit" />
       )}
       {room.type === 'treasure' && (
-        <div class={`big-chest ${chestOpen ? 'open' : ''}`}>
-          <Sprite name={chestOpen ? 'chestOpen' : 'chest'} size={64} />
+        <div class={`big-chest ${chestOpen ? 'open' : ''}`} style={css({ left: CHEST_BOX.left, bottom: CHEST_BOX.bottom })}>
+          <Sprite name={chestOpen ? 'bigChestOpen' : 'bigChest'} size={CHEST_BOX.size} />
         </div>
       )}
     </>

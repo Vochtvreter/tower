@@ -1085,9 +1085,6 @@ Also not yet done: a run on the swiftshader GPU path and on a real GPU.
 
 ## Room odds and ends left from Blood Moon round 2 (QA room R10, R13)
 
-- The Pentagram page's right column is about 330px empty under the pouch
-  (Ada 035/036). Left to the systems stream, which is changing that page;
-  the fix is to let the pouch grow there, with no new standing text.
 - At 1280x720 the gate card covers the map's right-hand rooms of the top
   floors (checked on the Blood Ziggurat: F7-F12's right column), the
   "To floor N" sign can hang over a sun ornament, and the Towers screen's
@@ -1298,3 +1295,27 @@ with it as CLAUDE.md asks; the Blood Spire's rooms were measured with a one-off 
 Chrome's task time over 20 s under a 4x throttle). `frame-steps.cjs` and `neighbours.cjs` look for the same
 button. Fix: give a loaded save a running warp too, or bench at 1x when there is none.
 
+## The Pentagram page after the owner's design: what is left (2026-12-13)
+
+The page was rebuilt after the design page ("The Blood Moon", the Pentagram
+section): the board is pixel art on a canvas (`src/render/pentagram.ts`),
+with the stone card, the pouch's shelves and filter, the junk box and "what
+it gives". Not built from the design, or not checked:
+
+- On a phone the design has the stone card as a sheet at the bottom with the
+  board staying in view. The page is still one column (board, what it gives,
+  card, pouch), so setting a stone from the pouch means scrolling between
+  them.
+- The design's tier plates move at tiers IV and V (wisps, a glint); the
+  page's are still. Its "Best for" tags and its Now / If set table are not
+  there: one line of words says what a Set would do.
+- Cost: with the page open (the climb waits at the gate) the board repaints
+  20 times a second. On a cloud machine with no GPU, under a 4x CPU
+  throttle at 1420x800, the page held 60 frames a second with about 420 ms
+  of main-thread work a second, against 130 for the old page. The settled
+  lines are kept per step of their wave and the corona is one small image;
+  what is left is the ten stones (a few hundred single pixels and some
+  ninety small glows a frame). Not measured on a real GPU or a real phone,
+  and `scripts/frame-steps.cjs` and `neighbours.cjs` were not run on it.
+- A tablet on its side shows the board square with empty space above and
+  below it; a phone on its side scrolls the whole page.

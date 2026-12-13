@@ -221,9 +221,7 @@ you shop.
   game runs at 4x for 30 minutes, or switch to 2x to make it last 90; 1x
   pauses it, and it burns only while the climb moves. A warp is an
   occasional treat, not the game's speed. Speed changes no outcome, only
-  how soon it comes: forecasts and meditation count in game time. Under the
-  Blood Moon a warp spent in one of the first five towers goes back in
-  time: while it runs, their monsters drop three of their materials at once.
+  how soon it comes: forecasts and meditation count in game time.
 - **The alchemist.** Once the first tower is cleared, the Upgrades window's
   Alchemist page condenses experience and gold into knowledge (priced from
   what a kill pays at the deepest floor you have reached; 20 minutes each,
@@ -232,6 +230,10 @@ you shop.
   more health, power, armor, speed or skill damage for 30 minutes of
   climbing. A brew takes an hour at the still, one at a time in the order
   set (up to 24 waiting), and goes on at the gate and while you are away.
+  The recipe book starts empty: put up to three batches of the first
+  towers' materials into research, and every recipe made only of them is
+  found. Besides the five that strengthen the climber, three strengthen
+  what the climb brings: more material drops, more gold, more experience.
   Potions wait on a shelf; drink one, or keep a recipe up and the
   next is drunk when one runs out, away too. Every brew masters its recipe a
   little, and each mastery makes its potions stronger. It is where
