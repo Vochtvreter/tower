@@ -360,8 +360,9 @@ you shop.
   burns brighter for each lit line. Five large stones slow the enemies'
   fury, burst the fallen onto the next, bleed out part of every blow,
   grow with every elite slain and cut down the nearly dead; five small
-  ones add health, armor, power, speed or crit. Better stones drop in the
-  blood towers; spare ones grind to dust, which recuts a shard, grafts a
+  ones add health, armor, power, speed or crit. Every blood tower can
+  drop a stone of every tier, most often its own (I in the Blood Spire to
+  V in the Blood Needle), lower ones more often than higher; spare ones grind to dust, which recuts a shard, grafts a
   stone in place of another (keeping its colours) or transmutes one. With
   every line lit and every stone at a tier, a demon answers and offers
   three pacts (stuns, slows, a wave over the room, more from the large
