@@ -1,7 +1,7 @@
 /**
  * The gate in the room view, under the room in place of the climb's feed and
  * action bar: the last climb in a few words and what is worth doing before the
- * next (`GateNews`), and the start button, Meditate and auto-climb (`GateBar`).
+ * next (`GateNews`), and the countdown to the next climb, the boss and the hunt (`GateBar`).
  * The tower map's gate card has the same and more; with these the camera can
  * stay in the room between climbs (docs/ui-audit.md, N3).
  */
@@ -13,7 +13,7 @@ import { clock, compact } from '../common';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 import { chores } from '../chores';
-import { AutoClimbRow, BossButton, ClearNews, awayNews, ClimbButton, HuntRow, MeditateButton, clearShown, resultLine, resultTitle } from '../gate';
+import { BossButton, ClearNews, awayNews, ClimbButton, HuntRow, clearShown, resultLine, resultTitle } from '../gate';
 
 /** What the last climb brought and the first thing to do before the next; drawn with the page. */
 export function GateNews() {
@@ -133,17 +133,15 @@ function AwayGate({ news }: { news: NonNullable<ReturnType<typeof awayNews>> }) 
   );
 }
 
-/** The start button (with auto-climb's countdown), Meditate and auto-climb's switch. */
+/** The start button (with the countdown to the next climb), the boss and the hunt. Meditate is in the top bar, at every moment. */
 export function GateBar() {
-  // With the boss's button in the row, the two switches say less so that all four fit.
+  // With the boss's button in the row, the hunt's says less so that all fit.
   const tight = finalOpen(game);
   return (
     <div class="action-bar gate-bar">
       <ClimbButton />
       <div class={`gate-bar-row ${tight ? 'tight' : ''}`}>
-        <MeditateButton />
         <BossButton short />
-        <AutoClimbRow short={tight} />
         <HuntRow short={tight} />
       </div>
     </div>

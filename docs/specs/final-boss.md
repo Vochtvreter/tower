@@ -68,8 +68,8 @@ Its name is the owner's (Q3). This spec calls it **the thing beneath**.
   blood towers' gates (playtest Blood Moon round 3).
 - **F3 (Must)** An attempt is one fight. The character enters at full
   health with everything it has. A fall ends the attempt and returns it to
-  the gate, keeping everything, as a fall in a tower does. Auto-climb never
-  starts an attempt, and after one the climber goes back to the tower it was
+  the gate, keeping everything, as a fall in a tower does. The gate never
+  starts an attempt by itself, and after one the climber goes back to the tower it was
   climbing.
 - **F4 (Must)** Each character keeps its attempts: how many, and the best
   (the share of the boss's health taken, and the phase reached). The card

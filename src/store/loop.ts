@@ -103,7 +103,7 @@ function advance() {
   // The act's ending plays once the player is there to see the last blood tower's first clear (blood-moon.md, B22).
   const away = game.away ?? 0;
   if (live() && (away < PRESENT_SECONDS || (away < WATCHING_SECONDS && watching())) && endingDue()) playEnding();
-  // While meditating the climber sits still at the gate: the countdown to the next climb waits.
+  // While meditating the climber sits still at the gate: the next climb waits (the one thing that stops the climbs).
   if (ui.screen !== 'main' || !game.run || !live() || ui.meditation || ui.faceoff || ui.bloodMoon || ui.ending) {
     acc = 0;
     heard = soundSnap(game);
@@ -113,10 +113,9 @@ function advance() {
 
   // Faster than 1x only while the climber's warp runs (a class changed since, say).
   if (settleSpeed(game.save, hero(game))) notify();
-  // The player is busy in Settings or the Upgrades window: the gate's countdown waits for them.
-  if (ui.settingsOpen || ui.upgrades) touchGate(game);
   // A first clear shown at its gate waits for a player who is there to answer it (playtest round 3: the countdown
   // started a climb under the Stay / Travel card). A tab left alone farms on, as the owner wants (f2e96ae).
+  // Nothing else holds the gate: not Settings, not the Upgrades window (the owner's call: climbs loop).
   if (game.run.phase === 'gate' && hero(game).newClear === game.run.towerId && (game.away ?? 0) < PRESENT_SECONDS) touchGate(game);
   acc = gapPaid ? 0 : Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
   // A long way behind (back from another tab or a sleep), the climb catches up in bigger
@@ -163,7 +162,7 @@ function advance() {
         backAtGate();
         saveNow();
       }
-      // A climb that set off by itself (auto-climb) starts from here.
+      // A climb that set off by itself starts from here.
       if (before === 'gate') markClimbStart();
     }
   }

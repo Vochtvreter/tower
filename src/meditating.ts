@@ -11,11 +11,11 @@ import { FORECAST_BATCH, buildKey, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
 import { MEDITATION_SCALE, PATH_STEPS, TREE_WIDTH, emptyTree, finishTree, goalFigure, goalScore, incomeOf, meditationTowers, pathDone, rowsSoFar, searchBudget, searchPoints, searchTree, searchUpgrades, stepsOf, tryKey } from './game/optimize';
 import type { Goal, ListPlan, PlanResult, Points, SearchResult, SearchStep, TreeNode, TreeResult, UpgradeRow, Why } from './game/optimize';
-import { WEIGH_ALL, WEIGH_HUNT, applyBuild, seePacts, changedSince, costOf, hero, holdings, huntProblem, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
+import { WEIGH_ALL, WEIGH_HUNT, applyBuild, seePacts, changedSince, costOf, hero, holdings, huntProblem, isAttempt, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
 import type { Income, Upgrade, WeighKind } from './game/sim';
 import type { Build, Character, Save } from './game/types';
 import { TOWER_ORDER } from './game/data';
-import { act, closeUpgrades, game, notifySoon, openUpgrades, toast, ui, whenBackAtGate } from './store';
+import { act, closeUpgrades, doRetreat, game, notifySoon, openUpgrades, toast, ui, whenBackAtGate } from './store';
 import { atFrameEnd } from './drawnFrame';
 import { forecastFor } from './forecasting';
 import type { MeditationSort } from './store';
@@ -745,11 +745,21 @@ export function meditationInvites(choresWaiting: number): boolean {
 }
 
 /**
- * Meditate from the Upgrades window: at the gate, close it and sit down (a frame apart, as `riseInto`); mid-climb,
- * ask for it at the next gate, or take that back (R2 ux T5: a refusal in a corner toast read as a dead button).
+ * Whether sitting down has to wait for the gate: an attempt on the final boss is not walked away from for it, and
+ * a climb that has just ended (the fall, the victory banner) is at the gate in a moment anyway.
+ */
+export function meditationWaits(): boolean {
+  const run = game.run;
+  return !!run && run.phase !== 'gate' && (isAttempt(run) || run.phase === 'dead' || run.phase === 'victory');
+}
+
+/**
+ * Meditate from the Upgrades window: close it and sit down (a frame apart, as `riseInto`), ending a climb underway.
+ * Where that has to wait for the gate (`meditationWaits`), ask for it there, or take that back (R2 ux T5: a refusal
+ * in a corner toast read as a dead button).
  */
 export function meditateFromUpgrades(): void {
-  if (!game.run || game.run.phase !== 'gate') {
+  if (meditationWaits()) {
     act(() => void (ui.meditateNext = !ui.meditateNext));
     return;
   }
@@ -776,16 +786,23 @@ function stale(k: Kept): boolean {
   return k.then.towerId !== hero(game).towerId || sinceKept(k).bought.length >= 3;
 }
 
-/** Sit down to meditate: the screen opens on the kept answer if there is one, otherwise on the goals; auto-climb waits. */
+/**
+ * Sit down to meditate: the screen opens on the kept answer if there is one, otherwise on the goals. Meditating is
+ * the one thing that stops the climbs (the owner's call): a climb underway ends where it stands, as a retreat, and
+ * the next sets off when the climber rises.
+ */
 export function openMeditation(): void {
   act(() => {
-    // Pressed just as the gate ended (the climb set off): it opens at the next gate.
-    if (game.run && game.run.phase !== 'gate') {
+    if (!game.run) return;
+    // An attempt on the final boss, or a climb just ended: it opens at the next gate.
+    if (meditationWaits()) {
       ui.meditateNext = true;
       toast('You will meditate at the next gate.', 'good');
       return;
     }
-    if (!game.run) return;
+    // Mid-climb the climber walks back to the gate first (the floor reward is paid, the climb is recorded).
+    if (game.run.phase !== 'gate') doRetreat();
+    if (game.run.phase !== 'gate') return;
     ui.meditateNext = false;
     const last = ui.meditation;
     const k = keptHere();
@@ -924,7 +941,7 @@ export function followBranch(branch: number): void {
   });
 }
 
-/** Get up and go back to the gate; the countdown to the next climb starts afresh. The answer is kept. */
+/** Get up and go back to the gate; the short rest before the next climb starts afresh. The answer is kept. */
 export function riseFromMeditation(): void {
   act(() => {
     stopMeditation();

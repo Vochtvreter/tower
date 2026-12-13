@@ -162,7 +162,6 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
   for (let n = from; n < from + climbs; n++) {
     const g: Game = { save: JSON.parse(frozen) as Save, run: null };
     g.save.seed = climbSeed(n);
-    g.save.autoClimb = false;
     if (options.upgrade) imagine(g.save, options.upgrade);
     const c = hero(g);
     if (options.build) {

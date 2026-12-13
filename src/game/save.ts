@@ -29,8 +29,9 @@ import { repairAlchemy } from './alchemy';
  * 17: the later towers' bands have more ranks (`LONG_BANDS_SINCE`).
  * 18: the Hunt (perks and trophies on the climber) and the summit's record (attempts on the final boss).
  * 19: progress is each climber's own (gold, towers, where it stands, its hunts and its firsts), and the save keeps who cleared what (`OWN_SINCE`).
+ * 20: climbs loop by themselves, and the save's `autoClimb` switch is gone.
  */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 /**
  * The version from which gold, towers and the rest of the progress are each
  * climber's own (docs/specs/character-progress.md). An older save held them
@@ -79,7 +80,6 @@ export function newSave(seed = 12345): Save {
     runCount: 0,
     speed: 1,
     seed: seed >>> 0,
-    autoClimb: true,
     climbs: [],
   };
   for (const id of CLASS_IDS) {
@@ -341,7 +341,8 @@ export function migrateSave(raw: unknown): Save | null {
     // Never fewer trainings than the points that are spent.
     c.trained = Math.max(c.trained, skillPointsSpent(c));
   }
-  if (typeof save.autoClimb !== 'boolean') save.autoClimb = true;
+  // Climbs loop by themselves since version 20: the switch for it is gone from the save.
+  delete (save as { autoClimb?: boolean }).autoClimb;
   const underway = repairUnderway(save.underway);
   if (underway) save.underway = underway;
   else delete save.underway;

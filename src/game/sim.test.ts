@@ -185,19 +185,13 @@ describe('the gate', () => {
     expect(g.save.runCount).toBe(0);
   });
 
-  it('starts the next climb by itself after a fall, unless auto-climb is off', () => {
+  it('starts the next climb by itself after a fall', () => {
     const g = climbing();
     runUntil(g, (x) => x.run!.phase === 'gate');
     expect(g.run!.result).not.toBeNull();
     const runs = g.save.runCount;
     runUntil(g, (x) => x.run!.phase !== 'gate', T_GATE + 1);
     expect(g.save.runCount).toBe(runs + 1);
-
-    const h = climbing();
-    h.save.autoClimb = false;
-    runUntil(h, (x) => x.run!.phase === 'gate');
-    runUntil(h, () => false, T_GATE * 3);
-    expect(h.run!.phase).toBe('gate');
   });
 
   it('counts down at a gate with no result for a climber who has climbed before (the game opened again, another tower)', () => {
@@ -220,7 +214,7 @@ describe('a first clear', () => {
     expect(endClimb(g)).toBe(true);
     expect(g.run!.result!.outcome).toBe('cleared');
     expect(hero(g).newClear).toBe(CROOKED_SPIRE.id);
-    // Auto-climb counts down as after any climb, and the news stays through the climbs that follow.
+    // The gate counts down as after any climb, and the news stays through the climbs that follow.
     expect(idleAtGate(g)).toBe(false);
     runUntil(g, () => g.run!.phase !== 'gate', T_GATE * 3);
     expect(g.run!.phase).not.toBe('gate');
@@ -1441,13 +1435,14 @@ describe('stored saves', () => {
     }
     const raw = JSON.parse(JSON.stringify(g.save));
     expect(raw.version).toBe(SAVE_VERSION);
-    delete raw.autoClimb;
+    // A save from before climbs looped by themselves: its switch is dropped.
+    raw.autoClimb = false;
     delete raw.chars.knight.towerId;
     delete raw.chars.knight.towers.fangs;
     raw.speed = 3;
     const save = migrateSave(raw)!;
     expect(save.version).toBe(SAVE_VERSION);
-    expect(save.autoClimb).toBe(true);
+    expect('autoClimb' in save).toBe(false);
     expect(save.chars.knight.towerId).toBe('crooked');
     expect(save.chars.knight.towers.fangs).toEqual({ best: 0, cleared: false, lastDeath: null });
     expect(save.speed).toBe(1);

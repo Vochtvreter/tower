@@ -555,7 +555,7 @@ export function seeClear(g: Game) {
   if (g.save.classId) delete hero(g).newClear;
 }
 
-/** Give the player more time at the gate (called when they are busy building). */
+/** Start the gate's rest over (a climber rising from meditation, a first clear's card being read). */
 export function touchGate(g: Game) {
   if (g.run && g.run.phase === 'gate') g.run.timer = T_GATE;
 }
@@ -567,16 +567,17 @@ function climbedBefore(c: Character): boolean {
 
 /**
  * True while a step changes nothing: waiting at the gate with no countdown
- * running. With auto-climb on the gate counts down, after a climb and also
- * when the game opens again or the climber arrives at another tower; but
- * never before a climber's very first climb, nor before an attempt on the
+ * running. Climbs loop by themselves (the owner's call: there is no switch
+ * for it): the gate rests `T_GATE` and the next climb sets off, after a climb
+ * and also when the game opens again or the climber arrives at another tower;
+ * but never before a climber's very first climb, nor before an attempt on the
  * final boss. A first clear holds nothing up: the gate shows it until the
- * player has seen it (`Character.newClear`), and auto-climb goes on farming.
+ * player has seen it (`Character.newClear`), and the climbs go on farming.
  */
 export function idleAtGate(g: Game): boolean {
   const run = g.run;
   if (!run || run.phase !== 'gate') return false;
-  return isAttempt(run) || !g.save.autoClimb || !(run.result || climbedBefore(hero(g)));
+  return isAttempt(run) || !(run.result || climbedBefore(hero(g)));
 }
 
 /** Walk back to the gate by choice. The floor reward is still paid. */
@@ -659,8 +660,8 @@ export function resumeClimb(g: Game, note: Underway): boolean {
   return true;
 }
 
-/** How many times the usual wait at the gate an attempt's result is shown for, before auto-climb starts the next climb. */
-const ATTEMPT_GATE = 5;
+/** Seconds an attempt's result is shown at the gate before the climbs go on. */
+const ATTEMPT_REST = 60;
 
 /** End the climb, pay the floor reward and return to the gate. */
 export function finishRun(g: Game, outcome: Outcome) {
@@ -710,9 +711,9 @@ export function finishRun(g: Game, outcome: Outcome) {
   // A tower's first clear is a moment the player should not miss: the gate shows it until they have seen it
   // (room-bugs T4). It does not hold the gate: an open tab left alone farms on (playtest round 1, the owner's call).
   if (outcome === 'cleared' && !attempt && run.beatenBefore < TOWERS[run.towerId].floors.length) hero(g).newClear = run.towerId;
-  // The attempt's result is what the player came for: the gate waits longer on it before auto-climb goes on
-  // (it went on after the usual wait, and the result was gone before it was read: docs/ui-audit.md, A1).
-  if (final) setPhase(g.run, 'gate', T_GATE * ATTEMPT_GATE);
+  // The attempt's result is what the player came for: the gate waits longer on it before the climbs go on
+  // (they went on after the usual rest, and the result was gone before it was read: docs/ui-audit.md, A1).
+  if (final) setPhase(g.run, 'gate', ATTEMPT_REST);
 }
 
 export function setPhase(run: Run, phase: Run['phase'], duration: number) {

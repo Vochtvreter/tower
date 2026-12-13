@@ -205,7 +205,6 @@ function standing(c: Character): UsageData {
     xp_held: Math.round(c.xp),
     levels_ready: levelsReady(c),
     speed: game.save.speed,
-    auto: game.save.autoClimb,
     // Whether the player was at the game when it ended (an input in the last minute, on a tab in view).
     watched: !document.hidden && (game.away ?? 0) < 60,
   };

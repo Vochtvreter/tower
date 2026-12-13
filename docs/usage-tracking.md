@@ -68,7 +68,7 @@ itself:
   (`gear_<line>`, `gear_ranks` in all), each skill's rank (`skill_<id>`,
   `skill_ranks`), the alterations learned (`alters`), trainings (`trained`)
   and the Hunt's perks (`perks`, `perk_ranks`).
-- **How it was played**: `hunt`, `speed`, `auto`, `watched` (the player was
+- **How it was played**: `hunt`, `speed`, `watched` (the player was
   at the game when it ended), `gold_held`, `xp_held` and `levels_ready` (what
   lies unspent).
 

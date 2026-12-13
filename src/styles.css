@@ -148,7 +148,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .tip-part { white-space: nowrap; }
 .tip-body { font-size: 19px; color: var(--soft); line-height: 1.05; white-space: pre-line; }
 /* Over the stage, not the panel, where it hid Last climbs (R2 ux T16c); high on it, over the room's ceiling, never
-   over the gate bar's buttons (playtest round 3: a warp's toast sat on Meditate and auto-climb for 5 s). */
+   over the gate bar's buttons (playtest round 3: a warp's toast sat on Meditate for 5 s). */
 .toast { position: absolute; left: 20px; right: calc(var(--panel-w) + 20px); top: 150px; width: fit-content; max-width: 640px; margin: 0 auto; z-index: 55; padding: 12px 14px; text-align: center; background: #16301f; color: #d7f8c2; box-shadow: 0 0 0 2px var(--green), 0 10px 26px rgba(0, 0, 0, .6); font-size: 20px; pointer-events: none; animation: toastIn 2.6s var(--ease-out) forwards; }
 .toast.big { bottom: auto; top: 38%; padding: 18px 28px; font-family: var(--pix); font-size: 18px; letter-spacing: 1px; line-height: 1.4; color: #fff3d6; background: #2a2010; box-shadow: 0 0 0 3px var(--amber), 0 0 40px #ffb84a66, 0 10px 26px rgba(0, 0, 0, .6); }
 .toast.bad { background: #3a161c; color: #ffc9cd; box-shadow: 0 0 0 2px #ff5d6c, 0 10px 26px rgba(0, 0, 0, .6); }
@@ -649,7 +649,7 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .gate-card { position: absolute; right: 30px; top: 82px; max-height: calc(100% - 82px - 52px); width: 272px; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink), 0 16px 36px rgba(0, 0, 0, .55); line-height: 1.02; animation: cardIn .45s var(--ease-out); }
 .gate-body { min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .gate-body > * { flex: none; }
-.gate-card > .btn, .gate-card > .auto-row { flex: none; }
+.gate-card > .btn { flex: none; }
 .gate-title { font-family: var(--pix); font-weight: 700; font-size: 19px; line-height: 1.1; }
 .gate-title.best { color: #c9f7a8; text-shadow: 3px 3px 0 #1d3a1a; }
 .gate-title.cleared { color: #ffc94a; text-shadow: 3px 3px 0 #5a3a10; }
@@ -691,8 +691,6 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .climb-fill { position: absolute !important; inset: 0; transform-origin: 0 50%; background: rgba(255, 255, 255, .38); }
 .climb-count { font-size: 12px; opacity: .75; }
 .meditate-btn { flex: none; }
-.auto-row { display: flex; align-items: center; gap: 8px; font-size: 18px; color: var(--soft); cursor: pointer; }
-.auto-row input { width: 18px; height: 18px; margin: 0; accent-color: var(--amber); cursor: pointer; }
 
 /* ---- tower (zoomed-out) view ---- */
 .tower-view { position: absolute; inset: 0; background: linear-gradient(180deg, #12101f 0 18%, #161330 18% 36%, #1b1740 36% 54%, #221c4f 54% 70%, #2c2360 70% 84%, #3a2b6e 84% 100%); }
@@ -988,7 +986,6 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .gate-bar .climb-btn { flex: 1; }
 .gate-bar-row { display: flex; align-items: center; gap: 14px; }
 .gate-bar-row .btn { height: 38px; }
-.gate-bar-row .auto-row { font-size: 16px; }
 .minimap { width: 116px; flex: none; padding: 12px 0 10px; border: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; cursor: pointer; transition: box-shadow .12s ease; }
 .minimap:hover { box-shadow: inset 0 0 0 2px var(--amber); }
 .minimap span { position: relative; left: 17px; background: #4a4466; flex: none; }
@@ -1918,7 +1915,6 @@ button.hunt-go:hover i { opacity: 1; }
 .hunt-btn.on { background: #4a2a80; border-color: #d9b3ff; color: #fff; box-shadow: 0 0 10px rgba(176, 84, 255, .45); }
 .gate-bar-row.tight { gap: 8px; }
 .gate-bar-row.tight .btn { padding: 0 8px; font-size: 10px; }
-.gate-bar-row.tight .auto-row { font-size: 14px; gap: 5px; white-space: nowrap; }
 .btn.boss-waits { position: relative; border-color: #b0447e; }
 .boss-dot { position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; background: #ff5f9a; box-shadow: 0 0 0 2px #1a1426; }
 
@@ -2000,7 +1996,6 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .gate-bar .climb-btn { flex: none; height: 52px; }
 .portrait .gate-bar-row { gap: 8px; }
 .portrait .gate-bar-row .btn { height: 44px; padding: 0 10px; }
-.portrait .gate-bar-row .auto-row { flex: 1; min-width: 0; font-size: 16px; }
 /* The tower map: the tower alone, centred; the room's plate and gate bar are a tap away (Room). */
 .portrait .floor-plate { left: 12px; top: 8px; gap: 5px; }
 .portrait .floor-plate .pix18 { font-size: 14px; }

@@ -214,8 +214,10 @@ describe('the alchemist', () => {
   it('condenses on at the gate and through time away, and counts what is condensing against the shelf', () => {
     const g = alchemist(9);
     const c = hero(g);
-    g.save.autoClimb = false;
+    // A climber who has not set out waits at the gate, and is paid no climbs for time away.
+    g.save.runCount = 0;
     enterTower(g);
+    g.run!.timer = 1e9;
     condense(c, 2);
     for (let i = 0; i < 20; i++) step(g, 0.5);
     expect(c.alchemy!.condenseLeft).toBeCloseTo(condenseSeconds() - 10, 6);
@@ -227,7 +229,7 @@ describe('the alchemist', () => {
   it('brews through time away, climbing or not', () => {
     const g = alchemist(9);
     const c = hero(g);
-    g.save.autoClimb = false;
+    g.save.runCount = 0;
     known(c, 2);
     brew(c, 'vigor');
     brew(c, 'vigor');
@@ -305,7 +307,6 @@ describe('the alchemist', () => {
   it('pays time away with the potions for the share of it they cover, and spends them', () => {
     const g = alchemist(9);
     const c = hero(g);
-    g.save.autoClimb = true;
     g.save.runCount = 1;
     enterTower(g, TOWER_ORDER[0]);
     known(c, 2);

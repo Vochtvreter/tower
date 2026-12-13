@@ -243,7 +243,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 19;
+  version: 20;
   classId: ClassId | null;
   /** The climbers, one a class. Gold, towers and every other kind of progress are each climber's own (docs/specs/character-progress.md). */
   chars: Record<ClassId, Character>;
@@ -258,7 +258,6 @@ export interface Save {
   speed: number;
   seed: number;
   /** Start the next climb automatically after a short wait at the gate. */
-  autoClimb: boolean;
   /** The last climbs, oldest first, at most `CLIMBS_KEPT` for each class in each tower. */
   climbs: ClimbRecord[];
   /** The climb that was underway when the game last saved, if one was: written by the page as it saves, read once as it loads. */
