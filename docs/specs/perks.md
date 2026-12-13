@@ -193,9 +193,10 @@ builds on that:
   `PERK_KEY_RISE` of that more, so the ladder's rungs get further apart.
   As sized with the bot (2026-12-10): `PERK_COUNT` 4, `PERK_GROWTH` 1.35,
   `PERK_SEALS` 8, `PERK_KEY_COUNT` 50, `PERK_KEY_RISE` 0.35; `PERK_GOLD`
-  15,000 since playtest round 3 (it was 5,000, and the tree's 0.87M never
-  bound against the 14M to 34M a climber held after the Needle; the
-  whole tree now takes 2.6M, and the gold the Hunt has yet to take is kept
+  45,000 since 2026-12-13 (5,000 at first, and the tree's 0.87M never
+  bound against the 14M to 34M a climber held after the Needle; 15,000
+  from playtest round 3 left 5M to 7.6M unspent at the win; the owner asked
+  for dearer perks, and the whole tree now takes 7.8M, and the gold the Hunt has yet to take is kept
   from the rift, `huntGold`). Each count is then multiplied by its
   monster's `TROPHY_WEIGHT` (dials `trophy.<monster>`, rounded up), so a
   tower hunted fast asks more of its trophies and the Ziggurat less

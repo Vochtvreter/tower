@@ -41,7 +41,7 @@ function HeroHeader() {
   );
 }
 
-const POTION_ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid' };
+const POTION_ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid', plenty: 'potionPlenty', sage: 'potionSage', gilt: 'potionGilt' };
 
 /**
  * The alchemist's potions working now, each with the minutes it has left (docs/specs/alchemy.md). Its own small part

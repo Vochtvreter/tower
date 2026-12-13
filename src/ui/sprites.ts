@@ -98,6 +98,9 @@ export const ART: Record<string, Art> = {
 
   /* the alchemist's potions (src/ui/UpgradesAlchemy.tsx), one per recipe in `POTIONS`, and condensed knowledge */
   potionVigor: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#e0584f', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#ffb0a8', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
+  potionPlenty: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#7fd06a', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#d8ffc0', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
+  potionSage: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#4fd6c4', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#c8fff6', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
+  potionGilt: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#c99a2e', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#ffe8a0', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
   potionFury: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#f0a040', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#ffe0a8', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
   potionShell: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#4f9ad0', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#bfe4ff', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
   potionSun: { size: 12, layers: [['#8a5a3c', 'M5 0h2v1h-2z'], ['#c9d6ea', 'M5 1h2v2h-2zM3 3h6v1h-6zM2 4h8v6h-8zM3 10h6v1h-6z'], ['#e8c440', 'M3 6h6v4h-6zM2 6h1v4h-1zM9 6h1v4h-1z'], ['#fff3b8', 'M3 6h2v1h-2zM4 8h1v1h-1z'], ['#ffffff', 'M3 4h1v1h-1z']] },
