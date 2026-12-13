@@ -34,7 +34,7 @@ Until now a room's chest held gold only (six floor rewards).
   `CHEST_ONLY` (a half, luck counted), and always after `CHEST_ONLY_DRY` (2)
   chests without.
 - **C5 (must).** Under the Blood Moon a chest may hold a stone, at the chance
-  of `CHEST_STONE_KILLS` (4) ordinary kills (1 in 20 at `STONE_DROP` 1 in 80; halved from 8 after the owner found the Pentagram easy to fill: 8 added about a fifth to a tower's stones an hour), found through `dropStone`
+  of `CHEST_STONE_KILLS` (4) ordinary kills (halved from 8 after the owner found the Pentagram easy to fill: 8 added about a fifth to a tower's stones an hour), found through `dropStone`
   so whatever decides a stone's tier decides it here. Not every chest: the
   owner (2026-12-13), "stones shouldn't drop all the time, it's part of the
   grind". Kills' own chance is untouched.

@@ -12,7 +12,11 @@ import {
   hasKeystone,
   hero,
   heroStats,
+  huntDone,
   huntOpen,
+  huntShown,
+  huntText,
+  hunting,
   huntProblem,
   migrateSave,
   newGame,
@@ -258,6 +262,36 @@ describe('the tree', () => {
     // The same dice bring the same first tainted monster: Strike hits it harder, and Endure takes less from it.
     expect(fight({ eye: 1, bane: 10, sundering: 5 }).dealt).toBeGreaterThan(none.dealt * 1.1);
     expect(fight({ eye: 1, warding: 10 }).taken).toBeLessThan(none.taken);
+  });
+});
+
+describe('a whole tree', () => {
+  it('folds the Hunt away and ends the hunting, and its perks go on counting', () => {
+    const g = cleared();
+    const c = hero(g);
+    c.trophies = { bat: 3 };
+    setHunt(g, 'crooked', true);
+    expect(huntShown(c)).toBe(true);
+    expect(hunting(g, 'crooked')).toBe(true);
+    // One rank short of whole: still shown.
+    const whole = Object.fromEntries(PERK_IDS.map((id) => [id, PERKS[id].max]));
+    c.perks = { ...whole, bane: PERKS.bane.max - 1 };
+    expect(huntDone(c)).toBe(false);
+    expect(huntShown(c)).toBe(true);
+    c.perks = whole;
+    expect(huntDone(c)).toBe(true);
+    expect(huntOpen(c)).toBe(true);
+    expect(huntShown(c)).toBe(false);
+    // The switch left on hunts no more, and cannot be set again.
+    expect(hunting(g, 'crooked')).toBe(false);
+    expect(huntProblem(g, 'crooked')).toMatch(/complete/);
+    expect(setHunt(g, 'fangs', true)).toBe(false);
+    beginClimb(g);
+    expect(g.run!.hunt).toBeFalsy();
+    // What it gives is unchanged, and can be said in a line.
+    expect(perkVs(c, { tainted: false, moon: true }).dmg).toBeGreaterThan(1);
+    expect(huntText(c)).toMatch(/more damage/);
+    expect(huntText(c)).toContain(PERKS.stillness.name);
   });
 });
 
