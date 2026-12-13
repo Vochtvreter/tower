@@ -198,7 +198,8 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     }
     expect(clears).toBeGreaterThanOrEqual(9);
     expect(drops).toBeGreaterThanOrEqual(30);
-  });
+    // Ten long absences played: two seconds alone, over the usual five on a busy test runner (it failed PR 31's check at 5.4).
+  }, 30_000);
 
   it('never brings the boss’s drop home from a tower it does not clear', () => {
     // Playtest Blood Moon round 1: a Burnt Crown came home from a stretch that left the tower uncleared, as the

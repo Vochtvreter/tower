@@ -52,6 +52,7 @@ import {
   brew,
   brewCost,
   brewProblem,
+  brewing,
   condense,
   condensable,
   gearNeeds,
@@ -314,7 +315,7 @@ export function manage(g: Game) {
   }
 }
 
-/** Potions the bot keeps on the shelf of each recipe before it stops brewing it. */
+/** Potions the bot keeps on the shelf of each recipe, those brewing counted, before it stops brewing it. */
 const BOT_SHELF = 4;
 /** The share of its gold the bot spends on knowledge at the cap. */
 const BOT_ALCHEMY_GOLD = 0.25;
@@ -339,7 +340,7 @@ function brewSpare(c: Character) {
   const needs = gearNeeds(c);
   for (const id of POTION_IDS) {
     const cost = brewCost(id);
-    while ((c.alchemy?.shelf[id] ?? 0) < BOT_SHELF && (c.mats[cost.mat] ?? 0) - (needs[cost.mat] ?? 0) >= cost.n && !brewProblem(c, id)) brew(c, id);
+    while ((c.alchemy?.shelf[id] ?? 0) + brewing(c, id) < BOT_SHELF && (c.mats[cost.mat] ?? 0) - (needs[cost.mat] ?? 0) >= cost.n && !brewProblem(c, id)) brew(c, id);
     if ((c.alchemy?.shelf[id] ?? 0) > 0 && !c.alchemy?.keep[id]) setKeep(c, id, true);
   }
 }

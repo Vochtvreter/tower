@@ -100,6 +100,9 @@ export interface Character {
 export interface Alchemy {
   /** Condensed knowledge held. */
   know: number;
+  /** Knowledge paid for and still condensing, one at a time; the first has `condenseLeft` game seconds to go. */
+  condensing?: number;
+  condenseLeft?: number;
   /** Potions on the shelf. */
   shelf: Record<string, number>;
   /** Game seconds of climbing each working potion has left. */
@@ -108,6 +111,8 @@ export interface Alchemy {
   keep: Record<string, boolean>;
   /** Brews made of each recipe (its mastery). */
   brewed: Record<string, number>;
+  /** The still: brews paid for and waiting, in order; the first is brewing, with `left` game seconds to go. */
+  still: { id: string; left: number }[];
   /** Bumped when a potion starts or ends or a mastery is reached, so `heroStats` notices. */
   rev: number;
 }

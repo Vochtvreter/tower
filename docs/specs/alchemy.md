@@ -92,6 +92,21 @@ sold a whole set's levels at its door.
 - **A15 (must).** `scripts/calendar.cjs` reports the biggest return: the most
   of a set, in towers, that one absence and the first 20 minutes back moved
   the climber on. Small is the target.
+- **A16 (must).** Brewing takes time (the owner's call, 2026-12-13: "a
+  reasonably significant amount of time", then "1 hour to brew 1 potion",
+  with brewing several at once later). A brew is paid when set and goes to
+  a still that works one brew at a time, in order, `BREW_SECONDS` each (an
+  hour, twice a potion's working time), at most `BREW_QUEUE` waiting. The still runs in
+  game time in every step, at the gate too, and through the whole of a time
+  away whether the climber climbs or not (`tickBrews`). Its mastery and the
+  shelf count a brew once it is done; the shelf's limit counts those
+  brewing. `BREW_SPEED` and `BREW_STILLS` (brews made at the same time) are
+  the dials upgrades to come will raise.
+- **A17 (must).** Condensing takes time too (the owner's call, 2026-12-13:
+  "20 minutes should be fine"). Experience and gold are paid when set; the
+  knowledge comes one at a time, `CONDENSE_SECONDS` each, live, at the gate
+  and away (`tickCondense`, with the still in `tickAlchemy`). The shelf's
+  limit counts what is condensing.
 
 ## Open questions
 
@@ -115,3 +130,5 @@ sold a whole set's levels at its door.
   Hunter 32.4 to 27.9 (`MOON_XP_STEP` 3, `STONE_TIER_POWER` 1.2, bot brewing).
   Set one's balance report is unchanged. The calendar's biggest return in
   set two: 0.92 to 1.33 towers before, 0.75 to 1.25 after (ISSUES.md).
+- 2026-12-13: A16, the still (simulation, absence, bot, page, tests); an
+  hour a brew and `BREW_STILLS`. A17, timed condensing.

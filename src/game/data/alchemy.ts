@@ -57,7 +57,25 @@ export let KNOW_GOLD_KILLS = 30;
 export let POTION_SECONDS = 1800;
 /** Potions of one recipe kept on the shelf at most: twelve hours of one kept up, about an away window. */
 export let POTION_SHELF = 24;
-/** Condensed knowledge kept at most. */
+/**
+ * Game seconds the alchemist takes over one brew: an hour (the owner's call, 2026-12-13; faster brewing and
+ * brewing several at once are for upgrades to come). Twice a potion's working time, so the still alone keeps
+ * no recipe up for good: the shelf is what was brewed while the climber was not drinking. It runs live, at
+ * the gate and away.
+ */
+export let BREW_SECONDS = 3600;
+/** Brews waiting at the still at most, those brewing among them (a day's work). */
+export let BREW_QUEUE = 24;
+/** A multiple on the alchemist's speed (upgrades to come raise it). */
+export let BREW_SPEED = 1;
+/** Brews made at the same time, the first ones waiting (upgrades to come raise it). */
+export let BREW_STILLS = 1;
+/**
+ * Game seconds condensing one knowledge takes (the owner's call, 2026-12-13: 20 minutes). Paid when set, made one
+ * at a time, live, at the gate and away, like the still's brews.
+ */
+export let CONDENSE_SECONDS = 1200;
+/** Condensed knowledge kept at most (what is condensing counted). */
 export let KNOW_SHELF = 60;
 /** A multiple on every recipe's reagent count. */
 export let REAGENT_MULT = 1;
@@ -81,10 +99,15 @@ export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   KNOW_GOLD_KILLS: { family: 'alchemy', get: () => KNOW_GOLD_KILLS, set: (v) => (KNOW_GOLD_KILLS = v) },
   POTION_SECONDS: { family: 'alchemy', get: () => POTION_SECONDS, set: (v) => (POTION_SECONDS = v) },
   POTION_SHELF: { family: 'alchemy', get: () => POTION_SHELF, set: (v) => (POTION_SHELF = v) },
+  CONDENSE_SECONDS: { family: 'alchemy', get: () => CONDENSE_SECONDS, set: (v) => (CONDENSE_SECONDS = v) },
   KNOW_SHELF: { family: 'alchemy', get: () => KNOW_SHELF, set: (v) => (KNOW_SHELF = v) },
   REAGENT_MULT: { family: 'alchemy', get: () => REAGENT_MULT, set: (v) => (REAGENT_MULT = v) },
   MASTERY_FIRST: { family: 'alchemy', get: () => MASTERY_FIRST, set: (v) => (MASTERY_FIRST = v) },
   MASTERY_STEP: { family: 'alchemy', get: () => MASTERY_STEP, set: (v) => (MASTERY_STEP = v) },
   MASTERY_MAX: { family: 'alchemy', get: () => MASTERY_MAX, set: (v) => (MASTERY_MAX = v) },
+  BREW_SECONDS: { family: 'alchemy', get: () => BREW_SECONDS, set: (v) => (BREW_SECONDS = v) },
+  BREW_QUEUE: { family: 'alchemy', get: () => BREW_QUEUE, set: (v) => (BREW_QUEUE = v) },
+  BREW_SPEED: { family: 'alchemy', get: () => BREW_SPEED, set: (v) => (BREW_SPEED = v) },
+  BREW_STILLS: { family: 'alchemy', get: () => BREW_STILLS, set: (v) => (BREW_STILLS = v) },
   REWIND_DROPS: { family: 'alchemy', get: () => REWIND_DROPS, set: (v) => (REWIND_DROPS = v) },
 };
