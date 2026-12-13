@@ -6,7 +6,7 @@
 import { shownAmount, shownPart, shownTotal } from '../game/sim';
 import { lens } from './lens';
 import { AwayNotice } from './AwayNotice';
-import { CLASSES, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, xpToNext } from '../game/data';
+import { CLASSES, MEND_KILL, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, xpToNext } from '../game/data';
 import { hero, hitHere, potionShare, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
 import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
@@ -127,7 +127,7 @@ function StatChips() {
     crit: stats.critOver > 0
       ? `${statText('crit', stats.crit)} of hits are crits, the most there can be; the crit past it makes them deal ${Math.round((CRIT_MULT + stats.critOver) * 100) / 100} times a hit (more against the tainted with Killing Blow).`
       : `${statText('crit', stats.crit)} of hits deal double damage, up to ${MAX_CRIT}%. Crit past that makes crits hit harder. Raise it with your gear.`,
-    regen: `Restores ${values.regen.toFixed(1)} health per second while climbing. Comes from your gear.`,
+    regen: `Restores ${values.regen.toFixed(1)} health per second while climbing${MEND_KILL > 0 ? ` and ${fmt(Math.round(values.regen * MEND_KILL))} on every kill` : ''}. Comes from your gear.`,
   };
   // The Weighing marks its heavy and light stats here too, as the Character page does (R2 ux T11).
   const scales = TOWERS[game.run?.towerId ?? hero(game).towerId]?.rule === 'weighing' ? weighedStats(hero(game).points) : null;

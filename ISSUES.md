@@ -1199,7 +1199,11 @@ gold and experience a winner holds have no use, by decision. Left open:
   whole band is worth 0.2% of depth per 100k gold against Padding's 1.1%,
   at a price weight of 0.6 (round 4 T3 asked for a third of Padding's). A
   bigger Mending changed nothing there; regeneration does little against
-  the Needle's blows. Point (0.5%) is next.
+  the Needle's blows. Point (0.5%) is next. Mending now also heals on a
+  kill (`MEND_KILL` 12, 2026-12-13), which helps up to the Ziggurat and in
+  the blood towers but not at either Needle; the owner's figure was 30,
+  which the pacing pins refuse (the Knight's Beacon 22% quicker): 30 needs
+  the Beacon's pin moved on purpose, or the Beacon given back to the Knight.
 - **The hunt has longer quiet stretches**: with the trophy weights (T5)
   the longest wait between things bought or reached is 75 to 94 minutes
   (it was 34 to 92), a quarter of the waits over 20 minutes as before
