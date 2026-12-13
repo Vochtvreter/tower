@@ -1,0 +1,440 @@
+{
+ "knight": {
+  "crooked hours": {
+   "kind": "one",
+   "at": 1.872,
+   "seeds": 24,
+   "of": 24
+  },
+  "crooked level": {
+   "kind": "one",
+   "at": 6,
+   "seeds": 24,
+   "of": 24
+  },
+  "fangs hours": {
+   "kind": "one",
+   "at": 3.371,
+   "seeds": 24,
+   "of": 24
+  },
+  "fangs level": {
+   "kind": "one",
+   "at": 12,
+   "seeds": 24,
+   "of": 24
+  },
+  "beacon hours": {
+   "kind": "one",
+   "at": 5.352,
+   "seeds": 24,
+   "of": 24
+  },
+  "beacon level": {
+   "kind": "one",
+   "at": 17,
+   "seeds": 24,
+   "of": 24
+  },
+  "ziggurat hours": {
+   "kind": "one",
+   "at": 9.469,
+   "seeds": 24,
+   "of": 24
+  },
+  "ziggurat level": {
+   "kind": "one",
+   "at": 24,
+   "seeds": 24,
+   "of": 24
+  },
+  "needle hours": {
+   "kind": "one",
+   "at": 15.429,
+   "seeds": 24,
+   "of": 24
+  },
+  "needle level": {
+   "kind": "one",
+   "at": 28,
+   "seeds": 24,
+   "of": 24
+  },
+  "set one total": {
+   "kind": "one",
+   "at": 34.663,
+   "seeds": 24,
+   "of": 24
+  },
+  "hunt hours": {
+   "kind": "hunt",
+   "at": 24.458,
+   "seeds": 4,
+   "of": 4
+  },
+  "hunt level": {
+   "kind": "hunt",
+   "at": 35,
+   "seeds": 4,
+   "of": 4
+  },
+  "bloodspire hours": {
+   "kind": "moon",
+   "at": 7.375,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodspire level": {
+   "kind": "moon",
+   "at": 38,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodfangs hours": {
+   "kind": "moon",
+   "at": 8.74,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodfangs level": {
+   "kind": "moon",
+   "at": 44,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodbeacon hours": {
+   "kind": "moon",
+   "at": 17.143,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodbeacon level": {
+   "kind": "moon",
+   "at": 50,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodziggurat hours": {
+   "kind": "moon",
+   "at": 31.242,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodziggurat level": {
+   "kind": "moon",
+   "at": 60,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodneedle hours": {
+   "kind": "moon",
+   "at": 23.653,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodneedle level": {
+   "kind": "moon",
+   "at": 60,
+   "seeds": 24,
+   "of": 24
+  },
+  "set two total": {
+   "kind": "moon",
+   "at": 87.506,
+   "seeds": 24,
+   "of": 24
+  }
+ },
+ "spellwright": {
+  "crooked hours": {
+   "kind": "one",
+   "at": 1.72,
+   "seeds": 24,
+   "of": 24
+  },
+  "crooked level": {
+   "kind": "one",
+   "at": 6,
+   "seeds": 24,
+   "of": 24
+  },
+  "fangs hours": {
+   "kind": "one",
+   "at": 2.596,
+   "seeds": 24,
+   "of": 24
+  },
+  "fangs level": {
+   "kind": "one",
+   "at": 12,
+   "seeds": 24,
+   "of": 24
+  },
+  "beacon hours": {
+   "kind": "one",
+   "at": 5.767,
+   "seeds": 24,
+   "of": 24
+  },
+  "beacon level": {
+   "kind": "one",
+   "at": 17,
+   "seeds": 24,
+   "of": 24
+  },
+  "ziggurat hours": {
+   "kind": "one",
+   "at": 8.063,
+   "seeds": 24,
+   "of": 24
+  },
+  "ziggurat level": {
+   "kind": "one",
+   "at": 25.5,
+   "seeds": 24,
+   "of": 24
+  },
+  "needle hours": {
+   "kind": "one",
+   "at": 13.717,
+   "seeds": 24,
+   "of": 24
+  },
+  "needle level": {
+   "kind": "one",
+   "at": 30,
+   "seeds": 24,
+   "of": 24
+  },
+  "set one total": {
+   "kind": "one",
+   "at": 31.826,
+   "seeds": 24,
+   "of": 24
+  },
+  "hunt hours": {
+   "kind": "hunt",
+   "at": 23.749,
+   "seeds": 4,
+   "of": 4
+  },
+  "hunt level": {
+   "kind": "hunt",
+   "at": 35,
+   "seeds": 4,
+   "of": 4
+  },
+  "bloodspire hours": {
+   "kind": "moon",
+   "at": 4.252,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodspire level": {
+   "kind": "moon",
+   "at": 37,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodfangs hours": {
+   "kind": "moon",
+   "at": 10.5,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodfangs level": {
+   "kind": "moon",
+   "at": 43,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodbeacon hours": {
+   "kind": "moon",
+   "at": 18.794,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodbeacon level": {
+   "kind": "moon",
+   "at": 48,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodziggurat hours": {
+   "kind": "moon",
+   "at": 25.361,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodziggurat level": {
+   "kind": "moon",
+   "at": 56,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodneedle hours": {
+   "kind": "moon",
+   "at": 28.271,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodneedle level": {
+   "kind": "moon",
+   "at": 60,
+   "seeds": 24,
+   "of": 24
+  },
+  "set two total": {
+   "kind": "moon",
+   "at": 87.966,
+   "seeds": 24,
+   "of": 24
+  }
+ },
+ "hunter": {
+  "crooked hours": {
+   "kind": "one",
+   "at": 1.743,
+   "seeds": 24,
+   "of": 24
+  },
+  "crooked level": {
+   "kind": "one",
+   "at": 6,
+   "seeds": 24,
+   "of": 24
+  },
+  "fangs hours": {
+   "kind": "one",
+   "at": 2.779,
+   "seeds": 24,
+   "of": 24
+  },
+  "fangs level": {
+   "kind": "one",
+   "at": 12,
+   "seeds": 24,
+   "of": 24
+  },
+  "beacon hours": {
+   "kind": "one",
+   "at": 5.215,
+   "seeds": 24,
+   "of": 24
+  },
+  "beacon level": {
+   "kind": "one",
+   "at": 18,
+   "seeds": 24,
+   "of": 24
+  },
+  "ziggurat hours": {
+   "kind": "one",
+   "at": 8.078,
+   "seeds": 24,
+   "of": 24
+  },
+  "ziggurat level": {
+   "kind": "one",
+   "at": 25,
+   "seeds": 24,
+   "of": 24
+  },
+  "needle hours": {
+   "kind": "one",
+   "at": 12.848,
+   "seeds": 24,
+   "of": 24
+  },
+  "needle level": {
+   "kind": "one",
+   "at": 30,
+   "seeds": 24,
+   "of": 24
+  },
+  "set one total": {
+   "kind": "one",
+   "at": 30.627,
+   "seeds": 24,
+   "of": 24
+  },
+  "hunt hours": {
+   "kind": "hunt",
+   "at": 19.531,
+   "seeds": 4,
+   "of": 4
+  },
+  "hunt level": {
+   "kind": "hunt",
+   "at": 35,
+   "seeds": 4,
+   "of": 4
+  },
+  "bloodspire hours": {
+   "kind": "moon",
+   "at": 3.382,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodspire level": {
+   "kind": "moon",
+   "at": 36,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodfangs hours": {
+   "kind": "moon",
+   "at": 8.311,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodfangs level": {
+   "kind": "moon",
+   "at": 43,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodbeacon hours": {
+   "kind": "moon",
+   "at": 12.739,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodbeacon level": {
+   "kind": "moon",
+   "at": 48,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodziggurat hours": {
+   "kind": "moon",
+   "at": 12.042,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodziggurat level": {
+   "kind": "moon",
+   "at": 55,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodneedle hours": {
+   "kind": "moon",
+   "at": 21.09,
+   "seeds": 24,
+   "of": 24
+  },
+  "bloodneedle level": {
+   "kind": "moon",
+   "at": 60,
+   "seeds": 24,
+   "of": 24
+  },
+  "set two total": {
+   "kind": "moon",
+   "at": 58.068,
+   "seeds": 24,
+   "of": 24
+  }
+ }
+}
