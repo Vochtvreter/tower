@@ -5,7 +5,7 @@
  */
 
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { PACTS, SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
+import { PACTS, blockShare, SUMMIT, BOON_GIVES, CLASSES, CLASS_SKILLS, POINT_SHARE, SKILLS, pointShareOf, SKILL_MAX_RANK, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, alterationsOf, growthNext, statText, trainCost, xpToNext } from '../game/data';
 import { buildKey } from '../game/forecast';
 import { clearsShown, diffSentence, healthLeft, reachDiff, reachText, roomShare } from './ForecastView';
 import type { Forecast } from '../game/forecast';
@@ -44,13 +44,13 @@ import {
 import type { Character, PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastForBuild } from '../forecasting';
-import { GROUP_PAGES, act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
+import { act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
 import { looksOf, navIconStyle } from './gearArt';
-import { MenuBack, groupTitle } from './Menu';
+import { MenuBack } from './Menu';
 import { ClimberArt } from './ClimberArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
@@ -153,7 +153,7 @@ export function Upgrades() {
   return (
     <section class="upg" role="dialog" aria-modal="true" aria-label="Upgrades">
       <header class="upg-head">
-        <h1>{groupTitle(u.group)}</h1>
+        <h1>Upgrades</h1>
         <LiveStrip />
         {/* A first clear not yet answered shows here too, drawn with the window (R2 ux T1); its card is in the panel. */}
         {hero(game).newClear && TOWERS[hero(game).newClear!] && (
@@ -198,7 +198,7 @@ function LiveStrip() {
       <div ref={box} class="upg-live gate" role="status">
         <span class="upg-lbl">At the gate</span>
         <span class="upg-live-room" {...tipProps('At the gate', 'The next climb does not set off while this window is open: close it and the countdown runs on.')}>
-          {game.save.autoClimb ? `The next climb waits while ${groupTitle(ui.upgrades?.group)} is open` : 'Waiting to climb'}
+          {game.save.autoClimb ? 'The next climb waits while Upgrades is open' : 'Waiting to climb'}
         </span>
       </div>
     );
@@ -244,11 +244,10 @@ function Body({ u }: { u: UpgradesView }) {
   if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
   // With a menu, the window shows one half of its pages (the climber's, or the camp's): the menu leads to the other.
-  const inGroup = (page: UpgradesPage) => !u.group || GROUP_PAGES[u.group].includes(page);
   return (
     <>
-      <nav class={`upg-nav ${u.group ? 'grouped' : ''}`} aria-label="Upgrade systems">
-        {nav.filter((n) => inGroup(n.id)).map((n) => (
+      <nav class="upg-nav" aria-label="Upgrade systems">
+        {nav.map((n) => (
           <button type="button" key={n.id} class={`upg-navbtn ${u.page === n.id ? 'on' : ''}`} aria-current={u.page === n.id ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = n.id))}>
             <span class="upg-ico">
               <i aria-hidden="true" style={navIconStyle(c.classId, n.icon)} />
@@ -258,7 +257,6 @@ function Body({ u }: { u: UpgradesView }) {
             {n.ready > 0 && <span class="sr">{n.ready === 1 ? '1 upgrade ready' : `${n.ready} upgrades ready`}</span>}
           </button>
         ))}
-        {inGroup('rift') && (
         <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>
           <span class="upg-ico upg-tw-ico">
             <Glass size={34} sand={riftCalls(c) ? '#ffe9a8' : '#1f6f67'} />
@@ -267,9 +265,8 @@ function Body({ u }: { u: UpgradesView }) {
           <b class="upg-navname">Timewarp</b>
           {riftCalls(c) && <span class="sr">A warp is ready</span>}
         </button>
-        )}
         {/* The Hunt shows itself with the first trophy, so it arrives as a find and never as an empty page (P23). */}
-        {inGroup('hunt') && huntOpen(c) && (
+        {huntOpen(c) && (
           <button type="button" class={`upg-navbtn ${u.page === 'hunt' ? 'on' : ''}`} aria-current={u.page === 'hunt' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'hunt'))}>
             <span class="upg-ico hunt-ico">
               <Sprite name="grave" size={30} />
@@ -280,7 +277,7 @@ function Body({ u }: { u: UpgradesView }) {
           </button>
         )}
         {/* The alchemist sets up with the first clear, so it is never an empty page. */}
-        {inGroup('alchemy') && alchemyOpen(c) && (
+        {alchemyOpen(c) && (
           <button type="button" class={`upg-navbtn ${u.page === 'alchemy' ? 'on' : ''}`} aria-current={u.page === 'alchemy' ? 'page' : undefined} data-track="nav-alchemy" onClick={() => viewUpgrades((v) => (v.page = 'alchemy'))}>
             <span class="upg-ico">
               <Sprite name="potionVoid" size={30} />
@@ -289,7 +286,7 @@ function Body({ u }: { u: UpgradesView }) {
           </button>
         )}
         {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
-        {inGroup('pentagram') && c.penta && (
+        {c.penta && (
           <button
             type="button"
             class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`}
@@ -501,7 +498,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           return (
             <div class="upg-well upg-stat" key={s}>
               <i class="upg-swatch" style={{ background: info.color }} />
-              <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint} Each point adds ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
+              <span class="upg-col upg-statname" {...tipProps(info.name, `${info.hint}${s === 'armor' ? ` Yours blocks ${Math.round(blockShare(value, hitHere(game)) * 100)}% of a usual hit for the floor.` : ''} Each point adds ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}% to all your ${info.name.toLowerCase()}, gear included. Points move freely.`)}>
                 <span class="fs22">
                   {info.name}
                   {tied.includes(s) && (

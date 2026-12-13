@@ -862,7 +862,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   then rerun the pacing test.
 - The panel shows; the Upgrades window changes. The main screen's panel is
   the climber (with the experience banked and when a level is ready), the
-  build bar (forecast and the Upgrades button, which counts the `chores()`
+  build bar (forecast and the Menu button, which counts the `chores()`
   waiting) and the progress chart. Every change to the climber is made in
   the Upgrades window (`src/ui/Upgrades.tsx`, `src/ui/UpgradesGear.tsx`,
   `ui.upgrades` in the store): a full-stage window with Character, Skills,
@@ -872,6 +872,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   of its menu moves with them. A new upgrade system is a page there. Do not
   add build controls to the panel. Change class and resetting progress are
   in Settings.
+- The menu and the Codex (`docs/specs/menu.md`, the owner's pick after two
+  test rounds): the build bar's Menu button opens a drawer over part of the
+  screen (`src/ui/Menu.tsx`, `ui.menu`, `src/store/menu.ts`) with a row for
+  every page of the Upgrades window, the Codex's pages, Settings and the
+  climbers, each row saying how its page stands (`menuGroups`). A new page
+  is a row there, with its status, and its window gets `MenuBack`. The
+  Upgrades window keeps every page in its own row too: splitting them cost
+  a press on every hop. The Codex (`src/ui/Codex.tsx`, `ui.codex`) is the
+  game's reference: Bestiary, Handbook, Tower lore, Materials. It makes up
+  nothing: every figure comes from the game's tables and formulas through
+  `src/codex.ts`, so a new monster, stat or material shows there with no
+  upkeep; a new kind of content (skills, stones, pacts) is a new tab. It
+  shows what the climber has met, an unmet monster as "? ? ?" with its
+  floor and drops.
 - Climb history: `save.climbs` holds the last `CLIMBS_KEPT` climbs of each
   class in each tower (`ClimbRecord`), written by `backAtGate` in `store/actions.ts`
   through `recordClimb`; the simulation never reads it. It is left out of

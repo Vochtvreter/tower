@@ -76,3 +76,10 @@ Upgrades and Camp). A boss's drop: all who used the Codex went to the Bestiary f
 showed nothing (fixed: its drops show). Armor's block share: 2 presses through the Handbook, 5 to 10 for those
 who looked on the Character page first, whose tip gives no figure (open). Two of four veterans never opened
 the Codex. Measurements: project files, `menu-design/round2/`.
+
+### The owner's pick (2026-12-13)
+
+The drawer, with the Codex. The hub, the tab bar, the `menu` setting and `?menu=` are removed; the drawer is
+the game's menu. With it: the Character page's Armor tip gives the block figure, and an upright phone names
+every page in the Upgrades window's row. Still open: M6 (ways into the Codex from the room and the panel), M7
+(Records), and Codex pages for skills, gear, stones and pacts.

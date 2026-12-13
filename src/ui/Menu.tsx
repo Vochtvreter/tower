@@ -1,7 +1,6 @@
 /**
- * The menus under test (docs/specs/menu.md), three ways to the game's pages: the hub (a full page of tiles), the
- * drawer (the same as rows over part of the screen) and the tab bar (always on screen). Each tile says how its
- * page stands. Which one shows is `menuStyle()`; with `classic` none does and the Upgrades window holds every page.
+ * The menu (docs/specs/menu.md): a drawer over part of the screen with a way to every page of the Upgrades
+ * window, the Codex, Settings and the climbers, each row saying how its page stands. The climb stays in view.
  */
 
 import { useLayoutEffect } from 'preact/hooks';
@@ -9,10 +8,9 @@ import type { ComponentChildren } from 'preact';
 import { CLASSES, LINES, MAT_NAME, TOWER_MATS } from '../game/data';
 import { hero, levelsReady, litCount, perksReady, skillPoints, unspentPoints, upgradesReady } from '../game/sim';
 import { codexTowers, dwellers, metCount, seen } from '../codex';
-import { GROUP_PAGES, backToMenu, closeCodex, closeMenu, closeUpgrades, game, go, lastPageIn, menuStyle, openCodex, openGroup, openMenu, openSettings, openUpgrades, pageOpen, ui } from '../store';
-import type { CodexTab, PageGroup, UpgradesPage } from '../store';
-import { choreCount, chores } from './chores';
-import { CoinGlyph, XpGlyph, fmt } from './common';
+import { backToMenu, closeMenu, game, go, openCodex, openSettings, openUpgrades, pageOpen, ui } from '../store';
+import type { CodexTab, UpgradesPage } from '../store';
+import { chores } from './chores';
 import { navIconStyle } from './gearArt';
 import { Glass } from './SpeedControl';
 import { Sprite } from './Sprite';
@@ -116,66 +114,11 @@ export function menuGroups(): Group[] {
   ];
 }
 
-function Purse() {
-  return (
-    <span class="upg-purse">
-      <span class="row">
-        <XpGlyph />
-        {fmt(hero(game).xp)} <span class="dim">XP</span>
-      </span>
-      <span class="row">
-        <CoinGlyph />
-        {fmt(hero(game).gold)} <span class="dim">gold</span>
-      </span>
-    </span>
-  );
-}
-
 function focusOnce(el: HTMLButtonElement | null) {
   if (el && !el.dataset.focused) {
     el.dataset.focused = '1';
     el.focus({ preventScroll: true });
   }
-}
-
-/** The hub: a full page of tiles in the four groups. */
-function Hub() {
-  const groups = menuGroups();
-  const size = ui.layout.portrait && !ui.layout.side ? 34 : 44;
-  return (
-    <section class="mn-hub" role="dialog" aria-modal="true" aria-label="Menu">
-      <header class="upg-head mn-head">
-        <h1>Menu</h1>
-        <span class="mn-gap" />
-        <Purse />
-        <button type="button" class="upg-btn" onClick={closeMenu} ref={focusOnce}>
-          Close
-        </button>
-      </header>
-      <div class="mn-groups">
-        {groups.map((g) => (
-          <div class="mn-group" key={g.id}>
-            <h2>
-              {g.name}
-              <small>{g.note}</small>
-            </h2>
-            <div class="mn-tiles">
-              {g.items.map((it) => (
-                <button type="button" key={it.id} class={`mn-tile ${it.hot ? 'hot' : ''} ${it.locked ? 'locked' : ''}`} disabled={it.locked} data-track={`menu-${it.id}`} onClick={it.run}>
-                  <span class="mn-ico">{it.icon(size)}</span>
-                  <span class="mn-words">
-                    <b>{it.name}</b>
-                    <em>{it.status}</em>
-                  </span>
-                  {it.hot && <i class="mn-dot" aria-hidden="true" />}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
 }
 
 /** The drawer: the same ways out as rows, over part of the screen, with the climb still in view. */
@@ -214,44 +157,7 @@ function Drawer() {
   );
 }
 
-/** The tab bar: every section always a press away. Along the bottom on an upright phone, in the top bar otherwise. */
-export function Dock() {
-  if (menuStyle() !== 'dock') return null;
-  const c = hero(game);
-  const todo = chores();
-  const here: string = ui.settingsOpen ? 'settings' : ui.codex ? 'codex' : ui.upgrades ? (ui.upgrades.group ?? 'climber') : 'climb';
-  const climberReady = choreCount(todo, 'char') + choreCount(todo, 'skills') + choreCount(todo, 'gear');
-  const campReady = choreCount(todo, 'hunt') + (riftCalls(c) ? 1 : 0) + (pentaCalls(c.penta) ? 1 : 0);
-  const size = ui.layout.portrait && !ui.layout.side ? 26 : 22;
-  const home = () => {
-    closeUpgrades();
-    closeCodex();
-  };
-  // As the Upgrades button does: the page where something waits, unless the one last shown has something too.
-  const group = (g: PageGroup) => () => {
-    const waits = todo.filter((t) => GROUP_PAGES[g].includes(t.page));
-    openGroup(g, waits.length && !waits.some((t) => t.page === lastPageIn(g)) ? waits[0].page : undefined);
-  };
-  const tabs: { id: string; name: string; n?: number; icon: ComponentChildren; run: () => void }[] = [
-    { id: 'climb', name: 'Climb', icon: <Sprite name="logo" size={size} />, run: home },
-    { id: 'climber', name: 'Upgrades', n: climberReady, icon: <PageIcon page="gear" size={size + 4} />, run: group('climber') },
-    { id: 'camp', name: 'Camp', n: campReady, icon: <PageIcon page="rift" size={size + 2} />, run: group('camp') },
-    { id: 'codex', name: 'Codex', icon: <Sprite name="folio" size={size} />, run: () => openCodex() },
-  ];
-  return (
-    <nav class="mn-dock" aria-label="Sections">
-      {tabs.map((t) => (
-        <button type="button" key={t.id} class={`mn-tab ${here === t.id ? 'on' : ''}`} aria-current={here === t.id ? 'page' : undefined} data-track={`dock-${t.id}`} onClick={t.run}>
-          <span class="mn-ico">{t.icon}</span>
-          <b>{t.name}</b>
-          {t.n !== undefined && <i class={`mn-n ${t.n ? '' : 'none'}`}>{t.n || ''}</i>}
-        </button>
-      ))}
-    </nav>
-  );
-}
-
-/** The menu while it is open (the hub or the drawer, by `menuStyle`). Escape closes it. */
+/** The menu while it is open. Escape closes it. */
 export function Menu() {
   const open = ui.menu;
   useLayoutEffect(() => {
@@ -263,13 +169,11 @@ export function Menu() {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
   if (!open) return null;
-  return menuStyle() === 'drawer' ? <Drawer /> : <Hub />;
+  return <Drawer />;
 }
 
-/** The way back to the menu from a page it led to (the hub and the drawer; the tab bar is always there). */
+/** The way back to the menu from a page it led to . */
 export function MenuBack() {
-  const style = menuStyle();
-  if (style !== 'hub' && style !== 'drawer') return null;
   return (
     <button type="button" class="upg-btn mn-back" data-track="menu-back" onClick={backToMenu}>
       ‹ Menu
@@ -277,15 +181,3 @@ export function MenuBack() {
   );
 }
 
-/** What the build bar's button opens: the menu, or with no menu the Upgrades window. */
-export function menuButton(): { label: string; open: (page?: UpgradesPage) => void } | null {
-  const style = menuStyle();
-  if (style === 'dock') return null;
-  if (style === 'classic') return { label: 'Upgrades', open: openUpgrades };
-  return { label: 'Menu', open: () => openMenu() };
-}
-
-/** The name a half of the Upgrades window goes by in its header. */
-export function groupTitle(group: PageGroup | null | undefined): string {
-  return group === 'camp' ? 'Camp' : 'Upgrades';
-}

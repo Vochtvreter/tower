@@ -1,5 +1,5 @@
 /**
- * The menus under test (docs/specs/menu.md): opening and closing the menu (the hub or the drawer), going from
+ * The menu (docs/specs/menu.md): opening and closing it, going from
  * it to a page, a half of the Upgrades window or the Codex, and paging the Codex (`ui.menu`, `ui.codex`).
  */
 
@@ -8,8 +8,7 @@ import { alchemyOpen, hero, huntOpen } from '../game/sim';
 import { codexTowers, dwellers, floorFor, metCount } from '../codex';
 import { act } from './saving';
 import { game, ui } from './state';
-import type { CodexTab, CodexView, PageGroup, UpgradesPage } from './state';
-import { GROUP_PAGES, lastPageIn, openUpgrades } from './upgrades';
+import type { CodexTab, CodexView, UpgradesPage } from './state';
 
 /** Whether a page of the Upgrades window is there for this climber yet (the Hunt, the alchemist and the Pentagram arrive as finds). */
 export function pageOpen(page: UpgradesPage): boolean {
@@ -35,12 +34,6 @@ export function closeMenu() {
     ui.menu = false;
     ui.tip = null;
   });
-}
-
-/** A half of the Upgrades window, on the page it was left on (the tab bar's Upgrades and Camp). */
-export function openGroup(group: PageGroup, page?: UpgradesPage) {
-  const last = page ?? lastPageIn(group);
-  openUpgrades(pageOpen(last) ? last : GROUP_PAGES[group].find(pageOpen));
 }
 
 /** The Codex where it was left this session, or on the tower the climber stands at. */

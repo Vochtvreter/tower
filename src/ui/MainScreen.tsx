@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FINAL_BOSS, TOWERS } from '../game/data';
 import { climbing, finalOpen, hero, isAttempt } from '../game/sim';
-import { changeCount, doRetreat, game, go, menuStyle, setCamera, tipProps, ui } from '../store';
+import { changeCount, doRetreat, game, go, setCamera, tipProps, ui } from '../store';
 import type { Camera } from '../store';
 import { Coin, compact, fmt } from './common';
 import { goldTipProps } from './goldTip';
@@ -15,7 +15,7 @@ import { css } from './css';
 import { Panel } from './Panel';
 import { Upgrades } from './Upgrades';
 import { Codex } from './Codex';
-import { Dock, Menu } from './Menu';
+import { Menu } from './Menu';
 import { RoomView } from './RoomView';
 import { SettingsButton } from './Settings';
 import { SpeedControl } from './SpeedControl';
@@ -101,7 +101,7 @@ export function MainScreen() {
   // (`.covered`), and the room's canvas stops; the camera's own classes still follow the climb, so
   // a zoom that comes due meanwhile has finished out of sight, not when the window closes.
   // The Codex and the hub cover it too; the drawer leaves the climb in view.
-  const covered = !!ui.upgrades || !!ui.codex || (ui.menu && menuStyle() === 'hub');
+  const covered = !!ui.upgrades || !!ui.codex;
   return (
     <div class={`screen main ${covered ? 'covered' : ''}`}>
       {/* The top bar shows the gold and the run's settings: it only redraws when one of them changes. */}
@@ -136,7 +136,6 @@ export function MainScreen() {
       <Upgrades />
       <Codex />
       <Menu />
-      <Dock />
     </div>
   );
 }

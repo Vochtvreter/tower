@@ -2146,6 +2146,9 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-navname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The page shown names itself under its icon, in the row (playtest Blood Moon round 2: "I had to guess the gravestone is The Hunt"). */
 .portrait .upg-navbtn.on .upg-navname { position: static; width: auto; height: auto; clip-path: none; overflow: visible; font-family: inherit; font-size: 12px; letter-spacing: 0; line-height: 1; margin-top: 1px; padding: 0 2px; background: var(--panel-2); position: relative; }
+/* every page is named, not only the open one: new players could not tell the icons apart (menu test) */
+.portrait:not(.side) .upg-navname { position: static; width: auto; height: auto; clip-path: none; overflow: hidden; max-width: 100%; text-overflow: ellipsis; font-family: inherit; font-size: 12px; font-weight: 400; letter-spacing: 0; line-height: 1; margin-top: 1px; padding: 0 2px; color: var(--muted); }
+.portrait:not(.side) .upg-navbtn.on .upg-navname { color: inherit; }
 .portrait .upg-ico > i:first-child { transform: scale(.8); }
 .portrait .upg-fc { flex: 1 1 55%; min-width: 0; margin: 4px 8px 0; padding: 4px 9px; gap: 2px; }
 .portrait .upg-btn.upg-med { flex: none; margin: 4px 8px 0 0; }
@@ -2370,8 +2373,8 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait:not(.side) .hunt-node.keystone b { margin-top: 10px; }
 
 /* ------------------------------------------------------------------
-   The menus under test and the Codex (docs/specs/menu.md): the hub, the
-   drawer, the tab bar, and the Codex window, with their own rules for a
+   The menu and the Codex (docs/specs/menu.md): the
+   drawer and the Codex window, with their own rules for a
    phone held upright and on its side at the end.
    ------------------------------------------------------------------ */
 .mn-gap { flex: 1; }
@@ -2381,21 +2384,10 @@ button.hunt-go:hover i { opacity: 1; }
 .mn-words b { font-family: var(--pix); font-weight: 700; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; white-space: nowrap; }
 .mn-words em { font-style: normal; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hot > .mn-words em { color: var(--amber); }
-.mn-dot { position: absolute; right: 7px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--ink); }
 .upg-btn.mn-back { margin-left: 0; }
 
-/* the hub */
-.mn-hub { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--night); color: var(--text); font-family: var(--body); font-size: 18px; line-height: 1.15; }
-.mn-hub .row, .cx .row { display: flex; align-items: center; gap: 6px; }
-.mn-head, .cx-head { flex: none; height: 60px; }
-.mn-groups { flex: 1; min-height: 0; overflow: hidden auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; padding: 28px 32px; align-content: start; }
-.mn-group h2 { display: flex; align-items: baseline; gap: 10px; font-size: 13px; letter-spacing: 4px; color: var(--amber-hi); padding-bottom: 8px; border-bottom: 2px solid var(--panel-2); margin-bottom: 12px; }
-.mn-group h2 small { font-family: var(--body); font-size: 17px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
-.mn-tiles { display: flex; flex-direction: column; gap: 10px; }
-.mn-tile { position: relative; width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 0; background: var(--panel); box-shadow: 0 0 0 2px var(--panel-2); color: inherit; text-align: left; cursor: pointer; }
-.mn-tile:hover { background: var(--panel-2); }
-.mn-tile.hot { box-shadow: 0 0 0 2px var(--amber-lo); }
-.mn-tile .mn-ico { width: 44px; height: 44px; }
+.cx .row { display: flex; align-items: center; gap: 6px; }
+.cx-head { flex: none; height: 60px; }
 
 /* the drawer */
 .mn-drawer-wrap { position: absolute; inset: 0; z-index: 50; font-family: var(--body); color: var(--text); }
@@ -2412,21 +2404,7 @@ button.hunt-go:hover i { opacity: 1; }
 .mn-row .mn-words b { font-size: 11px; letter-spacing: 2px; }
 .mn-row .mn-words em { font-size: 17px; }
 
-/* the tab bar: in the top bar, where the logo was */
-.mn-dock { position: absolute; left: 10px; top: 0; height: 52px; z-index: 60; display: flex; }
-.mn-tab { position: relative; min-width: 96px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 10px; border: 0; background: none; color: var(--text); cursor: pointer; }
-.mn-tab b { font-family: var(--pix); font-weight: 400; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
-.mn-tab:hover { color: var(--text); }
-.mn-tab.on { color: var(--amber-hi); background: var(--panel-2); box-shadow: inset 0 -4px 0 var(--amber); }
-.mn-tab .mn-ico { width: 26px; height: 26px; }
-.mn-n { min-width: 18px; height: 18px; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center; background: var(--amber); color: var(--ink); font-family: var(--pix); font-size: 10px; font-style: normal; }
-.mn-n.none { visibility: hidden; }
-.mn-tile.locked, .mn-row.locked { opacity: 0.5; cursor: default; }
-.menu-dock .hud-logo { visibility: hidden; }
-.menu-dock .hud-title { left: 610px; transform: none; font-size: 12px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
-/* its windows keep their full height (their pages are laid out for it) and the tabs stand in their header, where the title was */
-.menu-dock .upg-head > h1 { visibility: hidden; width: 452px; flex: none; margin: 0; }
-.menu-dock .mn-dock { background: var(--panel); }
+.mn-row.locked { opacity: 0.5; cursor: default; }
 
 /* the Codex */
 .cx { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--night); color: var(--text); font-family: var(--body); font-size: 18px; line-height: 1.15; }
@@ -2529,20 +2507,12 @@ button.cx-drop:not(:disabled) { cursor: pointer; } button.cx-drop:not(:disabled)
 .cx-matrows { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
 
 /* a phone held upright: one column, a thumb's buttons */
-.portrait .mn-head h1 { display: block; width: auto; font-size: 15px; letter-spacing: 4px; }
-.portrait .mn-head, .portrait .cx-head { height: auto; min-height: 58px; flex-wrap: nowrap; }
+.portrait .cx-head { height: auto; min-height: 58px; flex-wrap: nowrap; }
 .portrait .upg-head > .upg-btn.mn-back { margin-left: 0; order: 3; padding: 0 8px; }
 .portrait .upg-head > .mn-back + .upg-btn { margin-left: 0; }
-.portrait .mn-groups { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 10px; }
-.portrait .mn-group h2 { font-size: 11px; letter-spacing: 3px; padding-bottom: 3px; margin-bottom: 5px; }
-.portrait .mn-group h2 small { font-size: 15px; }
-.portrait .mn-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-.portrait .mn-tile { min-height: 56px; gap: 8px; padding: 5px 8px; }
-.portrait .mn-tile .mn-ico { width: 34px; height: 34px; }
 .portrait .mn-words { gap: 3px; }
 .portrait .mn-words b { font-size: 11px; letter-spacing: 1px; }
 .portrait .mn-words em { font-size: 15px; }
-.portrait .mn-dot { right: 5px; top: 5px; width: 10px; height: 10px; }
 .portrait .mn-drawer { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 72%; }
 .portrait .mn-dhead .upg-btn { min-height: 44px; }
 .portrait .mn-dbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); align-content: start; }
@@ -2551,17 +2521,6 @@ button.cx-drop:not(:disabled) { cursor: pointer; } button.cx-drop:not(:disabled)
 .portrait .mn-row .mn-words { flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; }
 .portrait .mn-row .mn-words b { letter-spacing: 1px; }
 .portrait .mn-row .mn-words em { font-size: 15px; }
-/* half the pages in the Upgrades window's row: each takes more of it, so the forecast still starts the next row */
-.portrait:not(.side) .upg-nav.grouped .upg-navbtn { flex-basis: 22%; }
-/* the tab bar along the bottom, and everything else above it */
-.portrait:not(.side) .mn-dock { left: 0; right: 0; top: auto; bottom: 0; height: 58px; background: #171430; box-shadow: 0 -2px 0 var(--line), 0 -4px 0 var(--ink); }
-.portrait:not(.side) .mn-tab { flex: 1; min-width: 0; flex-direction: column; gap: 1px; padding: 0 2px; }
-.portrait:not(.side) .mn-tab.on { box-shadow: inset 0 4px 0 var(--amber); }
-.portrait:not(.side) .mn-tab .mn-n { position: absolute; top: 5px; left: 56%; min-width: 16px; height: 16px; }
-.portrait:not(.side).menu-dock .main-body { padding-bottom: 58px; }
-.portrait:not(.side).menu-dock .upg, .portrait:not(.side).menu-dock .cx { top: 0; bottom: 58px; }
-.portrait:not(.side).menu-dock .screen.main.covered > .hud { content-visibility: hidden; }
-.portrait.menu-dock .hud-title { display: none; }
 .portrait .cx-tabs { flex: 1; min-width: 0; }
 .portrait .cx-tab { flex: 1; min-width: 0; min-height: 54px; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; }
 .portrait .cx-tab b { font-size: 11px; letter-spacing: 0; }
@@ -2603,15 +2562,8 @@ button.cx-drop:not(:disabled) { cursor: pointer; } button.cx-drop:not(:disabled)
 .portrait .cx-mats { padding: 8px 10px 16px; gap: 10px; }
 
 /* a phone on its side: the wide layouts again, closer set */
-.portrait.side .mn-head h1 { display: block; }
-.portrait.side .mn-groups { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 12px 16px; }
-.portrait.side .mn-tiles { display: flex; gap: 7px; }
-.portrait.side .mn-tile { min-height: 54px; padding: 6px 10px; }
 .portrait.side .mn-words b { font-size: 11px; letter-spacing: 2px; } .portrait.side .mn-words em { font-size: 16px; }
 .portrait.side .mn-drawer { left: auto; right: 0; top: 0; bottom: 0; width: 560px; max-height: none; }
-.portrait.side .mn-dock { left: 96px; height: 46px; }
-.portrait.side .mn-tab { min-width: 108px; }
-.portrait.side.menu-dock .upg-head { padding-left: 596px; }
 
 .portrait.side .cx-head { min-height: 50px; }
 .portrait.side .cx-tabs { flex: none; } .portrait.side .cx-tab { flex: none; flex-direction: row; gap: 6px; padding: 0 12px; } .portrait.side .cx-tab b { letter-spacing: 1px; }
