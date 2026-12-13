@@ -100,7 +100,8 @@ function HuntGo({ towerId, from }: { towerId: string; from: string }) {
   if (problem)
     return (
       <span class="hunt-go shut" tabIndex={0} {...tipProps(name, problem)}>
-        <Sprite name="lock" size={16} />
+        <Sprite name="lock" size={14} />
+        {name}
       </span>
     );
   const at = here() === towerId;
@@ -108,12 +109,14 @@ function HuntGo({ towerId, from }: { towerId: string; from: string }) {
   const what = on
     ? `Your climbs in ${name} seek out the tainted. Press to stop: it counts from the next climb.`
     : at
-      ? `Your climbs in ${name} will seek out the tainted, from the next one: far stronger, no common materials, a trophy each.`
-      : `Go to ${name} and hunt the tainted there: far stronger, no common materials, a trophy each. It asks first.`;
+      ? `Press to hunt: your climbs in ${name} will seek out the tainted, from the next one. Far stronger, no common materials, a trophy each.`
+      : `Press to go to ${name} and hunt the tainted there: far stronger, no common materials, a trophy each. It asks first.`;
+  // A quiet link, the tower's own name (the owner's call: no boxed button); lilac with "hunting" while it is on.
   return (
-    <button type="button" class={`upg-btn small hunt-go ${on ? 'on' : ''}`} aria-pressed={on} data-track="hunt-go" onClick={() => huntIn(towerId, from)} {...tipProps(on ? 'Hunting the tainted' : `Hunt in ${name}`, what)}>
+    <button type="button" class={`hunt-go ${on ? 'on' : ''}`} aria-pressed={on} data-track="hunt-go" onClick={() => huntIn(towerId, from)} {...tipProps(on ? 'Hunting the tainted' : `Hunt in ${name}`, what)}>
       <Sprite name="grave" size={14} />
-      {on ? 'Hunting' : 'Hunt'}
+      <u>{name}</u>
+      {on && <i>hunting</i>}
     </button>
   );
 }
@@ -169,10 +172,9 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
                     <Sprite name={iconOf(type)} size={24} />
                     <span>
                       {TROPHIES[type]}
-                      {home && <em>{TOWERS[home.towerId].name}</em>}
+                      {home && (held < n ? <HuntGo towerId={home.towerId} from={from} /> : <em>{TOWERS[home.towerId].name}</em>)}
                     </span>
                   </span>
-                  {held < n && home && <HuntGo towerId={home.towerId} from={from} />}
                   <b>
                     {fmt(held)} / {fmt(n)}
                   </b>
@@ -219,8 +221,8 @@ function Trophies({ c, wanted }: { c: Character; wanted: EnemyType[] }) {
         const from = `hunt-shelf-${towerId}`;
         const shut = !!huntProblem(game, towerId);
         return (
-          <div key={towerId} class={`hunt-shelf ${shut ? 'shut' : ''} ${here() === towerId ? 'hunt-here' : ''}`}>
-            <span class="hunt-shelf-name fs15">{TOWERS[towerId].name}</span>
+          <div key={towerId} class={`hunt-shelf ${shut ? 'shut' : ''}`}>
+            <HuntGo towerId={towerId} from={from} />
             <div class="hunt-shelf-row">
               <div class="hunt-chips">
                 {!shut &&
@@ -237,7 +239,6 @@ function Trophies({ c, wanted }: { c: Character; wanted: EnemyType[] }) {
                     );
                   })}
               </div>
-              <HuntGo towerId={towerId} from={from} />
             </div>
             <HuntAsk towerId={towerId} from={from} />
           </div>

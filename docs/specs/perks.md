@@ -436,9 +436,9 @@ still pass.
   (Knight) and 22.7 to 24.7 h (Spellwright); something every 11 to 12
   minutes at the median.
 - 2026-12-13: hunting starts from the Hunt page (the owner's ask). Each
-  trophy a perk's price is short of has a Hunt button on its line, and the
+  trophy a perk's price is short of names its tower as a quiet link on its line (first a boxed button; the owner asked for it subtler), and the
   Trophies card is a shelf for every first-set tower with all its trophies
-  (one not held yet is dim) and the same button. In the tower the climber
+  (one not held yet is dim) and the same link. In the tower the climber
   stands at it is the gate's switch; elsewhere it asks as every way of
   travelling does (`LeaveAsk`), and "Go" travels, makes the climbs there
   hunts and closes the window (`huntIn`, `huntArrive` in `store/actions.ts`).
