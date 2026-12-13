@@ -280,7 +280,7 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
 - **pacts.ts** (84 lines): The demons' pacts (docs/specs/blood-moon.md, B20; the owner's design page "The Blood Moon"): the five demons that answer a burning Pentagram, one for each tier of stone, the three pacts each offers with the ranges their figures are rolled in, and what soul power is and buys.
   - Exports: `DEMONS`, `PACTS`, `SOUL_PER_TIER`, `SOUL_BOSS`, `PACT_REROLL`, `PACT_BIND`, `TIDE_MAX`, `PACT_DIALS`
   - Types: `PactId`, `PactDef`, `DemonDef`
-- **pentagram.ts** (129 lines): The Pentagram's numbers (docs/specs/blood-moon.md, B16; the owner's design page "The Blood Moon"): its ten places and twenty lines, the stones of power that are set in it and what each gives, and what dust buys.
+- **pentagram.ts** (130 lines): The Pentagram's numbers (docs/specs/blood-moon.md, B16; the owner's design page "The Blood Moon"): its ten places and twenty lines, the stones of power that are set in it and what each gives, and what dust buys.
   - Exports: `BIG_STONES`, `SMALL_STONES`, `STONES`, `PLACES`, `LINES`, `COLOURS`, `PRISM`, `STONE_TIERS`, `STONE_TIER_POWER`, `STONE_BASE`, `STONE_LINE`, `PRISM_CHANCE`, `STONE_DROP`, `STONE_ELITE`, `STONE_TIER_UP`, `STONE_TIER_DOWN`, `STONE_BIG`, `POUCH_CAP`, `GRIND_DUST`, `RECUT_COST`, `GRAFT_COST`, `TRANSMUTE_COST`, `BLEED_SECONDS`, `PENTA_DIALS`
   - Types: `BigStone`, `SmallStone`, `StoneKind`, `StoneDef`
 - **perks.ts** (131 lines): The Hunt (docs/specs/perks.md): the tainted monsters' chances and strength, the trophy each kind drops (`TROPHIES`), the tree of perks bought with them (`PERKS`) and what a rank costs.
