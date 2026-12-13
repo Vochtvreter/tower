@@ -1,7 +1,8 @@
 /**
  * Tips and toasts: the hint next to whatever the pointer is over (opened by
  * hover, focus or a tap: `tipProps`, `tipHandlers`), and the short message
- * that comes and goes (`toast`).
+ * that comes and goes (`toast`). On a touch screen a tip opens as the finger
+ * lifts from a tap, never under a finger that drags to scroll.
  */
 
 import { play } from '../sound';
@@ -66,6 +67,37 @@ export function hideTip() {
 /** The element whose tip a touch opened. */
 let touchedTip: Element | null = null;
 /**
+ * A finger down on an element with a tip, not yet lifted: its tip opens (or closes, when it was `open` as the
+ * finger landed) only if the finger lifts about where it landed. A drag is a scroll, and tips that opened under
+ * the finger as it passed got in the way of it (the owner's report, on a phone).
+ */
+let pressed: { el: Element; show: (el: Element) => void; id: number; x: number; y: number; open: boolean } | null = null;
+/** How far, in CSS pixels, a finger may wander and still be a tap. */
+const TAP_SLOP = 10;
+
+/** The finger lifted: open the tip of what it pressed, or close it when that tap is the second on it. */
+function settleTap() {
+  if (!pressed) return;
+  const { el, show, open } = pressed;
+  pressed = null;
+  if (!el.isConnected) return;
+  if (open) {
+    if (touchedTip === el) {
+      touchedTip = null;
+      hideTip();
+    }
+    return;
+  }
+  touchedTip = el;
+  show(el);
+  clearTimeout(touchTimer);
+  touchTimer = setTimeout(() => {
+    if (touchedTip !== el) return;
+    touchedTip = null;
+    hideTip();
+  }, TOUCH_TIP_MS);
+}
+/**
  * True while the player is using a touch screen. Browsers follow every tap
  * with made-up mouse events (enter, leave), which would open and close tips
  * at the wrong moments, so those are ignored until a real mouse moves.
@@ -99,19 +131,8 @@ export function tipHandlers(show: (el: Element) => void) {
     // A button's tap does its job, so it opens no tip; one that cannot (`aria-disabled`) has nothing else to do, so its
     // tip is what a tap means (playtest Blood Moon round 2: Graft and Transmute explained nothing on a phone).
     if (e.pointerType !== 'touch' || (el.tagName === 'BUTTON' && el.getAttribute('aria-disabled') !== 'true')) return;
-    if (touchedTip === el && ui.tip) {
-      touchedTip = null;
-      hideTip();
-    } else {
-      touchedTip = el;
-      show(el);
-      clearTimeout(touchTimer);
-      touchTimer = setTimeout(() => {
-        if (touchedTip !== el) return;
-        touchedTip = null;
-        hideTip();
-      }, TOUCH_TIP_MS);
-    }
+    // The tip waits for the finger to lift where it landed: a finger that drags is scrolling, not asking (`settleTap`).
+    pressed = { el, show, id: e.pointerId, x: e.clientX, y: e.clientY, open: touchedTip === el && !!ui.tip };
   };
   // Only the element whose tip is open closes it on losing focus: a tap moves the focus after it has opened its own tip,
   // and the button it leaves closed that one (playtest Blood Moon round 2: no tip opened on a phone after a tab's tap).
@@ -137,9 +158,27 @@ export function watchTouches() {
     (e) => {
       usingTouch = e.pointerType === 'touch';
       if (usingTouch) lastTouchAt = performance.now();
+      pressed = null;
       if (!usingTouch || !touchedTip || touchedTip.contains(e.target as Node)) return;
       touchedTip = null;
       hideTip();
+    },
+    true,
+  );
+  // A tap's tip opens as the finger lifts where it landed; a drag, a scroll or a touch the browser took over opens none.
+  document.addEventListener('pointerup', (e) => {
+    if (pressed && e.pointerId === pressed.id) settleTap();
+  });
+  document.addEventListener('pointercancel', () => (pressed = null));
+  document.addEventListener(
+    'scroll',
+    () => {
+      pressed = null;
+      // What a touch's tip pointed at has moved from under it.
+      if (touchedTip) {
+        touchedTip = null;
+        hideTip();
+      }
     },
     true,
   );
@@ -153,6 +192,7 @@ export function watchTouches() {
     true,
   );
   document.addEventListener('pointermove', (e) => {
+    if (pressed && e.pointerId === pressed.id && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > TAP_SLOP) pressed = null;
     // The pointer moved in the element it entered: now its tip opens.
     if (entered && e.pointerType === 'mouse' && entered.el.isConnected && entered.el.contains(e.target as Node)) {
       const { el, show } = entered;

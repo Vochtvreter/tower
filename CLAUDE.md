@@ -998,7 +998,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `scripts/upgrades-art/make.sh`.
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
-  same information; do not wire `onMouseEnter` by hand. `Tooltip` is mounted
+  same information; do not wire `onMouseEnter` by hand. A touch opens a tip
+  as the finger lifts where it landed, never under a finger that drags to
+  scroll (the owner's report), and a scroll closes a tip a touch opened. `Tooltip` is mounted
   in `App`, over every screen. A tip opens on hover only once the pointer has
   moved in its element (browsers send "enter" when the page changes under a
   still pointer), on focus only for the keyboard, and `checkTip` closes it in
