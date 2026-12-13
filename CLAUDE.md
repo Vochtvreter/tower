@@ -696,9 +696,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `PORTRAIT_MAX_W` and taller than wide) gets the portrait layout
   (`layout.portrait`, `.portrait` on the viewport): one column `PORTRAIT_W`
   (440) design pixels wide scaled to the phone's width (a tablet's column
-  is wider, its scale capped at `PORTRAIT_MAX_SCALE`), the stage
-  `PORTRAIT_STAGE_H` tall with the room at `PORTRAIT_ROOM_ZOOM` (half size)
-  and the panel scrolling under it. Its styles are all under `.portrait` in
+  is wider, its scale capped at `PORTRAIT_MAX_SCALE`, and so is a wide
+  phone's: an upright window is given `PORTRAIT_FULL_H` design pixels of
+  height before its design pixels grow past a CSS pixel, since scaled by
+  width alone a 669x951 folding phone was 634 tall and its menus took half
+  the screen), the stage `PORTRAIT_STAGE_H` tall with the room at
+  `PORTRAIT_ROOM_ZOOM` (half size; both grow with a wider column, up to
+  `PORTRAIT_ROOM_ZOOM_MAX`) and the panel scrolling under it. Menus there
+  stay short (the owner's call): the Upgrades window's header, page icons
+  and forecast are three rows, about a quarter of a phone's height, and a
+  page's tabs share one row; measure before adding a row to them. Its styles are all under `.portrait` in
   the stylesheet's last section, so the wide layouts never see them; a new
   screen or window needs its portrait rules there (one column, buttons a
   thumb presses at least 54 design pixels, 44 CSS pixels on a 360 wide
