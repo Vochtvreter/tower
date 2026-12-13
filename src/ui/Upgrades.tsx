@@ -198,7 +198,7 @@ function LiveStrip() {
       <div ref={box} class="upg-live gate" role="status">
         <span class="upg-lbl">At the gate</span>
         <span class="upg-live-room" {...tipProps('At the gate', 'The next climb does not set off while this window is open: close it and the countdown runs on.')}>
-          {game.save.autoClimb ? 'The next climb waits while Upgrades is open' : 'Waiting to climb'}
+          {game.save.autoClimb ? `The next climb waits while ${groupTitle(ui.upgrades?.group)} is open` : 'Waiting to climb'}
         </span>
       </div>
     );

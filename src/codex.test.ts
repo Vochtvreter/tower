@@ -64,7 +64,7 @@ describe('the Codex\'s facts', () => {
       }
     }
     expect(everyText(1)).toBe('every kill');
-    expect(everyText(4)).toBe('1 kill in 4');
-    expect(everyText(45.4)).toBe('1 kill in 45');
+    expect(everyText(4)).toBe('about 1 kill in 4');
+    expect(everyText(45.4)).toBe('about 1 kill in 45');
   });
 });

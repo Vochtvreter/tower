@@ -66,6 +66,8 @@ export function openUpgrades(page?: UpgradesPage) {
     const c = hero(game);
     const stats = heroStatsNow();
     const five = CLASS_SKILLS[c.classId] as string[];
+    // Going from one half to the other (the tab bar): the half left keeps its page.
+    if (ui.upgrades) lastIn[groupOf(ui.upgrades.page)] = ui.upgrades.page;
     const want = page ?? lastPage.page;
     // The Pentagram is each climber's own: another climber may not have one.
     const shown: UpgradesPage = want === 'pentagram' && !c.penta ? 'char' : want;
@@ -73,7 +75,8 @@ export function openUpgrades(page?: UpgradesPage) {
     ui.codex = null;
     ui.upgrades = {
       page: shown,
-      group: menuStyle() === 'classic' ? null : groupOf(shown),
+      // Only the tab bar splits the window: its halves are a press apart. The hub and the drawer keep every page in the row (menu test round 1).
+      group: menuStyle() === 'dock' ? groupOf(shown) : null,
       gear: gearTab(),
       skill: lastPage.skill && five.includes(lastPage.skill) ? lastPage.skill : five[0],
       perk: lastPage.perk,

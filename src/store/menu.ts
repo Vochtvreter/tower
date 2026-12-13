@@ -38,8 +38,8 @@ export function closeMenu() {
 }
 
 /** A half of the Upgrades window, on the page it was left on (the tab bar's Upgrades and Camp). */
-export function openGroup(group: PageGroup) {
-  const last = lastPageIn(group);
+export function openGroup(group: PageGroup, page?: UpgradesPage) {
+  const last = page ?? lastPageIn(group);
   openUpgrades(pageOpen(last) ? last : GROUP_PAGES[group].find(pageOpen));
 }
 

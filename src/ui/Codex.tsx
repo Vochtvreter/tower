@@ -7,7 +7,7 @@
 
 import { useLayoutEffect } from 'preact/hooks';
 import { BEHIND_PAY, ELITE_COMMONS, ELITE_GOLD, ELITE_POWER, ELITE_XP, ENEMIES, ENEMY_FURY, FURY_GRACE, FURY_MAX, MAT_NAME, MAX_CRIT, PACK_FROM, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_MATS, TOWER_RULES, VENOM_TIME, eliteHp, floorDepth, hitSize, ruleText, blockShare } from '../game/data';
-import { awayWindow, boonOf, droppersOf, hero, heroStats } from '../game/sim';
+import { awayWindow, boonOf, droppersOf, hero, heroStats, huntOpen, moonRisen } from '../game/sim';
 import type { Character, HeroStats } from '../game/types';
 import { codexTowers, dropLines, dwellers, everyText, figuresAt, met, metCount, moonMoveOf, seen, traitsOf } from '../codex';
 import type { Dweller } from '../codex';
@@ -97,7 +97,7 @@ function Entry({ v, c }: { v: CodexView; c: Character }) {
             ))}
             {tower.rule && (
               <span class="cx-chip teal" {...tipProps(TOWER_RULES[tower.rule].name, ruleText(tower.rule, c.classId))}>
-                {TOWER_RULES[tower.rule].name}
+                Tower rule: {TOWER_RULES[tower.rule].name}
               </span>
             )}
           </div>
@@ -169,11 +169,11 @@ function Entry({ v, c }: { v: CodexView; c: Character }) {
               <div>
                 <b>{MAT_NAME[dr.mat]}</b>
                 <em>
-                  {dr.kind === 'boss' ? 'Every kill' : dr.kind === 'rare' ? `Rare · ${everyText(dr.every)}` : everyText(dr.every)}
-                  {dr.kind === 'rare' && dr.pity ? ` · sure by kill ${dr.pity} (${dr.dry} so far)` : ''}
+                  {dr.kind === 'boss' ? 'Every kill' : dr.kind === 'rare' && dr.pity ? `Rare · at the latest every ${dr.pity} kills (${dr.dry} since the last)` : everyText(dr.every)}
+                  {` · ${PAYS[dr.kind]}`}
                 </em>
               </div>
-              <u>{fmt(dr.held)}</u>
+              <u>{fmt(dr.held)} held</u>
             </div>
           ))}
         </div>
@@ -265,7 +265,7 @@ function sources(c: Character, id: BookStat): { name: string; n: number }[] {
     { name: `Level ${c.level}`, n: a },
     { name: 'Gear', n: b - a },
     { name: 'Stones and potions', n: d - b },
-    { name: 'Stat points', n: e - d },
+    { name: e - d < 0 ? "This tower's Weighing" : 'Stat points', n: e - d },
   ].filter((p, i) => i < 2 || Math.abs(p.n) > 1e-9);
 }
 
@@ -275,9 +275,9 @@ function ownLine(c: Character, s: HeroStats, id: BookStat): string | null {
   const floor = Math.max(1, c.towers[c.towerId]?.best ?? 1);
   if (id === 'armor' && tower) {
     const size = hitSize(floorDepth(tower, floor));
-    return `On floor ${floor} of ${tower.name} you block ${pct(blockShare(s.armor, size))} of a usual hit and ${pct(blockShare(s.armor, size * 2))} of one twice that size.`;
+    return `On floor ${floor} of ${tower.name} you block ${pct(blockShare(s.armor, size))} of a usual hit and ${pct(blockShare(s.armor, size * 2))} of one twice that size. Armor is weighed against the size of the hit: the bigger the blow, the smaller the share it stops, and hits grow with every floor.`;
   }
-  if (id === 'speed') return `Your skills come back ${Math.round((s.tempo - 1) * 100)}% sooner for it.`;
+  if (id === 'speed') return s.tempo >= 2 ? `Your skills come back ${s.tempo.toFixed(1)} times as fast for it.` : `Your skills come back ${Math.round((s.tempo - 1) * 100)}% faster for it.`;
   if (id === 'crit') return s.critOver > 0 ? `The chance stops at ${MAX_CRIT}%. What you have past it makes each crit ${Math.round(s.critOver * 100)}% of a hit bigger.` : `The chance stops at ${MAX_CRIT}%; crit past that makes each crit bigger.`;
   if (id === 'health') return 'Enemies hit harder the longer a fight lasts, which is the one thing health cannot fix.';
   return null;
@@ -291,12 +291,12 @@ function rules(c: Character): { name: string; tone: 'bad' | 'good' | 'plain'; te
     { name: 'Venom', tone: 'bad', text: `Some bites leave a poison that keeps hurting for ${VENOM_TIME} seconds. A bite your armor, ward or shield stops leaves none.` },
     { name: 'Elites', tone: 'bad', text: `An elite has about ${eliteHp(floorDepth(TOWERS[c.towerId], 1)).toFixed(1)} times the health and ${ELITE_POWER} times the hit of its kind. It pays ${ELITE_XP} times the experience, ${ELITE_GOLD} times the gold and ${ELITE_COMMONS} of its material.` },
     { name: 'Bosses', tone: 'plain', text: 'The top floor holds the tower\'s boss. It always drops its own material, which raises a piece of gear to its next tier.' },
-    { name: 'The tainted', tone: 'plain', text: `On a hunt in a cleared tower some monsters come up tainted: they fight and pay as one ${TAINT_DEPTH} floors deeper and carry trophies for the Hunt.` },
-    { name: 'Moon-touched', tone: 'bad', text: `In a blood tower every monster has a move of its own, and from floor ${PACK_FROM} they may come as a pack that strikes all at once.` },
+    huntOpen(c) && { name: 'The tainted', tone: 'plain' as const, text: `On a hunt in a cleared tower some monsters come up tainted: they fight and pay as one ${TAINT_DEPTH} floors deeper and carry trophies for the Hunt.` },
+    moonRisen(c) && { name: 'Moon-touched', tone: 'bad' as const, text: `In a blood tower every monster has a move of its own, and from floor ${PACK_FROM} they may come as a pack that strikes all at once.` },
     { name: 'A tower left behind', tone: 'plain', text: `Once you have cleared a tower and a later one stands open, kills there pay at most ${pct(BEHIND_PAY)} of what the later towers pay. Its materials drop as before.` },
     { name: 'Time away', tone: 'good', text: `Your climber keeps climbing while you are away and earns in full for ${Math.round(hours.full / 3600)} hours, then less, and nothing from ${Math.round(hours.cap / 3600)} hours on. Each tower cleared adds to that.` },
-    ...(Object.keys(TOWER_RULES) as (keyof typeof TOWER_RULES)[]).map((r) => ({ name: TOWER_RULES[r].name, tone: 'plain' as const, text: ruleText(r, c.classId) })),
-  ];
+    ...codexTowers(c).filter((t) => seen(c, t) && TOWERS[t].rule && !TOWERS[t].moon).map((t) => ({ name: `${TOWERS[t].name}: ${TOWER_RULES[TOWERS[t].rule!].name}`, tone: 'plain' as const, text: ruleText(TOWERS[t].rule!, c.classId) })),
+  ].filter((r) => !!r) as { name: string; tone: 'bad' | 'good' | 'plain'; text: string }[];
 }
 
 function Handbook({ v }: { v: CodexView }) {
@@ -379,6 +379,14 @@ function Handbook({ v }: { v: CodexView }) {
 /* Towers and materials                                                 */
 /* ------------------------------------------------------------------ */
 
+/** Bring the climber's own tower into view when a long list first shows. */
+function toHere(el: HTMLElement | null) {
+  if (el && !el.dataset.shown) {
+    el.dataset.shown = '1';
+    el.scrollIntoView({ block: 'nearest' });
+  }
+}
+
 function TowersPage() {
   const c = hero(game);
   return (
@@ -388,7 +396,7 @@ function TowersPage() {
         const p = c.towers[id];
         const open = seen(c, id);
         return (
-          <div key={id} class={`cx-card ${t.moon ? 'cx-blood' : ''} ${open ? '' : 'lock'}`}>
+          <div key={id} ref={id === c.towerId ? toHere : undefined} class={`cx-card ${t.moon ? 'cx-blood' : ''} ${open ? '' : 'lock'}`}>
             <h3>
               <i>{t.numeral}</i>
               {t.name}
@@ -419,6 +427,8 @@ function TowersPage() {
 }
 
 const KIND_WORD: Record<string, string> = { rare: 'Rare', boss: 'Boss drop' };
+/** What each kind of material pays for on the Gear page. */
+const PAYS = { common: "pays this tower's gear ranks", rare: "pays a gear line's last rank here", boss: 'raises a gear piece a tier' } as const;
 
 function MaterialsPage() {
   const c = hero(game);
@@ -429,7 +439,7 @@ function MaterialsPage() {
         const open = seen(c, id);
         const mats = [...new Set(Object.values(TOWER_MATS[id]))];
         return (
-          <div key={id} class={`cx-matgroup ${t.moon ? 'cx-blood' : ''}`}>
+          <div key={id} ref={id === c.towerId ? toHere : undefined} class={`cx-matgroup ${t.moon ? 'cx-blood' : ''}`}>
             <h3>
               <i>{t.numeral}</i>
               {t.name}
@@ -446,9 +456,9 @@ function MaterialsPage() {
                     </span>
                     <div>
                       <b>{known ? MAT_NAME[m] : '? ? ?'}</b>
-                      <em>{known ? `${KIND_WORD[kind] ?? 'Common'} · ${from.map((x) => ENEMIES[x].name).join(', ')}` : 'Not found yet'}</em>
+                      <em>{known ? `${KIND_WORD[kind] ?? 'Common'} · ${PAYS[kind as 'common'] ?? ''} · ${from.map((x) => (dwellers(id).some((d) => d.type === x && !met(c, id, d)) ? '? ? ?' : ENEMIES[x].name)).join(', ')}` : 'Not found yet'}</em>
                     </div>
-                    <u>{fmt(c.mats[m] ?? 0)}</u>
+                    <u>{fmt(c.mats[m] ?? 0)} held</u>
                   </button>
                 );
               })}

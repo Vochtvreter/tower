@@ -9,7 +9,7 @@ import type { ComponentChildren } from 'preact';
 import { CLASSES, LINES, MAT_NAME, TOWER_MATS } from '../game/data';
 import { hero, levelsReady, litCount, perksReady, skillPoints, unspentPoints, upgradesReady } from '../game/sim';
 import { codexTowers, dwellers, metCount, seen } from '../codex';
-import { backToMenu, closeCodex, closeMenu, closeUpgrades, game, go, menuStyle, openCodex, openGroup, openMenu, openSettings, openUpgrades, pageOpen, ui } from '../store';
+import { GROUP_PAGES, backToMenu, closeCodex, closeMenu, closeUpgrades, game, go, lastPageIn, menuStyle, openCodex, openGroup, openMenu, openSettings, openUpgrades, pageOpen, ui } from '../store';
 import type { CodexTab, PageGroup, UpgradesPage } from '../store';
 import { choreCount, chores } from './chores';
 import { CoinGlyph, XpGlyph, fmt } from './common';
@@ -30,7 +30,7 @@ export function PageIcon({ page, size = 40 }: { page: UpgradesPage; size?: numbe
 }
 
 const CODEX_ICON: Record<CodexTab, string> = { bestiary: 'skull', handbook: 'folio', towers: 'pennant', materials: 'mat_pearl' };
-export const CODEX_NAME: Record<CodexTab, string> = { bestiary: 'Bestiary', handbook: 'Handbook', towers: 'Towers', materials: 'Materials' };
+export const CODEX_NAME: Record<CodexTab, string> = { bestiary: 'Bestiary', handbook: 'Handbook', towers: 'Tower lore', materials: 'Materials' };
 
 export function CodexIcon({ tab, size = 40 }: { tab: CodexTab; size?: number }) {
   return <Sprite name={CODEX_ICON[tab]} size={Math.round(size * 0.75)} />;
@@ -42,6 +42,8 @@ interface Item {
   name: string;
   status: string;
   hot?: boolean;
+  /** Not there for this climber yet: shown, and says what brings it. */
+  locked?: boolean;
   icon: (size: number) => ComponentChildren;
   run: () => void;
 }
@@ -63,9 +65,10 @@ export function menuGroups(): Group[] {
   const points = unspentPoints(c);
   const skills = skillPoints(c);
   const gear = upgradesReady(game);
+  const train = chores().some((t) => t.id === 'train');
   const climber: Item[] = [
     page('char', 'Character', levels ? plural(levels, 'level ready', 'levels ready') : points ? plural(points, 'point to place', 'points to place') : `Level ${c.level}`, levels + points > 0),
-    page('skills', 'Skills', skills ? plural(skills, 'skill point', 'skill points') : 'Ranks and alterations', skills > 0),
+    page('skills', `${CLASSES[c.classId].skillWord}s`, skills ? plural(skills, 'skill point', 'skill points') : train ? 'A skill point to train' : 'Ranks and alterations', skills > 0 || train),
     page('gear', 'Gear', gear ? plural(gear, 'upgrade ready', 'upgrades ready') : 'Nothing to pay for yet', gear > 0),
   ];
   const camp: Item[] = [];
@@ -73,8 +76,9 @@ export function menuGroups(): Group[] {
     const a = c.alchemy;
     const working = a ? Object.values(a.active).filter((s) => s > 0).length : 0;
     const still = a?.still.length ?? 0;
-    camp.push(page('alchemy', 'Alchemist', still ? plural(still, 'brew at the still', 'brews at the still') : working ? plural(working, 'potion working', 'potions working') : 'The still is empty'));
-  }
+    const making = !!a?.condensing;
+    camp.push(page('alchemy', 'Alchemist', still ? plural(still, 'brew at the still', 'brews at the still') : working ? plural(working, 'potion working', 'potions working') : making ? 'Condensing knowledge' : 'The still is empty'));
+  } else camp.push({ id: 'alchemy', name: 'Alchemist', status: 'Comes with your first tower cleared', locked: true, icon: (size) => <Sprite name="potionVoid" size={Math.round(size * 0.75)} />, run: () => {} });
   camp.push(page('rift', 'Timewarp', c.rift.warps ? plural(c.rift.warps, 'warp ready', 'warps ready') : `Rift ${Math.floor(c.rift.gauge)}%`, riftCalls(c)));
   if (pageOpen('hunt')) {
     const perks = perksReady(game);
@@ -157,7 +161,7 @@ function Hub() {
             </h2>
             <div class="mn-tiles">
               {g.items.map((it) => (
-                <button type="button" key={it.id} class={`mn-tile ${it.hot ? 'hot' : ''}`} data-track={`menu-${it.id}`} onClick={it.run}>
+                <button type="button" key={it.id} class={`mn-tile ${it.hot ? 'hot' : ''} ${it.locked ? 'locked' : ''}`} disabled={it.locked} data-track={`menu-${it.id}`} onClick={it.run}>
                   <span class="mn-ico">{it.icon(size)}</span>
                   <span class="mn-words">
                     <b>{it.name}</b>
@@ -194,7 +198,7 @@ function Drawer() {
                 {g.name}
               </div>
               {g.items.map((it) => (
-                <button type="button" key={it.id} class={`mn-row ${it.hot ? 'hot' : ''}`} data-track={`menu-${it.id}`} onClick={it.run}>
+                <button type="button" key={it.id} class={`mn-row ${it.hot ? 'hot' : ''} ${it.locked ? 'locked' : ''}`} disabled={it.locked} data-track={`menu-${it.id}`} onClick={it.run}>
                   <span class="mn-ico">{it.icon(34)}</span>
                   <span class="mn-words">
                     <b>{it.name}</b>
@@ -223,13 +227,16 @@ export function Dock() {
     closeUpgrades();
     closeCodex();
   };
-  const group = (g: PageGroup) => () => openGroup(g);
+  // As the Upgrades button does: the page where something waits, unless the one last shown has something too.
+  const group = (g: PageGroup) => () => {
+    const waits = todo.filter((t) => GROUP_PAGES[g].includes(t.page));
+    openGroup(g, waits.length && !waits.some((t) => t.page === lastPageIn(g)) ? waits[0].page : undefined);
+  };
   const tabs: { id: string; name: string; n?: number; icon: ComponentChildren; run: () => void }[] = [
     { id: 'climb', name: 'Climb', icon: <Sprite name="logo" size={size} />, run: home },
     { id: 'climber', name: 'Upgrades', n: climberReady, icon: <PageIcon page="gear" size={size + 4} />, run: group('climber') },
     { id: 'camp', name: 'Camp', n: campReady, icon: <PageIcon page="rift" size={size + 2} />, run: group('camp') },
     { id: 'codex', name: 'Codex', icon: <Sprite name="folio" size={size} />, run: () => openCodex() },
-    { id: 'settings', name: 'Settings', icon: <Sprite name="cog" size={size} />, run: () => { home(); openSettings(); } },
   ];
   return (
     <nav class="mn-dock" aria-label="Sections">
@@ -237,7 +244,7 @@ export function Dock() {
         <button type="button" key={t.id} class={`mn-tab ${here === t.id ? 'on' : ''}`} aria-current={here === t.id ? 'page' : undefined} data-track={`dock-${t.id}`} onClick={t.run}>
           <span class="mn-ico">{t.icon}</span>
           <b>{t.name}</b>
-          {!!t.n && <i class="mn-n">{t.n}</i>}
+          {t.n !== undefined && <i class={`mn-n ${t.n ? '' : 'none'}`}>{t.n || ''}</i>}
         </button>
       ))}
     </nav>

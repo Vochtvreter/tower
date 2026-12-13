@@ -2292,7 +2292,7 @@ button.hunt-go:hover i { opacity: 1; }
 .mn-dhead { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 3px solid var(--amber); }
 .mn-dhead h1 { flex: 1; font-size: 14px; letter-spacing: 4px; color: var(--amber); }
 .mn-dbody { flex: 1; min-height: 0; overflow: hidden auto; padding: 4px 0 10px; }
-.mn-dgroup { padding: 8px 14px 2px; font-family: var(--pix); font-size: 10px; letter-spacing: 3px; color: var(--stone); text-transform: uppercase; }
+.mn-dgroup { padding: 10px 14px 3px; font-family: var(--pix); font-size: 12px; letter-spacing: 3px; color: var(--amber-hi); text-transform: uppercase; }
 .mn-row { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 4px 14px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
 .mn-row:hover { background: var(--panel-2); }
 .mn-row .mn-ico { width: 34px; height: 34px; }
@@ -2302,17 +2302,19 @@ button.hunt-go:hover i { opacity: 1; }
 
 /* the tab bar: in the top bar, where the logo was */
 .mn-dock { position: absolute; left: 10px; top: 0; height: 52px; z-index: 60; display: flex; }
-.mn-tab { position: relative; min-width: 96px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 10px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.mn-tab { position: relative; min-width: 96px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 10px; border: 0; background: none; color: var(--text); cursor: pointer; }
 .mn-tab b { font-family: var(--pix); font-weight: 400; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
 .mn-tab:hover { color: var(--text); }
 .mn-tab.on { color: var(--amber-hi); background: var(--panel-2); box-shadow: inset 0 -4px 0 var(--amber); }
 .mn-tab .mn-ico { width: 26px; height: 26px; }
 .mn-n { min-width: 18px; height: 18px; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center; background: var(--amber); color: var(--ink); font-family: var(--pix); font-size: 10px; font-style: normal; }
+.mn-n.none { visibility: hidden; }
+.mn-tile.locked, .mn-row.locked { opacity: 0.5; cursor: default; }
 .menu-dock .hud-logo { visibility: hidden; }
 .menu-dock .hud-title { left: 610px; transform: none; font-size: 12px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
-/* its windows open under the top bar, which stays in view with the tabs */
-.menu-dock .upg, .menu-dock .cx { top: 56px; }
-.menu-dock .screen.main.covered > .hud { content-visibility: visible; }
+/* its windows keep their full height (their pages are laid out for it) and the tabs stand in their header, where the title was */
+.menu-dock .upg-head > h1 { visibility: hidden; width: 452px; flex: none; margin: 0; }
+.menu-dock .mn-dock { background: var(--panel); }
 
 /* the Codex */
 .cx { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--night); color: var(--text); font-family: var(--body); font-size: 18px; line-height: 1.15; }
@@ -2497,7 +2499,8 @@ button.cx-drop:not(:disabled) { cursor: pointer; } button.cx-drop:not(:disabled)
 .portrait.side .mn-drawer { left: auto; right: 0; top: 0; bottom: 0; width: 560px; max-height: none; }
 .portrait.side .mn-dock { left: 96px; height: 46px; }
 .portrait.side .mn-tab { min-width: 108px; }
-.portrait.side.menu-dock .upg, .portrait.side.menu-dock .cx { top: 50px; }
+.portrait.side.menu-dock .upg-head { padding-left: 596px; }
+
 .portrait.side .cx-head { min-height: 50px; }
 .portrait.side .cx-tabs { flex: none; } .portrait.side .cx-tab { flex: none; flex-direction: row; gap: 6px; padding: 0 12px; } .portrait.side .cx-tab b { letter-spacing: 1px; }
 .portrait.side .cx-head .mn-gap { display: block; }

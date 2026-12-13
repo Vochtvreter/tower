@@ -139,7 +139,7 @@ export function dropLines(c: Character, towerId: string, floor: number, type: st
   return out;
 }
 
-/** A number of kills in words: "every kill", "1 kill in 4". */
+/** A number of kills in words: "every kill", "about 1 kill in 4". */
 export function everyText(every: number): string {
-  return every <= 1.05 ? 'every kill' : `1 kill in ${every < 10 ? Math.round(every * 10) / 10 : Math.round(every)}`;
+  return every <= 1.05 ? 'every kill' : `about 1 kill in ${Math.round(every)}`;
 }

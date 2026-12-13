@@ -54,3 +54,14 @@ players find their way; the winner becomes the game's menu and the others go.
 
 - 2026-12-13: the three menus and the Codex built behind the switch (M1 to
   M5). Left: M6, M7, the test rounds, picking one.
+
+### Test round 1 (2026-12-13)
+
+Nine simulated players (three new, three active, three veterans; desktop, an upright phone and a phone on its
+side) tried all three. First choice: tab bar 5, drawer 4, hub 0 (the hub was last for 8 of 9: a full screen
+half empty, and the climb hidden). Fixed from it: the tab bar's windows keep their full height (pages were cut
+off); its Upgrades tab opens where something waits and Camp where it was left; no second Settings; the hub and
+the drawer keep every page in the Upgrades window's row (the split cost a press between Gear and the
+alchemist); the alchemist shows as locked before it comes; the Codex says what a material pays for, labels
+what is held, rounds drop chances, names a tower's rule as the tower's, and lists only rules already met.
+Reports: project files, `menu-design/round1/`.
