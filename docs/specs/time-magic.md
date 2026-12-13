@@ -151,7 +151,7 @@ As first built:
 - **R9 (Must)** A warp is `WARP_GAIN` of game time gained beyond 1x
   (default 90 minutes: 30 minutes at 4x, or 90 at 2x). It is spent at
   `speed − 1` game seconds per real second, only while the climb moves
-  (climbing, the gate's countdown with auto-climb on), never while the game
+  (climbing, the gate's countdown), never while the game
   is held (meditation, a notice, another screen).
 - **R10 (Must)** Activating a warp sets the speed to 4x. While it runs, the
   player can switch to 2x to stretch it, or to 1x to pause it. When it is

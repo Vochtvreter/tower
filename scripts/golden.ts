@@ -13,7 +13,6 @@ const hash = (x: unknown) => createHash('sha1').update(JSON.stringify(x)).digest
 /** A climb stepped at 60 frames a second from a save, the whole run hashed every half second. */
 function frames(saveJson: string, towerId: string, climbs: number): string {
   const g: Game = { save: migrateSave(JSON.parse(saveJson) as Save)!, run: null };
-  g.save.autoClimb = false;
   if (!enterTower(g, towerId)) return 'not open';
   const h = createHash('sha1');
   for (let n = 0; n < climbs; n++) {
