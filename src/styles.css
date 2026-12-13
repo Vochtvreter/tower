@@ -1742,15 +1742,24 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .moonlit .plate .bar.hp { box-shadow: 0 0 0 2px var(--ink), 0 0 0 3px rgba(255, 226, 214, .38); }
 /* On the Towers screen a blood tower is its pale tower's shape, stained red (a still picture, nothing zooms it). */
 /* A partial stain, so the five keep their own colours under the red (Blood Moon round 1, Ada: five salmon bricks). */
-.t-shape.moonlit { filter: sepia(.75) hue-rotate(-38deg) saturate(2.1) brightness(.85); }
+.t-shape.moonlit > :not(.t-blood):not(.outline), .t-shape.moonlit .t-stack > .t-floor { filter: sepia(.75) hue-rotate(-38deg) saturate(2.1) brightness(.85); }
+.t-shape.moonlit > .t-grid.outline { filter: sepia(.75) hue-rotate(-38deg) saturate(2.1) brightness(.85) drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)); }
 /* No stain can make the Fangs' teal and the Beacon's green-slate red without making them olive twins (playtest round 3,
    Ada and Dana: an olive pair and a green box over the Beacon's foot), so the two are painted in moonlit colours of
    their own: the Fangs in dark wine stone with pale red slits and bronze bridges, the Beacon in rust-red stone with
    gold windows over a blood-red sea. */
-.t-shape.theme-fangs.moonlit, .t-shape.theme-beacon.moonlit { filter: none; }
+.t-shape.theme-fangs.moonlit > *, .t-shape.theme-beacon.moonlit > * { filter: none; }
+.t-shape.theme-fangs.moonlit > .outline, .t-shape.theme-beacon.moonlit > .outline { filter: drop-shadow(4px 0 0 var(--ink)) drop-shadow(-4px 0 0 var(--ink)) drop-shadow(0 -4px 0 var(--ink)); }
+/* What the moon did to each tower (scenery/moonTowers.ts): one still picture over the silhouette, in its own colours. */
+.t-blood { position: absolute; z-index: 1; pointer-events: none; image-rendering: pixelated; background: 0 0 / 100% 100% no-repeat; }
+/* The Spire's roof is torn off (the picture has its stump and the pieces in the air); the Fangs' bridges are eaten by web;
+   one of the Ziggurat's chains has snapped; the Needle's star has gone red. */
+.t-shape.theme-spire.moonlit .t-spire { visibility: hidden; }
+.t-shape.theme-fangs.moonlit .sil.open-bridge { background: none; }
+.t-shape.theme-ziggurat.moonlit .chain:first-child { align-self: start; height: 52px; }
+.t-shape.theme-needle.moonlit .needle-star { background: #ff6a5a; }
 .t-shape.theme-fangs.moonlit .sil, .t-shape.theme-beacon.moonlit .sil { background: #2a1420; }
 .t-shape.theme-fangs.moonlit .sil.open { background: repeating-linear-gradient(90deg, transparent 0 9px, #ff9aa6 9px 15px, transparent 15px 24px) 0 10px / 24px 8px, var(--sc-bricks) 0 0 / 48px 28px, #5a1f30; }
-.t-shape.theme-fangs.moonlit .sil.open-bridge { background: #8a4a26; }
 .t-shape.theme-fangs.moonlit .t-glow.cold { background: radial-gradient(ellipse at 50% 60%, rgba(255, 110, 130, .18) 0, transparent 68%); }
 .t-shape.theme-beacon.moonlit .sil.open-sea { background: repeating-linear-gradient(90deg, transparent 0 9px, #ffd27a 9px 15px, transparent 15px 24px) 0 10px / 24px 8px, var(--sc-bricks) 0 0 / 48px 28px, #9a4a36; }
 .t-shape.theme-beacon.moonlit .lantern.lit { box-shadow: inset 0 0 0 6px #9a4a36; }
