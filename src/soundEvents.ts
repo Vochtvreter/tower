@@ -32,8 +32,18 @@ export type Sfx =
   | 'chain'
   | 'beam'
   | 'shatter'
-  /** A moon-touched monster's moon move (blood-moon.md, B8). */
+  /** A moon-touched monster's moon move (blood-moon.md, B8), when its monster has no sound of its own for it. */
   | 'moon'
+  // moon moves, by what the move is (`MOON_SFX`): a summons, a mending, a curse, a snare, stone, bones knitting, a burst, a beam, a charged blow landing
+  | 'moonCall'
+  | 'moonMend'
+  | 'moonHex'
+  | 'moonSnare'
+  | 'moonStone'
+  | 'moonKnit'
+  | 'moonBurst'
+  | 'moonBeam'
+  | 'moonHeavy'
   /** The red moon falling on the climber at the Blood Needle's top (blood-moon.md, B21). */
   | 'moonfall'
   // blows landing
@@ -63,6 +73,38 @@ export type Sfx =
 const ATTACK: Record<ClassId, Sfx> = { knight: 'swing', spellwright: 'cast', hunter: 'shoot' };
 
 /** The sound of each enemy's attack. Every enemy but the bosses needs one here (a new one missing does not compile). */
+/** What each monster's moon move sounds like (blood-moon.md, B8): keyed by its type, so a new monster needs one. */
+export const MOON_SFX: Record<EnemyType, Sfx> = {
+  slime: 'moonBurst',
+  bat: 'moonMend',
+  bones: 'moonKnit',
+  wraith: 'moonHex',
+  warden: 'moonCall',
+  spider: 'moonSnare',
+  serpent: 'moonSnare',
+  gargoyle: 'moonStone',
+  matriarch: 'moonCall',
+  crab: 'moonStone',
+  jelly: 'moonBurst',
+  drowned: 'moonHex',
+  keeper: 'moonBeam',
+  scarab: 'moonSnare',
+  mummy: 'moonSnare',
+  priest: 'moonMend',
+  king: 'moonCall',
+  glass: 'moonBeam',
+  eye: 'moonHex',
+  herald: 'moonCall',
+  eclipse: 'moonHex',
+};
+
+/** The sound of a moon move just made: the Eclipse's moon falls with a boom of its own and its shards break out with the glass's shatter (B21); a charged blow lands heavy; the rest by their monster. */
+function moonSfx(by: NonNullable<Run['moonBy']>): Sfx {
+  if (by.type === 'eclipse' && by.move === ECLIPSE.shards) return 'shatter';
+  if (by.landed) return by.type === 'eclipse' ? 'moonfall' : 'moonHeavy';
+  return (MOON_SFX as Partial<Record<string, Sfx>>)[by.type] ?? 'moon';
+}
+
 const FOE_ATTACK: Record<Exclude<EnemyType, BossType>, Sfx> = {
   slime: 'squelch',
   bat: 'screech',
@@ -179,8 +221,7 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
   // A pack behind the one in front: one sound for its blows this frame, the nearest one's.
   if ((run.packSeq ?? 0) > prev.packBlows && run.pack?.length) out.push((FOE_ATTACK as Partial<Record<string, Sfx>>)[run.pack[0].type] ?? 'thump');
 
-  // The Eclipse's moon falls with a boom of its own, and its shards break out of it with the glass's shatter (B21).
-  if ((run.moonSeq ?? 0) > prev.moonMoves) out.push(run.moonBy?.type !== 'eclipse' ? 'moon' : run.moonBy.move === ECLIPSE.shards ? 'shatter' : run.moonBy.landed ? 'moonfall' : 'moon');
+  if ((run.moonSeq ?? 0) > prev.moonMoves) out.push(run.moonBy ? moonSfx(run.moonBy) : 'moon');
 
   if (run.kills > prev.kills) out.push(run.dying?.boss ? 'bosskill' : 'kill');
   else if (sameFoe && run.enemyHurtSeq > prev.foeHurts) out.push(run.fx.some((f) => f.id > prev.fxSeq && f.kind === 'crit') ? 'crit' : 'hit');

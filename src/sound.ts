@@ -254,6 +254,62 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
     v.tone({ wave: 'sine', f: 330, to: 311, dur: 0.6, vol: 0.07, attack: 0.05 });
     v.noise({ type: 'bandpass', f: 900, to: 400, q: 3, dur: 0.35, vol: 0.06, at: 0.05 });
   },
+  moonCall: (v) => {
+    // A summons: a low horn swelling upward, and a flutter of something answering.
+    v.tone({ wave: 'sawtooth', f: 98, to: 147, dur: 0.5, vol: 0.07, attack: 0.08 });
+    v.tone({ wave: 'triangle', f: 196, to: 294, dur: 0.5, vol: 0.06, attack: 0.08 });
+    for (const at of [0.3, 0.36, 0.42, 0.48]) v.noise({ type: 'bandpass', f: 1400 + at * 2000, q: 4, dur: 0.04, vol: 0.07, at });
+  },
+  moonMend: (v) => {
+    // A mending: a wet draw and two soft notes rising.
+    v.noise({ type: 'bandpass', f: 500, to: 1100, q: 2, dur: 0.3, vol: 0.08, attack: 0.05 });
+    v.tone({ wave: 'sine', f: 311, dur: 0.18, vol: 0.08, attack: 0.02, at: 0.08 });
+    v.tone({ wave: 'sine', f: 415, dur: 0.3, vol: 0.08, attack: 0.02, at: 0.22 });
+  },
+  moonHex: (v) => {
+    // A curse: two notes a half step apart sliding down, with breath over them.
+    v.tone({ wave: 'sine', f: 622, to: 466, dur: 0.5, vol: 0.06, attack: 0.04 });
+    v.tone({ wave: 'sine', f: 659, to: 494, dur: 0.5, vol: 0.06, attack: 0.04 });
+    v.noise({ type: 'highpass', f: 2400, dur: 0.4, vol: 0.04, attack: 0.1 });
+  },
+  moonSnare: (v) => {
+    // A snare: something whips out, pulls tight and creaks.
+    v.noise({ type: 'bandpass', f: 800, to: 3800, q: 3, dur: 0.12, vol: 0.14 });
+    v.tone({ wave: 'triangle', f: 180, to: 320, dur: 0.1, vol: 0.1, at: 0.12 });
+    v.tone({ wave: 'square', f: 90, to: 82, dur: 0.22, vol: 0.04, at: 0.2 });
+  },
+  moonStone: (v) => {
+    // Stone: a grind, then it sets with a dull knock.
+    v.noise({ type: 'lowpass', f: 420, to: 180, dur: 0.35, vol: 0.2, attack: 0.04 });
+    v.tone({ wave: 'sine', f: 110, to: 60, dur: 0.16, vol: 0.2, at: 0.32 });
+    v.noise({ type: 'bandpass', f: 1200, q: 2, dur: 0.04, vol: 0.1, at: 0.32 });
+  },
+  moonKnit: (v) => {
+    // Bones knitting: dry clicks climbing, quicker and quicker.
+    [0, 0.1, 0.18, 0.24, 0.29, 0.33].forEach((at, i) => {
+      v.noise({ type: 'highpass', f: 2200, dur: 0.02, vol: 0.14, at });
+      v.tone({ wave: 'triangle', f: 300 + i * 70, dur: 0.04, vol: 0.07, at });
+    });
+  },
+  moonBurst: (v) => {
+    // A burst: a wet pop and what it throws pattering down.
+    v.noise({ type: 'bandpass', f: 1500, to: 300, q: 1.2, dur: 0.16, vol: 0.3 });
+    v.tone({ wave: 'sine', f: 240, to: 70, dur: 0.14, vol: 0.14 });
+    for (const at of [0.18, 0.24, 0.31]) v.noise({ type: 'bandpass', f: 900, q: 5, dur: 0.03, vol: 0.08, at });
+  },
+  moonBeam: (v) => {
+    // A beam: a thin note searing upward, a little out of tune with itself.
+    v.tone({ wave: 'sawtooth', f: 440, to: 880, dur: 0.4, vol: 0.05, attack: 0.03 });
+    v.tone({ wave: 'sine', f: 447, to: 905, dur: 0.4, vol: 0.07, attack: 0.03 });
+    v.noise({ type: 'bandpass', f: 2600, to: 5200, q: 3, dur: 0.4, vol: 0.06, attack: 0.05 });
+  },
+  moonHeavy: (v) => {
+    // A charged blow lands: a rush of air, then iron and a boom under it.
+    v.noise({ type: 'bandpass', f: 600, to: 2400, q: 1.5, dur: 0.14, vol: 0.16 });
+    v.tone({ wave: 'sine', f: 120, to: 40, dur: 0.4, vol: 0.3, at: 0.12 });
+    v.noise({ type: 'lowpass', f: 1200, to: 200, dur: 0.3, vol: 0.24, at: 0.12 });
+    v.tone({ wave: 'square', f: 740, to: 700, dur: 0.25, vol: 0.04, at: 0.12 });
+  },
   moonfall: (v) => {
     // The red moon falls: a howl dropping into a deep boom, and the room ringing after it.
     v.tone({ wave: 'sawtooth', f: 440, to: 90, dur: 0.4, vol: 0.07, attack: 0.02 });
