@@ -10,7 +10,7 @@ import type { Run } from '../../game/types';
 import { currentRoom, firstBossFight, hasKeystone, hero } from '../../game/sim';
 import { game, tipProps, useFrame } from '../../store';
 import { packTip } from '../moonWords';
-import { compact } from '../common';
+import { dmgText } from '../lens';
 import { phaseIcon } from '../huntArt';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
@@ -104,7 +104,7 @@ export function BossPlate() {
     <div ref={box} class="room-plate boss-plate">
       <div class="room-title">
         <span class="pix16b shadowed">{finalOf(run.towerId)?.boss.name ?? FINAL_BOSS.name}</span>
-        <span class="boss-hp">{e ? compact(Math.max(0, Math.ceil(e.hp))) : ''}</span>
+        <span class="boss-hp">{e ? dmgText(Math.max(0, e.hp)) : ''}</span>
       </div>
       <div class="boss-bar">
         {FINAL_PHASES.map((p, i) => {

@@ -1,0 +1,76 @@
+/**
+ * The scale health and damage are shown on (the owner's call, 2026-12-13: the numbers had grown to hundreds of
+ * thousands of health and billions on a boss). Nothing in a fight reads it: the climb plays in its own numbers, and
+ * only what the screen says goes through here, so pacing cannot move with it.
+ */
+
+import { SHOWN_DIV, SHOWN_POWER } from './data';
+import type { HeroStats } from './types';
+
+/**
+ * Where each scale meets the plain numbers divided by `SHOWN_DIV`: about a level 1 climber's health, power, speed and
+ * armor, so a new climber's numbers are still big enough to tell apart (anchored at the first tower's top, a new
+ * climber had 42 health and hit for 5).
+ */
+const HEALTH_AT = 180;
+const POWER_AT = 15;
+const SPEED_AT = 1;
+const ARMOR_AT = 10;
+
+/** A total as it is shown: the plain total over `SHOWN_DIV` at `at`, and growing from there by the power `SHOWN_POWER`. */
+export function squash(x: number, at: number): number {
+  if (x <= 0) return 0;
+  return (at / SHOWN_DIV) * Math.pow(x / at, SHOWN_POWER);
+}
+
+/**
+ * What a climber's numbers are multiplied by to be shown. They are the climber's own: everything counted in its
+ * health (its health, wards and healing, what a monster's blow takes) by `hp`, everything counted in its damage (its
+ * hits, burns, a monster's health) by `dmg`, so a hit takes the same share of a bar that it does in the fight and
+ * what is shown adds up. A monster's numbers are therefore shown beside this climber: the same monster shows less
+ * health to a stronger one. `power` and `armor` are for those two stats alone.
+ */
+export interface Shown {
+  hp: number;
+  dmg: number;
+  power: number;
+  armor: number;
+}
+
+const factor = (x: number, at: number) => (x > 0 ? squash(x, at) / x : 1);
+
+export function shownOf(stats: Pick<HeroStats, 'maxHp' | 'power' | 'speed' | 'armor'>): Shown {
+  return {
+    hp: factor(stats.maxHp, HEALTH_AT),
+    dmg: factor(stats.power * stats.speed, POWER_AT * SPEED_AT),
+    power: factor(stats.power, POWER_AT),
+    armor: factor(stats.armor, ARMOR_AT),
+  };
+}
+
+/** An amount as shown: whole, and never nothing for something (a hit of 0.3 is a 1). */
+export function shownAmount(raw: number, by: number): number {
+  const n = Math.round(raw * by);
+  return n === 0 && raw > 0 ? 1 : n;
+}
+
+/** A line of text with its first number put on a scale ("Cleave 13358880 crit" as "Cleave 1337 crit"), as written otherwise. */
+export function shownLine(text: string, by: number, format: (n: number) => string = String): string {
+  return text.replace(/\d+/, (d) => format(shownAmount(+d, by)));
+}
+
+/** A stat's total as shown: health, power and armor on their scales, the others as they are. */
+export function shownTotal(stat: string, raw: number): number {
+  if (stat === 'health') return squash(raw, HEALTH_AT);
+  if (stat === 'power') return squash(raw, POWER_AT);
+  if (stat === 'armor') return squash(raw, ARMOR_AT);
+  return raw;
+}
+
+/** A part of a stat (a level's growth, a gear line's size, regen in health a second) as shown beside the climber's total of it. */
+export function shownPart(stat: string, raw: number, by: Shown): number {
+  if (stat === 'health' || stat === 'regen') return raw * by.hp;
+  if (stat === 'power') return raw * by.power;
+  if (stat === 'armor') return raw * by.armor;
+  return raw;
+}

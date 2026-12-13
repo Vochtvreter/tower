@@ -4,6 +4,8 @@
  * (every material, where it drops, what is held).
  */
 
+import { shownPart } from '../game/sim';
+import { lens } from './lens';
 import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, UP_PAY, monsterName, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
 import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
@@ -28,7 +30,8 @@ const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 function lineFigure(c: Character, line: LineDef, rank: number): { value: string; label: string; color: string } {
   const at = lineAt(c, line, rank);
   const stat = BONUS_STATS.find((s) => line.stats?.[s] !== undefined);
-  if (stat) return { value: `+${statText(stat, at.stats[stat] ?? 0)}`, label: STAT_INFO[stat].name.toLowerCase(), color: STAT_INFO[stat].color };
+  // A line's size is shown beside the climber's total of its stat, on the same scale (`shown.ts`).
+  if (stat) return { value: `+${statText(stat, shownPart(stat, at.stats[stat] ?? 0, lens()))}`, label: STAT_INFO[stat].name.toLowerCase(), color: STAT_INFO[stat].color };
   const fx = at.fx!;
   return { value: `${fx.id === 'haste' ? '−' : '+'}${pct(fx.value)}`, label: FX_LABEL[fx.id] ?? fx.id, color: FX_COLOR };
 }

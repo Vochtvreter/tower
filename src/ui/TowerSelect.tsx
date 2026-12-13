@@ -9,7 +9,7 @@ import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { phaseIcon } from './huntArt';
 import { css } from './css';
-import { LeaveAsk } from './gate';
+import { LeaveAsk, OnwardSwitch } from './gate';
 import { THEME_LOOKS } from './themes';
 import { moonIntro } from './moonWords';
 import type { JSX } from 'preact';
@@ -291,6 +291,8 @@ export function TowerSelect() {
               {c.name} the {CLASSES[c.classId].name}, level {c.level}
             </div>
           </div>
+          {/* Farm the tower the climber stands at, or progress by itself: reachable here at any time (the gate's rest is short). */}
+          <OnwardSwitch />
 
           {/* Once the final boss has fallen, the five towers again under the Blood Moon, and a switch between the sets. */}
           {open > 1 && (

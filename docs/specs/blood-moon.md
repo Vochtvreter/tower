@@ -199,9 +199,15 @@ by the red moon, climbed by the same climber with everything it has.
   tier harder and blows taken as much softer), Gravestone (an enemy under
   2% a tier of its health falls, a boss under half that, never the final
   boss). Small stones: 2% a tier of health, armor, power or speed, or 1
-  crit a tier. Stones drop in the blood towers at the tower's tier (I in
-  VI to V in X): 1 in 20 kills, four times that from elites, every boss;
-  40% are large. The pouch holds 60; past that a find is ground. Dust:
+  crit a tier. Stones drop in the blood towers: 1 in 80 kills, four times that
+  from elites, every boss; 40% are large. A stone's tier is rolled round
+  the tower's own (I in VI to V in X; the owner's call, 2026-12-13): each
+  tier above it a quarter as likely as the one before (`STONE_TIER_UP`),
+  each tier below it half as likely (`STONE_TIER_DOWN`), so every tower
+  can drop every tier and a player chooses between a quick tower with
+  long odds of a high stone and a slow one with good odds
+  (`stoneTierOdds`, `rollStoneTier`; `scripts/stones.cjs` measures the
+  farm). The pouch holds 60; past that a find is ground. Dust:
   grinding gives 2, 4, 8, 16, 32 by tier (the junk box, Grind all, and
   undo while the dust is unspent); a recut (one shard's colour anew) costs
   twice a stone's grind, a graft (a pouch stone takes a place and keeps the
@@ -586,6 +592,20 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   light (it is worn everywhere), the candles' flicker and the rune's
   pulse. The other four blood towers and the Towers screen are still the
   stained pale ones.
+- 2026-12-13: the Blood Fangs' rooms rebuilt the same way
+  (`MOON_SETS.fangs`, `scenery/towers/bloodfangs.ts`): the Twin Fangs' own
+  fieldstone, floor and witch-light, with the breach and the slits on a red
+  night and the bleeding moon, thorned vines for the ivy, webs in the
+  corners (none over a ladder), egg sacs and thorns through the floor; on
+  the canvas swaying cocoons, the eggs' pulse and dust in the shaft. Three
+  halls and their mirrors, the boss's hall and the corridor; seen in a
+  browser: the gate, five halls and ladder rooms, and a phone upright (the
+  boss's hall and the corridor only by the scenery test). `moonRoomFx` no
+  longer reads the dress through every frame to find its tree (a
+  `JSON.stringify` a frame, the Blood Spire's too). Frame cost in a hall at
+  1920x1080 under a 4x CPU throttle, no GPU, three runs each: about 4% more
+  main-thread work than main, inside the runs' spread. The Beacon, Ziggurat
+  and Needle and the Towers screen are still the stained pale ones.
 - 2026-12-13: the Pentagram page rebuilt after the design page's look (the
   owner asked where the design had gone: the rules were built from it on
   2026-12-12, the page as a plain diagram). The board is pixel art on one
@@ -609,3 +629,33 @@ in one to five tries, the Spellwright needs about ten): `ISSUES.md`.
   29.2 to 34.4; every tower cleared. One seed moves single towers by
   hours, so this shows no wall, not a pacing figure. The bot recuts only a
   dark line between two stones now.
+- 2026-12-13: a stone's tier is rolled round its tower's own (the owner's
+  call: with the tier fixed by tower the only place to farm the best
+  stones was the last tower; an easy tower should drop low tiers more
+  often than high ones and the player choose between farming fast with
+  long odds or slow with good ones). `stoneTierOdds`: each tier above the
+  tower's a quarter as likely as the one before, each below half
+  (`STONE_TIER_UP`, `STONE_TIER_DOWN`), so the Blood Spire gives I to V at
+  75 / 19 / 4.7 / 1.2 / 0.3% and the Blood Needle 3 / 6 / 13 / 26 / 52%.
+  Kills, chests and time away all roll through `rollStoneTier`. Measured
+  with `scripts/stones.cjs` (the bot after clearing all five, two game
+  hours a tower, one seed): 290 stones an hour in the Blood Spire down to
+  16 to 27 in the Blood Needle, which is 0.8 tier V stones an hour in the
+  Spire, 2 in the Fangs, 4 to 5 in the Beacon, 7 to 13 in the Ziggurat
+  and 8 to 14 in the Needle; a board of ten tier V stones by the bot's
+  rule (no transmuting) is about 30 game hours of the Spire, 12 of the
+  Fangs, 6 of the Beacon and 2 to 4 of the last two. Pacing with the bot
+  (`blood.cjs`, seed 1), fixed tier then rolled, on the same build: Knight
+  77.3 to 72.3 game hours, Spellwright 91.5 to 99.4, Demon Hunter 48.0 to
+  43.9; every tower cleared. The owner then had stones made rarer, the
+  same day: an ordinary kill drops one in 80 (`STONE_DROP`, from one in
+  20; an elite still four times that, a boss always). Measured again the
+  same way: 110 to 125 stones an hour in the Blood Spire (its boss, beaten
+  sixty times an hour, gives half of them), 100 in the Fangs, 60 to 67 in
+  the Beacon, 21 to 41 in the Ziggurat and 4 in the Needle, which is 0.35
+  tier V stones an hour in the Spire, 0.9 in the Fangs, 2 in the Beacon,
+  2.5 to 4.8 in the Ziggurat and 2 in the Needle; a tier V board by the
+  bot's rule is about 75 game hours of the Spire, 28 of the Fangs, 15 of
+  the Beacon, 6 to 11 of the Ziggurat and 12 of the Needle. Pacing: Knight
+  74.2 game hours, Spellwright 73.9, Demon Hunter 55.6; every tower
+  cleared.

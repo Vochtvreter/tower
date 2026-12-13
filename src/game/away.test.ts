@@ -110,12 +110,9 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
   it('pays an absence about what the same time away with the game open earns, and no more past the cap', () => {
     const open = fresh();
     const closed = fresh();
-    // A climber that has never set out is paid nothing, nor one that waits for the player at the gate.
+    // A climber that has never set out is paid nothing.
     expect(payAbsence(closed, 0, h)).toBeNull();
     closed.save.runCount = 1;
-    closed.save.autoClimb = false;
-    expect(payAbsence(closed, 0, h)).toBeNull();
-    closed.save.autoClimb = true;
     // An hour away with the game running, at the full rate.
     open.away = 1;
     const played = play(open, h);

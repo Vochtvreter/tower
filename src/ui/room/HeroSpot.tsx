@@ -10,7 +10,8 @@ import { CLASSES } from '../../game/data';
 import { hero, wardTop } from '../../game/sim';
 import { game, heroStatsNow, useFrame } from '../../store';
 import { heroMoonWords, heroView } from '../climbView';
-import { Bar, compact } from '../common';
+import { Bar } from '../common';
+import { hpText } from '../lens';
 import { css } from '../css';
 
 export function HeroSpot() {
@@ -29,7 +30,7 @@ export function HeroSpot() {
         <div class="row-between plate-text shadowed">
           <span>{c.name}</span>
           {/* from six figures on, to three, or its plate grows past the words beside it (Blood Moon round 1, Nico) */}
-          <span>{run.hp >= 100000 ? compact(run.hp) : Math.ceil(run.hp)}</span>
+          <span>{hpText(run.hp)}</span>
         </div>
         <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" ghost />
         {run.ward > 0 && <Bar value={run.ward} max={Math.max(wardTop(c, stats), run.ward)} color="#3fe0c5" class="ward" />}

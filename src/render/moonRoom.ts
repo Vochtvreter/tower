@@ -75,6 +75,29 @@ function cage(x: number, len: number, i: number, still: boolean, CEILING: number
   };
 }
 
+/** A cocoon on its thread, swaying a little: something wrapped, hung from the ceiling. */
+function cocoon(x: number, len: number, i: number, still: boolean, top: number): FxNode {
+  return {
+    box: [x, top, 0, 0],
+    clip: still ? undefined : loop(3.4, 'ease-in-out', [[0, { rot: -1.6 }], [1, { rot: 1.6 }]], { alternate: true, delay: i * 1.1 }),
+    kids: [
+      { box: [-1, 0, 3, len], paint: { fill: 'rgba(194, 190, 219, .7)' } },
+      { box: [-9, len + 3, 18, 27], paint: { fill: '#cfc9dd' } },
+      { box: [-6, len, 12, 33], paint: { fill: '#cfc9dd' } },
+      // the wrapping's turns and the shadow down one side, as one node
+      { box: [-9, len + 6, 3, 3], paint: { squares: [...[1, 4, 7].flatMap((r) => [0, 1, 2, 3, 4].map((k) => [k * 3, r * 3, r === 7 ? '#a8a4c0' : '#8a86a6'] as [number, number, string])), ...[0, 1, 2, 3, 4, 5, 6].map((r) => [15, r * 3, '#8a86a6'] as [number, number, string])] } },
+    ],
+  };
+}
+
+/** The eggs of a sac, lit from inside on a slow pulse: one node over each sac's four eggs. */
+function eggGlow(e: { x: number; y: number; flip?: boolean }, i: number, still: boolean): FxNode[] {
+  if (still) return [];
+  const k = e.flip ? -1 : 1;
+  const eggs: [number, number, string][] = [[0, 0, 'rgba(184, 255, 176, .55)'], [15 * k, 12, 'rgba(184, 255, 176, .45)'], [3 * k, 21, 'rgba(184, 255, 176, .45)'], [-15 * k, 18, 'rgba(184, 255, 176, .4)']];
+  return [{ box: [e.x + 27, e.y + 15, 6, 6], paint: { squares: eggs }, clip: loop(2.1, 'ease-in-out', [[0, { o: 0 }], [0.7, { o: 0 }], [0.85, { o: 1 }], [1, { o: 0 }]], { delay: i * 0.7 }) }];
+}
+
 /** Twelve lights going round the rune circle, slowly. */
 function runeLights(g: { x: number; y: number; w: number; h: number }, still: boolean): FxNode[] {
   if (still) return [];
@@ -91,20 +114,26 @@ function runeLights(g: { x: number; y: number; w: number; h: number }, still: bo
   return out;
 }
 
-const built = new Map<string, FxNode>();
+/** By the dress itself (`dressFor` keeps one object a room), so a frame pays a lookup and never reads the dress through. */
+const built = new WeakMap<MoonDress, Map<string, FxNode>>();
 
 /** Everything that moves in one blood room, built once for each way a room is dressed. */
 /** `ladder`: the room has a ladder up on its right, which the cages keep clear of. */
 export function moonRoomFx(m: MoonDress, still: boolean, ladder = false): FxNode {
-  const key = `${still}|${ladder}|${JSON.stringify(m)}`;
+  const key = `${still}|${ladder}`;
   const top = m.top ?? HALL_CEILING;
-  let node = built.get(key);
+  let ways = built.get(m);
+  if (!ways) built.set(m, (ways = new Map()));
+  let node = ways.get(key);
   if (!node) {
     node = {
       box: [0, 0, 0, 0],
-      kids: [...dust(m.window, still), ...drips(m.drips, still, top), ...m.cages.filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => cage(c.x, c.len, i, still, top)), ...m.ground.filter((p) => p.pic === 'rune').flatMap((p) => runeLights(p, still))],
+      kids: [...dust(m.window, still), ...drips(m.drips, still, top), ...m.cages.filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => cage(c.x, c.len, i, still, top)), ...m.ground.filter((p) => p.pic === 'rune').flatMap((p) => runeLights(p, still)),
+        ...(m.cocoons ?? []).filter((c) => !ladder || c.x < LADDER_CLEAR).map((c, i) => cocoon(c.x, c.len, i, still, top)),
+        ...(m.eggs ?? []).flatMap((e, i) => eggGlow(e, i, still)),
+      ],
     };
-    built.set(key, node);
+    ways.set(key, node);
   }
   return node;
 }

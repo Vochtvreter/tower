@@ -7,6 +7,7 @@
 import type { Dying, Enemy, Fx } from '../game/types';
 import type { DamageNumbers } from '../settings';
 import { FINAL_PHASES } from '../game/data';
+import { shownAmount, shownLine } from '../game/sim';
 import { FLOAT_PEAK, FLOAT_POP, floatFx, floatReach, floatRise, floatSize, floatWidth } from '../render/effects';
 import { lifeOf, playFx, startFx } from '../render/fx';
 import type { FxRun } from '../render/fx';
@@ -31,6 +32,8 @@ const GROUPS: readonly Group[] = ['foe', 'foeWord', 'loot', 'hero', 'heroWord'];
  * the last section).
  */
 export interface FloatPlace {
+  /** What numbers are multiplied by to be shown: the climber's damage over the enemy, its health over the climber (`shown.ts`). Plain when missing. */
+  scale?: { hp: number; dmg: number };
   pack?: boolean;
   portrait?: boolean;
   /** Which of the enemy's numbers float (Settings, `numbers`): all of them, its crits only, or none. Words, gold and the climber's numbers always do. */
@@ -61,6 +64,8 @@ export interface Float extends FxRun {
   kind: string;
   /** What it says as given (a number in full, "13358880!"), which merges add to; `text` is what it shows (`shownText`). */
   raw: string;
+  /** What a number in it is multiplied by to be shown (the climber's scale, `shown.ts`); 1 for words and gold. */
+  by: number;
   text: string;
   /** Where it was meant to start, before it was kept inside the room (`fitLeft`), so a merge that grows it fits again from there. */
   at0: number;
@@ -163,6 +168,12 @@ export function shownText(raw: string): string {
   const [v, unit] = n < 1e9 ? [n / 1e6, 'M'] : n < 1e12 ? [n / 1e9, 'B'] : [n / 1e12, 'T'];
   const figures = v < 9.995 ? v.toFixed(2) : v < 99.95 ? v.toFixed(1) : `${Math.round(v)}`;
   return `${m[1]}${figures}${unit}${m[3]}`;
+}
+
+/** A float's number put on the climber's scale first (`by`, from `shown.ts`: 1 leaves it), then shown as `shownText` does. */
+function scaledText(raw: string, by: number): string {
+  const m = by === 1 ? null : NUMBER.exec(raw);
+  return shownText(m ? `${m[1]}${shownAmount(+m[2], by)}${m[3]}` : raw);
 }
 
 /** Room pixels kept between a float and the room's edge. */
@@ -320,7 +331,7 @@ function merge(f: Float, kind: string, text: string, now: number) {
     f.kind = kind;
   }
   f.raw = `${a[1]}${+a[2] + +b[2]}${a[3] || b[3]}`;
-  f.text = shownText(f.raw);
+  f.text = scaledText(f.raw, f.by);
   f.left = fitLeft(f.at0, f.align, f.kind, f.text, f.lo);
   f.node = floatFx(f.kind, f.text, f.left, f.top, f.align);
   f.life = lifeOf(f.node);
@@ -337,11 +348,12 @@ function merge(f: Float, kind: string, text: string, now: number) {
  * would float over the enemy fades at once: nothing hangs over an empty spot.
  */
 export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: number, speed: number, leaving = false, place: FloatPlace = {}) {
+  const scale = place.scale ?? { hp: 1, dmg: 1 };
   // the words of one blow, on one line
   const items: { f: Fx; text: string; group: Group }[] = [];
   const blows = new Map<string, { f: Fx; text: string }>();
   for (const f of fresh) {
-    const text = f.kind === 'hurt' ? `-${f.text}` : f.text;
+    const text = f.kind === 'hurt' ? `-${f.text}` : f.kind === 'block' ? shownLine(f.text, scale.hp) : f.text;
     const group = groupOf(f, text);
     if (group === 'foe' && (place.numbers === 'off' || (place.numbers === 'crits' && f.kind !== 'crit'))) continue;
     if (group === 'foeWord' && (PLATE_WORDS.has(text) || PHASE_NAMES.has(text))) continue;
@@ -386,7 +398,9 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
     }
     const over = group === 'loot' && place.dying ? place.dying : e;
     const [at0, top, align, overPlate, lo = EDGE] = anchor(group, over, f.kind, place);
-    const shown = shownText(text);
+    // A number over the enemy is the climber's damage and one over the climber its health: each on the climber's scale.
+    const by = group === 'foe' ? scale.dmg : group === 'hero' ? scale.hp : 1;
+    const shown = scaledText(text, by);
     const left = fitLeft(at0, align, f.kind, shown, lo);
     s.list.push({
       ...startFx(floatFx(f.kind, shown, left, top, align), now, 1),
@@ -394,6 +408,7 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
       family: group === 'foe' || group === 'hero' || group === 'loot' ? familyOf(f.kind) : null,
       kind: f.kind,
       raw: text,
+      by,
       text: shown,
       at0,
       left,

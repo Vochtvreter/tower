@@ -232,7 +232,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   and the gear bands count that climber's clears. Read it through `hero(g)`
   (or `charOf(save)` where there is only a save); a function that works on
   a climber takes the climber. What is the player's stays on the save: the
-  seed, the speed, auto-climb, `runCount` and the climb history. The one
+  seed, the speed, `runCount` and the climb history. The one
   thing that counts across climbers is the account record, `save.cleared`
   (for each stage in `STAGES`, the classes whose climber has cleared it):
   `noteCleared` writes it where a clear is noticed (`noteReached`, for a live climb and for time away), it is
@@ -362,6 +362,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
   Its answer is shared, so never change it; and anything new it reads must
   be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
+- Shown numbers (the owner's call, 2026-12-13: numbers were far too high): health
+  and damage are shown on a smaller scale than the fights are played on.
+  `src/game/shown.ts` is the one rule (`squash`, dials `SHOWN_POWER` and
+  `SHOWN_DIV`; at 1 and 1 the game shows its real numbers): a stat's total is
+  squashed from the level-1 anchor, and within a fight every health amount
+  (the climber's health, blows taken, heals, wards) is times one factor and
+  every damage amount (hits, burns, an enemy's health) times another
+  (`shownOf`), fixed by the climber's stats, so what is shown still adds up.
+  The simulation never reads it and nothing in a save changes. The UI asks
+  `src/ui/lens.ts` (`lens()`, `hpText`, `dmgText`) or `shownTotal` /
+  `shownPart`; a feed line with an amount says its unit (`pushLog`'s `unit`).
+  Every new place that shows a health or damage amount must go through it;
+  shares and percentages need nothing. Experience, gold, materials and the
+  dials page are not scaled.
 - Wisdom and luck (`BoonId`; `POINT_IDS` is the four stats and these two, and
   `c.points` and a `Build` hold all six) take points but do not fight:
   wisdom adds to experience gained (`gainXp`), luck to kill gold, the floor
@@ -439,7 +453,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   stretch holds, and a clear from the climbs past them at that rate, as an
   open tab playing them all would, through
   `noteReached` in `run.ts`, the one writer of the best floor and a clear;
-  nothing for a climber that never set out or has auto-climb off. The store knows how
+  nothing for a climber that never set out. The store knows how
   long the game was gone from a stamp beside the save (`STAMP_KEY`: when it
   last saved and last saw the player; `settleClosed`, `settleGap` in
   `store/away.ts`). So closing the game is never better or worse than
@@ -453,8 +467,26 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   for next for the player, for a goal the player picks (`Goal`: deeper,
   experience or gold a minute, or, once the final boss shows itself, the
   share of its health an attempt takes; `goalScore` / `goalFigure`), for free, at the
-  gate between climbs (the climb waits while `ui.meditation` is set; the main
-  screen underneath is inert and held). The goal is the only choice (the
+  gate (the climbs wait while `ui.meditation` is set; the main
+  screen underneath is inert and held). Climbs loop by themselves (the
+  owner's call, 2026-12-13: there is no auto-climb switch and no button to
+  press between climbs): the gate rests `T_GATE` real seconds and the next
+  climb sets off (`idleAtGate` in `run.ts` is the one rule: only a climber's
+  very first climb and an attempt on the final boss wait for the player),
+  and nothing holds that rest but a first clear's card in front of a player
+  who is there. Meditating is the one thing that stops the climbs:
+  `openMeditation` ends a climb underway as a retreat and sits down (an
+  attempt on the final boss is finished first, `meditationWaits`), and the
+  rest starts afresh when the climber rises. So do not add anything that
+  holds the gate for a window or for activity. There is no button to start
+  the next climb either: the gate shows its rest as a line (`GateRest`) and
+  the Farm / Progress switch (`OnwardSwitch`, also on the Towers screen;
+  `c.onward`). `onwardTower` in `run.ts` is the one rule for moving on: as
+  the rest runs out at the gate of a tower the climber has cleared, the
+  climb sets off in the tower that clear opened, never from an attempt's
+  gate and never for a climber left alone past `AWAY_GRACE_MINUTES` (time
+  away skips no part of the game, and the game closed pays the tower it
+  stood at); the loop says it with a toast. The goal is the only choice (the
   owner's call): the climber is taken as they are and everything is weighed,
   and the answer is narrowed and sorted on the spot, not set up beforehand.
   The tower is part of the answer: `meditationTowers` (the newest for depth,
@@ -923,14 +955,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   stained red by `installMoonScenery` the first time the moon is seen, and
   a static shaft of moonlight with its pool on the floor, `.moonlight`,
   where the climber wears a red rim, `moonlit` on its look; a blood tower
-  with an entry in `MOON_SETS` (`scenery/sets.ts`: the Blood Spire so far)
+  with an entry in `MOON_SETS` (`scenery/sets.ts`: the Blood Spire and the Blood Fangs so far)
   is rebuilt, not tinted, as the owner's design page has it: its rooms keep
   the pale tower's stone, floor and lights, unstained
   (`.room-view.theme-<theme>.moonlit`, `.rebuilt`), and have pieces of their
   own painted by `scenery/towers/blood<tower>.ts` (`moonPics`), a still
   shaft of moonlight from the room's own window (`MoonShaft`, `shaftFloor`)
   and, on the room's canvas behind the figures, what moves: dust in the
-  shaft, drips, swinging cages, the rune's lights (`moonRoomFx` in
+  shaft, drips, swinging cages, the rune's lights, swaying cocoons, an egg sac's glow (`moonRoomFx` in
   `render/moonRoom.ts`, few nodes on purpose: each costs every frame; a test
   checks every rebuilt room's pieces, light and motion), its
   pale tower's tune a step lower and slower (`moon-<theme>`, `moonTune`),
@@ -973,7 +1005,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `givePenta` at the win and for saves past it). Small stones are in
   `heroStats` (the board's `rev` is an input); large stones act in
   `combat.ts`. The board has its own luck (`randOf(p)`), so drops do not
-  move a climb's dice. The bot uses `botPenta`, never the UI. The page
+  move a climb's dice. A stone's tier is rolled round its tower's own
+  (`rollStoneTier` from `stoneTierOdds`, dials `STONE_TIER_UP` and
+  `STONE_TIER_DOWN`; the owner's call: every tower drops every tier, a
+  quick tower with long odds of a high one, a slow tower with good odds):
+  anything that gives a stone (a kill, a chest, time away) rolls its tier
+  there, and `stoneTierOf` is only the tower's own tier.
+  `node scripts/stones.cjs --from win.json` measures the farm (stones an
+  hour by tower, hours to a tier V board); rerun it after changing the
+  drop chance, the odds or the blood towers' pacing. The bot uses `botPenta`, never the UI. The page
   (`src/ui/UpgradesPentagram.tsx`) follows the owner's design page: the
   board is pixel art on one small canvas (`src/render/pentagram.ts`, 240
   art pixels square, 20 frames a second and only while the page is open),
