@@ -25,8 +25,10 @@ export interface PactDef {
 
 export interface DemonDef {
   name: string;
-  /** What it is, in a line: the owner's word is that the five are pieces of the Unsealed. */
+  /** Its title, as the design page names it (restored 2026-12-13, the owner's call). */
   title: string;
+  /** Which piece of the Unsealed it is (the owner's word is that the five are pieces of it), for its tip. */
+  piece: string;
   /** The tier every set stone must reach (with all twenty lines lit) for it to answer. */
   tier: number;
   pacts: [PactId, PactId, PactId];
@@ -34,11 +36,11 @@ export interface DemonDef {
 }
 
 export const DEMONS: DemonDef[] = [
-  { name: 'Vesh', title: 'the Unsealed\'s voice', tier: 1, pacts: ['dirge', 'dread', 'requiem'], color: '#c07cff' },
-  { name: 'Merrow', title: 'the Unsealed\'s blood', tier: 2, pacts: ['bloodthorn', 'snare', 'tithe'], color: '#ff4d5e' },
-  { name: 'Ossuar', title: 'the Unsealed\'s weight', tier: 3, pacts: ['undertow', 'pressure', 'tidebound'], color: '#5fb0ff' },
-  { name: 'Sahn-Ka', title: 'the Unsealed\'s eye', tier: 4, pacts: ['balance', 'judgement', 'noon'], color: '#ffd21f' },
-  { name: 'Corvane', title: 'the Unsealed\'s hunger', tier: 5, pacts: ['stillness', 'covenant', 'hunger'], color: '#8be05c' },
+  { name: 'Vesh', title: 'the Hollow Choir', piece: "the Unsealed's voice", tier: 1, pacts: ['dirge', 'dread', 'requiem'], color: '#c8b0d8' },
+  { name: 'Merrow', title: 'the Thorn Bride', piece: "the Unsealed's blood", tier: 2, pacts: ['bloodthorn', 'snare', 'tithe'], color: '#7fbf5a' },
+  { name: 'Ossuar', title: 'the Drowned Bell', piece: "the Unsealed's weight", tier: 3, pacts: ['undertow', 'pressure', 'tidebound'], color: '#5ab0c8' },
+  { name: 'Sahn-Ka', title: 'the Weighing Sun', piece: "the Unsealed's eye", tier: 4, pacts: ['balance', 'judgement', 'noon'], color: '#ffc84a' },
+  { name: 'Corvane', title: 'the Black Sun', piece: "the Unsealed's hunger", tier: 5, pacts: ['stillness', 'covenant', 'hunger'], color: '#ff5a5a' },
 ];
 
 export const PACTS: Record<PactId, PactDef> = {

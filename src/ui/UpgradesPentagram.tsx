@@ -583,7 +583,7 @@ function Pacts({ p }: { p: Penta }) {
       {asleep && <span class="fs15 amber">The pact sleeps until all twenty lines are lit.</span>}
       {DEMONS.slice(0, answered(p)).map((d) => (
         <div key={d.name} class="pg-demon">
-          <span class="pix16b" style={{ color: d.color }}>
+          <span class="pix16b" style={{ color: d.color }} tabIndex={0} {...tipProps(`${d.name}, ${d.title}`, `A piece of the Unsealed: ${d.piece.replace(/^the Unsealed's /, 'its ')}. It answers a Pentagram whose every line is lit with every stone at tier ${d.tier} or higher.`)}>
             {d.name} <span class="soft fs15">{d.title}</span>
           </span>
           {d.pacts.map(row)}
