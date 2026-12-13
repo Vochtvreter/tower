@@ -13,7 +13,7 @@ import { iconOf } from './sprites';
 import { Sprite } from './Sprite';
 import type { Character, Craving } from '../game/types';
 import { addPainter } from '../render/loop';
-import { RIFT_H, RIFT_W, paintRift, preloadRift } from '../render/timewarp';
+import { RIFT_H, RIFT_TALL_H, RIFT_TALL_UNDER, RIFT_W, paintRift, preloadRift } from '../render/timewarp';
 import type { RiftScene } from '../render/timewarp';
 import { feedRift, game, setSpeed, startWarp, tipProps, ui, useFrame } from '../store';
 import { CoinGlyph, fmt } from './common';
@@ -37,21 +37,32 @@ export function riftCalls(c: Character): boolean {
   return c.rift.warps > 0 && c.rift.running === null;
 }
 
+/** The wide layout's Upgrades menu and header (styles.css, `.upg`): what the page does not get of the window. */
+const NAV_W = 236;
+const HEAD_H = 60;
+
+/** Whether the page is shown the tall scene: the wide layout on a window near 4:3 (a tablet on its side). */
+function tallPage(): boolean {
+  const l = ui.layout;
+  return !l.portrait && (l.width - NAV_W) / (l.height - HEAD_H) < RIFT_TALL_UNDER;
+}
+
 /** The scene, on one small canvas the art's own size, scaled up without smoothing to cover its box; drawn only while the page is open. */
 function RiftCanvas({ scene }: { scene: RiftScene }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const sceneRef = useRef(scene);
+  const tall = tallPage();
+  const shown = useRef({ scene, tall });
   useEffect(() => {
-    sceneRef.current = scene;
-  }, [scene]);
+    shown.current = { scene, tall };
+    preloadRift(tall);
+  }, [scene, tall]);
   useEffect(() => {
-    preloadRift();
     const ctx = ref.current!.getContext('2d')!;
     const t0 = performance.now();
     const drawn = { shown: '' };
-    return addPainter((now) => paintRift(ctx, sceneRef.current, (now - t0) / 1000, drawn));
+    return addPainter((now) => paintRift(ctx, shown.current.scene, (now - t0) / 1000, drawn, shown.current.tall));
   }, []);
-  return <canvas ref={ref} class="tw-scene" width={RIFT_W} height={RIFT_H} aria-hidden="true" />;
+  return <canvas ref={ref} class="tw-scene" width={RIFT_W} height={tall ? RIFT_TALL_H : RIFT_H} aria-hidden="true" />;
 }
 
 export function RiftPage() {

@@ -440,13 +440,11 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .tw-teal { color: var(--teal); }
 .tw-pale { color: #b5fff0; }
 .upg-main > .tw { position: absolute; inset: 0; height: auto; overflow: hidden; background: linear-gradient(90deg, #06050c 25%, #13102a 60%); }
-/* The art's own 355x200 canvas, scaled up without smoothing to fill the page (the owner: the art fills the frame), held
-   by its foot: a wider page loses some of the sky over the black hole. A page much taller than the art (a tablet on its
-   side) would lose the black hole or the hourglass off its sides, so there the art is shown whole across the page's foot
-   and the backdrop carries its sky on above it. */
-.upg-main > .tw { container-type: size; --shade: 2px 2px 0 var(--ink); }
+/* The art's own canvas (355x200, or the tall scene's 355x266 on a page near 4:3: UpgradesRift.tsx), scaled up without
+   smoothing to fill the page (the owner: the art fills the frame), held by its foot: a wider page loses some of the
+   sky over the black hole, a narrower one a little of both sides. */
+.upg-main > .tw { --shade: 2px 2px 0 var(--ink); }
 .tw-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; image-rendering: pixelated; }
-@container (max-aspect-ratio: 3 / 2) { .upg-main > .tw > .tw-scene { inset: auto 0 0 0; height: auto; aspect-ratio: 355 / 200; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 24%); mask-image: linear-gradient(180deg, transparent 0, #000 24%); } }
 /* The gauge and the cravings float over the scene's dark corner, under the black hole, as meditation's goals do over its
    scene: no box round them, each row on its own see-through backing over a haze, so they read clearly and the art shows. */
 .tw-panels { position: absolute; left: 20px; bottom: 18px; width: 400px; max-height: calc(100% - 36px); display: flex; flex-direction: column; gap: 10px; isolation: isolate; }
@@ -1939,7 +1937,6 @@ button.pg-shard:not(.off):hover { border-color: var(--amber); }
 .portrait .tw-panels { position: relative; left: auto; bottom: auto; width: auto; max-height: none; }
 .portrait .tw-crave { grid-template-columns: 40px minmax(0, 1fr) 42px 86px; }
 /* Held upright the scene is whole above the gauge and cravings: nothing floats over it. */
-.portrait:not(.side) .upg-main > .tw { container-type: normal; }
 .portrait:not(.side) .tw-panels::before { display: none; }
 /* Meditation: the scene is a band across the top (Meditation.tsx, SceneCanvas); the goals, the weighing and the answer
    are a column under it. The answer's rows take two lines: what and Show, then impact, wait and value. */

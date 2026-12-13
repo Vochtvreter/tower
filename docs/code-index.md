@@ -78,7 +78,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (19 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `buyLevels`, `buyPerkRank`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `openUpgrades`, `pentaBind`, `pentaGraft`, `pentaGrind`, `pentaJunk`, `pentaRecut`, `pentaReroll`, `pentaSet`, `pentaTakeOut`, `pentaTransmute`, `pentaUndo`, `showRift`, `shownStat`, `viewUpgrades`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `startWarp`, `toggleAuto`, `toggleHunt`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`
-- **styles.css** (2075 lines): every style in the game. Sections, in order:
+- **styles.css** (2072 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -360,8 +360,8 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **scene.ts** (80 lines): The room's scene: the enemies one canvas draws, each with where its box sits.
   - Exports: `Scene`
   - Types: `SceneFigure`
-- **timewarp.ts** (65 lines): The Timewarp scene: the black hole, the hourglass on its aetherial altar, in the rift's four states, painted by scripts/rift-art/timewarp.py into src/ui/timewarp/ and stepped here on one small canvas, frame by frame.
-  - Exports: `RIFT_W`, `RIFT_H`, `preloadRift`, `paintRift`
+- **timewarp.ts** (79 lines): The Timewarp scene: the black hole, the hourglass on its aetherial altar, in the rift's four states, painted by scripts/rift-art/timewarp.py into src/ui/timewarp/ and stepped here on one small canvas, frame by frame.
+  - Exports: `RIFT_W`, `RIFT_H`, `RIFT_TALL_H`, `RIFT_TALL_UNDER`, `preloadRift`, `paintRift`
   - Types: `RiftScene`, `RiftCanvasState`
 
 Tests:
@@ -444,7 +444,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `HuntPage`
 - **UpgradesPentagram.tsx** (396 lines): The Upgrades window's Pentagram page (docs/specs/blood-moon.md, B16): the board with its ten places and the lines their shards light, the stone picked (on the board or in the pouch) with what it gives and what dust does to it, and the pouch with its junk box.
   - Exports: `SHARD_COLOURS`, `pentaCalls`, `PentaIcon`, `PentagramPage`
-- **UpgradesRift.tsx** (233 lines): The Upgrades window's Timewarp page (docs/specs/time-magic.md, R13): the rift's scene (the black hole and the hourglass on its altar) covers the page, and over its dark corner float the gauge and the warps, and the cravings to feed and the places that rest.
+- **UpgradesRift.tsx** (244 lines): The Upgrades window's Timewarp page (docs/specs/time-magic.md, R13): the rift's scene (the black hole and the hourglass on its altar) covers the page, and over its dark corner float the gauge and the warps, and the cravings to feed and the places that rest.
   - Exports: `riftScene`, `riftCalls`, `RiftPage`
 - **averages.ts** (36 lines): The progress chart's rolling average (Progress.tsx), kept apart from the chart so a test can feed it climbs: a tower whose first kept climbs the game closed under has no average yet, and must say so rather than draw NaN.
   - Exports: `rollingAverages`, `brokenPath`
@@ -581,6 +581,11 @@ The meditation scene's PNGs, made by `scripts/meditation-art/make.sh`.
 The Timewarp scene's four states, each twelve frames of the whole 355x200 scene in a column, made by `scripts/rift-art/timewarp.py` (drawn by `src/render/timewarp.ts`).
 
 
+## src/ui/timewarp/tall/
+
+The tall Timewarp scene (355x266: more sky, the black hole higher), for a page near 4:3 such as a tablet on its side; made by the same painter with `RIFT_TALL=1`.
+
+
 ## src/ui/upgrades/
 
 The Upgrades window's pixel art, read by `gearArt.ts`: each class's big climber in every look, every piece at every look, and the nav icons. The scripts that paint them are not in the repository yet (see `ISSUES.md`).
@@ -606,7 +611,7 @@ Tools run from the command line.
   - Exports: `PLAYERS`, `playCalendar`
   - Types: `Player`, `TowerLeg`, `CalendarResult`, `CalendarOptions`
 - **check-live.cjs** (82 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen. `notrack` keeps the check out of the usage data (docs/usage-tracking.md).
-- **code-index.cjs** (277 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (278 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **deaths.cjs** (48 lines): Where climbs end in a tower: the balance bot plays each class up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
 - **deaths.ts** (54 lines): Where a class's climbs end in a tower, for scripts/deaths.cjs: the balance bot plays up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
   - Exports: `deaths`
@@ -652,11 +657,11 @@ Makers of the Upgrades window's art: the Demon Hunter's climber, pieces and nav 
 
 Python (Pillow) painters for the timewarp rift's pixel art: `timewarp.py` and `altar.py` paint the scene the game shows (into `src/ui/timewarp/`); the others are the earlier designs on the spec's canvas.
 
-- **altar.py** (285 lines): The timewarp's setting (timewarp.py): an aetherial altar floating in the void, fading from darkness on the left, where the black hole hangs in the sky, to the light on the right, where the hourglass stands on the altar.
+- **altar.py** (286 lines): The timewarp's setting (timewarp.py): an aetherial altar floating in the void, fading from darkness on the left, where the black hole hangs in the sky, to the light on the right, where the hourglass stands on the altar.
 - **paint.py** (321 lines): The timewarp's rift (docs/specs/time-magic.md), drawn the way the game's monsters are: flat shapes in the Lantern palette (src/ui/lanternKit.ts), no outline, a warm rim of torch light on the left and top edges, and only the runes, the vortex and the hourglass glowing on their own, ringed by a corona like the Crimson Eclipse's. 96x54 art pixels, eight frames for each of four states (dormant, filling, ready, warping), saved as sprite sheets scaled x4 without smoothing.
 - **scene.py** (565 lines): The timewarp's rift as a full scene, painted like the meditation terrace (scripts/meditation-art): 355x200 art pixels at 4x, the terrace's own foreground, a night sky whose galaxy spirals into the rift, the five towers on the far ridge, a black hole at the rift's heart, and a magical hourglass on the parapet gathering the particles the rift gives off (its lower bulb is the gauge).
 - **siphon.py** (324 lines): The timewarp as a black hole and an hourglass (docs/specs/time-magic.md): a swirl of particles siphoned out of a pixel-art black hole into an hourglass full of time-warp energy, over the meditation terrace (scene.py's sky and foreground).
-- **timewarp.py** (618 lines): The timewarp as chosen from siphon.py's designs (Siphon), with depth: a big black hole far off in the sky to the left, tilted and hazed by the distance, ringed by the even glow of its event horizon; a stream of particles drawn off its disk that snakes across the sky in a rolling sine wave and grows as it comes nearer, to fall into an ornate hourglass standing close on the right, on an aetherial altar (altar.py), shaped like the owner's reference, whose energy has weight: it pools, drains, falls faster as it drops and splashes.
+- **timewarp.py** (623 lines): The timewarp as chosen from siphon.py's designs (Siphon), with depth: a big black hole far off in the sky to the left, tilted and hazed by the distance, ringed by the even glow of its event horizon; a stream of particles drawn off its disk that snakes across the sky in a rolling sine wave and grows as it comes nearer, to fall into an ornate hourglass standing close on the right, on an aetherial altar (altar.py), shaped like the owner's reference, whose energy has weight: it pools, drains, falls faster as it drops and splashes.
 
 ## scripts/metrics/
 
