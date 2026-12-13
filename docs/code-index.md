@@ -363,7 +363,7 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **moonFx.ts** (230 lines): What the Blood Moon's monsters' moves look like (blood-moon.md, B8): the effect each moon move plays when it is made (`moonMoveFx`), and the marks those moves leave on the climber while they last (`heroMoonFx`).
   - Exports: `moonMoveFx`, `heroMoonFx`
   - Types: `MoonFxParams`, `HeroMoon`
-- **moonRoom.ts** (110 lines): What moves in a rebuilt blood tower's room (the owner's design page "The Blood Moon", rooms): dust turning in the shaft of moonlight, blood dripping from the ceiling, cages swinging on their chains and the lights circling the rune on the floor.
+- **moonRoom.ts** (139 lines): What moves in a rebuilt blood tower's room (the owner's design page "The Blood Moon", rooms): dust turning in the shaft of moonlight, blood dripping from the ceiling, cages swinging on their chains and the lights circling the rune on the floor.
   - Exports: `moonRoomFx`
 - **pentagram.ts** (1226 lines): The Pentagram's board and its stones as pixel art, after the owner's design page "The Blood Moon": a disc of worn black stone with a band of runes, a carved groove for each of the twenty lines and an iron socket for each place; star-cut stones whose four shards are crystals of their colours aimed along their lines; lit lines that burn red (the board never shows which colours met); and a blood eclipse at its heart that opens an eye when all twenty are lit.
   - Exports: `PENTA_ART`, `SHARD_INK`, `SHARD_HI`, `SHARD_LO`, `PRISM_INK`, `STONE_GLYPH`, `STONE_INK`, `TIER_METAL`, `placeBox`, `stoneArt`, `boardMood`, `boardPainter`
@@ -544,7 +544,7 @@ The room view's parts: its scenery, the plate over it and the readouts under it,
   - Exports: `highlightsOf`, `pastLine`, `Feed`, `ActionBar`, `Minimap`
 - **RoomPlate.tsx** (126 lines): The plate over the room: the floor and the room's name, the rooms of the floor, and a pip for every enemy in the room with how the room stands. It changes with the room and each kill, not from frame to frame.
   - Exports: `RoomPlate`, `BossPlate`
-- **Scenery.tsx** (154 lines): The room's scenery: its walls, floor and ceiling, the pieces on the wall, its lights, doors and ladder, or the bridge. It changes from room to room (and when a chest is opened), never from frame to frame.
+- **Scenery.tsx** (155 lines): The room's scenery: its walls, floor and ceiling, the pieces on the wall, its lights, doors and ladder, or the bridge. It changes from room to room (and when a chest is opened), never from frame to frame.
   - Exports: `RoomScenery`
 
 ## src/ui/towers/
@@ -566,7 +566,7 @@ Each later tower's monsters as Lantern-lit figures.
 
 The rooms' and the tower map's scenery, painted once at startup.
 
-- **install.ts** (200 lines): Paints the scenery once at startup and hands it to the stylesheet as `--sc-<name>` image variables per theme.
+- **install.ts** (201 lines): Paints the scenery once at startup and hands it to the stylesheet as `--sc-<name>` image variables per theme.
   - Exports: `sceneryPics`, `sceneryCss`, `moonStain`, `moonPic`, `moonPics`, `moonSceneryCss`, `installMoonScenery`, `installScenery`
 - **paint.ts** (268 lines): Painting the scenery's pixel art: a small canvas of colours, a seeded random source, and the masonry every tower is built from. Nothing here touches the page; `install.ts` turns finished pictures into images for the stylesheet.
   - Exports: `pic`, `put`, `get`, `rect`, `mirror`, `fromRows`, `rng`, `mix`, `shiftRamp`, `shadeStone`, `masonry`, `line`, `paintEach`, `edgeOf`, `alpha`
@@ -574,8 +574,8 @@ The rooms' and the tower map's scenery, painted once at startup.
 - **pieces.ts** (755 lines): The common scenery pieces (walls, floors, ceilings, pillars, windows, doors, lights, ladders, the map's stonework, roofs, ground and moon), painted from a tower's materials; also the Crooked Spire's own pieces.
   - Exports: `roomWall`, `roomWallDark`, `roomFloor`, `roomCeiling`, `pillarShaft`, `pillarEnd`, `spirePics`, `nightAt`, `windowPiece`, `doorPiece`, `sconcePiece`, `bannerPiece`, `rodPiece`, `ladderTile`, `hatchPiece`, `plankTile`, `mapWall`, `mapSolid`, `merlonTile`, `corbelTile`, `mapLadderTile`, `shingleTile`, `groundTile`, `moonPiece`, `brickOverlay`, `railTile`
   - Types: `SceneryTheme`
-- **sets.ts** (596 lines): How each tower dresses its rooms (`ROOM_SETS`): the pieces on the wall and the lights, per room kind, placed by RoomView.
-  - Exports: `LIGHT_PICS`, `CHAIN`, `ROOM_SETS`, `FLOOR_Y`, `shaftFloor`, `MOON_SETS`, `dressFor`
+- **sets.ts** (694 lines): How each tower dresses its rooms (`ROOM_SETS`): the pieces on the wall and the lights, per room kind, placed by RoomView.
+  - Exports: `LIGHT_PICS`, `CHAIN`, `ROOM_SETS`, `EGGS_W`, `FLOOR_Y`, `shaftFloor`, `MOON_SETS`, `dressFor`
   - Types: `Prop`, `LightAt`, `RoomDress`, `MoonDress`, `LightKind`, `TowerSet`
 - **themes.ts** (274 lines): Each tower's scenery materials (`SCENERY`): colour ramps, how its walls are laid, its touch on the stones and its own pictures.
   - Exports: `SPIRE`, `FANGS`, `BEACON`, `ZIGGURAT`, `NEEDLE`, `SCENERY`
@@ -590,6 +590,8 @@ Each later tower's own scenery pieces.
 
 - **beacon.ts** (404 lines): The Drowned Beacon's own scenery pieces.
   - Exports: `beaconPics`
+- **bloodfangs.ts** (145 lines): The Blood Fangs' own scenery pieces (the owner's design page "The Blood Moon", rooms): the Twin Fangs' ruin as the red moon rebuilt it.
+  - Exports: `bloodFangsPics`
 - **bloodspire.ts** (235 lines): The Blood Spire's own scenery pieces (the owner's design page "The Blood Moon", rooms): the Crooked Spire's hall as the red moon rebuilt it.
   - Exports: `bloodSpirePics`
 - **fangs.ts** (443 lines): The Twin Fangs' own scenery pieces.
