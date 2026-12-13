@@ -9,7 +9,7 @@ import type { CSSProperties, JSX } from 'preact';
 import { BLOOD_SUMMIT, FINAL_PHASES, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, ruleLead, ruleText, xpToNext } from '../game/data';
 import type { EnemyType } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { currentRoom, floorsBeaten, hasKeystone, hero, levelCap, huntOpen, isPrize, towerOpen } from '../game/sim';
+import { currentRoom, floorsBeaten, hasKeystone, hero, levelCap, huntOpen, huntShown, isPrize, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
 import { changeCount, game, go, openUpgrades, saveShown, setCamera, tipProps, toggleLegend, ui, useFrame } from '../store';
@@ -517,7 +517,7 @@ function ResultBody({ r }: { r: RunResult }) {
         </button>
       )}
       {r.final && r.outcome !== 'cleared' && r.towerId !== BLOOD_SUMMIT.id && !huntOpen(c) && <span class="muted fs14">Hunt the tainted in a cleared tower: their trophies buy what answers each phase.</span>}
-      {r.final && r.outcome !== 'cleared' && r.towerId !== BLOOD_SUMMIT.id && huntOpen(c) && (
+      {r.final && r.outcome !== 'cleared' && r.towerId !== BLOOD_SUMMIT.id && huntShown(c) && (
         <button type="button" class="chore" onClick={() => openUpgrades('hunt')} {...tipProps('The Hunt', 'An attempt pays nothing. What beats the boss is bought with trophies, on the Hunt page in Upgrades: each keystone answers one of its phases.')}>
           <Sprite name="grave" size={20} />
           <span>Its answers are in the Hunt</span>

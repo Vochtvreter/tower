@@ -33,7 +33,10 @@ import {
   trainProblem,
   unspentPoints,
   weighedStats,
-  huntOpen,
+  huntDone,
+  huntShown,
+  huntText,
+  moonRisen,
   alchemyOpen,
   levelsReady,
   perksReady,
@@ -266,8 +269,8 @@ function Body({ u }: { u: UpgradesView }) {
           <b class="upg-navname">Timewarp</b>
           {riftCalls(c) && <span class="sr">A warp is ready</span>}
         </button>
-        {/* The Hunt shows itself with the first trophy, so it arrives as a find and never as an empty page (P23). */}
-        {huntOpen(c) && (
+        {/* The Hunt shows itself with the first trophy, so it arrives as a find and never as an empty page (P23), and is folded away once its tree is whole (`huntShown`). */}
+        {huntShown(c) && (
           <button type="button" class={`upg-navbtn ${u.page === 'hunt' ? 'on' : ''}`} aria-current={u.page === 'hunt' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'hunt'))}>
             <span class="upg-ico hunt-ico">
               <Sprite name="grave" size={30} />
@@ -336,7 +339,8 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'skills' && <SkillsPage u={u} />}
         {u.page === 'gear' && <GearPage u={u} />}
         {u.page === 'rift' && <RiftPage />}
-        {u.page === 'hunt' && <HuntPage u={u} />}
+        {u.page === 'hunt' && huntShown(c) && <HuntPage u={u} />}
+        {u.page === 'hunt' && !huntShown(c) && <CharacterPage u={u} />}
         {u.page === 'pentagram' && <PentagramPage u={u} />}
         {u.page === 'alchemy' && <AlchemyPage />}
       </main>
@@ -600,6 +604,12 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           </span>
           <i class="upg-halo" />
           <ClimberArt classId={c.classId} worn={looks} k={4} class="upg-figure-big" label={`${c.name} the ${cls.name}, wearing the gear as upgraded`} />
+          {/* A whole tree of the Hunt has no page any more (`huntShown`): this is where it still shows, and its tip says what it gives. */}
+          {huntDone(c) && (
+            <span class="upg-lbl soft upg-huntdone" {...tipProps('The Hunt · complete', `Every perk is learned, for good. Against the tainted${moonRisen(c) ? ' and every moon-touched monster' : ' and the final boss'}, ${huntText(c)}`)}>
+              <Sprite name="grave" size={16} /> The Hunt · complete
+            </span>
+          )}
         </div>
         <div class="upg-statrow" {...tipProps('Your stats', 'Under a stat, in green or red: what this visit to Upgrades has changed so far.')}>
           {STAT_IDS.map((s) => {

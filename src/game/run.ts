@@ -72,7 +72,7 @@ import { ranked, skillNumbers, uses, wardGrowth } from './skills';
 import { boonOf, hero, moonRisen } from './character';
 import { potionPowers } from './alchemy';
 import { earn } from './away';
-import { perkVs, rollTaint, taintChance } from './perks';
+import { huntDone, perkVs, rollTaint, taintChance } from './perks';
 import { heroStats } from './stats';
 import { givePenta, tideAfter } from './pentagram';
 import { noteCleared } from './save';
@@ -499,6 +499,8 @@ export function huntProblem(g: Game, towerId: string): string | null {
   if (!tower || !TOWER_ORDER.includes(towerId)) return 'There is nothing to hunt here.';
   // Under the Blood Moon every monster is moon-touched already (blood-moon.md, Q4).
   if (tower.moon) return "Every monster here is moon-touched already: the Hunt's perks count against them all.";
+  // A whole tree ends the hunting: a trophy would buy nothing (the Hunt is folded away, `huntShown`).
+  if (huntDone(hero(g))) return 'The Hunt is complete: every perk is learned, and the tainted have nothing left to teach.';
   return hero(g).towers[towerId]?.cleared ? null : `Clear ${tower.name} first: the tainted only come up through a tower whose boss has fallen.`;
 }
 

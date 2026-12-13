@@ -445,3 +445,11 @@ still pass.
   hunts and closes the window (`huntIn`, `huntArrive` in `store/actions.ts`).
   A tower not yet cleared shows a lock with why. Driven in a browser at
   1920x1080, 1280x720 and an iPhone 13 upright and on its side.
+- 2026-12-13: a whole tree folds the Hunt away (the owner's pick of three:
+  mastery ranks under the Blood Moon, trophies for the alchemist, or this).
+  With every perk at its top (`huntDone`) the page, its menu row, its chore
+  and the gate's hunt switch go (`huntShown`), `huntProblem` refuses every
+  hunt, and the Character page's figure carries "The Hunt · complete" with
+  what the perks come to in its tip (`huntText`). The last rank bought
+  says so in a toast and turns the window to the Character page. Trophies
+  left over can still be fed to the rift; no more come.
