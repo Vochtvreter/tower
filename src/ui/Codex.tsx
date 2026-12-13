@@ -7,13 +7,14 @@
 
 import { useLayoutEffect } from 'preact/hooks';
 import { BEHIND_PAY, ELITE_COMMONS, ELITE_GOLD, ELITE_POWER, ELITE_XP, ENEMIES, ENEMY_FURY, FURY_GRACE, FURY_MAX, MAT_NAME, MAX_CRIT, PACK_FROM, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_MATS, TOWER_RULES, VENOM_TIME, eliteHp, floorDepth, hitSize, ruleText, blockShare } from '../game/data';
-import { awayWindow, boonOf, droppersOf, hero, heroStats, huntOpen, moonRisen } from '../game/sim';
+import { awayWindow, boonOf, droppersOf, hero, heroStats, huntOpen, moonRisen, shownAmount, shownPart } from '../game/sim';
 import type { Character, HeroStats } from '../game/types';
 import { codexTowers, dropLines, dwellers, everyText, figuresAt, met, metCount, moonMoveOf, seen, traitsOf } from '../codex';
 import type { Dweller } from '../codex';
 import { closeCodex, codexMonster, codexTower, game, tipProps, ui, viewCodex } from '../store';
 import type { CodexTab, CodexView } from '../store';
-import { compact, fmt } from './common';
+import { fmt } from './common';
+import { dmgText, hpText, lens } from './lens';
 import { matArt } from './matArt';
 import { CODEX_NAME, CodexIcon, MenuBack } from './Menu';
 import { Sprite } from './Sprite';
@@ -136,7 +137,7 @@ function Entry({ v, c }: { v: CodexView; c: Character }) {
           <div class="cx-stat">
             <span>
               <Sprite name="health" size={16} />
-              {compact(f.hp)}
+              {dmgText(f.hp)}
             </span>
             <Meter share={f.hp / most('hp')} />
             <em>health</em>
@@ -144,7 +145,7 @@ function Entry({ v, c }: { v: CodexView; c: Character }) {
           <div class="cx-stat">
             <span>
               <Sprite name="power" size={16} />
-              {compact(Math.round(f.hit))}
+              {hpText(f.hit)}
             </span>
             <Meter share={f.hit / most('hit')} red />
             <em>a hit</em>
@@ -160,7 +161,7 @@ function Entry({ v, c }: { v: CodexView; c: Character }) {
           <div class="cx-stat">
             <span>
               <Sprite name="armor" size={16} />
-              {fmt(f.armor)}
+              {fmt(shownAmount(f.armor, lens().power))}
             </span>
             <Meter share={f.armor / most('armor')} />
             <em>armor</em>
@@ -260,9 +261,11 @@ function statValue(c: Character, s: HeroStats, id: BookStat): number {
   return s[id];
 }
 
-function statText(id: BookStat, n: number): string {
-  if (id === 'wisdom' || id === 'luck') return `+${Math.round(n * 100)}%`;
-  if (id === 'crit') return `${Math.round(n)}%`;
+/** A stat or a part of one in words, health, armor, power and regen on the scale the screen shows them on (`shown.ts`). */
+function statText(id: BookStat, raw: number): string {
+  if (id === 'wisdom' || id === 'luck') return `+${Math.round(raw * 100)}%`;
+  if (id === 'crit') return `${Math.round(raw)}%`;
+  const n = shownPart(id, raw, lens());
   if (id === 'speed' || id === 'regen') return String(Math.round(n * 100) / 100);
   return fmt(Math.round(n));
 }

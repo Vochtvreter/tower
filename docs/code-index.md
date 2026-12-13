@@ -424,7 +424,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `ownProgress`, `ClassSelect`
 - **ClimberArt.tsx** (39 lines): The Upgrades window's big climber in what it wears (`wornOf`), each piece in its own moon tier's cast and the whole figure in the rim of its highest (`figureLayers`, `moonRimFilter`), as the room and the panel draw it.
   - Exports: `ClimberArt`
-- **Codex.tsx** (535 lines): The Codex (docs/specs/menu.md): a window of things to read, filled from the game's own tables (`src/codex.ts`).
+- **Codex.tsx** (538 lines): The Codex (docs/specs/menu.md): a window of things to read, filled from the game's own tables (`src/codex.ts`).
   - Exports: `Codex`
 - **FaceOff.tsx** (97 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10): the scene on its canvas (render/faceoff.ts) with its few words over it, a tap to skip to the split frame, then Begin or Turn back.
   - Exports: `FaceOff`
