@@ -966,7 +966,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `givePenta` at the win and for saves past it). Small stones are in
   `heroStats` (the board's `rev` is an input); large stones act in
   `combat.ts`. The board has its own luck (`randOf(p)`), so drops do not
-  move a climb's dice. The bot uses `botPenta`, never the UI. A demon
+  move a climb's dice. The bot uses `botPenta`, never the UI. The page
+  (`src/ui/UpgradesPentagram.tsx`) follows the owner's design page: the
+  board is pixel art on one small canvas (`src/render/pentagram.ts`, 240
+  art pixels square, 20 frames a second and only while the page is open),
+  with a button over each place; a new stone kind needs its rune and
+  colour there (`STONE_GLYPH`, `STONE_INK`). A demon
   (`DEMONS` in `data/pacts.ts`) answers when all twenty lines are lit and
   every stone is at its tier (`calling`, `answer`, run on every change to
   the board), offering three pacts with rolled figures (`Pact.q`); one is
