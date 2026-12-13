@@ -383,7 +383,9 @@ you shop.
   ones add health, armor, power, speed or crit. Every blood tower can
   drop a stone of every tier, most often its own (I in the Blood Spire to
   V in the Blood Needle), lower ones more often than higher; spare ones grind to dust, which recuts a shard, grafts a
-  stone in place of another (keeping its colours) or transmutes one. With
+  stone in place of another (keeping its colours) or transmutes one. For soul
+  power the moon shows a vision: the best way it finds to lay the stones
+  held, to follow or not. With
   every line lit and every stone at a tier, a demon answers and offers
   three pacts (stuns, slows, a wave over the room, more from the large
   stones and more); one is bound at a time with soul power from kills in

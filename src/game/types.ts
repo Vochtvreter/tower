@@ -164,6 +164,8 @@ export interface Penta {
   binds?: number;
   /** How many of the demons that answered the player has seen on the Pacts tab (its dot). Missing for none. */
   seen?: number;
+  /** The arrangement the last vision found (`seekVision`), until it is taken or let go: the stone for each place. */
+  vision?: { board: (number | null)[] };
 }
 
 /** A pact a demon offers: which, and where each of its figures fell in its range. */
