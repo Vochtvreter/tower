@@ -120,7 +120,7 @@ export function MeditateButton() {
 /** Auto-climb's one switch (the top bar's went: docs/ui-audit.md, N4), wherever the gate is shown. */
 export function AutoClimbRow({ short }: { short?: boolean } = {}) {
   return (
-    <label class="auto-row" {...tipProps('Climb again automatically', 'When on, the next climb starts by itself after a short wait here at the gate. Anything you do at the gate holds the wait.')}>
+    <label class="auto-row" {...tipProps('Climb again automatically', 'When on, the next climb starts by itself after a short wait here at the gate. The wait holds while Settings or the Upgrades window is open.')}>
       <input type="checkbox" checked={game.save.autoClimb} onChange={toggleAuto} />
       <span>{short ? 'Auto-climb' : 'Climb again automatically'}</span>
     </label>
