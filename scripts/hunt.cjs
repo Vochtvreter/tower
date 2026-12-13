@@ -6,26 +6,14 @@
 //   node scripts/hunt.cjs                          # every class, seed 1, up to 40 game hours
 //   node scripts/hunt.cjs --class knight --seeds 3 --hours 60 --list
 //   node scripts/hunt.cjs --set '{"PERK_COUNT":6}'
-const fs = require('node:fs');
-const path = require('node:path');
-
-function arg(name, fallback) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i < 0 ? fallback : process.argv[i + 1];
-}
+const { opt, flag, tuningSet, load, run, fromRoot } = require('./lib.cjs');
 
 async function main() {
-  const { runnerImport } = await import('vite');
-  const load = async (file) => (await runnerImport(path.join(__dirname, file))).module;
-  const { huntReport } = await load('hunt.ts');
-  const { CLASS_IDS } = await load('../src/game/data.ts');
-  const given = arg('set', '{}');
-  const set = JSON.parse(given.trim().startsWith('{') ? given : fs.readFileSync(given, 'utf8'));
-  const classes = arg('class', CLASS_IDS.join(',')).split(',');
-  for (const classId of classes) for (let seed = 1; seed <= Number(arg('seeds', 1)); seed++) console.log(`${huntReport(set, classId, seed, Number(arg('hours', 40)), process.argv.includes('--list'))}\n`);
+  const { huntReport } = await load(fromRoot('scripts', 'hunt.ts'));
+  const { CLASS_IDS } = await load(fromRoot('src', 'game', 'data.ts'));
+  const set = tuningSet();
+  const classes = opt('class', CLASS_IDS.join(',')).split(',');
+  for (const classId of classes) for (let seed = 1; seed <= Number(opt('seeds', 1)); seed++) console.log(`${huntReport(set, classId, seed, Number(opt('hours', 40)), flag('list'))}\n`);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+run(main, 1);

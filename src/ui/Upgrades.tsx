@@ -342,6 +342,20 @@ function Body({ u }: { u: UpgradesView }) {
 
 /* ---------------------------------------------------------------- Character */
 
+/** The − and + of a stat's or a boon's row on the Character page. */
+function PointButtons({ name, points, left, place }: { name: string; points: number; left: number; place: (delta: 1 | -1) => void }) {
+  return (
+    <>
+      <button type="button" class="upg-btn sq" disabled={points <= 0} aria-label={`Take a point from ${name}`} onClick={() => place(-1)}>
+        −
+      </button>
+      <button type="button" class={`upg-btn sq ${left > 0 ? 'amber' : ''}`} disabled={left <= 0} aria-label={`Put a point in ${name}`} onClick={() => place(1)}>
+        +
+      </button>
+    </>
+  );
+}
+
 /** "+52 health, +7 armor, +6 power and +0.02 speed" */
 function growthWords(classId: Parameters<typeof growthNext>[0], level: number): string {
   const g = growthNext(classId, level);
@@ -524,12 +538,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                   </span>
                 )}
               </span>
-              <button type="button" class="upg-btn sq" disabled={pts <= 0} aria-label={`Take a point from ${info.name}`} onClick={() => place(s, -1)}>
-                −
-              </button>
-              <button type="button" class={`upg-btn sq ${left > 0 ? 'amber' : ''}`} disabled={left <= 0} aria-label={`Put a point in ${info.name}`} onClick={() => place(s, 1)}>
-                +
-              </button>
+              <PointButtons name={info.name} points={pts} left={left} place={(d) => place(s, d)} />
             </div>
           );
         })}
@@ -566,12 +575,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 </span>
                 <span class="fs16">{hint === null ? <><span class="dim">next point</span> <span class="hi">+{pct(gain)}</span></> : hint ? <span class="dim">{hint}</span> : null}</span>
               </span>
-              <button type="button" class="upg-btn sq" disabled={pts <= 0} aria-label={`Take a point from ${info.name}`} onClick={() => place(s, -1)}>
-                −
-              </button>
-              <button type="button" class={`upg-btn sq ${left > 0 ? 'amber' : ''}`} disabled={left <= 0} aria-label={`Put a point in ${info.name}`} onClick={() => place(s, 1)}>
-                +
-              </button>
+              <PointButtons name={info.name} points={pts} left={left} place={(d) => place(s, d)} />
             </div>
           );
         })}

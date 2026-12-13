@@ -125,6 +125,13 @@ move its lasting rules into this file and `README.md`.
   figures, the drop table, the formulas and how other games set upgrade
   costs: a reference for tuning drops and costs, not a rule. Rerun it after
   changing enemies, pools, towers or pacing, and update the doc's tables.
+- `node scripts/golden.cjs --out before.json`, then `--check before.json`
+  after a change that must not alter how the game plays (a refactor): it
+  fingerprints the bot's journeys, forecasts and frame-stepped climbs, and
+  the blood towers from the saves in `scripts/golden/`, and names any that
+  moved (`docs/refactoring.md`, "How a step is checked"). The scripts share
+  their options, worker pool and tables in `scripts/lib.cjs`, and the bot's
+  seeds and tower runs in `scripts/kit.ts`: use them in a new script.
 - `node scripts/tune.cjs` is the tuning suite (`docs/tuning-suite.md`):
   every tuning number in the game is a dial (`src/game/tuning.ts`, 450+ of
   them), and an experiment is a tuning set (JSON) laid over them, never a
@@ -885,7 +892,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`docs/specs/blood-moon.md`): five blood towers, VI to X (`SET_TWO` in
   `data/towers.ts`, made from the pale towers by `bloodTower`, with
   `moon.pale` naming the pale one), so `TOWER_ORDER` is both sets and
-  `SET_ONE_ORDER` / `SET_TWO_ORDER` each set; code that means the first
+  `SET_ONE_ORDER` / `SET_TWO_ORDER` each set. The sets are a table
+  (`TOWER_SETS` in `data/towers.ts`; `setOf` says a tower's): a new set is
+  one entry there with its towers, and the Towers screen's switch and the
+  gear ladder's stretch after a set's last band follow it; code that means the first
   five (the balance report, the Hunt, the final boss) says
   `SET_ONE_ORDER`, and "the last tower of the first set" is
   `SUMMIT.requires`. The Blood Spire requires the summit. A blood tower

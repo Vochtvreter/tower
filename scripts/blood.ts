@@ -4,23 +4,19 @@
 // (B4: each set about 1.5x as long as the one before). The save at the win can be kept (`--save`) and reused
 // (`--from`), since getting there takes most of the run.
 import { applyTuning, type Tuning } from '../src/game/tuning';
-import { SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS } from '../src/game/data';
-import { bandOwned, bloodMoon, chooseClass, hero, migrateSave, newGame, tierOf } from '../src/game/sim';
+import { SET_ONE_ORDER, SET_TWO_ORDER, TOWERS } from '../src/game/data';
+import { bandOwned, bloodMoon, hero, migrateSave, tierOf } from '../src/game/sim';
 import { PIECES } from '../src/game/types';
 import { autohunt, autoplay } from '../src/game/bot';
+import { climbTowers, hours, newClimber } from './kit';
 import type { ClassId, Game, Save } from '../src/game/types';
 
-const SEED_STEP = 7919;
-const GIVE_UP = 60 * 3600;
-const hours = (s: number) => (s / 3600).toFixed(1);
 
 /** The game as the final boss falls for a class and seed, or null when the bot does not get there. */
 export function atTheWin(set: Tuning, classId: ClassId, seed: number): Save | null {
   applyTuning(set);
-  const g = newGame(seed * SEED_STEP);
-  chooseClass(g, classId);
-  for (const id of SET_ONE_ORDER) autoplay(g, GIVE_UP, id);
-  if (!hero(g).towers[SUMMIT.requires!].cleared) return null;
+  const g = newClimber(classId, seed);
+  if (!climbTowers(g)) return null;
   const r = autohunt(g, 80 * 3600);
   if (!r.won) return null;
   return JSON.parse(JSON.stringify(g.save));

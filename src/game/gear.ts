@@ -36,6 +36,7 @@ import {
   TWINS,
   MOON_TIERS,
   TOWER_ORDER,
+  TOWER_SETS,
   UP_PAY,
   UP_PAY_RANKS,
   trainCost,
@@ -74,12 +75,11 @@ export function bandRanks(k: number): number {
 }
 
 /**
- * Whether band `k` is the last of a set of towers (the Needle's, the Blood Needle's): the tower after it does not
- * follow from it, or there is none. A stretch of `ASCEND_RANKS` ranks comes after it, paid in its materials.
+ * Whether band `k` is the last of a set of towers (the Needle's, the Blood Needle's; `TOWER_SETS`). A stretch of
+ * `ASCEND_RANKS` ranks comes after it, paid in its materials.
  */
 function endsSet(k: number): boolean {
-  if (k < 1 || k > BANDS) return false;
-  return k === BANDS || TOWERS[TOWER_ORDER[k]].requires !== TOWER_ORDER[k - 1];
+  return TOWER_SETS.some((s) => s.towers.at(-1) === TOWER_ORDER[k - 1]);
 }
 
 /** The ranks past band `k` before the next band starts: the stretch after the last band of a set, else none. */

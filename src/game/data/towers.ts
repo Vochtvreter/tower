@@ -320,17 +320,44 @@ const SET_TWO: TowerDef[] = [
   }),
 ];
 
-/** Every tower, in the order they are climbed. A new tower goes in here once; `TOWERS` and `TOWER_ORDER` follow. */
-const TOWER_LIST: TowerDef[] = [...SET_ONE, ...SET_TWO];
+/** A set of towers climbed one after another: the Towers screen shows one set at a time, and the gear ladder has a stretch after each. */
+export interface TowerSetDef {
+  id: string;
+  /** What the Towers screen's switch calls it, before its numerals. */
+  name: string;
+  /** Its towers' ids, in the order they are climbed. */
+  towers: string[];
+  /** The style its switch wears (`.btn.<style>`). */
+  style?: string;
+}
+
+/**
+ * The sets of towers, in the order they open. A new set is one entry here (and its towers' own data); `TOWERS`,
+ * `TOWER_ORDER`, the Towers screen's switch and the gear ladder's stretches follow.
+ */
+const SET_LIST: (Omit<TowerSetDef, 'towers'> & { defs: TowerDef[] })[] = [
+  { id: 'pale', name: 'Towers', defs: SET_ONE },
+  { id: 'blood', name: 'Blood Moon', defs: SET_TWO, style: 'blood' },
+];
+export const TOWER_SETS: TowerSetDef[] = SET_LIST.map(({ defs, ...set }) => ({ ...set, towers: defs.map((t) => t.id) }));
+
+/** Every tower, in the order they are climbed. A new tower goes in its set once; `TOWERS` and `TOWER_ORDER` follow. */
+const TOWER_LIST: TowerDef[] = SET_LIST.flatMap((s) => s.defs);
 /** The first set's towers, in order: the climb up to the final boss. Tools that play set one (the pacing test, the balance report, the final boss's scripts) play these. */
-export const SET_ONE_ORDER: string[] = SET_ONE.map((t) => t.id);
+export const SET_ONE_ORDER: string[] = TOWER_SETS[0].towers;
 /** The Blood Moon's towers, in order (docs/specs/blood-moon.md). */
-export const SET_TWO_ORDER: string[] = SET_TWO.map((t) => t.id);
+export const SET_TWO_ORDER: string[] = TOWER_SETS[1].towers;
 /** Every place a run can stand on, by id: the towers, and the summit (which `TOWER_ORDER` leaves out). */
 export const TOWERS: Record<string, TowerDef> = Object.fromEntries([...TOWER_LIST, SUMMIT].map((t) => [t.id, t]));
 export const TOWER_ORDER: string[] = TOWER_LIST.map((t) => t.id);
 /** Everything a climber keeps progress in (`c.towers`) and the account record counts (`save.cleared`): the towers, then the summit. */
 export const STAGES: string[] = [...TOWER_ORDER, SUMMIT.id];
+
+/** Which set a tower is in, from 0 (`TOWER_SETS`); the summit stands with the set it closes. */
+export function setOf(towerId: string): number {
+  const id = towerId === SUMMIT.id ? SUMMIT.requires! : towerId;
+  return Math.max(0, TOWER_SETS.findIndex((s) => s.towers.includes(id)));
+}
 
 /** A tower's place in the order, from 1: its band of ranks. */
 export function towerTier(tower: TowerDef): number {

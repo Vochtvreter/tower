@@ -29,15 +29,12 @@
 // CPU fills its pixels, so it is far slower than a GPU at that; what it shows
 // is what the page asks of that thread, which every other tab waits behind.
 const { chromium } = require('playwright');
+const { opt, pinLuck } = require('./lib.cjs');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
 const args = process.argv.slice(2);
-const opt = (name, dflt) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? args[i + 1] : dflt;
-};
 const url = args.find((a) => /^https?:/.test(a)) || 'http://localhost:4173/';
 const seconds = +opt('--seconds', 10);
 const only = opt('--only', null);
@@ -49,17 +46,6 @@ const dpr = +opt('--dpr', 1);
 const chromeArgs = (opt('--chrome', '') || '').split(' ').filter(Boolean);
 const STATES = ['none', 'gate', 'room-1x', 'room-4x', 'tower-4x', 'upgrades'];
 
-// Pinned luck, as in bench.cjs: every run plays the same climb.
-const pinLuck = () => {
-  let s = 12345;
-  Math.random = () => {
-    s = (s * 1103515245 + 12345) >>> 0;
-    return s / 4294967296;
-  };
-  const realNow = Date.now;
-  const start = realNow();
-  Date.now = () => 1_700_000_000_000 + (realNow() - start);
-};
 
 // The neighbour: a video if one is given, else a canvas animation; either way it records its frame gaps.
 function neighbourHtml(src) {

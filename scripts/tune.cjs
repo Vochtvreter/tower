@@ -30,35 +30,12 @@
 //   --step S              sens: each variant at x(1-S) and x(1+S) (default 0.15)
 //   --ratio R --minutes M --share Q --window W   outlier margins (defaults 1.5, 15, 0.75, 3)
 //   --workers N --json FILE --md FILE
-const { Worker, isMainThread, parentPort } = require('node:worker_threads');
-const os = require('node:os');
 const fs = require('node:fs');
-const path = require('node:path');
+const { opt, flag, readJson, WORKERS, load, workerScript, playAll, median, table, fromRoot } = require('./lib.cjs');
 
-const MODULE = path.join(__dirname, 'tune.ts');
+const MODULE = fromRoot('scripts', 'tune.ts');
 
-async function load() {
-  const { runnerImport } = await import('vite');
-  return (await runnerImport(MODULE)).module;
-}
-
-if (!isMainThread) {
-  load().then((m) => {
-    parentPort.on('message', (job) => {
-      try {
-        parentPort.postMessage({ ok: true, result: m.play(job) });
-      } catch (err) {
-        parentPort.postMessage({ ok: false, error: String(err && err.stack ? err.stack : err) });
-      }
-    });
-    parentPort.postMessage('ready');
-  });
-} else {
-  main().catch((err) => {
-    console.error(err);
-    process.exit(2);
-  });
-}
+workerScript(MODULE, (m, job) => m.play(job), main);
 
 /* ------------------------------------------------------------------ */
 /* Options and running                                                 */
@@ -66,74 +43,35 @@ if (!isMainThread) {
 
 function options() {
   const args = process.argv.slice(2);
-  const opt = (name, dflt) => {
-    const i = args.indexOf(name);
-    return i >= 0 ? args[i + 1] : dflt;
-  };
-  const json = (v) => (v === undefined || v === null ? undefined : fs.existsSync(v) ? JSON.parse(fs.readFileSync(v, 'utf8')) : JSON.parse(v));
   return {
     cmd: args[0],
     arg: args[1] && !args[1].startsWith('--') ? args[1] : undefined,
     seeds: +opt('--seeds', 6),
     first: +opt('--first', 0),
     classes: opt('--class', null)?.split(','),
-    set: json(opt('--set')) ?? {},
-    lens: json(opt('--lens')) ?? {},
+    set: readJson(opt('--set')) ?? {},
+    lens: readJson(opt('--lens')) ?? {},
     fixtures: opt('--fixtures', null),
     from: opt('--from', null),
     to: opt('--to', null),
     dials: opt('--dials', null)?.split(','),
-    each: args.includes('--each'),
+    each: flag('--each'),
     step: +opt('--step', 0.15),
     ratio: +opt('--ratio', 1.5),
     minutes: +opt('--minutes', 15),
     share: +opt('--share', 0.75),
     window: +opt('--window', 3),
-    workers: +opt('--workers', os.availableParallelism?.() ?? os.cpus().length),
+    workers: WORKERS,
     json: opt('--json', null),
     md: opt('--md', null),
     inFile: opt('--in', null),
     out: opt('--out', null),
-    outliers: args.includes('--outliers'),
+    outliers: flag('--outliers'),
   };
 }
 
-/** Run jobs on a pool of workers, results in job order. */
-async function runAll(jobs, n) {
-  if (!jobs.length) return [];
-  const count = Math.max(1, Math.min(n, jobs.length));
-  const workers = await Promise.all(
-    Array.from({ length: count }, () => new Promise((resolve) => {
-      const w = new Worker(__filename);
-      w.once('message', () => resolve(w));
-    })),
-  );
-  const results = new Array(jobs.length);
-  let next = 0;
-  let done = 0;
-  const started = Date.now();
-  await Promise.all(
-    workers.map((w) => new Promise((resolve, reject) => {
-      const take = () => {
-        if (next >= jobs.length) return resolve();
-        const at = next++;
-        w.once('message', (r) => {
-          if (!r.ok) return reject(new Error(r.error));
-          results[at] = r.result;
-          done++;
-          process.stderr.write(`\r${done}/${jobs.length} journeys, ${Math.round((Date.now() - started) / 1000)} s`);
-          take();
-        });
-        w.postMessage(jobs[at]);
-      };
-      w.once('error', reject);
-      take();
-    })),
-  );
-  process.stderr.write('\n');
-  await Promise.all(workers.map((w) => w.terminate()));
-  return results;
-}
+/** Play journeys on a pool of workers, results in job order. */
+const runAll = (jobs, n) => playAll(__filename, jobs, 'journeys', n);
 
 /** Starting points: what to play for each class and seed (from scratch, or from a fixture's door). */
 function starts(o, m) {
@@ -201,19 +139,9 @@ function probeTable(journeys) {
 }
 
 const BUDGET = 720;
-const median = (xs) => {
-  if (!xs.length) return NaN;
-  const s = [...xs].sort((a, b) => a - b);
-  const h = Math.floor(s.length / 2);
-  return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
-};
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const pct = (r) => `${r >= 0 ? '+' : ''}${Math.round((Math.exp(r) - 1) * 100)}%`;
 const fmt = (x, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : '-');
-
-function table(head, rows) {
-  return [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
-}
 
 /** Minutes for a tower in a journey: the leg's, the 12 h budget if it stalled, missing if never reached. */
 function legMinutes(j, towerId) {
@@ -425,7 +353,7 @@ function parityRows(name, base, variant, m) {
 
 async function main() {
   const o = options();
-  const m = await load();
+  const m = await load(MODULE);
   let md = '';
   const out = (s) => {
     md += `${s}\n\n`;
