@@ -12,7 +12,7 @@ import { hero } from './character';
 import { earn } from './away';
 import { cleaveEvery } from './stats';
 import { pactPowers } from './pentagram';
-import { tickPotions } from './alchemy';
+import { alchemyBusy, tickAlchemy, tickPotions } from './alchemy';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy, wearOff } from './combat';
 import { fireSkills, landEchoes } from './moves';
@@ -139,6 +139,9 @@ function stepFight(g: Game, run: Run, dt: number) {
 export function step(g: Game, dt: number) {
   const run = g.run;
   if (!run) return;
+
+  // The alchemist condenses and brews on whatever the climber does, at the gate too.
+  if (alchemyBusy(hero(g))) tickAlchemy(hero(g), dt);
 
   if (run.phase === 'gate') {
     if (!idleAtGate(g)) {

@@ -1,11 +1,12 @@
 /**
  * The alchemist (docs/specs/alchemy.md): experience and gold condensed into knowledge, knowledge and a first-set
- * tower's material brewed into potions kept on a shelf, and a potion drunk strengthening the climber for a while of
- * climbing. Brewing a recipe masters it, a step at a time. The one owner of these rules.
+ * tower's material brewed into potions (each condensing and each brew takes time) kept on a shelf, and a potion drunk strengthening the climber for a while of
+ * climbing. A brew takes time at the still, one at a time in order. Brewing a recipe masters it, a step at a
+ * time. The one owner of these rules.
  */
 
 import {
-  FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
+  BREW_QUEUE, BREW_SECONDS, BREW_SPEED, BREW_STILLS, CONDENSE_SECONDS, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
   KNOW_SHELF, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
   TOWERS, TOWER_ORDER, TOWER_TUNE, floorDepth, rewardSteps, tuningChanges,
 } from './data';
@@ -14,11 +15,13 @@ import type { Alchemy, Character } from './types';
 
 /** A climber's alchemy, made the first time it is needed. */
 export function alchemyOf(c: Character): Alchemy {
-  return (c.alchemy ??= newAlchemy());
+  const a = (c.alchemy ??= newAlchemy());
+  a.still ??= [];
+  return a;
 }
 
 export function newAlchemy(): Alchemy {
-  return { know: 0, shelf: {}, active: {}, keep: {}, brewed: {}, rev: 0 };
+  return { know: 0, shelf: {}, active: {}, keep: {}, brewed: {}, still: [], rev: 0 };
 }
 
 /** The alchemist sets up at the gate once the climber has cleared its first tower. */
@@ -54,31 +57,86 @@ export function knowPrice(c: Pick<Character, 'towers'>): { xp: number; gold: num
   return { xp: Math.max(1, Math.round(kill.xp * KNOW_KILLS)), gold: Math.max(1, Math.round(kill.gold * KNOW_GOLD_KILLS)) };
 }
 
+/** Game seconds condensing one knowledge takes. */
+export function condenseSeconds(): number {
+  return Math.max(1, CONDENSE_SECONDS);
+}
+
+/** Knowledge paid for and still condensing. */
+export function condensing(c: Pick<Character, 'alchemy'>): number {
+  return c.alchemy?.condensing ?? 0;
+}
+
+/** Game seconds until everything condensing is done. */
+export function condenseLeft(c: Pick<Character, 'alchemy'>): number {
+  const n = condensing(c);
+  return n > 0 ? (c.alchemy?.condenseLeft ?? condenseSeconds()) + (n - 1) * condenseSeconds() : 0;
+}
+
 /** How many knowledge the climber could condense now: what its experience, gold and the shelf allow. */
 export function condensable(c: Character): number {
   if (!alchemyOpen(c)) return 0;
   const p = knowPrice(c);
-  const room = KNOW_SHELF - (c.alchemy?.know ?? 0);
+  const room = KNOW_SHELF - (c.alchemy?.know ?? 0) - condensing(c);
   return Math.max(0, Math.min(room, Math.floor(c.xp / p.xp), Math.floor(c.gold / p.gold)));
 }
 
 export function condenseProblem(c: Character, n = 1): string | null {
   if (!alchemyOpen(c)) return 'The alchemist comes once the first tower is cleared.';
-  if ((c.alchemy?.know ?? 0) + n > KNOW_SHELF) return `Knowledge keeps ${KNOW_SHELF} at most.`;
+  if ((c.alchemy?.know ?? 0) + condensing(c) + n > KNOW_SHELF) return `Knowledge keeps ${KNOW_SHELF} at most, what is condensing counted.`;
   const p = knowPrice(c);
   if (c.xp < p.xp * n) return `Condensing takes ${fmtN(p.xp * n)} experience.`;
   if (c.gold < p.gold * n) return `Condensing takes ${fmtN(p.gold * n)} gold.`;
   return null;
 }
 
-/** Condense experience and gold into `n` knowledge. */
+/** Set `n` knowledge condensing from experience and gold: paid now, held once condensed (`tickCondense`). */
 export function condense(c: Character, n = 1): boolean {
   if (n < 1 || condenseProblem(c, n)) return false;
   const p = knowPrice(c);
   c.xp -= p.xp * n;
   c.gold -= p.gold * n;
-  alchemyOf(c).know += n;
+  const a = alchemyOf(c);
+  if (!(a.condensing! > 0)) a.condenseLeft = condenseSeconds();
+  a.condensing = (a.condensing ?? 0) + n;
   return true;
+}
+
+/** Condensing goes on for `dt` game seconds, one knowledge at a time; a long stretch finishes several. */
+export function tickCondense(c: Character, dt: number) {
+  const a = c.alchemy;
+  if (!a || !(a.condensing! > 0)) return;
+  let left = (a.condenseLeft ?? condenseSeconds()) - dt;
+  while (left <= 0 && a.condensing! > 0) {
+    a.condensing!--;
+    a.know++;
+    left += condenseSeconds();
+  }
+  if (a.condensing! > 0) a.condenseLeft = left;
+  else {
+    delete a.condensing;
+    delete a.condenseLeft;
+  }
+}
+
+/** The alchemist works on for `dt` game seconds: condensing and the still. */
+export function tickAlchemy(c: Character, dt: number) {
+  tickCondense(c, dt);
+  tickBrews(c, dt);
+}
+
+/** A count that rises whenever the alchemist finishes something (a knowledge condensed, a brew done), for the UI. */
+export function alchemyMade(c: Pick<Character, 'alchemy'>): number {
+  const a = c.alchemy;
+  if (!a) return 0;
+  let n = a.know;
+  for (const id in a.brewed) n += a.brewed[id];
+  return n;
+}
+
+/** Whether the alchemist has anything under way. */
+export function alchemyBusy(c: Pick<Character, 'alchemy'>): boolean {
+  return condensing(c) > 0 || !!c.alchemy?.still?.length;
 }
 
 /** What a brew of a recipe takes. */
@@ -87,28 +145,86 @@ export function brewCost(id: PotionId): { know: number; mat: string; n: number }
   return { know: 1, mat: def.mat, n: Math.max(1, Math.round(def.n * REAGENT_MULT)) };
 }
 
+/** Game seconds one brew takes now. */
+export function brewSeconds(): number {
+  return BREW_SECONDS / Math.max(0.01, BREW_SPEED);
+}
+
+/** Brews of a recipe waiting at the still (the one brewing included). */
+export function brewing(c: Pick<Character, 'alchemy'>, id?: PotionId): number {
+  const still = c.alchemy?.still ?? [];
+  return id ? still.filter((b) => b.id === id).length : still.length;
+}
+
+/** How many brews are made at the same time (the first that many waiting). */
+export function stills(): number {
+  return Math.max(1, Math.floor(BREW_STILLS));
+}
+
+/** Game seconds until the still is done with everything waiting at it. */
+export function stillLeft(c: Pick<Character, 'alchemy'>): number {
+  const still = c.alchemy?.still ?? [];
+  // Each slot takes the next brew as it frees: play it out on the slots' times.
+  const slots = still.slice(0, stills()).map((b) => b.left);
+  for (let k = stills(); k < still.length; k++) {
+    const i = slots.indexOf(Math.min(...slots));
+    slots[i] += brewSeconds();
+  }
+  return slots.length ? Math.max(...slots) : 0;
+}
+
 export function brewProblem(c: Character, id: PotionId): string | null {
   if (!recipeOpen(c, id)) return alchemyOpen(c) ? `Known once you reach ${TOWERS[POTIONS[id].tower].name}.` : 'The alchemist comes once the first tower is cleared.';
   const a = c.alchemy;
-  if ((a?.shelf[id] ?? 0) >= POTION_SHELF) return `The shelf keeps ${POTION_SHELF} of each.`;
+  if ((a?.shelf[id] ?? 0) + brewing(c, id) >= POTION_SHELF) return `The shelf keeps ${POTION_SHELF} of each, those brewing counted.`;
+  if (brewing(c) >= BREW_QUEUE) return `The still takes ${BREW_QUEUE} brews at a time.`;
   const cost = brewCost(id);
   if ((a?.know ?? 0) < cost.know) return 'Brewing takes a knowledge: condense some first.';
   if ((c.mats[cost.mat] ?? 0) < cost.n) return `Brewing takes ${cost.n} ${cost.mat}.`;
   return null;
 }
 
-/** Brew one potion onto the shelf. A brew counts toward the recipe's mastery. */
+/** Set a brew at the still: paid now, on the shelf once it has brewed (`tickBrews`). */
 export function brew(c: Character, id: PotionId): boolean {
   if (brewProblem(c, id)) return false;
   const a = alchemyOf(c);
   const cost = brewCost(id);
-  const before = masteryOf(c, id);
   a.know -= cost.know;
   c.mats[cost.mat] -= cost.n;
+  a.still.push({ id, left: brewSeconds() });
+  return true;
+}
+
+/** A brew done: onto the shelf, counted toward its recipe's mastery. */
+function brewed(c: Character, id: PotionId) {
+  const a = alchemyOf(c);
+  const before = masteryOf(c, id);
   a.shelf[id] = (a.shelf[id] ?? 0) + 1;
   a.brewed[id] = (a.brewed[id] ?? 0) + 1;
   if (masteryOf(c, id) !== before) a.rev++;
-  return true;
+}
+
+/**
+ * The still works on for `dt` game seconds: live in every step (at the gate too) and for the whole of a time away,
+ * which is no earning (what it brews was paid for). A long stretch finishes several in turn.
+ */
+export function tickBrews(c: Character, dt: number) {
+  const still = c.alchemy?.still;
+  if (!still?.length) return;
+  let time = dt;
+  while (still.length && time > 0) {
+    // The brews under way are the first `stills()`; the soonest done decides the step.
+    const working = still.slice(0, stills());
+    const soonest = Math.min(...working.map((b) => b.left));
+    const passed = Math.min(time, soonest);
+    for (const b of working) b.left -= passed;
+    time -= passed;
+    if (passed < soonest) return;
+    for (let i = 0; i < Math.min(stills(), still.length); ) {
+      if (still[i].left <= 0) brewed(c, still.splice(i, 1)[0].id as PotionId);
+      else i++;
+    }
+  }
 }
 
 /** How many brews a recipe's mastery `level` takes in all: 4, 12, 28, 60... (each level twice the last's brews). */
@@ -216,7 +332,15 @@ export function repairAlchemy(c: Character) {
   };
   const keep: Record<string, boolean> = {};
   if (raw.keep && typeof raw.keep === 'object') for (const id of POTION_IDS) if ((raw.keep as Record<string, unknown>)[id] === true) keep[id] = true;
-  c.alchemy = { know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf: table(raw.shelf, true), active: table(raw.active, false), keep, brewed: table(raw.brewed, true), rev: Math.floor(num(raw.rev)) };
+  const still: Alchemy['still'] = [];
+  if (Array.isArray(raw.still))
+    for (const b of raw.still as unknown[]) {
+      const id = (b as { id?: unknown })?.id;
+      if (typeof id === 'string' && (POTION_IDS as readonly string[]).includes(id)) still.push({ id, left: Math.min(brewSeconds(), num((b as { left?: unknown }).left) || brewSeconds()) });
+    }
+  const cond = Math.floor(num(raw.condensing));
+  const condenseLeft = Math.min(condenseSeconds(), num(raw.condenseLeft) || condenseSeconds());
+  c.alchemy = { ...(cond > 0 ? { condensing: cond, condenseLeft } : {}), know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf: table(raw.shelf, true), active: table(raw.active, false), keep, brewed: table(raw.brewed, true), still: still.slice(0, Math.max(BREW_QUEUE, 1)), rev: Math.floor(num(raw.rev)) };
 }
 
 function fmtN(n: number): string {

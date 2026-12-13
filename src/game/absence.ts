@@ -9,7 +9,7 @@
 import { POTION_IDS, TOWERS } from './data';
 import type { Character, Game, Save } from './types';
 import { merge, placeAt, simulate } from './forecast';
-import { dropsOf, potionCover, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
+import { dropsOf, potionCover, alchemyBusy, tickAlchemy, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -78,6 +78,17 @@ function binomial(g: Game, n: number, p: number): number {
  * auto-climb off).
  */
 export function payAbsence(g: Game, from: number, to: number): AbsencePay | null {
+  // The alchemist condenses and brews through all of it, climbing or not (alchemy.md, A16, A17): after the potions
+  // below, which drink from the shelf as it stood.
+  const busy = g.save.classId && to > from && alchemyBusy(hero(g)) ? hero(g) : null;
+  try {
+    return payClimbs(g, from, to);
+  } finally {
+    if (busy) tickAlchemy(busy, to - from);
+  }
+}
+
+function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   // A climber who has never set out, or who waits at the gate for the player (auto-climb off), does not climb alone.
   if (!g.save.classId || !(to > from) || !g.save.autoClimb || g.save.runCount === 0) return null;
   const c = hero(g);
