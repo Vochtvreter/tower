@@ -41,6 +41,7 @@ const FOLDERS = [
   ['scripts/rift-art', 'Python (Pillow) painters for the timewarp rift\'s pixel art: `timewarp.py` and `altar.py` paint the scene the game shows (into `src/ui/timewarp/`); the others are the earlier designs on the spec\'s canvas.'],
   ['scripts/metrics', 'Builds the metrics dashboard (`metrics/`) from saved balance runs (older ones also hold the retired rework sim).'],
   ['scripts/golden', 'Saves at three blood towers\' doors, which `golden.cjs` fingerprints beside the bot\'s journeys through the first set.'],
+  ['scripts/pacing', 'The pacing pins (`pins.json`): each class\'s median hours, levels and hunt hours as the game paced on the evening of 2026-12-13, which `pacing.cjs` holds a retune against.'],
   ['scripts/meditation-art/inputs', 'The Crooked Spire\'s painted wall, floor and banner, for the terrace.'],
   ['docs', 'Notes and audits.'],
   ['docs/specs', 'Specs for features being built: requirements, open questions for the owner and a progress log (`README.md` says how they work).'],

@@ -89,6 +89,20 @@ move its lasting rules into this file and `README.md`.
   before a balance change and pass `--compare before.json` after it. Takes
   about four minutes on four cores; `--sweep off` skips the point-split sweeps
   and `--skills off` the skill-point sweeps.
+- `npm run pacing` (`scripts/pacing.cjs`) holds the game's pace against the
+  pins in `scripts/pacing/pins.json` (the owner's rule, 2026-12-13: before
+  the game's real numbers are retuned, and after every step of a retune,
+  everything must still fall within today's pacing): the bot plays set one
+  on 24 seeds, the hunt to the final boss on 4 and the blood towers 6 times
+  from each win, and each class's median hours a tower, level and hunt
+  hours must stay within its band (`BANDS`). It exits with 1
+  and names the pins broken. About an hour; `--only one` checks set one in
+  a few minutes, `--set` lays a tuning set over the dials. `--record`
+  rewrites the pins and is only for when the owner means the pacing to
+  change: never record to make a retune pass. Luck alone (`--offset 100`,
+  other seeds) moved set one's towers up to 9%, the hunt 5% and a blood
+  tower up to 23%, all inside the bands: so check a retune on the pins' own
+  seeds, and read a blood tower's hours with its set's total.
 - `node scripts/calendar.cjs` plays the towers on a real calendar, which
   `npm run balance` does not: the days each tower takes a player at the game
   all day, one who checks in a few times a day with the tab open, and one

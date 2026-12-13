@@ -686,7 +686,7 @@ Tools run from the command line.
   - Exports: `PLAYERS`, `playCalendar`
   - Types: `Player`, `TowerLeg`, `CalendarResult`, `CalendarOptions`
 - **check-live.cjs** (83 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen. `notrack` keeps the check out of the usage data (docs/usage-tracking.md).
-- **code-index.cjs** (279 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (280 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **deaths.cjs** (39 lines): Where climbs end in a tower: the balance bot plays each class up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
 - **deaths.ts** (51 lines): Where a class's climbs end in a tower, for scripts/deaths.cjs: the balance bot plays up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
   - Exports: `deaths`
@@ -708,6 +708,10 @@ Tools run from the command line.
   - Exports: `SEED_STEP`, `GIVE_UP`, `hours`, `newClimber`, `climbTowers`
 - **lib.cjs** (148 lines): What the command-line scripts share: reading options and tuning sets, loading the game's TypeScript through Vite, running jobs on a pool of worker threads, the medians and Markdown tables their reports print, and the pinned luck the browser scripts play with.
 - **neighbours.cjs** (174 lines): What the game costs the rest of the machine while it runs next to something else: the Chrome processes' CPU, the busiest threads (above all the GPU process's VizCompositorThread, the display compositor every tab and window shares), and how a neighbouring page playing a video keeps its frames.
+- **pacing.cjs** (89 lines): The pacing pins (the owner's rule before any retune of the game's numbers: the game must pace as it did): the balance bot plays the whole game and its pace is held against the figures kept in scripts/pacing/pins.json.
+- **pacing.ts** (79 lines): The pacing pins' measuring side, for scripts/pacing.cjs: the balance bot plays the first set, the hunt to the final boss and the blood towers, and each is reduced to the few figures the pins hold (hours and levels).
+  - Exports: `pace`, `CLASS_IDS`
+  - Types: `PaceJob`, `PaceFigures`
 - **stones.cjs** (25 lines): The Pentagram's stone farm measured with the balance bot: stones a game hour in each blood tower for a climber that has cleared them all, each tower's odds of a tier, and the stones and hours to a board of the top tier (docs/specs/blood-moon.md, B16).
 - **stones.ts** (103 lines): The Pentagram's stone farm measured, for scripts/stones.cjs: the balance bot climbs the five blood towers from a save at the win, then farms each of them for a few game hours, counting the stones found (kills, elites, bosses and chests, as the game drops them).
   - Exports: `stonesToBoard`, `stoneReport`, `fillReport`
@@ -757,6 +761,11 @@ Builds the metrics dashboard (`metrics/`) from saved balance runs (older ones al
 ## scripts/golden/
 
 Saves at three blood towers' doors, which `golden.cjs` fingerprints beside the bot's journeys through the first set.
+
+
+## scripts/pacing/
+
+The pacing pins (`pins.json`): each class's median hours, levels and hunt hours as the game paced on the evening of 2026-12-13, which `pacing.cjs` holds a retune against.
 
 
 ## scripts/meditation-art/inputs/
