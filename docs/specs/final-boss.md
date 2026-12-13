@@ -193,7 +193,11 @@ Its name is the owner's (Q3). This spec calls it **the thing beneath**.
   character's milestone on the gate card.
 - **F22 (Must)** A win starts that character's **Blood Moon** with the
   Blood Moon design's cutscene: the thing's power pours into the moon, the
-  moon turns red, the pulse throws the climber off the summit. Until the
+  moon turns red, the pulse throws the climber off the summit, and the
+  scene follows the fall down the Needle's flank and fades to black
+  before the climber lands (built 2026-12-13, `falling` in
+  `render/faceoff.ts`); the Towers screen's card of the beaten boss plays
+  it again ("Replay", `playBloodMoon`). Until the
   Blood Moon spec is built, the win plays that cutscene (or, before it is
   built, a line on the gate card) and records the win; nothing else
   changes.

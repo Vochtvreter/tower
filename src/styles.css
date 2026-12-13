@@ -1250,6 +1250,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .ending-run dt { color: #9a94c4; font-size: 18px; }
 .ending-run dd { margin: 0; color: #fff0e0; font-family: var(--pix); font-size: 16px; text-align: right; }
 .ending-card { width: 380px; }
+.final-acts { display: flex; align-items: center; gap: 6px; }
 .med-who { font-family: var(--pix); font-weight: 700; font-size: 18px; letter-spacing: 4px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
 .med-soft { color: #dcd8f0; text-shadow: var(--shade); line-height: 1.15; margin: 0; }
 .med-dim { color: #9a94c4; text-shadow: var(--shade); line-height: 1.15; margin: 0; font-size: 18px; }

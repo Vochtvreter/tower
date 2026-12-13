@@ -195,6 +195,15 @@ export function passBloodMoon() {
   } else if (ui.bloodMoon) act(() => (ui.bloodMoon!.done = true));
 }
 
+/** Play the Blood Moon's rising again, from the Towers screen (the owner's design page has a replay). */
+export function playBloodMoon() {
+  act(() => {
+    ui.screen = 'main';
+    ui.tip = null;
+    ui.bloodMoon = { done: false, at: performance.now() };
+  });
+}
+
 /**
  * The mark in `Character.firsts` that a climber has been shown the act's ending (blood-moon.md, B22). It plays when
  * the Blood Moon's final boss falls (blood-final.md); 'ending' was its mark while the Blood Needle's clear played it,
