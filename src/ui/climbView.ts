@@ -34,8 +34,8 @@ export const WINDUP = 0.45;
  * (96), an elite bigger still and a boss well over twice its height. Whole
  * multiples of the art's grid (32, a boss's 48), so pixels stay square.
  */
-export function enemySizeOf(e: { boss?: boolean; elite?: boolean }): number {
-  return e.boss ? 240 : e.elite ? 160 : 128;
+export function enemySizeOf(e: { boss?: boolean; elite?: boolean; type?: string }): number {
+  return foeLook(e.type ?? '').size ?? (e.boss ? 240 : e.elite ? 160 : 128);
 }
 
 /**

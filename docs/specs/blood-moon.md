@@ -152,7 +152,10 @@ by the red moon, climbed by the same climber with everything it has.
   feed, draws the call, the fall and the shards breaking out
   (`moonMoveFx`, by `moonBy.move`), and the moon's fall has its own sound
   (`moonfall`); the shards' breaking is the glass's `shatter`.
-- **B22 (Must, built)** The act's ending (owner, round 2). When a climber
+- **B22 (Must, built)** The act's ending (owner, round 2). Since
+  2026-12-13 it plays when the Blood Moon's final boss falls
+  (`blood-final.md`), not at the Blood Needle's first clear: read "cleared
+  the Blood Needle" below as "beaten the Unsealed Reborn". When a climber
   has cleared the Blood Needle and the player is there to see it (any
   input in the last `PRESENT_SECONDS`, or in the last `WATCHING_SECONDS`
   with the tab shown and in front since, `watching` in `store/away.ts`, so

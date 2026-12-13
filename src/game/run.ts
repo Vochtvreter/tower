@@ -44,10 +44,11 @@ import {
   floorDepth,
   floorEnemyPool,
   depthSteps,
-  FINAL_BOSS,
-  FINAL_DEPTH,
+  BLOOD_SUMMIT,
+  finalOf,
+  isSummit,
+  SUMMITS,
   FINAL_PHASES,
-  FINAL_WEARS,
   SUMMIT,
   TAINT_DEPTH,
   PACK_ATTENDANT,
@@ -156,7 +157,7 @@ export function ruleOf(run: Run): TowerRule | undefined {
 
 /** Whether a run is an attempt on the final boss. */
 export function isAttempt(run: Run | null): boolean {
-  return !!run && run.towerId === SUMMIT.id;
+  return !!run && isSummit(run.towerId);
 }
 
 /**
@@ -173,6 +174,14 @@ export function finalOpen(g: Game): boolean {
 }
 
 /**
+ * The summit a climber faces now: the last one open to them (the Blood Moon's once the Blood Needle is cleared,
+ * the first once the Needle is), or null before any shows itself.
+ */
+export function summitNow(g: Game): string | null {
+  return [...SUMMITS].reverse().find((s) => towerOpen(g, s.id))?.id ?? null;
+}
+
+/**
  * Whether the Blood Moon has begun: the final boss has fallen (docs/specs/final-boss.md, F21 and F22). The one
  * place that says so: what the Blood Moon brings (its towers, the Pentagram) opens on this.
  */
@@ -182,7 +191,8 @@ export function bloodMoon(g: Game): boolean {
 
 /** How big the usual hit counts against armor where the climber is now (at the gate: the tower's first floor). */
 export function hitHere(g: Game): number {
-  if (isAttempt(g.run)) return hitSize(FINAL_DEPTH);
+  const final = finalOf(g.run?.towerId);
+  if (final) return hitSize(final.depth);
   return hitSize(floorDepth(currentTower(g), (g.run?.floor ?? 0) + 1));
 }
 
@@ -300,8 +310,9 @@ function spawnRoom(g: Game, run: Run): Enemy[] {
   const depth = floorDepth(tower, run.floor + 1);
   const pool = floorEnemyPool(tower, run.floor + 1);
   const steps = enemySteps(tower, run.floor + 1);
-  // The summit holds the final boss alone, at its own depth.
-  if (tower.id === SUMMIT.id) return room.type === 'boss' ? [spawnEnemy(g, FINAL_DEPTH, depthSteps(FINAL_DEPTH), FINAL_WEARS, false, true, FINAL_BOSS)] : [];
+  // A summit holds its final boss alone, at its own depth.
+  const final = finalOf(tower.id);
+  if (final) return room.type === 'boss' ? [spawnEnemy(g, final.depth, depthSteps(final.depth), final.wears, false, true, final.boss)] : [];
   // On a hunt in a tower already cleared, a monster may come up tainted (perks.md, P6): one that fights
   // and pays as one `TAINT_DEPTH` deeper. Any other climb draws no luck for it and plays as it always did.
   const spawn = (type: string, elite: boolean) => {
@@ -471,10 +482,10 @@ function freshRun(g: Game, towerId: string, result: RunResult | null): Run {
 export function enterTower(g: Game, towerId = hero(g).towerId): boolean {
   if (!g.save.classId || !towerOpen(g, towerId)) return false;
   endClimb(g);
-  // The summit is not a tower to stand at: an attempt starts from it and ends back at the climber's tower (F3).
-  if (towerId === SUMMIT.id) {
+  // A summit is not a tower to stand at: an attempt starts from it and ends back at the climber's tower (F3).
+  if (isSummit(towerId)) {
     g.run = freshRun(g, towerId, null);
-    g.run.backTo = TOWERS[hero(g).towerId] && hero(g).towerId !== SUMMIT.id ? hero(g).towerId : TOWER_ORDER[0];
+    g.run.backTo = TOWERS[hero(g).towerId] && !isSummit(hero(g).towerId) ? hero(g).towerId : TOWER_ORDER[0];
     return true;
   }
   hero(g).towerId = towerId;
@@ -506,9 +517,12 @@ export function setHunt(g: Game, towerId: string, on: boolean): boolean {
   return true;
 }
 
-/** Start an attempt on the final boss from the gate: one fight on the summit, free, as often as the player likes. Returns whether it began. */
-export function attemptFinal(g: Game): boolean {
-  if (!finalOpen(g) || !enterTower(g, SUMMIT.id)) return false;
+/**
+ * Start an attempt on a final boss from the gate: one fight on its summit (the one the climber faces now unless
+ * named), free, as often as the player likes. Returns whether it began.
+ */
+export function attemptFinal(g: Game, summit = summitNow(g)): boolean {
+  if (!summit || !isSummit(summit) || !enterTower(g, summit)) return false;
   beginClimb(g);
   return true;
 }
@@ -535,7 +549,7 @@ export function noteReached(g: Game, towerId: string, floor: number, cleared = f
     // The win raises the Blood Moon, and it brings the Pentagram. The clear of the tower under the summit, if the
     // gate still holds it, is over: its card said the summit waits (playtest Blood Moon round 1).
     givePenta(hero(g), g.save.seed);
-    if (towerId === SUMMIT.id && hero(g).newClear === SUMMIT.requires) delete hero(g).newClear;
+    if (isSummit(towerId) && hero(g).newClear === tower.requires) delete hero(g).newClear;
     if (first) return 'cleared';
   }
   return progress.best > best ? 'best' : null;
@@ -822,7 +836,7 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
   else {
     noteReached(g, run.towerId, tower.floors.length, true);
     setPhase(run, 'victory', T_VICTORY);
-    pushLog(run, isAttempt(run) ? `${FINAL_BOSS.name} falls. Its power pours up into the moon.` : `${tower.name} is cleared!`, 'gold');
+    pushLog(run, tower.id === BLOOD_SUMMIT.id ? `${finalOf(tower.id)!.boss.name} falls, and this time nothing of it rises.` : isAttempt(run) ? `${finalOf(tower.id)!.boss.name} falls. Its power pours up into the moon.` : `${tower.name} is cleared!`, 'gold');
   }
 }
 

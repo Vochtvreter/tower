@@ -4,7 +4,7 @@
  */
 
 import { useRef } from 'preact/hooks';
-import { SUMMIT } from '../game/data';
+import { isSummit } from '../game/data';
 import { changed, compareOver, differs, placeAt } from '../game/forecast';
 import type { Change, Compared, Forecast } from '../game/forecast';
 import { forecastFor, forecastForBuild, forecastsAvailable } from '../forecasting';
@@ -69,7 +69,7 @@ export function clearShare(f: Forecast): number {
 /** Where a forecast's climbs end, in words: a floor and its room, how often it clears, or the boss's health taken. */
 export function reachText(f: Forecast): string {
   // An attempt on the final boss has no floors: its depth is the summit's one room plus the share of the boss's health taken.
-  if (f.towerId === SUMMIT.id) return f.clears > 0 ? `Wins ${clearShare(f)}% of attempts` : `Takes ${Math.floor(Math.min(1, Math.max(0, f.depth - 1)) * 100)}% of its health`;
+  if (isSummit(f.towerId)) return f.clears > 0 ? `Wins ${clearShare(f)}% of attempts` : `Takes ${Math.floor(Math.min(1, Math.max(0, f.depth - 1)) * 100)}% of its health`;
   // The health a sure clear keeps is the thin bar under it (`roomShare`) and its tip: in words it ran under Upgrades (round 4).
   if (f.clears === f.climbs) return 'Clears every climb';
   if (clearsShown(f)) return `Clears ${clearShare(f)}% of climbs`;
@@ -83,7 +83,7 @@ export function reachText(f: Forecast): string {
  * the headline is a share of clears.
  */
 export function roomShare(f: Forecast): number | undefined {
-  if (f.towerId === SUMMIT.id) return undefined;
+  if (isSummit(f.towerId)) return undefined;
   if (f.clears === f.climbs) return Math.max(0, Math.min(1, f.depth - f.totalRooms));
   if (clearsShown(f)) return undefined;
   return placeAt(f.towerId, f.depth).done;
@@ -91,7 +91,7 @@ export function roomShare(f: Forecast): number | undefined {
 
 /** The health a sure clear ends with, in words for a tip; '' otherwise. */
 export function healthLeft(f: Forecast): string {
-  return f.towerId !== SUMMIT.id && f.clears === f.climbs ? `Ends with ${Math.round(Math.max(0, f.depth - f.totalRooms) * 100)}% health on average.` : '';
+  return !isSummit(f.towerId) && f.clears === f.climbs ? `Ends with ${Math.round(Math.max(0, f.depth - f.totalRooms) * 100)}% health on average.` : '';
 }
 
 /** The diff shown when two forecasts are too close for the difference to mean anything. */
@@ -293,7 +293,7 @@ let pace: { xp: number; gold: number } | null = null;
 export function paceWait(xp: number, gold = 0): string | null {
   const c = hero(game);
   const f = forecastFor(null);
-  if (f && f.towerId !== SUMMIT.id) pace = { xp: f.xpPerMinute * game.save.speed, gold: f.goldPerMinute * game.save.speed };
+  if (f && !isSummit(f.towerId)) pace = { xp: f.xpPerMinute * game.save.speed, gold: f.goldPerMinute * game.save.speed };
   if (!pace) return null;
   const short = (need: number, have: number, rate: number) => (need > have ? (rate > 0 ? (need - have) / rate : Infinity) : 0);
   const minutes = Math.max(short(xp, c.xp, pace.xp), short(gold, c.gold, pace.gold));

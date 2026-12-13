@@ -29,7 +29,7 @@ export * from './character';
 export { awayWindow, earningSeconds, rateAfter, earnRate } from './away';
 export { rand } from './random';
 export * from './save';
-export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, ruleOf, attemptFinal, finalOpen, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, setOnward, onwardTower, wardTop } from './run';
+export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, ruleOf, attemptFinal, finalOpen, summitNow, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, setOnward, onwardTower, wardTop } from './run';
 export { seaMends } from './combat';
 export { levelUp, chooseClass, classProblem, newClassWaiting, seeClasses, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
 export * from './upgrades';

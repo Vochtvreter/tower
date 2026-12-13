@@ -3,7 +3,7 @@
  * on the climber (`c.firsts`): each climber is shown its own firsts once.
  */
 
-import { FINAL_BOSS, SUMMIT, TOWERS } from './game/data';
+import { BLOOD_FINAL_BOSS, BLOOD_SUMMIT, FINAL_BOSS, SUMMIT, TOWERS, isSummit } from './game/data';
 import type { Character, RunResult } from './game/types';
 
 /** A first worth a line on the gate card, shown once to each climber. */
@@ -15,6 +15,8 @@ export interface Milestone {
 
 /** Every milestone, most notable first. */
 const ALL: Milestone[] = [
+  { id: 'reborn', title: `${BLOOD_FINAL_BOSS.name} has fallen`, text: 'This time nothing of it rises. The red drains from the moon.' },
+  { id: 'moonfall', title: 'The moon is coming down', text: `With the Blood Needle cleared, ${BLOOD_FINAL_BOSS.name} takes shape on its summit. Face it from this gate or the Towers screen. Nothing locks the fight: a burning Pentagram and its pact are the power that wins it.` },
   { id: 'final', title: `${FINAL_BOSS.name} has fallen`, text: 'Its power pours up into the moon and stains it red. The Blood Moon has begun.' },
   { id: 'beneath', title: 'The seal is broken', text: 'With the last warden down, something is rising through the Needle. Face it with the new button here at the gate, or from the Towers screen, as often as you like.' },
   { id: 'trophy', title: 'First trophy', text: 'The tainted leave trophies of their kind. They buy the perks of the Hunt, a new page in Upgrades.' },
@@ -49,9 +51,11 @@ function roomsPassed(result: RunResult, towerId: string): Set<string> {
  */
 export function newMilestones(result: RunResult, towerId: string, levels: number, seen: readonly string[]): Milestone[] {
   const passed = roomsPassed(result, towerId);
-  const attempt = towerId === SUMMIT.id;
+  const attempt = isSummit(towerId);
   const earned: Record<string, boolean> = {
-    final: attempt && result.outcome === 'cleared',
+    final: towerId === SUMMIT.id && result.outcome === 'cleared',
+    reborn: towerId === BLOOD_SUMMIT.id && result.outcome === 'cleared',
+    moonfall: towerId === BLOOD_SUMMIT.requires && result.outcome === 'cleared',
     beneath: towerId === SUMMIT.requires && result.outcome === 'cleared',
     trophy: Object.keys(result.trophies ?? {}).length > 0,
     cleared: !attempt && result.outcome === 'cleared',

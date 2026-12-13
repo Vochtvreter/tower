@@ -2345,6 +2345,8 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .ending .face-name h1 { font-size: 34px; }
 .portrait .ending .face-name p { font-size: 18px; }
 .portrait .ending .face-name .btn { min-height: 54px; min-width: 200px; }
+/* The face-off on a phone: the boss's name sits a line under the climber's, since the two do not fit side by side (the Unsealed Reborn). */
+.portrait .face-side.right { top: 17%; }
 
 /* ------------------------------------------------------------------
    A phone on its side (stage.ts, `side`): the portrait layout, with the

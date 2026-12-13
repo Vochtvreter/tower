@@ -248,6 +248,7 @@ export function noteClimb(result: RunResult, c: Character, start: { level: numbe
 /** An attempt on the final boss ended: how far it got, and the build that made it. */
 export function noteFinal(result: RunResult, c: Character) {
   noteUsage('final', {
+    summit: result.towerId,
     outcome: result.outcome,
     share: round(result.final?.share ?? 0, 3),
     phase: result.final?.phase ?? 0,

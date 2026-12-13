@@ -13,6 +13,7 @@ import {
   RARE_EVERY,
   CLASS_SKILLS,
   FINAL_WEARS,
+  BLOOD_FINAL_WEARS,
   SKILLS,
   TIER_NAME,
   TIER_SCALE,
@@ -20,6 +21,7 @@ import {
   TOWERS,
   STAGES,
   SUMMIT,
+  SUMMITS,
   TOWER_MATS,
   TOWER_ORDER,
   SET_ONE_ORDER,
@@ -31,6 +33,7 @@ import {
   ruleText,
 } from './game/data';
 import type { EnemyType, MatKind } from './game/data';
+import { enemySizeOf } from './ui/climbView';
 import { droppersOf, dropsOf, maxRank, moonTierOf, rankCost, tierLook, tiersOf, wornOf } from './game/sim';
 import { moonMark, moonRim, moonTouch } from './ui/gearArt';
 import { PIECES } from './game/types';
@@ -165,6 +168,11 @@ describe('every skill', () => {
   it('and the final boss has a figure of its own', () => {
     expect(ART[FINAL_WEARS], FINAL_WEARS).toBeDefined();
     expect(JSON.stringify(ART[FINAL_WEARS].layers)).not.toBe(JSON.stringify(ART.eclipse.layers));
+    // The Blood Moon's final boss is a figure of its own, on a bigger grid, and stands a third bigger than a boss.
+    expect(ART[BLOOD_FINAL_WEARS], BLOOD_FINAL_WEARS).toBeDefined();
+    expect(ART[BLOOD_FINAL_WEARS].size).toBeGreaterThan(ART[FINAL_WEARS].size);
+    expect(enemySizeOf({ boss: true, type: BLOOD_FINAL_WEARS })).toBeGreaterThan(enemySizeOf({ boss: true, type: FINAL_WEARS }));
+    expect(enemySizeOf({ boss: true, type: BLOOD_FINAL_WEARS }) % ART[BLOOD_FINAL_WEARS].size).toBe(0);
   });
 
   it('that fires on a cooldown or every so many hits says how often', () => {
@@ -188,9 +196,10 @@ describe('every tower', () => {
   });
 
   it('is in the order, opened by the tower before it', () => {
-    // `TOWERS` also knows the summit, where the final boss is fought: a place, not a tower in the order.
-    expect([...TOWER_ORDER, SUMMIT.id].sort()).toEqual(Object.keys(TOWERS).sort());
-    expect(STAGES).toEqual([...TOWER_ORDER, SUMMIT.id]);
+    // `TOWERS` also knows the summits, where the final bosses are fought: places, not towers in the order.
+    expect([...TOWER_ORDER, ...SUMMITS.map((s) => s.id)].sort()).toEqual(Object.keys(TOWERS).sort());
+    expect(STAGES).toEqual([...TOWER_ORDER, ...SUMMITS.map((s) => s.id)]);
+    expect(SUMMITS.at(-1)!.requires).toBe(SET_TWO_ORDER.at(-1));
     expect(SUMMIT.requires).toBe(SET_ONE_ORDER[SET_ONE_ORDER.length - 1]);
     expect(TOWER_ORDER).toEqual([...SET_ONE_ORDER, ...SET_TWO_ORDER]);
     TOWER_ORDER.forEach((id, i) => {

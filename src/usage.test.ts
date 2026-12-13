@@ -185,7 +185,7 @@ describe('where the player is', () => {
     expect(placeOf(base)).toBe('main/tower');
     expect(placeOf({ ...base, camera: 'room' })).toBe('main/room');
     expect(placeOf({ ...base, screen: 'towers' })).toBe('towers');
-    expect(placeOf({ ...base, faceoff: { vs: false, at: 0 } })).toBe('faceoff');
+    expect(placeOf({ ...base, faceoff: { vs: false, at: 0, summit: 'summit' } })).toBe('faceoff');
     expect(placeOf({ ...base, bloodMoon: { done: false, at: 0 } })).toBe('bloodmoon');
     expect(placeOf({ ...base, ending: { done: false, at: 0 } })).toBe('ending');
     expect(placeOf({ ...base, screen: 'class', settingsOpen: true })).toBe('settings');
