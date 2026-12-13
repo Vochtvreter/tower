@@ -63,6 +63,10 @@ export interface MoonDress {
   cages: { x: number; len: number }[];
   /** Where blood drips from the ceiling. */
   drips: number[];
+  /** Cocoons hanging on a thread from the ceiling, swaying: where each hangs and its thread's length. */
+  cocoons?: { x: number; len: number }[];
+  /** Egg sacs on the wall that pulse: the top left corner of each (its picture is `eggs`). */
+  eggs?: { x: number; y: number; flip?: boolean }[];
   /** The ceiling's underside, where it hangs lower than a hall's (a corridor). */
   top?: number;
 }
@@ -449,6 +453,8 @@ function mirrored(d: RoomDress, light: LightKind): RoomDress {
       ground: d.moon.ground.map((q) => ({ ...q, x: ROOM_WIDTH - q.x - q.w })),
       cages: d.moon.cages.map((c) => ({ ...c, x: ROOM_WIDTH - c.x })),
       drips: d.moon.drips.map((x) => ROOM_WIDTH - x),
+      cocoons: d.moon.cocoons?.map((c) => ({ ...c, x: ROOM_WIDTH - c.x })),
+      eggs: d.moon.eggs?.map((e) => ({ ...e, x: ROOM_WIDTH - e.x - EGGS_W, flip: !e.flip })),
     },
     props: d.props.map((q) => ({ ...q, x: ROOM_WIDTH - q.x - q.w, flip: q.sign !== undefined ? q.flip : !q.flip })),
     lights: d.lights.map((l) => ({ ...l, x: ROOM_WIDTH - l.x - lw })),
@@ -467,6 +473,8 @@ const dressed = new Map<string, RoomDress>();
 /** Two pieces cover each other. */
 const overlaps = (a: Prop, b: Prop) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
+/** An egg sac's width in the room. */
+export const EGGS_W = 60;
 /** The floor's top in the room, in design pixels. */
 export const FLOOR_Y = 380;
 /** Where a window's shaft of moonlight lands on the floor: it falls to the right and spreads (to the left in a mirrored room). */
@@ -476,6 +484,8 @@ export function shaftFloor(w: MoonDress['window']): { f0: number; f1: number } {
 }
 /** The window's place in a blood hall, for its moonlight. */
 const win = (x: number, y = 84): MoonDress['window'] => ({ x0: x + 12, x1: x + 60, y: y + 30 });
+/** The breach's place in a blood hall of the Fangs, for its moonlight. */
+const breachWin = (x: number, y: number): MoonDress['window'] => ({ x0: x + 30, x1: x + 120, y: y + 36 });
 const RUNE = (x: number): Prop => p('rune', x, 380, 312, 60);
 
 /**
@@ -563,6 +573,94 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
       props: [p('crack-b', 150, 132, 102, 120), p('hole', 540, 219, 60, 30), p('bones', 620, 368, 42, 12)],
       lights: [{ x: 410, y: 190 }],
       moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [], cages: [], drips: [300, 520], top: 132 },
+    },
+  },
+
+  /** The Twin Fangs' ruin, overgrown again: black thorned vines for the ivy, the breach on a red night, webs in the corners, cocoons, an egg sac, thorns through the floor. */
+  fangs: {
+    light: 'torch',
+    sign: 'fang',
+    hall: {
+      props: [
+        p('web', 42, 48, 144, 144),
+        p('web', 654, 48, 144, 144, { flip: true }),
+        p('breach-red', 345, 70, 150, 132),
+        p('slit-red', 222, 96, 24, 90),
+        p('thorn', 150, 18, 36, 138),
+        p('thorn-short', 540, 18, 30, 102),
+        p('thorn', 610, 18, 36, 138, { flip: true }),
+        p('eggs', 264, 210, 60, 54),
+        p('rubble', 680, 356, 60, 24),
+        p('spikes', 150, 353, 42, 27),
+        p('spikes', 330, 353, 42, 27, { flip: true }),
+        p('spikes', 720, 353, 42, 27),
+      ],
+      lights: [{ x: 270, y: 150 }, { x: 548, y: 150 }],
+      moon: { window: breachWin(345, 70), ground: [], cages: [], drips: [], cocoons: [{ x: 96, len: 60 }, { x: 742, len: 84 }], eggs: [{ x: 264, y: 210 }], top: 48 },
+    },
+    more: [
+      {
+        // the breach off to the left, its light across the whole fight; the rag still on its branch, webbed over
+        props: [
+          p('web', 654, 48, 144, 144, { flip: true }),
+          p('breach-red', 165, 78, 150, 132),
+          p('slit-red', 606, 96, 24, 90),
+          p('thorn', 96, 18, 36, 138),
+          p('thorn-short', 546, 18, 30, 102),
+          p('thorn', 690, 18, 36, 138, { flip: true }),
+          p('rag', 391, 66, 57, 120, { sign: 24 }),
+          p('branch', 384, 54, 72, 18),
+          p('eggs', 480, 216, 60, 54),
+          p('rubble', 120, 356, 60, 24),
+          p('spikes', 220, 353, 42, 27),
+          p('spikes', 640, 353, 42, 27, { flip: true }),
+        ],
+        lights: [{ x: 340, y: 150 }, { x: 484, y: 156 }],
+        moon: { window: breachWin(165, 78), ground: [], cages: [], drips: [], cocoons: [{ x: 60, len: 72 }, { x: 588, len: 54 }], eggs: [{ x: 480, y: 216 }], top: 48 },
+      },
+      {
+        // whole walls: slits on the red night, three cocoons, the thorns thick
+        props: [
+          p('web', 42, 48, 144, 144),
+          p('slit-red', 168, 96, 24, 90),
+          p('slit-red', 408, 96, 24, 90),
+          p('slit-red', 648, 96, 24, 90),
+          p('thorn', 270, 18, 36, 138),
+          p('thorn-short', 330, 18, 30, 102),
+          p('thorn-short', 560, 18, 30, 102, { flip: true }),
+          p('thorn', 730, 18, 36, 138, { flip: true }),
+          p('eggs', 500, 200, 60, 54),
+          p('eggs', 236, 226, 60, 54),
+          p('spikes', 120, 353, 42, 27),
+          p('spikes', 440, 353, 42, 27),
+          p('spikes', 700, 353, 42, 27, { flip: true }),
+        ],
+        lights: [{ x: 300, y: 150 }, { x: 600, y: 156 }],
+        moon: { window: { x0: 408, x1: 432, y: 110 }, ground: [], cages: [], drips: [], cocoons: [{ x: 110, len: 96 }, { x: 480, len: 48 }, { x: 690, len: 78 }], eggs: [{ x: 500, y: 200 }, { x: 236, y: 226 }], top: 48 },
+      },
+    ],
+    boss: {
+      props: [
+        p('web', 42, 48, 144, 144),
+        p('web', 654, 48, 144, 144, { flip: true }),
+        p('breach-red', 198, 70, 150, 132),
+        p('slit-red', 600, 96, 24, 90),
+        p('thorn', 96, 18, 36, 138),
+        p('thorn-short', 520, 18, 30, 102),
+        p('thorn', 720, 18, 36, 138, { flip: true }),
+        p('eggs', 420, 200, 60, 54),
+        p('eggs', 660, 240, 60, 54),
+        p('spikes', 90, 353, 42, 27),
+        p('spikes', 560, 353, 42, 27),
+        p('spikes', 740, 353, 42, 27, { flip: true }),
+      ],
+      lights: [{ x: 148, y: 150 }, { x: 668, y: 156 }],
+      moon: { window: breachWin(198, 70), ground: [], cages: [], drips: [], cocoons: [{ x: 60, len: 90 }, { x: 400, len: 42 }, { x: 780, len: 72 }], eggs: [{ x: 420, y: 200 }, { x: 660, y: 240 }], top: 48 },
+    },
+    corridor: {
+      props: [p('thorn-short', 280, 120, 30, 102), p('thorn', 560, 120, 36, 138, { flip: true }), p('eggs', 400, 250, 60, 54), p('spikes', 150, 353, 42, 27), p('spikes', 640, 353, 42, 27, { flip: true })],
+      lights: [{ x: 410, y: 190 }],
+      moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [], cages: [], drips: [], cocoons: [{ x: 200, len: 60 }, { x: 680, len: 84 }], eggs: [{ x: 400, y: 250 }], top: 138 },
     },
   },
 };
