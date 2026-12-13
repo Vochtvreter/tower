@@ -28,6 +28,7 @@ import {
 } from './pieces';
 import type { SceneryTheme } from './pieces';
 import { SCENERY } from './themes';
+import { bloodSpirePics } from './towers/bloodspire';
 
 /** The moon's five steps, darkest first, under the Blood Moon. */
 const BLOOD_MOON: [string, string, string, string, string] = ['#2a0a14', '#5a1020', '#8a2432', '#c22a3a', '#ff7a6a'];
@@ -151,6 +152,14 @@ export function moonPic(p: Pic): Pic {
   return { w: p.w, h: p.h, px: p.px.map((c) => (c ? (seen.get(c) ?? seen.set(c, moonStain(c)).get(c)!) : null)) };
 }
 
+/** The painters of each rebuilt blood tower's own pieces (`MOON_SETS` in sets.ts says where they stand). */
+const MOON_PICS: Partial<Record<keyof typeof SCENERY, (t: SceneryTheme) => Record<string, Pic>>> = { spire: bloodSpirePics };
+
+/** A rebuilt blood tower's own pieces, by name; none for a tower still only stained. */
+export function moonPics(theme: keyof typeof SCENERY): Record<string, Pic> {
+  return MOON_PICS[theme]?.(SCENERY[theme]) ?? {};
+}
+
 /**
  * The stylesheet rules for the Blood Moon's towers: every tower's pictures stained red, on `.theme-<theme>.moonlit`
  * (each blood tower wears its pale tower's theme and the `moonlit` class). Only painted once the moon has risen.
@@ -161,6 +170,13 @@ export function moonSceneryCss(toUrl: (p: Pic) => string): string {
     const vars = Object.entries(sceneryPics(t)).map(([name, p]) => `--sc-${name}: url(${toUrl(moonPic(p))});`);
     vars.push(...Object.entries(sceneryColors(t)).map(([name, c]) => `--${name}: ${moonStain(c)};`));
     blocks.push(`.theme-${theme}.moonlit { ${vars.join(' ')} }`);
+  }
+  // A rebuilt blood tower's rooms keep their own stone and lights (`MOON_SETS`), and have pieces of their own.
+  for (const theme of Object.keys(MOON_PICS) as (keyof typeof MOON_PICS)[]) {
+    const t = SCENERY[theme];
+    const vars = Object.entries({ ...sceneryPics(t), ...moonPics(theme) }).map(([name, p]) => `--sc-${name}: url(${toUrl(p)});`);
+    vars.push(...Object.entries(sceneryColors(t)).map(([name, c]) => `--${name}: ${c};`));
+    blocks.push(`.room-view.theme-${theme}.moonlit { ${vars.join(' ')} }`);
   }
   return blocks.join('\n');
 }

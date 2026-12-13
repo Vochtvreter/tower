@@ -690,12 +690,18 @@ export function tickPact(g: Game, run: Run, stats: HeroStats, dt: number) {
   if (run.pactClock < every) return;
   run.pactClock -= every;
   if (pact.dirge[0]) {
-    if (stunFor(e, pact.dirge[1])) pushFx(run, 'enemy', 'big', 'Dirge');
+    // Every enemy in the room (the design page), the pack behind the one in front too.
+    let any = false;
+    for (const x of [e, ...(run.pack ?? [])]) any = stunFor(x, pact.dirge[1]) || any;
+    if (any) pushFx(run, 'enemy', 'big', 'Dirge');
   } else if (pact.stillness[0]) {
-    if (stunFor(e, pact.stillness[1])) {
-      e.frozen = Math.max(e.frozen, pact.stillness[1]);
-      pushFx(run, 'enemy', 'big', 'Stillness');
+    let any = false;
+    for (const x of [e, ...(run.pack ?? [])]) {
+      if (!stunFor(x, pact.stillness[1])) continue;
+      x.frozen = Math.max(x.frozen, pact.stillness[1]);
+      any = true;
     }
+    if (any) pushFx(run, 'enemy', 'big', 'Stillness');
   } else if (pact.judgement[0]) {
     const share = pact.judgement[1] * (e.boss || e.final ? 0.5 : 1);
     const dmg = Math.max(1, Math.floor(e.hp * share));

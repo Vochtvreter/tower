@@ -555,7 +555,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   clip them). The room's DOM motion that is left (plates and shadows
   following their figures) is in the last section of `styles.css`. The room
   itself does not shake (the owner dropped it: each jolt gave the whole room a
-  layer and had it rasterised again). Outside the room, `HeroFigure` draws a climber
+  layer and had it rasterised again). The treasure room's chest is static art in the DOM (`src/ui/chestArt.ts`, which also says
+  where it stands); what it gives pops out on the canvas (`chestFx`, `chestGold` in `effects.ts`), started by
+  `FxLayer` from the loot phase and the climb's gold, for as long as the loot lasts (`T_LOOT`) and no longer. Outside the room, `HeroFigure` draws a climber
   from its rig on a small canvas of its own (the class select pedestals).
 - Class animations: the simulation only reports what happened (`run.acts`, one
   entry per move). The climber is a rig in `src/render/hero.ts` (stance loops,
@@ -920,9 +922,21 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   wears its pale tower's theme with `.moonlit` (its scenery painted
   stained red by `installMoonScenery` the first time the moon is seen, and
   a static shaft of moonlight with its pool on the floor, `.moonlight`,
-  where the climber wears a red rim, `moonlit` on its look), its
+  where the climber wears a red rim, `moonlit` on its look; a blood tower
+  with an entry in `MOON_SETS` (`scenery/sets.ts`: the Blood Spire so far)
+  is rebuilt, not tinted, as the owner's design page has it: its rooms keep
+  the pale tower's stone, floor and lights, unstained
+  (`.room-view.theme-<theme>.moonlit`, `.rebuilt`), and have pieces of their
+  own painted by `scenery/towers/blood<tower>.ts` (`moonPics`), a still
+  shaft of moonlight from the room's own window (`MoonShaft`, `shaftFloor`)
+  and, on the room's canvas behind the figures, what moves: dust in the
+  shaft, drips, swinging cages, the rune's lights (`moonRoomFx` in
+  `render/moonRoom.ts`, few nodes on purpose: each costs every frame; a test
+  checks every rebuilt room's pieces, light and motion), its
   pale tower's tune a step lower and slower (`moon-<theme>`, `moonTune`),
-  and every monster in it is moon-touched (`Enemy.moon`: drawn half red with
+  and every monster in it is moon-touched (`Enemy.moon`: named by `MOON_NAMES`, drawn in
+  its own colours with only its glows burned red (`moonBurn`), a crest of
+  spines (`moonArt` in `lantern.ts`), a red rim on its light-facing side and
   a dark red outline, and the Hunt's perks count against it, `perkVs`; no
   trophies, and no hunts there). Its monsters drop the twins of what they
   drop in the pale tower (`TWINS`, `dropsOf`), which pay its band. The
@@ -950,14 +964,21 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climber when the player is there to see it (`endingDue`, `playEnding` in
   `store/actions.ts`, `ending` in `c.firsts`; again from the Towers
   screen): a clear made away stays credited away (the away rule), and the
-  ending waits for the player instead. The win also gives the climber the Pentagram
+  ending waits for the player instead. The win also gives the climber the Pentagram,
+  empty (`newPenta`; the owner's call: it is built up from the blood towers' drops;
+  `fullPenta`, a stone in every place, is for tests)
   (`c.penta`, B16): numbers in `data/pentagram.ts` (family `moon`), every
   rule in `pentagram.ts`, which is the one owner of them (settling the
   shards, `stonePowers`, drops live and away, dust, `repairPenta`,
   `givePenta` at the win and for saves past it). Small stones are in
   `heroStats` (the board's `rev` is an input); large stones act in
   `combat.ts`. The board has its own luck (`randOf(p)`), so drops do not
-  move a climb's dice. The bot uses `botPenta`, never the UI. A demon
+  move a climb's dice. The bot uses `botPenta`, never the UI. The page
+  (`src/ui/UpgradesPentagram.tsx`) follows the owner's design page: the
+  board is pixel art on one small canvas (`src/render/pentagram.ts`, 240
+  art pixels square, 20 frames a second and only while the page is open),
+  with a button over each place; a new stone kind needs its rune and
+  colour there (`STONE_GLYPH`, `STONE_INK`). A demon
   (`DEMONS` in `data/pacts.ts`) answers when all twenty lines are lit and
   every stone is at its tier (`calling`, `answer`, run on every change to
   the board), offering three pacts with rolled figures (`Pact.q`); one is
@@ -989,9 +1010,6 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `dropMaterials`, the kill and floor gold and `gainXp`) (the alchemy's `rev` is an input: bump it on any change to
   what works). The bot brews only from what nothing else of its wants
   (`brewSpare` in `bot.ts`), so set one's pacing does not count potions.
-  Under the Blood Moon a warp spent in a first-set tower goes back in time
-  (`rewinding` in `rift.ts`; the loop sets `g.rewind`, never saved and unset
-  in forecasts, the bot and time away): commons drop `REWIND_DROPS` at once.
   Levels past `LEVEL_CAP` cost `MOON_XP_STEP` times the curve (`xpToNext`), the
   step between the sets, so a pile carried to a set's door never buys the set.
   Crit past `MAX_CRIT` and haste past `HASTE_CAP` are never wasted: they turn

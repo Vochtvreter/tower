@@ -224,9 +224,7 @@ you shop.
   game runs at 4x for 30 minutes, or switch to 2x to make it last 90; 1x
   pauses it, and it burns only while the climb moves. A warp is an
   occasional treat, not the game's speed. Speed changes no outcome, only
-  how soon it comes: forecasts and meditation count in game time. Under the
-  Blood Moon a warp spent in one of the first five towers goes back in
-  time: while it runs, their monsters drop three of their materials at once.
+  how soon it comes: forecasts and meditation count in game time.
 - **The alchemist.** Once the first tower is cleared, the Upgrades window's
   Alchemist page condenses experience and gold into knowledge (priced from
   what a kill pays at the deepest floor you have reached; 20 minutes each,
@@ -359,7 +357,8 @@ you shop.
   bands of gear ranks and tiers, and the level cap rises to 60. The Towers
   screen switches between the two sets. Each blood tower plays its pale
   tower's tune a step lower. The win also gives the Pentagram (a page in
-  the Upgrades window): ten stones of power set on a star, each with four
+  the Upgrades window): a star with ten places for stones of power, empty
+  at first and filled from what the blood towers drop, each stone with four
   coloured shards; a line lights where matching shards meet, and a stone
   burns brighter for each lit line. Five large stones slow the enemies'
   fury, burst the fallen onto the next, bleed out part of every blow,

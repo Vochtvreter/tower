@@ -76,13 +76,13 @@ async function main() {
 
   if (flag('towers')) {
     console.log(`\nEach tower as the climber left it (${players[0]}, rift ${rifts[0] ? 'fed' : 'none'}; medians):\n`);
-    console.log('| Class | Tower | Game hours | To the clear | Climbs | Level | Trainings | Gear ranks | Tiers | Longest wait for a floor |');
-    console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+    console.log('| Class | Tower | Game hours | To the clear | Climbs | Level | Trainings | Gear ranks | Tiers | Longest wait for a floor | Gold held | Over its band gold | Band owned |');
+    console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
     for (const classId of classes) for (let i = 0; i < 5; i++) {
       const legs = of(players[0], rifts[0], classId).map((r) => r.towers[i]).filter(Boolean);
       if (!legs.length) continue;
       const m = (key) => median(legs.map((t) => t[key]));
-      console.log(`| ${classId} | ${numerals[i]} | ${m('gameHours').toFixed(1)} | ${m('clearHours').toFixed(1)} | ${m('climbs')} | ${m('level')} | ${m('trained')} | ${m('ranks')} | ${m('tiers')} | ${m('dryHours').toFixed(1)} h (${Math.round((100 * m('dryHours')) / m('clearHours'))}%), from floor ${m('dryFloor')} |`);
+      console.log(`| ${classId} | ${numerals[i]} | ${m('gameHours').toFixed(1)} | ${m('clearHours').toFixed(1)} | ${m('climbs')} | ${m('level')} | ${m('trained')} | ${m('ranks')} | ${m('tiers')} | ${m('dryHours').toFixed(1)} h (${Math.round((100 * m('dryHours')) / m('clearHours'))}%), from floor ${m('dryFloor')} | ${Math.round(m('gold')).toLocaleString('en-US')} | ${m('goldOverBand').toFixed(2)}x | ${Math.round(m('bandOwned') * 100)}% |`);
     }
   }
 }

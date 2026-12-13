@@ -4,7 +4,7 @@
  * moon-touched monster's name. Read from `MOON_MOVES` and the tower's pools, never a monster's name.
  */
 
-import { CLASS_SKILLS, ENEMIES, MOON_MOVES, PACK_FROM, SKILLS, TOWERS } from '../game/data';
+import { CLASS_SKILLS, ENEMIES, MOON_MOVES, PACK_FROM, SKILLS, TOWERS, monsterName } from '../game/data';
 import type { MoonMove } from '../game/data';
 import type { Character, Enemy } from '../game/types';
 import { packReach } from '../game/sim';
@@ -18,7 +18,7 @@ export function moonIntro(towerId: string): { line: string; tip: string } | null
   const types = [...new Set([...tower.pools.flatMap((p) => p.types), tower.boss])];
   const moves = types.flatMap((type) => {
     const move = moveOfType(type);
-    return move ? [`${ENEMIES[type]?.name ?? type} · ${move.name}: ${move.text}`] : [];
+    return move ? [`${monsterName(type, ENEMIES[type]?.name ?? type, true)} · ${move.name}: ${move.text}`] : [];
   });
   return {
     line: `Under the Blood Moon: monsters come in packs from floor ${PACK_FROM}, and each has a moon move.`,

@@ -67,15 +67,28 @@ const ICESEAL = [sepia(), hueRotate(160), saturate(3)];
 const TAINT = [saturate(0.55), brightness(0.6), hueRotate(-55), saturate(1.5)];
 
 /**
- * Moon-touched (docs/specs/blood-moon.md, B7): a monster of a blood tower, its colours drawn most of the way to a red of
- * the same brightness, so it reads as the pale tower's monster under the red moon.
+ * Moon-touched (docs/specs/blood-moon.md, B7; the design page's bestiary): a monster of a blood tower keeps its own
+ * colours. Only what glows on it burns red: its eyes, lanterns and witch-light (the shared palette's glow keys, and
+ * any bright, saturated green, teal, blue or violet of its own). The red on its body is light, not paint: the rim
+ * baked into its outline (`MOON_RIM` in figure.ts). It was drawn most of the way to red until the audit of
+ * 2026-12-13, which made every monster one red shape.
  */
-const MOON: Matrix = (() => {
-  const lum = [0.3, 0.59, 0.11];
-  const red = [1.2, 0.35, 0.35];
-  const keep = 0.35;
-  return [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => (r === c ? keep : 0) + (1 - keep) * red[r] * lum[c]));
-})();
+const MOON_GLOW: Record<string, string> = { '#3fe0c5': '#ff3446', '#b8fff0': '#ffb0a0', '#b8ffb0': '#ffb0a0', '#ff5d6c': '#ff3446', '#ffe9a8': '#ff6a5a' };
+
+function moonBurn(fill: string): string {
+  const known = MOON_GLOW[fill.toLowerCase()];
+  if (known) return known;
+  const [[r, g, b], a] = parseColor(fill);
+  if (a < 1) return fill;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return fill;
+  const sat = d / (1 - Math.abs(2 * l - 1));
+  const h = ((max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 + 360) % 360;
+  return sat > 0.6 && l > 0.5 && h > 90 && h < 330 ? (l > 0.78 ? '#ffb0a0' : '#ff3446') : fill;
+}
 
 const GRAY: Matrix = [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722];
 
@@ -132,7 +145,7 @@ function tonedNow(fill: string, tone: Tone): string {
   if (tone === 'iceseal') return through(fill, ICESEAL);
   if (tone === 'chill') return through(fill, CHILL);
   if (tone === 'taint') return through(fill, TAINT);
-  if (tone === 'moon') return through(fill, [MOON]);
+  if (tone === 'moon') return moonBurn(fill);
   if (tone === 'gray') return through(fill, [GRAY]);
   if (tone === 'chill-gray') return through(fill, [...CHILL, GRAY]);
   return tone;

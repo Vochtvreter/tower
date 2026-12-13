@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef } from 'preact/hooks';
-import { CLASSES, FINAL_BOSS, FINAL_WEARS } from '../game/data';
+import { CLASSES, FINAL_BOSS, FINAL_WEARS, PACK_FROM } from '../game/data';
 import { hero, wornOf, newClassWaiting } from '../game/sim';
 import { game, passBloodMoon, ui } from '../store';
 import { FACE_H, FACE_W, MOON_END, paintMoonrise } from '../render/faceoff';
@@ -43,7 +43,15 @@ export function BloodMoon() {
         <div class="face-name">
           <span class="eyebrow">{FINAL_BOSS.name.toUpperCase()} HAS FALLEN</span>
           <h1>The Blood Moon</h1>
-          <p>Its power has soaked into the moon and stained it red. Everything you have earned is still yours.</p>
+          <p>Its power has soaked into the moon and stained it red. Under its light the monsters wake again, stronger and crueler, and they no longer climb alone. Everything you have earned is still yours.</p>
+          {/* What the moon changes, as the design page's card lists it (without its reset, which the owner dropped). */}
+          <ul class="moon-list">
+            <li>Five blood towers stand open past the Needle</li>
+            <li>Their monsters have more health and hit harder</li>
+            <li>Every monster has learned a new move</li>
+            <li>From floor {PACK_FROM} they come in packs of two or three</li>
+            <li>You keep the Pentagram, and monsters there drop stones of power to set in it</li>
+          </ul>
           {newClassWaiting(game.save) && <p>A new climber has come: the {CLASSES[newClassWaiting(game.save)!].name} (Settings › Change class).</p>}
           <button type="button" class="btn primary" data-track="bloodmoon-continue" onClick={passBloodMoon} ref={(el) => el?.focus()}>
             Continue

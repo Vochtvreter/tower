@@ -43,7 +43,7 @@ import {
   waitFor,
 } from './sim';
 import type { Income, Upgrade } from './sim';
-import { bandStart, bandTop, heroStats, pastCap, maxRank, rankCost, tiersOf, upgradeHome, upgradesReady } from './sim';
+import { bandStart, bandTop, fullPenta, heroStats, pastCap, maxRank, rankCost, tiersOf, upgradeHome, upgradesReady } from './sim';
 import { CLASS_IDS, PERK_IDS } from './data';
 import { PIECES } from './types';
 import type { Game, Save } from './types';
@@ -209,7 +209,8 @@ describe('upgrades as data', () => {
     const c = hero(g);
     for (const id of SET_ONE_ORDER) c.towers[id].cleared = true;
     noteReached(g, SUMMIT.id, SUMMIT.floors.length, true);
-    const p = c.penta!;
+    c.penta = fullPenta(3);
+    const p = c.penta;
     // Every line lit, so the first demon answers; a better stone of a set one's kind waits in the pouch.
     for (const id of p.board) p.stones.find((s) => s.id === id)!.shards = [0, 0, 0, 0];
     takeOut(p, 5);
