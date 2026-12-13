@@ -5,6 +5,7 @@
  */
 
 import { LANTERN, MONSTER_PARTS, lanternLook } from './lantern';
+import { CHEST_ART } from './chestArt';
 import { refine } from './pixel';
 import type { Layers, Refined } from './pixel';
 
@@ -63,8 +64,12 @@ export const ART: Record<string, Art> = {
   skull: { size: 8, layers: [['#8f89b3', SKULL], ['#211d3d', SKULL_HOLES]] },
   eliteSkull: { size: 8, layers: [['#ff5d6c', SKULL], ['#211d3d', SKULL_HOLES]] },
   whiteSkull: { size: 8, layers: [['#f4efe1', SKULL], ['#7a2430', SKULL_HOLES]] },
-  chest: { size: 8, layers: [['#a86a32', 'M0 1h8v2h-8z'], ['#7a4a22', 'M0 4h8v4h-8z'], ['#ffc94a', 'M0 3h8v1h-8zM3 3h2v3h-2z']] },
-  chestOpen: { size: 8, layers: [['#a86a32', 'M0 0h8v1h-8z'], ['#ffe9a8', 'M1 1h6v2h-6z'], ['#7a4a22', 'M0 4h8v4h-8z'], ['#ffc94a', 'M0 3h8v1h-8z']] },
+  // The treasure room's chest on the map (the room's own is `bigChest`, chestArt.ts): banded wood, a gold lip and a lock.
+  chest: { size: 12, layers: [['#9c6a38', 'M2 2h8v1h-8zM1 3h10v2h-10z'], ['#c28a4c', 'M3 2h6v1h-6z'], ['#754a2a', 'M1 6h10v4h-10z'], ['#4a2e1c', 'M1 9h10v1h-10z'], ['#f2b53a', 'M0 5h12v1h-12zM2 2h1v8h-1zM9 2h1v8h-1z'], ['#ffe9a8', 'M5 5h2v3h-2z'], ['#0d0b18', 'M5 6h1v1h-1z']] },
+  chestOpen: { size: 12, layers: [['#f2b53a', 'M2 0h8v1h-8zM1 1h10v2h-10z'], ['#8a2432', 'M2 1h8v2h-8z'], ['#1b1528', 'M1 3h10v2h-10z'], ['#ffe9a8', 'M4 3h4v1h-4zM2 4h8v1h-8z'], ['#fff8e0', 'M5 3h1v1h-1zM3 4h1v1h-1zM8 4h1v1h-1z'], ['#754a2a', 'M1 6h10v4h-10z'], ['#4a2e1c', 'M1 9h10v1h-10z'], ['#f2b53a', 'M0 5h12v1h-12zM2 5h1v5h-1zM9 5h1v5h-1z'], ['#ffe9a8', 'M5 6h2v2h-2z']] },
+  ...CHEST_ART,
+  // What a chest gives, as it pops out (`chestFx` in render/effects.ts): a coin larger than the kills' own.
+  chestCoin: { size: 12, layers: [['#f2b53a', 'M4 1h4v1h-4zM2 2h8v1h-8zM1 3h10v6h-10zM2 9h8v1h-8zM4 10h4v1h-4z'], ['#ffe9a8', 'M4 2h3v1h-3zM2 3h2v2h-2z'], ['#b06a1e', 'M5 4h2v4h-2zM8 8h2v1h-2zM9 6h1v2h-1z']] },
   grave: { size: 8, layers: [['#c2bedb', 'M2 0h4v1h-4zM1 1h6v6h-6zM0 7h8v1h-8z'], ['#4a4466', 'M3 2h2v4h-2zM2 3h4v1h-4z']] },
   pennant: { size: 8, layers: [['#c2bedb', 'M1 0h1v8h-1z'], ['#ffc94a', 'M2 0h5v1h-5zM2 1h4v1h-4zM2 2h5v1h-5zM2 3h3v1h-3z']] },
   crown: { size: 8, layers: [['#ffc94a', 'M0 2h1v2h-1zM3 1h2v3h-2zM7 2h1v2h-1zM0 4h8v3h-8z'], ['#e5484d', 'M3 5h2v1h-2z']] },

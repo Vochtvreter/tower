@@ -799,6 +799,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pole { width: 4px; height: 18px !important; background: linear-gradient(90deg, #e2deef 0 2px, #8f89b3 2px) !important; position: relative; }
 .flag { position: absolute; left: 4px; top: 0; width: 16px; height: 10px; background: linear-gradient(180deg, #ffe08a 0 2px, var(--amber) 2px 8px, #c97a2a 8px); clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%); }
 .occupants { display: flex; align-items: flex-end; gap: 12px; align-self: flex-end; }
+/* A chest opened on the map: a coin pops out of it once (transform and opacity only: the camera zooms this). */
+.map-chest { position: relative; display: flex; }
+.map-coin { position: absolute; left: 6px; top: 0; animation: mapCoin .9s var(--ease-out) both; }
+@keyframes mapCoin { 0% { opacity: 0; transform: translateY(6px) scale(.5); } 25% { opacity: 1; transform: translateY(-15px) scale(1.15); } 40% { transform: translateY(-12px) scale(1); } 80% { opacity: 1; transform: translateY(-12px) scale(1); } 100% { opacity: 0; transform: translateY(-17px) scale(1); } }
 .boss-tag { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-family: var(--pix); font-size: 12px; color: #ff8087; }
 
 .focus-card { position: absolute; right: 30px; top: 82px; width: 272px; padding: 14px; border: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; background: var(--panel); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink); color: var(--text); cursor: pointer; }
@@ -897,8 +901,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* The floor's sign hangs by the ladder's top, over the heads and plates of a pack standing at its foot (Blood Moon
    round 1, Nico: a Star Herald stood on "To floor 5"). */
 .sign { position: absolute; right: 100px; top: 92px; padding: 5px 8px; background: var(--sc-plank) 0 0 / 48px 18px, #7a4a22; box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px rgba(7, 6, 13, .45); font-family: var(--pix); font-size: 11px; color: var(--amber-hi); text-shadow: 0 1px 0 #3a2210; }
-.big-chest { position: absolute; left: 640px; bottom: 60px; }
-.big-chest.open { filter: drop-shadow(0 0 14px rgba(255, 201, 74, .8)); }
+/* The treasure room's chest (chestArt.ts places it). Open, its hoard lights the wall behind it: a still gradient, not
+   a blurred filter, and what it gave pops out on the canvas (`chestFx`). */
+.big-chest { position: absolute; }
+.big-chest .sprite { position: relative; display: block; }
+.big-chest.open::before { content: ''; position: absolute; left: -42px; right: -42px; top: -48px; bottom: 6px; background: radial-gradient(closest-side, rgba(255, 201, 74, .34), rgba(255, 201, 74, .12) 55%, rgba(255, 201, 74, 0)); }
 
 /* The climber is authored for a 144px climber in a 900x744 room (render/hero.ts). That space is
    drawn here at two thirds, placed so its floor line and the climber's spot line up with this
