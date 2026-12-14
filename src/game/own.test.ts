@@ -49,7 +49,7 @@ describe('each climber has its own progress', () => {
     expect(huntProblem(g, FIRST)).not.toBeNull();
     expect(awayWindow(g.save).full).toBeLessThan(window.full);
     // Nor can it spend the knight's gold.
-    other.xp = trainCost(0).xp;
+    other.xp = trainCost(0, 1).xp;
     train(g);
     expect(other.trained).toBe(0);
     expect(knight.gold).toBeGreaterThan(0);

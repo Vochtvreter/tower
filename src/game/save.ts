@@ -1,6 +1,6 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, isSummit, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, isSummit, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START, xpWorth } from './data';
 import type {
   Character,
   ClassId,
@@ -33,13 +33,15 @@ import { repairAlchemy } from './alchemy';
  * 21: climbs loop by themselves, and the save's `autoClimb` switch is gone.
  * 22: chests hold more than gold, and a piece's tier takes what only its tower's chests hold (`CHEST_SINCE`).
  */
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 /**
  * The version from which a piece's tier takes a few of what only its tower's chests hold (docs/specs/chests.md,
  * C6). An older save's climber is given what the tiers of every tower it has cleared still take, so no piece that
  * could be raised before waits on a chest now.
  */
 export const CHEST_SINCE = 22;
+/** Experience was shrunk at this version (docs/specs/retune.md): what an older save holds is turned into the new experience at its climber's level (`xpWorth`), so it buys the same share of the next level. */
+export const SMALL_XP_SINCE = 23;
 /**
  * The version from which gold, towers and the rest of the progress are each
  * climber's own (docs/specs/character-progress.md). An older save held them
@@ -370,6 +372,12 @@ export function migrateSave(raw: unknown): Save | null {
   // A class added since the save was made starts with a new climber.
   for (const id of CLASS_IDS) save.chars[id] ??= newCharacter(id);
   save.climbs = Array.isArray(save.climbs) ? save.climbs.filter(isClimbRecord) : [];
+  // Experience is counted smaller since `SMALL_XP_SINCE`: the bank, the climbs remembered and the climb underway are turned into it.
+  if (save.version < SMALL_XP_SINCE) {
+    for (const c of Object.values(save.chars)) c.xp = Math.round(c.xp * xpWorth(c.level));
+    for (const r of save.climbs) r.xp = Math.round(r.xp * xpWorth(r.level));
+    if (save.underway) save.underway.xp = Math.round(save.underway.xp * xpWorth(save.underway.level));
+  }
   if (shared) {
     shareOut(save.chars, save.climbs, save.classId, save);
     for (const key of ['gold', 'towerId', 'towers', 'hunt', 'firsts'] as const) delete save[key];

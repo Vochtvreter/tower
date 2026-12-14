@@ -74,7 +74,8 @@ export let FLOOR_HP_GROWTH = 1.34;
 export let FLOOR_POWER_BASE = 24;
 export let FLOOR_POWER_GROWTH = 1.255;
 export let FLOOR_XP_BASE = 6;
-export let FLOOR_XP_GROWTH = 1.36;
+/** A kill's experience grows by this a step of depth: the square root of the 1.36 it was (`xpWorth` in `classes.ts`). */
+export let FLOOR_XP_GROWTH = 1.166;
 export let FLOOR_GOLD_BASE = 3;
 export let FLOOR_GOLD_GROWTH = 1.3;
 

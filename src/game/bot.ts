@@ -172,7 +172,7 @@ function spendXp(g: Game) {
   const c = hero(g);
   for (;;) {
     const level = c.level >= levelCap(c) ? Infinity : xpToNext(c.level);
-    const next = trainCost(c.trained);
+    const next = trainCost(c.trained, c.level);
     // A training the gold cannot pay for does not hold the levels up.
     const training = c.trained < skillPointsInAll(c.classId) && hero(g).gold >= next.gold ? next.xp : Infinity;
     if (level === Infinity && training === Infinity) return;

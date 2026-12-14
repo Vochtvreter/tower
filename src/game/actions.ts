@@ -91,7 +91,7 @@ export function train(g: Game): string | null {
   const c = hero(g);
   const problem = trainProblem(c, hero(g).gold);
   if (problem) return problem;
-  const cost = trainCost(c.trained ?? 0);
+  const cost = trainCost(c.trained ?? 0, c.level);
   c.xp -= cost.xp;
   hero(g).gold -= cost.gold;
   c.trained = (c.trained ?? 0) + 1;

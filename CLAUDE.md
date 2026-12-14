@@ -358,7 +358,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the first level at `FIRST_LEVEL_XP` and those under `XP_EASE_LEVELS` cheaper
   than the curve, so a new climber's first minutes have levels in them; the
   cap `LEVEL_CAP`); nothing levels a climber for the player, and the bot buys
-  every level it can at the gate. A level gives the class's growth in every
+  every level it can at the gate. Experience is small on purpose (the owner's
+  retune, `docs/specs/retune.md`): a kill's grows gently with depth
+  (`FLOOR_XP_GROWTH`) and every price in experience is times `xpWorth` of the
+  climber's level (the table `XP_WORTH` in `data/classes.ts`, measured from
+  the bot's journeys and fitted to the pacing pins), so a level or a training
+  takes as long to earn as it did. A new price in experience must be times
+  `xpWorth` too, and the table is changed only against `npm run pacing`. A level gives the class's growth in every
   stat (`growth` on the class, more each level by `GROWTH_CURVE`; `growthAt`)
   and one point (`POINTS_PER_LEVEL`). A point adds `POINT_SHARE` of its
   stat's whole total, growth and gear included, so a stat is
@@ -887,7 +893,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   back: a **rank** (`rankUp`; 1 to `SKILL_MAX_RANK`, one point each, kept in
   `c.skillRanks`) and an **alteration** (`learn`; a `SkillDef` with `alters`
   and a `cost`, added to `c.skills`), which changes what its skill does.
-  Skill points come from training (`train`: `trainCost(c.trained)` in XP and
+  Skill points come from training (`train`: `trainCost(c.trained, c.level)` in XP and
   gold, so experience is a choice between levels and skills). The checks are
   `trainProblem`, `skillRankProblem` and `learnProblem` in `skills.ts`.
   What every skill does comes from `skillNumbers` in `src/game/skills.ts`,

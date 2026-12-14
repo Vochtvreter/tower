@@ -110,11 +110,11 @@ describe('upgrades as data', () => {
     // A skill rank with no points in hand includes its training; an alteration all of its points'.
     const skill = costOf({ kind: 'skill', skill: 'cleave' }, c);
     expect(skill.trains).toBe(1);
-    expect(skill).toMatchObject(trainCost(0));
+    expect(skill).toMatchObject(trainCost(0, c.level));
     const alt = alterationsOf('cleave')[0];
     const learnCost = costOf({ kind: 'alter', skill: alt.id }, c);
     expect(learnCost.trains).toBe(alt.cost);
-    expect(learnCost.xp).toBe(Array.from({ length: alt.cost! }, (_, i) => trainCost(i).xp).reduce((a, b) => a + b, 0));
+    expect(learnCost.xp).toBe(Array.from({ length: alt.cost! }, (_, i) => trainCost(i, c.level).xp).reduce((a, b) => a + b, 0));
     // Points in hand are used first.
     c.trained = 1;
     expect(costOf({ kind: 'skill', skill: 'cleave' }, c)).toMatchObject({ xp: 0, gold: 0, trains: 0 });

@@ -86,7 +86,7 @@ function training(): Figure {
   let xp = 0;
   let gold = 0;
   for (let n = 0; n < 20; n++) {
-    const c = trainCost(n);
+    const c = trainCost(n, 1);
     xp += c.xp;
     gold += c.gold;
     rows.push([n + 1, c.xp, c.gold, xp, gold]);
@@ -94,7 +94,7 @@ function training(): Figure {
   return {
     id: 'f-training',
     title: 'Training prices',
-    note: '`trainCost`: each skill point bought with training, in experience and gold.',
+    note: '`trainCost`: each skill point bought with training, in experience and gold, for a climber of level 1 (the experience falls with the level, `xpWorth`).',
     cols: ['Point', 'XP', 'Gold', 'XP in all', 'Gold in all'],
     rows,
   };
