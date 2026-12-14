@@ -59,6 +59,9 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
   sink that never runs dry. Its visual design is a canvas, linked there.
 - [idle.md](idle.md): time away. Earnings are full for 2 hours away, fade
   to nothing at 4, and the climber keeps climbing; a notice on coming back.
+- [retune.md](retune.md): the real numbers made as small as the shown ones:
+  experience, gold, then health and damage, each step held inside the pacing
+  pins; what a shrink cannot keep.
 - [pacing.md](pacing.md): how long the game should last and what a session
   should feel like, measured on a real calendar for players at the game and
   away from it; a proposal, with the order to get there.

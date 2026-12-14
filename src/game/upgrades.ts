@@ -309,7 +309,7 @@ export function costOf(up: Upgrade, c: Character): Cost {
       const { trains } = pointsNeeded(c, up);
       cost.trains = trains;
       for (let i = 0; i < trains; i++) {
-        const t = trainCost((c.trained ?? 0) + i);
+        const t = trainCost((c.trained ?? 0) + i, c.level);
         cost.xp += t.xp;
         cost.gold += t.gold;
       }

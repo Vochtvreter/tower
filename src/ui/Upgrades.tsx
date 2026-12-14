@@ -710,7 +710,7 @@ function trainingsPaid(c: Character, n = Infinity): { n: number; xp: number } {
   const all = skillPointsInAll(c.classId);
   let k = 0;
   while (k < n && done < all) {
-    const cost = trainCost(done);
+    const cost = trainCost(done, c.level);
     if (xp < cost.xp || gold < cost.gold) break;
     xp -= cost.xp;
     gold -= cost.gold;
@@ -735,7 +735,7 @@ function levelsLeave(c: Character, n: number): string {
   if (trainProblem(c, c.gold)) return '';
   let xp = c.xp;
   for (let i = 0; i < n; i++) xp -= xpToNext(c.level + i);
-  const need = trainCost(c.trained ?? 0).xp;
+  const need = trainCost(c.trained ?? 0, c.level).xp;
   return xp < need ? ` Leaves ${fmt(Math.max(0, xp))} XP: the next training takes ${fmt(need)}.` : '';
 }
 
@@ -744,7 +744,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
   const points = skillPoints(c);
   const word = CLASSES[c.classId].skillWord;
   const done = c.trained ?? 0;
-  const cost = trainCost(done);
+  const cost = trainCost(done, c.level);
   const problem = trainProblem(c, hero(game).gold);
   // Nothing left to train for: no price, no button (playtest Blood Moon round 1: "Train for 30.8M XP" with nothing to spend on).
   const allTrained = done >= skillPointsInAll(c.classId);

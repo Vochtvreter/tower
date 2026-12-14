@@ -6,6 +6,7 @@
 
 import type { ClassId } from '../types';
 import type { ScalarDial } from './dials';
+import { xpWorth } from './classes';
 
 export interface SkillDef {
   id: string;
@@ -141,12 +142,15 @@ export let TRAIN_GOLD_SHARE = 0.15;
  */
 export let TRAIN_EASE = 4;
 
-/** What the next training costs after `done` of them. */
-export function trainCost(done: number): { xp: number; gold: number } {
+/**
+ * What the next training costs after `done` of them, for a climber of `level`: the curve's experience at what
+ * experience is worth at that level (`xpWorth`), and its gold from the curve itself.
+ */
+export function trainCost(done: number, level: number): { xp: number; gold: number } {
   const curve = (n: number) => TRAIN_XP_BASE * Math.pow(n + 1, TRAIN_XP_POWER);
   const n = Math.max(0, done);
   const xp = Math.round(n < TRAIN_EASE ? TRAIN_XP_BASE * Math.pow(curve(TRAIN_EASE) / TRAIN_XP_BASE, n / TRAIN_EASE) : curve(n));
-  return { xp, gold: Math.max(10, Math.round((xp * TRAIN_GOLD_SHARE) / 10) * 10) };
+  return { xp: Math.max(1, Math.round(xp * xpWorth(level))), gold: Math.max(10, Math.round((xp * TRAIN_GOLD_SHARE) / 10) * 10) };
 }
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */

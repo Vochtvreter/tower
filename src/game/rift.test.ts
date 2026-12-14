@@ -73,7 +73,7 @@ describe('the rift', () => {
     const { save, c } = stocked({});
     const needs = goldNeeds(c);
     // A new climber's gold goes to the first band's ranks and a training.
-    expect(needs).toBeGreaterThan(trainCost(0).gold);
+    expect(needs).toBeGreaterThan(trainCost(0, 1).gold);
     c.gold = needs;
     expect(spareOf(c, GOLD)).toBe(0);
     c.gold = needs + 500;

@@ -148,8 +148,8 @@ describe('training', () => {
   it('costs experience and gold, more every time', () => {
     const most = Math.max(...CLASS_IDS.map(skillPointsInAll));
     for (let done = 0; done < most; done++) {
-      const now = trainCost(done);
-      const next = trainCost(done + 1);
+      const now = trainCost(done, 1);
+      const next = trainCost(done + 1, 1);
       expect(now.xp).toBeGreaterThan(0);
       expect(now.gold).toBeGreaterThanOrEqual(10);
       expect(now.gold % 10).toBe(0);
@@ -161,7 +161,7 @@ describe('training', () => {
   it('spends them and gives a skill point', () => {
     const g = atGate();
     const c = hero(g);
-    const cost = trainCost(0);
+    const cost = trainCost(0, 1);
     c.xp = cost.xp + 7;
     hero(g).gold = cost.gold + 3;
     expect(trainProblem(c, hero(g).gold)).toBeNull();
@@ -173,7 +173,7 @@ describe('training', () => {
     // The level is untouched: the same experience buys one or the other.
     expect(c.level).toBe(1);
     // The next one costs what the second training costs.
-    const second = trainCost(1);
+    const second = trainCost(1, 1);
     c.xp = second.xp;
     hero(g).gold = second.gold;
     expect(train(g)).toBeNull();
@@ -182,7 +182,7 @@ describe('training', () => {
 
   it('eases its first prices in even steps up to the curve', () => {
     // Steps of 4.2 then 2.0 read as a cliff (playtest round 4, T10): each step is now about the same.
-    const steps = [1, 2, 3, 4, 5].map((n) => trainCost(n).xp / trainCost(n - 1).xp);
+    const steps = [1, 2, 3, 4, 5].map((n) => trainCost(n, 1).xp / trainCost(n - 1, 1).xp);
     for (const step of steps.slice(0, 4)) expect(step).toBeLessThan(3.6);
     expect(steps[4]).toBeLessThan(steps[0]);
   });
@@ -190,7 +190,7 @@ describe('training', () => {
   it('is refused, with nothing spent, when short of experience or of gold', () => {
     const g = atGate();
     const c = hero(g);
-    const cost = trainCost(0);
+    const cost = trainCost(0, 1);
     c.xp = cost.xp - 5;
     hero(g).gold = cost.gold;
     expect(train(g)).toBe('5 more XP to train.');
@@ -218,7 +218,7 @@ describe('training', () => {
   it('can be done in the middle of a climb', () => {
     const g = atGate();
     const run = inFight(g);
-    const cost = trainCost(0);
+    const cost = trainCost(0, 1);
     hero(g).xp = cost.xp;
     hero(g).gold = cost.gold;
     expect(train(g)).toBeNull();
@@ -983,7 +983,7 @@ describe('the balance bot', () => {
     const g = atGate();
     const c = hero(g);
     // Plenty of both: it levels and trains, and spends the points it trained for.
-    c.xp = xpToNext(1) + xpToNext(2) + trainCost(0).xp + trainCost(1).xp;
+    c.xp = xpToNext(1) + xpToNext(2) + trainCost(0, 1).xp + trainCost(1, 1).xp;
     hero(g).gold = 1e9;
     manage(g);
     expect(c.level).toBeGreaterThan(1);
@@ -991,7 +991,7 @@ describe('the balance bot', () => {
     expect(skillPointsSpent(c) + skillPoints(c)).toBe(c.trained);
     // No gold for training: the levels are still bought.
     const h = atGate();
-    hero(h).xp = xpToNext(1) + xpToNext(2) + trainCost(0).xp;
+    hero(h).xp = xpToNext(1) + xpToNext(2) + trainCost(0, 1).xp;
     hero(h).gold = 0;
     manage(h);
     expect(hero(h).trained).toBe(0);
@@ -1015,11 +1015,11 @@ describe('the skill dials', () => {
   });
 
   it('change the game while a set is laid over them, and leave it as it was after', () => {
-    const before = { train: trainCost(3), all: skillPointsInAll('knight'), cd: skillCooldown(heroStats(newCharacter('knight')), 'bash', 3), cost: SKILLS.rend.cost!, cleave: ranked({}, 'cleave', 4) };
+    const before = { train: trainCost(3, 1), all: skillPointsInAll('knight'), cd: skillCooldown(heroStats(newCharacter('knight')), 'bash', 3), cost: SKILLS.rend.cost!, cleave: ranked({}, 'cleave', 4) };
     try {
       applyTuning({ TRAIN_XP_BASE: { x: 2 }, SKILL_MAX_RANK: { add: 1 }, 'skill.bash.cooldownRank': { x: 2 }, 'skill.rend.cost': { add: 1 }, 'skillnum.cleaveRank': { x: 2 } });
-      expect(trainCost(3).xp).toBeGreaterThan(before.train.xp * 1.9);
-      expect(trainCost(3).gold).toBeGreaterThan(before.train.gold);
+      expect(trainCost(3, 1).xp).toBeGreaterThan(before.train.xp * 1.9);
+      expect(trainCost(3, 1).gold).toBeGreaterThan(before.train.gold);
       expect(skillPointsInAll('knight')).toBe(before.all + CLASS_SKILLS.knight.length + 1);
       expect(skillCooldown(heroStats(newCharacter('knight')), 'bash', 3)).toBeLessThan(before.cd);
       expect(SKILLS.rend.cost).toBe(before.cost + 1);
@@ -1033,6 +1033,6 @@ describe('the skill dials', () => {
     } finally {
       resetTuning();
     }
-    expect({ train: trainCost(3), all: skillPointsInAll('knight'), cd: skillCooldown(heroStats(newCharacter('knight')), 'bash', 3), cost: SKILLS.rend.cost!, cleave: ranked({}, 'cleave', 4) }).toEqual(before);
+    expect({ train: trainCost(3, 1), all: skillPointsInAll('knight'), cd: skillCooldown(heroStats(newCharacter('knight')), 'bash', 3), cost: SKILLS.rend.cost!, cleave: ranked({}, 'cleave', 4) }).toEqual(before);
   });
 });

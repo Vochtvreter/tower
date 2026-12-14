@@ -235,7 +235,7 @@ export function skillPointsInAll(classId: ClassId): number {
 /** Why a climber cannot train for another skill point, in words for the player, or null if it can. */
 export function trainProblem(c: Character, gold: number): string | null {
   if ((c.trained ?? 0) >= skillPointsInAll(c.classId)) return 'There is nothing left to spend a skill point on.';
-  const cost = trainCost(c.trained ?? 0);
+  const cost = trainCost(c.trained ?? 0, c.level);
   if (c.xp < cost.xp) return `${Math.ceil(cost.xp - c.xp).toLocaleString('en-US')} more XP to train.`;
   if (gold < cost.gold) return `${Math.ceil(cost.gold - gold).toLocaleString('en-US')} more gold to train.`;
   return null;

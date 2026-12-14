@@ -452,7 +452,7 @@ export function openRanksGold(c: Character): number {
  * once did, left no gold spare at any door: the ranks wait on materials, not gold (round 3, B3).
  */
 export function goldNeeds(c: Character): number {
-  let sum = trainCost(c.trained).gold;
+  let sum = trainCost(c.trained, c.level).gold;
   // Once every band is open, the ranks past the last band count too: they are where late gold goes.
   const open = bandEnd(bandsOpen(c));
   const wallet = { mats: { ...c.mats } };

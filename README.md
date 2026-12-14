@@ -131,7 +131,9 @@ you shop.
 
   They grow with **skill points**, which come from **training** in the
   Upgrades window. A training costs experience and gold (the first 360 XP and 50
-  gold, each one more than the last), and the experience is the same that
+  gold at level 1, each one more than the last; experience is worth more at a
+  higher level, so the same training takes less of it there and as long to
+  earn), and the experience is the same that
   buys levels, so how much goes where is the player's choice. A skill point
   raises one of the five a **rank** (1 to 6: a harder hit, a longer stun, a
   shorter cooldown; the Skills page says what the next rank brings before it
