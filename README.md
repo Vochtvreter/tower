@@ -130,7 +130,7 @@ you shop.
     Ground, Volley, Prayer Beads.
 
   They grow with **skill points**, which come from **training** in the
-  Upgrades window. A training costs experience and gold (the first 360 XP and 50
+  Upgrades window. A training costs experience and gold (the first 360 XP and 40
   gold at level 1, each one more than the last; experience is worth more at a
   higher level, so the same training takes less of it there and as long to
   earn), and the experience is the same that

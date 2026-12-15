@@ -235,14 +235,18 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
  * gold there).
  */
 export const BAND_GOLD: Record<ClassId, number[]> = {
+  // Shrunk with the gold a kill pays (docs/specs/retune.md, T4): each band is what it was times what gold is worth in
+  // its tower (`GOLD_SHRINK` in save.ts: 0.40 in the Spire down to 0.008 in the Blood Needle), so it takes as long
+  // to pay for. The Beacon's band costs less than the Fangs': it always cost less of what its tower pays.
+  // The last band is 15% under that and the Blood Ziggurat's 27%: at the measured worth the Ziggurat ran a sixth slow.
   // The Blood Moon's bands (VI to X): sized with scripts/blood.cjs so that each runs short somewhere in its tower
   // (the Knight ran out in the Blood Ziggurat, the Spellwright in the Beacon), one seed each (blood-moon.md, B12).
   // Doubled since (the owner's call, 2026-12-13): sized from the bot, which never leaves, they ran short only for a
   // player at the game all day. One who checks in spends two to five times the game hours in a tower, so owned
   // every band and still held up to 2.7 times its gold (scripts/calendar.cjs --towers); doubled, that is 0.55.
-  knight: [40e3, 322e3, 580e3, 3.0e6, 8.2e6, 24e6, 52e6, 110e6, 220e6, 480e6],
-  spellwright: [46e3, 295e3, 760e3, 4.6e6, 11.0e6, 24e6, 52e6, 110e6, 240e6, 520e6],
-  hunter: [43e3, 308e3, 670e3, 3.8e6, 9.6e6, 24e6, 52e6, 110e6, 230e6, 500e6],
+  knight: [16e3, 51.5e3, 44.6e3, 159e3, 307e3, 670e3, 1.11e6, 1.76e6, 1.8e6, 3.3e6],
+  spellwright: [18.4e3, 47.2e3, 58.4e3, 244e3, 411e3, 670e3, 1.11e6, 1.76e6, 1.95e6, 3.6e6],
+  hunter: [17.2e3, 49.3e3, 51.5e3, 201e3, 359e3, 670e3, 1.11e6, 1.76e6, 1.87e6, 3.45e6],
 };
 /**
  * What each class gathers of every common on the way up through its tower

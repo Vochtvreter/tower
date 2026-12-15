@@ -18,6 +18,7 @@ import {
   ENEMY_POWER_SPREAD,
   FLOOR_GOLD_BASE,
   FLOOR_GOLD_GROWTH,
+  FLOOR_REWARD_STEP,
   FLOOR_HP_BASE,
   FLOOR_HP_GROWTH,
   FLOOR_POWER_BASE,
@@ -27,7 +28,9 @@ import {
   ROOM_HEAL,
   TOWERS,
   TOWER_ORDER,
+  BEHIND_GOLD_STEP,
   BEHIND_PAY,
+  BEHIND_XP_STEP,
   T_CLIMB,
   T_GATE,
   AWAY_GRACE_MINUTES,
@@ -240,16 +243,33 @@ const NO_TUNE = { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0 };
  * the next tower and every later tower entered, times `BEHIND_PAY`, so staying behind is never a pay rise
  * (balance B8). It starts at the clear, not when the next tower is entered: the farm that mattered came
  * between the two, where a night in the tower just cleared paid levels and gold enough to skip the next one
- * (round 3, B1). The one rule; the UI states it from here.
+ * (round 3, B1). `front` is how deep the climber stands past it: the depth of the best floor of the later
+ * towers entered (the next tower's first floor until then), which `payAt` weighs a kill against. The one rule;
+ * the UI states it from here.
  */
-export function towerPay(c: Pick<Character, 'towers'>, towerId: string): { xp: number; gold: number; behind: boolean } {
+export function towerPay(c: Pick<Character, 'towers'>, towerId: string): { xp: number; gold: number; behind: boolean; front: number } {
   const own = TOWER_TUNE[towerId] ?? NO_TUNE;
   const at = TOWER_ORDER.indexOf(towerId);
-  if (at < 0) return { xp: own.xp, gold: own.gold, behind: false };
+  if (at < 0) return { xp: own.xp, gold: own.gold, behind: false, front: 0 };
   const later = TOWER_ORDER.slice(at + 1).filter((t, i) => (c.towers[t]?.best ?? 0) > 0 || (i === 0 && TOWERS[t].requires === towerId && !!c.towers[towerId]?.cleared));
-  if (!later.length) return { xp: own.xp, gold: own.gold, behind: false };
+  if (!later.length) return { xp: own.xp, gold: own.gold, behind: false, front: 0 };
   const low = (k: 'xp' | 'gold') => Math.min(own[k], ...later.map((t) => (TOWER_TUNE[t] ?? NO_TUNE)[k])) * BEHIND_PAY;
-  return { xp: low('xp'), gold: low('gold'), behind: true };
+  const front = Math.max(...later.map((t) => floorDepth(TOWERS[t], Math.max(1, c.towers[t]?.best ?? 0))));
+  return { xp: low('xp'), gold: low('gold'), behind: true, front };
+}
+
+/**
+ * What a kill or a floor at `depth` pays under a tower's pay (`towerPay`). Rewards grow gently with depth since
+ * the retune (`FLOOR_XP_GROWTH`, `FLOOR_GOLD_GROWTH`: the square root of what they were), which by itself would
+ * make a tower left behind pay several times more against the climber's frontier than it did, and farming back
+ * a pay rise again. So a kill left behind pays `BEHIND_XP_STEP` and `BEHIND_GOLD_STEP` times less for every
+ * step of reward its depth lies under the frontier (`front`): against a kill at the frontier it pays exactly
+ * what it did before the retune. A tower not left behind pays by its own depth alone.
+ */
+export function payAt(pay: { xp: number; gold: number; behind: boolean; front: number }, depth: number): { xp: number; gold: number } {
+  if (!pay.behind) return { xp: pay.xp, gold: pay.gold };
+  const under = Math.max(0, rewardSteps(pay.front) - rewardSteps(depth));
+  return { xp: pay.xp * Math.pow(BEHIND_XP_STEP, -under), gold: pay.gold * Math.pow(BEHIND_GOLD_STEP, -under) };
 }
 
 /**
@@ -264,7 +284,7 @@ function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: 
   const powBase = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, steps);
   // Each enemy rolls its own health and power, so no two climbs meet the same tower.
   const tune = TOWER_TUNE[g.run?.towerId ?? ''] ?? NO_TUNE;
-  const pay = towerPay(hero(g), g.run?.towerId ?? '');
+  const pay = payAt(towerPay(hero(g), g.run?.towerId ?? ''), depth);
   const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? eliteHp(depth) : 1) * spread(g, ENEMY_HP_SPREAD) * tune.hp));
   // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
   const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? ELITE_XP : 1) * pay.xp;
@@ -711,6 +731,12 @@ export function resumeClimb(g: Game, note: Underway): boolean {
 /** Seconds an attempt's result is shown at the gate before the climbs go on. */
 const ATTEMPT_REST = 60;
 
+/** The bonus gold a climb ending on a floor (1-based) pays, before the rates: `climbReward` in the gold of today (`FLOOR_REWARD_STEP`). */
+export function floorReward(towerId: string, floor: number, outcome: Outcome): number {
+  const tower = TOWERS[towerId];
+  return climbReward(tower, floor, outcome) * Math.pow(FLOOR_REWARD_STEP, -rewardSteps(floorDepth(tower, floor)));
+}
+
 /** End the climb, pay the floor reward and return to the gate. */
 export function finishRun(g: Game, outcome: Outcome) {
   const run = g.run;
@@ -721,9 +747,9 @@ export function finishRun(g: Game, outcome: Outcome) {
   // A tower left behind pays its floor reward at the same rate as its kills (`towerPay`); the climb that
   // clears it for the first time was paid as it climbed, before the clear, and so is its floor reward.
   const first = run.beatenBefore < TOWERS[run.towerId].floors.length;
-  const behind = first ? { behind: false, gold: 0 } : towerPay(hero(g), run.towerId);
-  const rate = behind.behind ? behind.gold / (TOWER_TUNE[run.towerId] ?? NO_TUNE).gold : 1;
-  const reward = attempt ? 0 : earn(g, Math.round(climbReward(TOWERS[run.towerId], floor, outcome) * rate * (1 + boonOf(hero(g), 'luck') + potionPowers(hero(g)).gold)));
+  const behind = first ? null : towerPay(hero(g), run.towerId);
+  const rate = behind?.behind ? payAt(behind, floorDepth(TOWERS[run.towerId], floor)).gold / (TOWER_TUNE[run.towerId] ?? NO_TUNE).gold : 1;
+  const reward = attempt ? 0 : earn(g, Math.round(floorReward(run.towerId, floor, outcome) * rate * (1 + boonOf(hero(g), 'luck') + potionPowers(hero(g)).gold)));
   hero(g).gold += reward;
   hero(g).climbed = (hero(g).climbed ?? 0) + run.time;
   noteReached(g, run.towerId, floor);

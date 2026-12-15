@@ -265,7 +265,7 @@ export interface ClimbRecord {
 }
 
 export interface Save {
-  version: 23;
+  version: 24;
   classId: ClassId | null;
   /** The climbers, one a class. Gold, towers and every other kind of progress are each climber's own (docs/specs/character-progress.md). */
   chars: Record<ClassId, Character>;

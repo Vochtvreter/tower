@@ -33,7 +33,7 @@ import { repairAlchemy } from './alchemy';
  * 21: climbs loop by themselves, and the save's `autoClimb` switch is gone.
  * 22: chests hold more than gold, and a piece's tier takes what only its tower's chests hold (`CHEST_SINCE`).
  */
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 /**
  * The version from which a piece's tier takes a few of what only its tower's chests hold (docs/specs/chests.md,
  * C6). An older save's climber is given what the tiers of every tower it has cleared still take, so no piece that
@@ -42,6 +42,25 @@ export const SAVE_VERSION = 23;
 export const CHEST_SINCE = 22;
 /** Experience was shrunk at this version (docs/specs/retune.md): what an older save holds is turned into the new experience at its climber's level (`xpWorth`), so it buys the same share of the next level. */
 export const SMALL_XP_SINCE = 23;
+/** Gold was shrunk at this version (docs/specs/retune.md, T4): what an older save holds is turned into the new gold at its climber's frontier (`goldShrink`). */
+export const SMALL_GOLD_SINCE = 24;
+/**
+ * What a piece of the old gold is worth in each tower, in `TOWER_ORDER` (measured: the gold the bot's journeys
+ * earned in each tower as it was and as it is now), and during the Hunt. The gear bands' gold (`BAND_GOLD`) was
+ * shrunk by the same figures, so a purse keeps the same share of its tower's band.
+ */
+export const GOLD_SHRINK = [0.401, 0.16, 0.0769, 0.053, 0.0374, 0.0279, 0.0214, 0.016, 0.0112, 0.00813];
+export const GOLD_SHRINK_HUNT = 0.0334;
+/** What the old gold of a climber is worth: by the newest tower it has entered or opened, or the Hunt's between the sets. */
+export function goldShrink(c: Pick<Character, 'towers'>): number {
+  let at = 0;
+  TOWER_ORDER.forEach((id, i) => {
+    if ((c.towers[id]?.best ?? 0) > 0 || (i > 0 && c.towers[TOWER_ORDER[i - 1]]?.cleared && TOWERS[id].requires === TOWER_ORDER[i - 1])) at = i;
+  });
+  const needle = SUMMIT.requires ?? '';
+  if (at === TOWER_ORDER.indexOf(needle) && c.towers[needle]?.cleared) return GOLD_SHRINK_HUNT;
+  return GOLD_SHRINK[Math.min(at, GOLD_SHRINK.length - 1)];
+}
 /**
  * The version from which gold, towers and the rest of the progress are each
  * climber's own (docs/specs/character-progress.md). An older save held them
@@ -378,12 +397,24 @@ export function migrateSave(raw: unknown): Save | null {
     for (const r of save.climbs) r.xp = Math.round(r.xp * xpWorth(r.level));
     if (save.underway) save.underway.xp = Math.round(save.underway.xp * xpWorth(save.underway.level));
   }
+  // Gold is counted smaller since `SMALL_GOLD_SINCE`: the purse by the climber's frontier, a climb's by its tower.
+  const smallGold = save.version < SMALL_GOLD_SINCE;
+  if (smallGold) {
+    const inTower = (id: string) => GOLD_SHRINK[Math.max(0, Math.min(TOWER_ORDER.indexOf(id), GOLD_SHRINK.length - 1))];
+    for (const r of save.climbs) r.gold = Math.round(r.gold * inTower(r.towerId));
+    if (save.underway) save.underway.gold = Math.round(save.underway.gold * inTower(save.underway.towerId));
+  }
   if (shared) {
     shareOut(save.chars, save.climbs, save.classId, save);
     for (const key of ['gold', 'towerId', 'towers', 'hunt', 'firsts'] as const) delete save[key];
   }
   for (const c of Object.values(save.chars)) {
     repairProgress(c);
+    // The purse, once the climber's towers are its own (`shareOut`, `repairProgress`); the rift asks for gold anew.
+    if (smallGold) {
+      c.gold = Math.round(c.gold * goldShrink(c));
+      c.rift.cravings = c.rift.cravings.filter((k) => k.id !== 'gold');
+    }
     // The Pentagram: mended, and given to a climber already under the Blood Moon (a save from before it was built).
     // A board from before boards started empty was given full: it is taken back, with its pouch, dust and pacts (the owner's call).
     if (save.version < EMPTY_BOARD_SINCE) delete c.penta;

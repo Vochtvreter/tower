@@ -135,6 +135,8 @@ import {
   towerOpen,
   unspentPoints,
   towerPay,
+  payAt,
+  floorReward,
   upgradesReady,
   pieceUpgradesReady,
   chestCommons,
@@ -355,7 +357,7 @@ describe('a climb', () => {
     const result = g.run!.result!;
     expect(result.outcome).toBe('fell');
     expect(result.floor).toBe(before.floor);
-    expect(result.reward).toBe(climbReward(CROOKED_SPIRE, before.floor, 'fell'));
+    expect(result.reward).toBe(Math.round(floorReward('crooked', before.floor, 'fell')));
     expect(result.lastHit).not.toBeNull();
     expect(hero(g).gold).toBe(before.gold + result.reward);
     expect(hero(g).towers.crooked.lastDeath).not.toBeNull();
@@ -388,8 +390,8 @@ describe('a climb', () => {
     expect(g.run!.phase).toBe('gate');
     expect(g.run!.result!.outcome).toBe('retreated');
     // The cleared tower pays as one left behind (`towerPay`).
-    const rate = towerPay(hero(g), 'crooked').gold / TOWER_TUNE.crooked.gold;
-    expect(hero(g).gold).toBe(gold + Math.round(climbReward(CROOKED_SPIRE, 2, 'retreated') * rate));
+    const rate = payAt(towerPay(hero(g), 'crooked'), floorDepth(CROOKED_SPIRE, 2)).gold / TOWER_TUNE.crooked.gold;
+    expect(hero(g).gold).toBe(gold + Math.round(floorReward('crooked', 2, 'retreated') * rate));
     expect(retreat(g)).toBe(false);
   });
 
@@ -1300,8 +1302,8 @@ describe('towers', () => {
     const gold = hero(g).gold;
     expect(enterTower(g, 'fangs')).toBe(true);
     // The cleared tower pays as one left behind (`towerPay`).
-    const rate = towerPay(hero(g), 'crooked').gold / TOWER_TUNE.crooked.gold;
-    expect(hero(g).gold).toBe(gold + Math.round(climbReward(CROOKED_SPIRE, 2, 'retreated') * rate));
+    const rate = payAt(towerPay(hero(g), 'crooked'), floorDepth(CROOKED_SPIRE, 2)).gold / TOWER_TUNE.crooked.gold;
+    expect(hero(g).gold).toBe(gold + Math.round(floorReward('crooked', 2, 'retreated') * rate));
     expect(g.run!.result).toBeNull();
   });
 
@@ -1621,7 +1623,7 @@ describe('a tower left behind', () => {
     const g = newGame(5);
     chooseClass(g, 'knight');
     const c = hero(g);
-    expect(towerPay(c, 'fangs')).toEqual({ xp: TOWER_TUNE.fangs.xp, gold: TOWER_TUNE.fangs.gold, behind: false });
+    expect(towerPay(c, 'fangs')).toEqual({ xp: TOWER_TUNE.fangs.xp, gold: TOWER_TUNE.fangs.gold, behind: false, front: 0 });
     // Cleared, the tower pays as one left behind before the next is entered (round 3, B1).
     c.towers.fangs.cleared = true;
     const cleared = towerPay(c, 'fangs');

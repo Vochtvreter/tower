@@ -6,6 +6,21 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## The retune's gold: the Blood Ziggurat took hours from the Blood Needle, and nobody knows why
+
+After the gold shrink (docs/specs/retune.md, T4), with trainings and gear
+bought as before, every class is slower in the Blood Ziggurat and quicker in
+the Blood Needle by about as much, set two's hours held (pins' seeds: Knight
++10% / -5%, Spellwright +9% / 0%; the Hunter +19% / -16%, band 30; on 12
+other seeds the Hunter's are 12.2 against 14.3 hours and 24.9 against 20.5,
+the set 63 against 64). The Ziggurat's band of gold 27% under its measured
+worth and a little more experience there (`tower.bloodziggurat.xp` 0.47) hold
+the pins, but the Hunter's are touchy there (more experience and he leaves
+it at level 58, pin 55; before his speed points were trimmed, 0.54 gave +32%
+hours) and the cause is not found. Guess, not checked: gold now grows gently with depth, so
+low in a long tower it is plentiful and near its top short, where the band's
+dearest ranks are bought.
+
 ## Set two: the classes are far apart
 
 After the unification pass (docs/specs/alchemy.md: crit and haste past their
