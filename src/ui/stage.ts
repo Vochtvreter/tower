@@ -53,6 +53,11 @@ export const SIDE_MAX_H = 500;
 /** Design height of a phone on its side: the portrait top bar and stage, so the room shows whole. */
 export const SIDE_H = 580;
 
+/** The dock (docs/specs/dock.md): a rail DOCK_W design pixels wide left of the wide layout, a bar DOCK_H tall under the upright one, a narrow rail beside a phone on its side. */
+export const DOCK_W = 76;
+export const DOCK_H = 60;
+export const DOCK_SIDE_W = 64;
+
 export interface Layout {
   /** The phone layout: one column, the stage on top and the panel under it. */
   portrait: boolean;
@@ -75,6 +80,9 @@ export interface Layout {
   towerZoom: number;
   /** Left edge of the tower map on the stage. */
   towerLeft: number;
+  /** The dock's room beside the game (a rail on the left) and under it (a bar), in design pixels: outside `width` and `height`. */
+  dockW: number;
+  dockH: number;
 }
 
 function clamp(value: number, low: number, high: number): number {
@@ -99,9 +107,28 @@ export function isSideways(windowW: number, windowH: number): boolean {
   return windowH < SIDE_MAX_H && windowW > windowH * 1.15;
 }
 
-export function computeLayout(windowW: number, windowH: number): Layout {
-  if (isPortrait(windowW, windowH)) return portraitLayout(windowW, windowH);
-  if (isSideways(windowW, windowH)) return sideLayout(windowW, windowH);
+/**
+ * The layout for a window. With `dock`, room is kept for the dock outside the game's own area: the game is laid out
+ * in the window less the dock (at the scale the whole window would get, then once more at the scale that came out,
+ * so the two together never pass the window's edge).
+ */
+export function computeLayout(windowW: number, windowH: number, dock = false): Layout {
+  if (!dock) return gameLayout(windowW, windowH, 'auto');
+  const mode = isPortrait(windowW, windowH) ? 'portrait' : isSideways(windowW, windowH) ? 'side' : 'wide';
+  const dockW = mode === 'wide' ? DOCK_W : mode === 'side' ? DOCK_SIDE_W : 0;
+  const dockH = mode === 'portrait' ? DOCK_H : 0;
+  let scale = gameLayout(windowW, windowH, mode).scale;
+  let layout = gameLayout(windowW - dockW * scale, windowH - dockH * scale, mode);
+  if (layout.scale < scale) {
+    scale = layout.scale;
+    layout = gameLayout(windowW - dockW * scale, windowH - dockH * scale, mode);
+  }
+  return { ...layout, dockW, dockH };
+}
+
+function gameLayout(windowW: number, windowH: number, mode: 'auto' | 'wide' | 'portrait' | 'side'): Layout {
+  if (mode === 'portrait' || (mode === 'auto' && isPortrait(windowW, windowH))) return portraitLayout(windowW, windowH);
+  if (mode === 'side' || (mode === 'auto' && isSideways(windowW, windowH))) return sideLayout(windowW, windowH);
   const fit = Math.min(windowW / MIN_W, windowH / MIN_H);
   // Small windows shrink the minimum layout to fit. Larger ones grow the scale
   // only by the square root of the extra room, and hand the rest to the layout.
@@ -126,7 +153,7 @@ export function computeLayout(windowW: number, windowH: number): Layout {
   // The roofs and ledges draw a little past the grid: keep TOWER_GAP clear before the cards (playtest round 3: the
   // Ziggurat's roof touched the gate card while 80 px stood empty on its left).
   const towerLeft = Math.round(clamp(free * 0.585 - (TOWER_W * towerZoom) / 2, 24, free - TOWER_GAP - TOWER_W * towerZoom));
-  return { portrait: false, side: false, scale, width, height, panel, extra: height - MIN_H, stageW, stageH, roomZoom, towerZoom, towerLeft };
+  return { portrait: false, side: false, scale, width, height, panel, extra: height - MIN_H, stageW, stageH, roomZoom, towerZoom, towerLeft, dockW: 0, dockH: 0 };
 }
 
 /**
@@ -143,7 +170,7 @@ function portraitLayout(windowW: number, windowH: number): Layout {
   const stageH = Math.round(PORTRAIT_STAGE_H + (roomZoom - PORTRAIT_ROOM_ZOOM) * ROOM_H);
   const towerZoom = Math.floor(Math.min((width - 24) / TOWER_W, (stageH - 96) / TOWER_H) * 20) / 20;
   const towerLeft = Math.round((width - TOWER_W * towerZoom) / 2);
-  return { portrait: true, side: false, scale, width, height, panel: width, extra: 0, stageW: width, stageH, roomZoom, towerZoom, towerLeft };
+  return { portrait: true, side: false, scale, width, height, panel: width, extra: 0, stageW: width, stageH, roomZoom, towerZoom, towerLeft, dockW: 0, dockH: 0 };
 }
 
 /**

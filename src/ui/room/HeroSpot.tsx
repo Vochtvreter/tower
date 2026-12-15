@@ -8,7 +8,7 @@
 import { useRef } from 'preact/hooks';
 import { CLASSES } from '../../game/data';
 import { hero, wardTop } from '../../game/sim';
-import { game, heroStatsNow, useFrame } from '../../store';
+import { game, heroStatsNow, toClimber, useFrame } from '../../store';
 import { heroMoonWords, heroView } from '../climbView';
 import { Bar } from '../common';
 import { hpText } from '../lens';
@@ -39,7 +39,7 @@ export function HeroSpot() {
       </div>
       <div class="shadow" style={css({ width: 112 })} />
       {/* drawn on the canvas (FxLayer); this box only names it */}
-      <div class="hero-box" role="img" aria-label={`${c.name} the ${CLASSES[c.classId].name}`} />
+      <button type="button" class="hero-box" aria-label={`${c.name} the ${CLASSES[c.classId].name}: open Character`} data-track="room-climber" onClick={toClimber} />
       {view.leveled && <div class="level-up">Level up!</div>}
     </div>
   );

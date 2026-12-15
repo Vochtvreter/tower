@@ -38,9 +38,19 @@ const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
     // Needs the background worker to load and answer, which only a real browser on the real path shows.
     await page.locator('.build-bar .bb-reach').waitFor({ timeout: 15000 });
   });
-  await step('the menu leads to the Upgrades window, which shows every page', async () => {
-    await page.getByRole('button', { name: /^Menu/ }).click();
-    await page.getByRole('dialog', { name: 'Menu' }).locator('[data-track="menu-char"]').click();
+  await step('the dock leads to every place and back to the climb', async () => {
+    const dock = page.getByRole('navigation', { name: 'Places' });
+    await dock.locator('[data-track="dock-camp"]').click();
+    await page.getByRole('dialog', { name: 'Upgrades' }).locator('.upg-navbtn.on').waitFor({ timeout: 5000 });
+    await dock.locator('[data-track="dock-towers"]').click();
+    await page.locator('.screen.towers').waitFor({ timeout: 5000 });
+    await dock.locator('[data-track="dock-codex"]').click();
+    await page.getByRole('dialog', { name: 'Codex' }).waitFor({ timeout: 5000 });
+    await dock.locator('[data-track="dock-climb"]').click();
+    await page.getByRole('dialog', { name: 'Codex' }).waitFor({ state: 'detached', timeout: 5000 });
+  });
+  await step('the Climber tab opens the Upgrades window, which shows every page', async () => {
+    await page.locator('[data-track="dock-climber"]').click();
     const dialog = page.getByRole('dialog', { name: 'Upgrades' });
     await dialog.getByRole('button', { name: /Level up/ }).waitFor({ timeout: 5000 });
     await dialog.locator('.upg-navbtn').nth(1).click();

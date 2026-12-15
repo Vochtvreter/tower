@@ -50,13 +50,13 @@ import {
 import type { Character, PointId, StatId } from '../game/types';
 import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastForBuild } from '../forecasting';
-import { act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
+import { DOCK_NAME, tabOfPage, act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
 import { looksOf, navIconStyle } from './gearArt';
-import { MenuBack } from './Menu';
+import { BackChip } from './Dock';
 import { ClimberArt } from './ClimberArt';
 import { GearPage } from './UpgradesGear';
 import { RiftPage, riftCalls } from './UpgradesRift';
@@ -77,13 +77,6 @@ const LOOPS: Record<string, string> = Object.fromEntries(
 );
 
 /** The XP glyph and the coin, as the design draws them beside costs. */
-
-/** Move keyboard focus into the window when it opens. */
-function focusOnce(el: HTMLButtonElement | null) {
-  if (!el || el.dataset.focused) return;
-  el.dataset.focused = '1';
-  el.focus();
-}
 
 /**
  * The corner's forecast: where the next climb ends, named as the build bar names it ("F4 · Vestry"), and how
@@ -159,7 +152,7 @@ export function Upgrades() {
   return (
     <section class="upg" role="dialog" aria-modal="true" aria-label="Upgrades">
       <header class="upg-head">
-        <h1>Upgrades</h1>
+        <h1>{DOCK_NAME[tabOfPage(u.page)]}</h1>
         <LiveStrip />
         {/* A first clear not yet answered shows here too, drawn with the window (R2 ux T1); its card is in the panel. */}
         {hero(game).newClear && TOWERS[hero(game).newClear!] && (
@@ -177,10 +170,7 @@ export function Upgrades() {
             {fmt(hero(game).gold)} <span class="dim">gold</span>
           </span>
         </span>
-        <MenuBack />
-        <button type="button" class="upg-btn" onClick={closeUpgrades} ref={focusOnce}>
-          Close
-        </button>
+        <BackChip />
       </header>
       <Hold hold={same}>
         <Body u={u} />
@@ -247,11 +237,12 @@ function Body({ u }: { u: UpgradesView }) {
   const now = forecastFor(null);
   if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
-  // With a menu, the window shows one half of its pages (the climber's, or the camp's): the menu leads to the other.
+  // The window shows the pages of the dock's tab it is on (the climber's, or the camp's): the dock leads to the others.
+  const camp = tabOfPage(u.page) === 'camp';
   return (
     <>
-      <nav class="upg-nav" aria-label="Upgrade systems">
-        {nav.map((n) => (
+      <nav class="upg-nav" aria-label={camp ? 'Camp' : 'Climber'}>
+        {!camp && nav.map((n) => (
           <button type="button" key={n.id} class={`upg-navbtn ${u.page === n.id ? 'on' : ''}`} aria-current={u.page === n.id ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = n.id))}>
             <span class="upg-ico">
               <i aria-hidden="true" style={navIconStyle(c.classId, n.icon)} />
@@ -261,16 +252,18 @@ function Body({ u }: { u: UpgradesView }) {
             {n.ready > 0 && <span class="sr">{n.ready === 1 ? '1 upgrade ready' : `${n.ready} upgrades ready`}</span>}
           </button>
         ))}
-        <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>
-          <span class="upg-ico upg-tw-ico">
-            <Glass size={34} sand={riftCalls(c) ? '#ffe9a8' : '#1f6f67'} />
-            {riftCalls(c) && <i class="upg-dot" aria-hidden="true" />}
-          </span>
-          <b class="upg-navname">Timewarp</b>
-          {riftCalls(c) && <span class="sr">A warp is ready</span>}
-        </button>
+        {camp && (
+          <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>
+            <span class="upg-ico upg-tw-ico">
+              <Glass size={34} sand={riftCalls(c) ? '#ffe9a8' : '#1f6f67'} />
+              {riftCalls(c) && <i class="upg-dot" aria-hidden="true" />}
+            </span>
+            <b class="upg-navname">Timewarp</b>
+            {riftCalls(c) && <span class="sr">A warp is ready</span>}
+          </button>
+        )}
         {/* The Hunt shows itself with the first trophy, so it arrives as a find and never as an empty page (P23), and is folded away once its tree is whole (`huntShown`). */}
-        {huntShown(c) && (
+        {camp && huntShown(c) && (
           <button type="button" class={`upg-navbtn ${u.page === 'hunt' ? 'on' : ''}`} aria-current={u.page === 'hunt' ? 'page' : undefined} onClick={() => viewUpgrades((v) => (v.page = 'hunt'))}>
             <span class="upg-ico hunt-ico">
               <Sprite name="grave" size={30} />
@@ -281,7 +274,7 @@ function Body({ u }: { u: UpgradesView }) {
           </button>
         )}
         {/* The alchemist sets up with the first clear, so it is never an empty page. */}
-        {alchemyOpen(c) && (
+        {camp && alchemyOpen(c) && (
           <button type="button" class={`upg-navbtn ${u.page === 'alchemy' ? 'on' : ''}`} aria-current={u.page === 'alchemy' ? 'page' : undefined} data-track="nav-alchemy" onClick={() => viewUpgrades((v) => (v.page = 'alchemy'))}>
             <span class="upg-ico">
               <Sprite name="potionVoid" size={30} />
@@ -290,7 +283,7 @@ function Body({ u }: { u: UpgradesView }) {
           </button>
         )}
         {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
-        {c.penta && (
+        {camp && c.penta && (
           <button
             type="button"
             class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`}

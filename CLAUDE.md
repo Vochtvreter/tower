@@ -941,25 +941,40 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   then rerun the pacing test.
 - The panel shows; the Upgrades window changes. The main screen's panel is
   the climber (with the experience banked and when a level is ready), the
-  build bar (forecast and the Menu button, which counts the `chores()`
-  waiting) and the progress chart. Every change to the climber is made in
-  the Upgrades window (`src/ui/Upgrades.tsx`, `src/ui/UpgradesGear.tsx`,
-  `ui.upgrades` in the store): a full-stage window with Character, Skills,
-  Gear and the Timewarp, following the owner's design canvas (its locked
-  Pentagram page was removed: no empty pages for systems not built yet). Levels, points, training, ranks, alterations, gear ranks and
+  build bar (the forecast) and the progress chart. Every change to the
+  climber is made in the Upgrades window (`src/ui/Upgrades.tsx`,
+  `src/ui/UpgradesGear.tsx`, `ui.upgrades` in the store): a full-stage
+  window with Character, Skills and Gear behind the dock's Climber tab and
+  the Timewarp, the Hunt, the alchemist and the Pentagram behind its Camp
+  tab, following the owner's design canvas (no empty pages for systems not
+  built yet). Levels, points, training, ranks, alterations, gear ranks and
   tiers are all bought or placed on the spot, and the forecast at the foot
-  of its menu moves with them. A new upgrade system is a page there. Do not
-  add build controls to the panel. Change class and resetting progress are
-  in Settings.
-- The menu and the Codex (`docs/specs/menu.md`, the owner's pick after two
-  test rounds): the build bar's Menu button opens a drawer over part of the
-  screen (`src/ui/Menu.tsx`, `ui.menu`, `src/store/menu.ts`) with a row for
-  every page of the Upgrades window, the Codex's pages, Settings and the
-  climbers, each row saying how its page stands (`menuGroups`). A new page
-  is a row there, with its status, and its window gets `MenuBack`. The
-  Upgrades window keeps every page in its own row too: splitting them cost
-  a press on every hop. The Codex (`src/ui/Codex.tsx`, `ui.codex`) is the
-  game's reference: Bestiary, Handbook, Tower lore, Materials. It makes up
+  of its menu moves with them. A new upgrade system is a page there, in one
+  of the two tabs (`DOCK_PAGES`). Do not add build controls to the panel.
+  Change class and resetting progress are in Settings.
+- The dock and the Codex (`docs/specs/dock.md`, the owner's pick of five
+  designs, 2026-12-15; `docs/specs/menu.md` for the Codex): five labelled
+  tabs are always in view, Climb, Climber, Camp, Towers and Codex
+  (`src/ui/Dock.tsx`, `src/store/dock.ts`), a rail left of the wide layout
+  and of a phone on its side, a bar under a phone held upright. Never more
+  than five, never hidden behind a button, and no list of chores as a way
+  to get around (the owner: navigation is for things to look at, not "a
+  click every button simulator"): a tab only carries a mark when something
+  waits behind it (`dockMarks`). The dock stands outside the game's area
+  (`dockW`, `dockH` on the layout, `computeLayout(w, h, true)`), so
+  `layout.width` and `height` still mean the game and no screen makes room
+  for it; it is drawn outside `.viewport`, so nothing in it may animate and
+  a tip cannot stand on it. `dockTab` is the one rule for which tab the
+  player is on and `dockTo` the one way to another; a new page is a row in
+  its window and an entry in `DOCK_PAGES` (or the Codex's `CODEX_TABS`), a
+  new screen belongs behind one of the five. Windows have no Close: the
+  Climb tab and Escape lead back. A link from one page to another goes
+  through `follow`, which keeps the way back (`ui.cameFrom`, shown as
+  `BackChip` in the header of the page it led to; `goBack`): the room's
+  enemy leads to its Bestiary entry and the climber to Character
+  (`toMonster`, `toClimber`). The Codex (`src/ui/Codex.tsx`, `ui.codex`) is the
+  game's reference: Bestiary, Handbook, Materials, and Tower lore, which
+  stands behind the Towers tab (`openLore`). It makes up
   nothing: every figure comes from the game's tables and formulas through
   `src/codex.ts`, so a new monster, stat or material shows there with no
   upkeep; a new kind of content (skills, stones, pacts) is a new tab. It

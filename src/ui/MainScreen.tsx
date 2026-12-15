@@ -4,9 +4,9 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { FINAL_BOSS, TOWERS, finalOf } from '../game/data';
-import { climbing, hero, isAttempt, summitNow } from '../game/sim';
-import { changeCount, doRetreat, game, go, setCamera, tipProps, ui } from '../store';
+import { TOWERS } from '../game/data';
+import { climbing, hero, isAttempt } from '../game/sim';
+import { changeCount, doRetreat, game, setCamera, tipProps, ui } from '../store';
 import type { Camera } from '../store';
 import { meditationInvites, openMeditation } from '../meditating';
 import { chores } from './chores';
@@ -17,7 +17,6 @@ import { css } from './css';
 import { Panel } from './Panel';
 import { Upgrades } from './Upgrades';
 import { Codex } from './Codex';
-import { Menu } from './Menu';
 import { RoomView } from './RoomView';
 import { SettingsButton } from './Settings';
 import { SpeedControl } from './SpeedControl';
@@ -28,9 +27,6 @@ function Hud() {
   const run = game.run!;
   const tower = TOWERS[run.towerId];
   const out = climbing(run);
-  // The final boss is reached from the Towers screen: its button says so until the boss has fallen.
-  const summit = summitNow(game);
-  const bossWaits = !!summit && !hero(game).towers[summit]?.cleared && !isAttempt(run);
   return (
     <header class="hud">
       <div class="hud-logo">
@@ -68,10 +64,6 @@ function Hud() {
           )
         )}
         <SpeedControl />
-        <button type="button" class={`btn small ${bossWaits ? 'boss-waits' : ''}`} data-track="towers" onClick={() => go('towers')} {...(bossWaits ? tipProps('Towers', `${finalOf(summit!)?.boss.name ?? FINAL_BOSS.name} waits above ${TOWERS[TOWERS[summit!].requires!].name.replace(/^The /, 'the ')}. Face it from here.`) : {})}>
-          Towers
-          {bossWaits && <span class="boss-dot" aria-label="the final boss waits" />}
-        </button>
         <SettingsButton />
       </div>
     </header>
@@ -117,7 +109,7 @@ export function MainScreen() {
   // The Upgrades window covers the whole screen. What is under it is not redrawn and not painted
   // (`.covered`), and the room's canvas stops; the camera's own classes still follow the climb, so
   // a zoom that comes due meanwhile has finished out of sight, not when the window closes.
-  // The Codex and the hub cover it too; the drawer leaves the climb in view.
+  // The Codex covers it too.
   const covered = !!ui.upgrades || !!ui.codex;
   return (
     <div class={`screen main ${covered ? 'covered' : ''}`}>
@@ -152,7 +144,6 @@ export function MainScreen() {
       </div>
       <Upgrades />
       <Codex />
-      <Menu />
     </div>
   );
 }

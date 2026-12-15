@@ -1333,9 +1333,13 @@ the `Fx` would let the floats stand it over its own plate.
 
 - The Codex does not hold the climb at the gate while Upgrades does (testers noticed the difference).
 - The Codex has no pages for skills, gear, stones or pacts, no experience or gold per kill, and no way in from
-  the room or the panel (`docs/specs/menu.md`, M6); there is no Records page (M7).
-- The drawer was not shown to players again after the hub and tab bar were removed and the page names were
-  added to the phone's row.
+  the panel (`docs/specs/menu.md`, M6; the room's enemy leads to its entry since the dock); there is no Records page (M7).
+- The dock (`docs/specs/dock.md`, 2026-12-15) was checked in Chromium only: not on a real phone, and the test
+  audience tried the design page, not the built game. The windows no longer take keyboard focus when they
+  open (their Close button did); Escape still closes them.
+- The wide Upgrades window's left column holds three or four rows, the forecast and Meditate beside the
+  dock's rail: two columns of navigation (an open question in the spec).
+- A phone on its side with the dock: the panel is 64 design pixels narrower; not polished (the owner's call).
 
 ## `scripts/bench.cjs --save` stops at a save with no warp running
 
