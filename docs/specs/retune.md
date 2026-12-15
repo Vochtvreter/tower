@@ -141,3 +141,7 @@ set two cost about 360,000 to 410,000 each where they ran to 107 million.
   six journeys it was 40% on main and 49% with the gold: he sat close to
   the line and his journeys moved. A point of his speed is now 4.7% of it,
   not 5% (`pointShare`): 12 of 28 on four journeys, the test passes.
+- 2026-12-15: gold checked on its final numbers: all 72 pins hold (largest:
+  the Hunter's Blood Ziggurat +19% of 30, the Spellwright's Blood Beacon
+  +16% of 30; set totals within 7%), `npm run balance` 0 failed, 758 tests.
+  Three saves of version 19 load with their gold shrunk. Left: fights (T5).
