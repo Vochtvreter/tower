@@ -364,7 +364,17 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climber's level (the table `XP_WORTH` in `data/classes.ts`, measured from
   the bot's journeys and fitted to the pacing pins), so a level or a training
   takes as long to earn as it did. A new price in experience must be times
-  `xpWorth` too, and the table is changed only against `npm run pacing`. A level gives the class's growth in every
+  `xpWorth` too, and the table is changed only against `npm run pacing`. Gold
+  is small the same way (`FLOOR_GOLD_GROWTH`; the floor reward through
+  `floorReward` in `run.ts`, `FLOOR_REWARD_STEP`): the gear bands' gold
+  (`BAND_GOLD`) is in the gold of its tower, a training's by its count
+  (`TRAIN_GOLD_WORTH` in `data/skills.ts`), the perks' in the Hunt's
+  (`PERK_GOLD`), and `GOLD_SHRINK` in `save.ts` says what the old gold was
+  worth in each tower, for saves. Gold carried through a tower's door is
+  worth more than it was, which pulled trainings early and levels late:
+  the Beacon's and the Ziggurat's trainings are priced dearer for it. Size
+  a new gold price from what its tower pays now, and check it against the
+  pins. A level gives the class's growth in every
   stat (`growth` on the class, more each level by `GROWTH_CURVE`; `growthAt`)
   and one point (`POINTS_PER_LEVEL`). A point adds `POINT_SHARE` of its
   stat's whole total, growth and gear included, so a stat is
@@ -827,6 +837,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `gold` of it, the next tower and every later tower entered, times
   `BEHIND_PAY` (`towerPay` in `run.ts`, the one rule; the Towers screen's
   tip says it; the climb that clears it is paid in full).
+  And a kill left behind pays `BEHIND_XP_STEP` and `BEHIND_GOLD_STEP` times
+  less for every step of reward its depth lies under the climber's frontier
+  (`payAt` in `run.ts`, `front` on the pay): rewards grow gently with depth
+  since the retune, which alone would make an old tower pay several times
+  more against the frontier than it did; with the steps it pays exactly the
+  old ratio. Change them with `FLOOR_XP_GROWTH` and `FLOOR_GOLD_GROWTH`.
   Farming the tower just cleared paid two to three times the XP a minute of
   pushing the new one, so moving up was a pay cut; counted from entering
   the next tower, as it first was, a night in the tower just cleared still

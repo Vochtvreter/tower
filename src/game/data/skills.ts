@@ -143,14 +143,31 @@ export let TRAIN_GOLD_SHARE = 0.15;
 export let TRAIN_EASE = 4;
 
 /**
+ * What a training's gold is worth, by how many trainings came before it: gold was shrunk (docs/specs/retune.md,
+ * T4) and a training's gold with it, by what gold is worth in the tower where the bot buys that training (0.40 in
+ * the Spire down to 0.008 in the Blood Needle), fitted to the pacing pins (the Beacon's and the Ziggurat's first
+ * trainings are dearer: gold carried through a tower's door is worth more than it was). By count, not by level:
+ * priced by level it was dearer just after a tower's door, where gold is tight, and two classes ran a tenth slow
+ * in the Beacon and the Ziggurat. From the 25th on the price is about level (36 to 39 thousand): what gold is
+ * worth falls through the Blood Moon as fast as the curve rises. Held rising there, a training cost twice the
+ * gold it used to and every class bought 2 to 9 under the moon where it had bought 11 to 13.
+ */
+const TRAIN_GOLD_WORTH = [
+  0.8, 0.6, 0.45, 0.4, 0.15, 0.13, 0.15, 0.25, 0.177, 0.1302,
+  0.09886, 0.08, 0.06367, 0.053, 0.05, 0.042, 0.0374, 0.036, 0.0334, 0.0334,
+  0.0334, 0.0334, 0.0334, 0.0334, 0.03092, 0.02752, 0.0246, 0.02209, 0.01991, 0.01802,
+  0.01636, 0.0149, 0.01361, 0.01247, 0.01145, 0.01055, 0.009738, 0.00901, 0.008355, 0.007763,
+];
+
+/**
  * What the next training costs after `done` of them, for a climber of `level`: the curve's experience at what
- * experience is worth at that level (`xpWorth`), and its gold from the curve itself.
+ * experience is worth at that level (`xpWorth`), and its gold by its count (`TRAIN_GOLD_WORTH`).
  */
 export function trainCost(done: number, level: number): { xp: number; gold: number } {
   const curve = (n: number) => TRAIN_XP_BASE * Math.pow(n + 1, TRAIN_XP_POWER);
   const n = Math.max(0, done);
   const xp = Math.round(n < TRAIN_EASE ? TRAIN_XP_BASE * Math.pow(curve(TRAIN_EASE) / TRAIN_XP_BASE, n / TRAIN_EASE) : curve(n));
-  return { xp: Math.max(1, Math.round(xp * xpWorth(level))), gold: Math.max(10, Math.round((xp * TRAIN_GOLD_SHARE) / 10) * 10) };
+  return { xp: Math.max(1, Math.round(xp * xpWorth(level))), gold: Math.max(10, Math.round((xp * TRAIN_GOLD_SHARE * TRAIN_GOLD_WORTH[Math.min(n, TRAIN_GOLD_WORTH.length - 1)]) / 10) * 10) };
 }
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */

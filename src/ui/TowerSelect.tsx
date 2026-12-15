@@ -1,8 +1,8 @@
 /** The Towers screen: every tower's silhouette, its rule and whether it is open. */
 
-import { BLOOD_SUMMIT, SUMMITS, finalOf, CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, TOWER_SETS, setOf, TOWER_RULES, TOWER_TUNE, floorExtent, ruleText } from '../game/data';
+import { BLOOD_SUMMIT, SUMMITS, finalOf, CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, TOWER_SETS, setOf, TOWER_RULES, TOWER_TUNE, floorDepth, floorExtent, ruleText } from '../game/data';
 import { useLayoutEffect } from 'preact/hooks';
-import { climbing, hasKeystone, hero, towerOpen, towerPay } from '../game/sim';
+import { climbing, hasKeystone, hero, towerOpen, towerPay, payAt } from '../game/sim';
 import { forecastFor } from '../forecasting';
 import { act, attemptBoss, game, go, playBloodMoon, playEnding, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
@@ -258,7 +258,9 @@ function behindTip(id: string) {
   const pay = towerPay(hero(game), id);
   if (!pay.behind) return {};
   const pct = (n: number) => `${Math.round(n * 100)}%`;
-  return tipProps('Left behind', `You have cleared it, so its kills and floor rewards pay ${pct(pay.xp / TOWER_TUNE[id].xp)} of the experience and ${pct(pay.gold / TOWER_TUNE[id].gold)} of the gold they did: the next tower pays better. Its materials, rares, boss drops and trophies drop as before.`);
+  // At its top floor; lower floors lie further under the climber's frontier and pay less (`payAt`).
+  const top = payAt(pay, floorDepth(TOWERS[id], TOWERS[id].floors.length));
+  return tipProps('Left behind', `You have cleared it, so at its top its kills and floor rewards pay ${pct(top.xp / TOWER_TUNE[id].xp)} of the experience and ${pct(top.gold / TOWER_TUNE[id].gold)} of the gold they did, and less the further you climb past it: the next tower pays better. Its materials, rares, boss drops and trophies drop as before.`);
 }
 
 /** Once the climber has beaten the Blood Moon's final boss: the act's end, and its ending to play again (blood-moon.md, B22). */

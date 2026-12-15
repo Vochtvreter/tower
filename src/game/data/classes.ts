@@ -96,6 +96,10 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     accent: '#e8283c',
     base: { health: 175, armor: 6, power: 18, speed: 1.25 },
     growth: { health: 104, armor: 9, power: 15, speed: 0.1 },
+    // A point of his speed is a little under `POINT_SHARE`: every point in speed beat an even split at 40% of
+    // the checkpoints (the rule's line is half) and at 10 of the rule's 15 after the gold retune moved his
+    // journeys (docs/specs/retune.md); at 4.7% it is 12 of 28 on four journeys and his pins hold.
+    pointShare: { speed: 0.047 },
     pips: { health: 3, armor: 2, power: 4, speed: 5 },
     pieces: {
       weapon: { name: 'Hand Crossbow', short: 'crossbow', looks: ['Oiled', 'Silvered', 'Blessed', 'Moonforged'], icon: 'crossbow' },
@@ -267,12 +271,12 @@ export function xpToNext(level: number): number {
  * keep every level dearer than the one before (a test checks).
  */
 const XP_WORTH = [
-  1, 0.805, 0.712, 0.534, 0.393, 0.288, 0.21, 0.167, 0.145, 0.125,
-  0.0987, 0.0807, 0.071, 0.0597, 0.0516, 0.0468, 0.0424, 0.0386, 0.0364, 0.0342,
-  0.0335, 0.0323, 0.0305, 0.0281, 0.0259, 0.0231, 0.0214, 0.0207, 0.0204, 0.0203,
-  0.0202, 0.02, 0.0199, 0.0189, 0.0177, 0.01625, 0.015, 0.01384, 0.0128, 0.0119,
-  0.01105, 0.0103, 0.00978, 0.00917, 0.00861, 0.008059, 0.007554, 0.007091, 0.00667, 0.006278,
-  0.005916, 0.005582, 0.00528, 0.004993, 0.004726, 0.00452, 0.00434, 0.00413, 0.00399, 0.00384,
+  1, 0.805, 0.712, 0.534, 0.393, 0.288, 0.203, 0.162, 0.141, 0.121,
+  0.0958, 0.0783, 0.071, 0.0597, 0.0516, 0.0468, 0.0424, 0.0386, 0.0364, 0.0342,
+  0.0335, 0.0323, 0.0305, 0.0281, 0.02481, 0.02201, 0.0203, 0.0197, 0.0194, 0.0193,
+  0.0192, 0.019, 0.0189, 0.018, 0.0177, 0.0163, 0.015, 0.01384, 0.0128, 0.0119,
+  0.0111, 0.01032, 0.00978, 0.00917, 0.00861, 0.00806, 0.007555, 0.007092, 0.00667, 0.00628,
+  0.00592, 0.005585, 0.00528, 0.004993, 0.00473, 0.00452, 0.00434, 0.00413, 0.00399, 0.00384,
 ];
 /** What experience is worth at a level (`XP_WORTH`), the last entry for any level past the table. */
 export function xpWorth(level: number): number {

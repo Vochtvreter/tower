@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { GEAR_LINES, SUMMIT, TOWERS, TOWER_MATS, SET_ONE_ORDER, trainCost } from './data';
-import { OWN_SINCE, SAVE_VERSION, awayWindow, bandTop, bandsOpen, beginClimb, chooseClass, clearedBy, enterTower, hero, huntProblem, migrateSave, newGame, newSave, noteCleared, setHunt, step, towerOpen, train } from './sim';
+import { OWN_SINCE, SAVE_VERSION, awayWindow, bandTop, bandsOpen, beginClimb, chooseClass, clearedBy, enterTower, hero, huntProblem, goldShrink, migrateSave, newGame, newSave, noteCleared, setHunt, step, towerOpen, train } from './sim';
 import type { Character, ClassId, ClimbRecord, Game } from './types';
 import { sharedSave } from '../testSaves';
 
@@ -130,7 +130,8 @@ describe('sharing out an old save', () => {
     const read = migrateSave(raw)!;
     expect(read.version).toBe(SAVE_VERSION);
     const { knight, spellwright } = read.chars;
-    expect(knight.gold).toBe(4321);
+    // The old gold, in the gold of today at the climber's frontier (`goldShrink`).
+    expect(knight.gold).toBe(Math.round(4321 * goldShrink(knight)));
     expect(knight.towerId).toBe(SECOND);
     expect(knight.towers[FIRST]).toEqual({ best: TOWERS[FIRST].floors.length, cleared: true, lastDeath: { floor: 2, room: 1 } });
     expect(knight.towers[SECOND].best).toBe(3);
@@ -158,7 +159,8 @@ describe('sharing out an old save', () => {
     expect(spellwright.towers[FIRST]).toEqual({ best: 6, cleared: false, lastDeath: null });
     expect(spellwright.towers[SECOND].best).toBe(0);
     expect(spellwright.towerId).toBe(FIRST);
-    expect(knight.gold).toBe(4321);
+    // The old gold, in the gold of today at the climber's frontier (`goldShrink`).
+    expect(knight.gold).toBe(Math.round(4321 * goldShrink(knight)));
     expect(knight.towers[FIRST].cleared).toBe(true);
     expect(knight.towers[SECOND].best).toBe(3);
     expect(read.cleared).toEqual({ [FIRST]: ['knight'] });
@@ -210,7 +212,7 @@ describe('sharing out an old save', () => {
     expect(knight.towerId).toBe(SECOND);
     expect(knight.gold).toBe(0);
     // Nothing shows the spellwright entered a tower: it keeps the gold and only what nobody accounts for (nothing here).
-    expect(spellwright.gold).toBe(4321);
+    expect(spellwright.gold).toBe(Math.round(4321 * goldShrink(spellwright)));
     expect(spellwright.towers[FIRST].cleared).toBe(false);
     expect(spellwright.towerId).toBe(FIRST);
     expect(read.cleared).toEqual({ [FIRST]: ['knight'] });

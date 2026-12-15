@@ -590,7 +590,10 @@ const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   // blows (12.5 to 17, 1.05 to 0.95; the Spellwright's weakest door walled at 18.5) while the Eclipse keeps its
   // health (`moon.eclipse.hp` 1.75 to 1.29, the same product). 46.6 hours on average, every seed under 60.
   bloodbeacon: { hp: 6.8, power: 1.8, xp: 0.5 },
-  bloodziggurat: { hp: 8.5, power: 1.1, xp: 0.45 },
+  // The gold shrink (docs/specs/retune.md, T4) moved a tenth to a third of the Blood Ziggurat's hours out of the
+  // Blood Needle into it for every class (the set's hours held): its gear's gold barely moved that for the Hunter,
+  // a little more experience here did (0.45 to 0.47; more, and he leaves it levels over his pin). See ISSUES.md.
+  bloodziggurat: { hp: 8.5, power: 1.1, xp: 0.47 },
   bloodneedle: { hp: 17, power: 0.95, xp: 0.35, open: 2 },
 };
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
@@ -606,11 +609,21 @@ export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
  * skipped the next one (round 3, B1). Materials and trophies are not touched: farming for them stays worth it.
  */
 export let BEHIND_PAY = 0.4;
+/**
+ * How much less a kill left behind pays for every step of reward its depth lies under the climber's frontier
+ * (`payAt` in run.ts): what a step of reward lost when rewards were shrunk (the old growth over the new, 1.36 over
+ * `FLOOR_XP_GROWTH` and 1.3 over `FLOOR_GOLD_GROWTH`), so a tower left behind pays against the frontier what it
+ * did before. Change them with the growths.
+ */
+export let BEHIND_XP_STEP = 1.166;
+export let BEHIND_GOLD_STEP = 1.14;
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
 export const TOWER_DIALS: Record<string, ScalarDial> = {
   ROOM_HEAL: { family: 'stats', get: () => ROOM_HEAL, set: (v) => (ROOM_HEAL = v) },
   BEHIND_PAY: { family: 'tower', get: () => BEHIND_PAY, set: (v) => (BEHIND_PAY = v) },
+  BEHIND_XP_STEP: { family: 'tower', get: () => BEHIND_XP_STEP, set: (v) => (BEHIND_XP_STEP = v) },
+  BEHIND_GOLD_STEP: { family: 'tower', get: () => BEHIND_GOLD_STEP, set: (v) => (BEHIND_GOLD_STEP = v) },
 
   ROOM_THREE_CHANCE: { family: 'enemy', get: () => ROOM_THREE_CHANCE, set: (v) => (ROOM_THREE_CHANCE = v) },
 

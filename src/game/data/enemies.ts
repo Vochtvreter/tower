@@ -77,7 +77,15 @@ export let FLOOR_XP_BASE = 6;
 /** A kill's experience grows by this a step of depth: the square root of the 1.36 it was (`xpWorth` in `classes.ts`). */
 export let FLOOR_XP_GROWTH = 1.166;
 export let FLOOR_GOLD_BASE = 3;
-export let FLOOR_GOLD_GROWTH = 1.3;
+/** A kill's gold (and a floor's and a chest's) grows by this a step of depth: the square root of the 1.3 it was (docs/specs/retune.md). */
+export let FLOOR_GOLD_GROWTH = 1.14;
+/**
+ * The floor reward (`climbReward`, a climb's bonus gold) was sized in the gold of before the retune, when a kill's
+ * gold grew 1.3 times a step: it is divided by this for every step of reward of the floor reached (`floorReward`
+ * in run.ts), 1.3 over `FLOOR_GOLD_GROWTH`, so it stays the share of a climb's gold it was. Left whole, it paid
+ * several times a late climb's kills.
+ */
+export let FLOOR_REWARD_STEP = 1.14;
 
 /**
  * Enemy strength grows by a fixed factor per level of depth up to the knee,
@@ -195,6 +203,7 @@ export let GOLD_ROLL_SPAN = 0.4;
 export const ENEMY_DIALS: Record<string, ScalarDial> = {
   FLOOR_XP_BASE: { family: 'levels', get: () => FLOOR_XP_BASE, set: (v) => (FLOOR_XP_BASE = v) },
   FLOOR_XP_GROWTH: { family: 'levels', get: () => FLOOR_XP_GROWTH, set: (v) => (FLOOR_XP_GROWTH = v) },
+  FLOOR_REWARD_STEP: { family: 'gold', get: () => FLOOR_REWARD_STEP, set: (v) => (FLOOR_REWARD_STEP = v) },
   REWARD_SOFTEN: { family: 'levels', get: () => REWARD_SOFTEN, set: (v) => (REWARD_SOFTEN = v) },
   ELITE_XP: { family: 'levels', get: () => ELITE_XP, set: (v) => (ELITE_XP = v) },
 
