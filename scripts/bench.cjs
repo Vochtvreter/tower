@@ -155,8 +155,7 @@ async function scenario(browser, name, camera, opts = {}) {
   await page.getByRole('button', { name: camera === 'tower' ? 'Map' : 'Room', exact: true }).click();
   // The Upgrades window open over a running climb.
   if (camera === 'upgrades') {
-    await page.getByRole('button', { name: /^Menu\s*\d*$/ }).click();
-    await page.locator('[data-track="menu-char"]').click();
+    await page.locator('[data-track="dock-climber"]').click();
     await page.getByRole('dialog', { name: 'Upgrades' }).waitFor();
   }
 

@@ -11,16 +11,15 @@ import { awayWindow, boonOf, droppersOf, hero, heroStats, huntShown, moonRisen, 
 import type { Character, HeroStats } from '../game/types';
 import { codexTowers, dropLines, dwellers, everyText, figuresAt, met, metCount, moonMoveOf, seen, traitsOf } from '../codex';
 import type { Dweller } from '../codex';
-import { closeCodex, codexMonster, codexTower, game, tipProps, ui, viewCodex } from '../store';
-import type { CodexTab, CodexView } from '../store';
+import { CODEX_NAME, CODEX_TABS, closeCodex, codexMonster, codexTower, dockTo, game, tipProps, ui, viewCodex } from '../store';
+import type { CodexView } from '../store';
 import { fmt } from './common';
 import { dmgText, hpText, lens } from './lens';
 import { matArt } from './matArt';
-import { CODEX_NAME, CodexIcon, MenuBack } from './Menu';
+import { BackChip, CodexIcon } from './Dock';
 import { Sprite } from './Sprite';
 import { iconOf } from './sprites';
 
-const TABS: CodexTab[] = ['bestiary', 'handbook', 'towers', 'materials'];
 
 function Mat({ mat, size = 28 }: { mat: string; size?: number }) {
   const art = matArt(mat);
@@ -489,13 +488,6 @@ function MaterialsPage() {
   );
 }
 
-function focusOnce(el: HTMLButtonElement | null) {
-  if (el && !el.dataset.focused) {
-    el.dataset.focused = '1';
-    el.focus({ preventScroll: true });
-  }
-}
-
 /** The Codex window. Escape closes it. */
 export function Codex() {
   const v = ui.codex;
@@ -509,23 +501,35 @@ export function Codex() {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
   if (!v) return null;
+  const lore = v.tab === 'towers';
   return (
     <section class="cx" role="dialog" aria-modal="true" aria-label="Codex">
       <header class="upg-head cx-head">
-        <h1>Codex</h1>
-        <nav class="cx-tabs" aria-label="Codex pages">
-          {TABS.map((t) => (
-            <button type="button" key={t} class={`cx-tab ${v.tab === t ? 'on' : ''}`} aria-current={v.tab === t ? 'page' : undefined} data-track={`codex-${t}`} onClick={() => viewCodex((x) => (x.tab = t))}>
-              <CodexIcon tab={t} size={26} />
-              <b>{CODEX_NAME[t]}</b>
+        <h1>{lore ? 'Towers' : 'Codex'}</h1>
+        {lore ? (
+          // Tower lore stands behind the dock's Towers tab, beside the towers themselves.
+          <nav class="cx-tabs" aria-label="Towers pages">
+            <button type="button" class="cx-tab" data-track="towers-map" onClick={() => dockTo('towers')}>
+              <CodexIcon tab="towers" size={26} />
+              <b>Travel</b>
             </button>
-          ))}
-        </nav>
-        <span class="mn-gap" />
-        <MenuBack />
-        <button type="button" class="upg-btn" onClick={closeCodex} ref={focusOnce}>
-          Close
-        </button>
+            <button type="button" class="cx-tab on" aria-current="page">
+              <CodexIcon tab="handbook" size={26} />
+              <b>Lore</b>
+            </button>
+          </nav>
+        ) : (
+          <nav class="cx-tabs" aria-label="Codex pages">
+            {CODEX_TABS.map((t) => (
+              <button type="button" key={t} class={`cx-tab ${v.tab === t ? 'on' : ''}`} aria-current={v.tab === t ? 'page' : undefined} data-track={`codex-${t}`} onClick={() => viewCodex((x) => (x.tab = t))}>
+                <CodexIcon tab={t} size={26} />
+                <b>{CODEX_NAME[t]}</b>
+              </button>
+            ))}
+          </nav>
+        )}
+        <span class="cx-gap" />
+        <BackChip />
       </header>
       <div class="cx-body">
         {v.tab === 'bestiary' && <Bestiary v={v} />}

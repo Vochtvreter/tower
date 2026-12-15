@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HUD_H, MAX_H, MIN_H, MIN_W, PORTRAIT_MAX_SCALE, PORTRAIT_MAX_W, SIDE_H, PORTRAIT_ROOM_ZOOM, PORTRAIT_STAGE_H,
-  PORTRAIT_FULL_H, PORTRAIT_W, ROOM_CHROME, ROOM_H, ROOM_W, TOWER_H, TOWER_GAP, TOWER_SIDE, TOWER_W, computeLayout, isPortrait, isSideways } from './stage';
+  PORTRAIT_FULL_H, PORTRAIT_W, ROOM_CHROME, ROOM_H, ROOM_W, TOWER_H, TOWER_GAP, TOWER_SIDE, TOWER_W, DOCK_H, DOCK_SIDE_W, DOCK_W, computeLayout, isPortrait, isSideways } from './stage';
 
 const WINDOWS: [number, number][] = [
   [900, 600],
@@ -203,5 +203,30 @@ describe('a phone on its side', () => {
     expect(isSideways(1280, 650)).toBe(false);
     expect(isSideways(1180, 820)).toBe(false);
     expect(computeLayout(1024, 600).side).toBe(false);
+  });
+});
+
+describe('the dock', () => {
+  const PHONES: [number, number][] = [[360, 780], [390, 664], [669, 951], [810, 1080], [844, 390], [750, 342]];
+  it('never passes the window with the game beside it, and leaves the game its smallest layout', () => {
+    for (const [w, h] of [...WINDOWS, ...PHONES]) {
+      const l = computeLayout(w, h, true);
+      expect((l.width + l.dockW) * l.scale, `${w}x${h} wide`).toBeLessThanOrEqual(w + 0.5);
+      expect((l.height + l.dockH) * l.scale, `${w}x${h} tall`).toBeLessThanOrEqual(h + 0.5);
+      if (!l.portrait) expect(l.width).toBeGreaterThanOrEqual(MIN_W);
+    }
+  });
+  it('is a rail beside the wide layout and a phone on its side, and a bar under one held upright', () => {
+    expect(computeLayout(1420, 800, true)).toMatchObject({ portrait: false, dockW: DOCK_W, dockH: 0 });
+    expect(computeLayout(390, 664, true)).toMatchObject({ portrait: true, side: false, dockW: 0, dockH: DOCK_H });
+    expect(computeLayout(844, 390, true)).toMatchObject({ side: true, dockW: DOCK_SIDE_W, dockH: 0 });
+  });
+  it('keeps the kind of layout the whole window gets', () => {
+    for (const [w, h] of [...WINDOWS, ...PHONES]) {
+      const plain = computeLayout(w, h);
+      const docked = computeLayout(w, h, true);
+      expect([docked.portrait, docked.side], `${w}x${h}`).toEqual([plain.portrait, plain.side]);
+      expect(plain).toMatchObject({ dockW: 0, dockH: 0 });
+    }
   });
 });

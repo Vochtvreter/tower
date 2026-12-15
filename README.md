@@ -159,7 +159,7 @@ you shop.
     little, more against the moon-touched and the tainted).
 
   Nothing bought with skill points is taken back, and there is more to buy
-  than the towers' training pays for, so the order is the build. The Menu button and the gate card say when there are skill
+  than the towers' training pays for, so the order is the build. The dock's Climber tab and the gate card say when there are skill
   points to spend or a training that can be paid for.
 - **Gear.** Every climber has three pieces for good: one weapon, one off hand
   and one armor (the Knight's Sword, Tower Shield and Plate; the
@@ -210,8 +210,8 @@ you shop.
   with the change since your last edit next to each figure. A `≈` means the
   change is smaller than the luck between one climb and the next.
 - **Upgrades.** The one place to change your climber: a window over the
-  whole game, opened from the Menu button in the build bar (a drawer that also leads to the Codex, the game's reference for monsters, stats, towers and materials), which counts
-  what is waiting there. **Character**: buy levels and place stat points,
+  whole game, opened from the dock: five tabs always in view (Climb, Climber, Camp, Towers and the Codex, the game's reference for monsters, stats and materials), each with a mark when something
+  waits there. Climber is Character, Skills and Gear; Camp is the Timewarp, the Hunt, the alchemist and the Pentagram. **Character**: buy levels and place stat points,
   next to the climber in their gear and what this visit has changed.
   **Skills** (or Spells): training, ranks and alterations. **Gear**: all
   three pieces at a glance, each piece with its looks and lines, and the

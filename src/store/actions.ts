@@ -66,8 +66,8 @@ export function go(screen: Screen) {
     ui.confirmFrom = null;
     ui.confirmClass = null;
     ui.upgrades = null;
-    ui.menu = false;
     ui.codex = null;
+    ui.cameFrom = null;
     ui.settingsOpen = false;
     ui.tip = null;
     ui.confirmReset = false;
