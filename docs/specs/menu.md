@@ -1,6 +1,6 @@
 # Menu and Codex
 
-Status: Building (a trial: three menus behind a switch, none of them the default)
+Status: Done for the Codex; the Menu drawer was replaced by the dock (`dock.md`, 2026-12-15)
 
 The owner's ask (2026-12-13): everything sits behind the Upgrades button. There
 should be a menu that leads to Upgrades and to new things, such as a codex that

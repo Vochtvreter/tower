@@ -4,7 +4,7 @@ import { BLOOD_SUMMIT, SUMMITS, finalOf, CLASSES, CROOKED_SPIRE, FINAL_BOSS, FIN
 import { useLayoutEffect } from 'preact/hooks';
 import { climbing, hasKeystone, hero, towerOpen, towerPay, payAt } from '../game/sim';
 import { forecastFor } from '../forecasting';
-import { act, attemptBoss, game, go, playBloodMoon, playEnding, tipProps, travel, ui } from '../store';
+import { act, attemptBoss, game, go, openLore, playBloodMoon, playEnding, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { phaseIcon } from './huntArt';
@@ -298,8 +298,9 @@ export function TowerSelect() {
   }, []);
   return (
     <div class="screen towers">
-      <button type="button" class="btn small corner-back" onClick={back} {...tipProps('Back', `Back to ${TOWERS[game.run?.towerId ?? hero(game).towerId].name}. (Esc)`)}>
-        ‹ Back
+      {/* The way back is the dock's Climb tab (and Escape); this corner leads to what the Codex knows of the towers. */}
+      <button type="button" class="btn small corner-back" data-track="towers-lore" onClick={openLore}>
+        <Sprite name="folio" size={16} /> Lore
       </button>
       <div class="towers-body">
         <div class="towers-ground" />

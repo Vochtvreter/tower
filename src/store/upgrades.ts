@@ -57,7 +57,6 @@ export function openUpgrades(page?: UpgradesPage) {
     // The Pentagram is each climber's own: another climber may not have one.
     // And the Hunt's page is gone once its tree is whole (`huntShown`).
     const shown: UpgradesPage = (want === 'pentagram' && !c.penta) || (want === 'hunt' && !huntShown(c)) ? 'char' : want;
-    ui.menu = false;
     ui.codex = null;
     ui.upgrades = {
       page: shown,

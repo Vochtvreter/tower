@@ -9,8 +9,7 @@ import { changed, compareOver, differs, placeAt } from '../game/forecast';
 import type { Change, Compared, Forecast } from '../game/forecast';
 import { forecastFor, forecastForBuild, forecastsAvailable } from '../forecasting';
 import { hero } from '../game/sim';
-import { changeCount, game, openMenu, saveShown, tipProps, ui } from '../store';
-import { choreCount, chores } from './chores';
+import { changeCount, game, saveShown, tipProps, ui } from '../store';
 import { compact, fmt } from './common';
 import { Hold } from './Hold';
 
@@ -312,13 +311,10 @@ export function Diff({ r }: { r: { diff?: string; tone: string } }) {
 
 /**
  * The build bar, at the top of the panel: where the next climb is likely to
- * end and what it earns, and the way into the Upgrades window, which is where
- * every change to the build is made. The Upgrades button counts what is waiting
- * there (a level or training to buy, points to place, skill points to spend, gear to raise).
+ * end and what it earns. The way to every change of the build is the dock
+ * (`Dock.tsx`), which counts what is waiting there.
  */
 function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; before?: Forecast; updating: boolean; pending: boolean }) {
-  const todo = chores();
-  // The button opens the menu where one is being tried; the tab bar needs no button at all.
   const shown = value ? readings(value, before) : null;
   const read = (id: Reading['id']) => shown!.find((r) => r.id === id)!;
   const compared = before ? ' The small figure is the change since you last altered your build.' : '';
@@ -360,12 +356,6 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
         ) : (
           <span class="muted">{pending ? 'Working out your next climb…' : 'This browser cannot run forecasts.'}</span>
         )}
-      </div>
-      <div class="bb-plan">
-        <button type="button" class="btn primary bb-btn" data-track="menu-open" onClick={openMenu} {...tipProps('Menu', `Every page of the game: your character, skills and gear, the places you visit, the Codex and Settings.${todo.length ? ` Ready now: ${todo.map((t) => t.short).join(', ')}.` : ''}`)}>
-          Menu
-          {todo.length > 0 && <span class="badge">{choreCount(todo)}</span>}
-        </button>
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ import { bloodMoon } from '../game/sim';
 import { installMoonScenery } from './scenery/install';
 import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
+import { Dock } from './Dock';
 import { Toast, Tooltip } from './common';
 import { css } from './css';
 import { BloodMoon } from './BloodMoon';
@@ -40,7 +41,7 @@ function windowSize(): { w: number; h: number } {
  */
 const SETTLE_MS = [60, 200, 450, 900];
 
-function useLayout(): Layout {
+function useLayout(dock: boolean): Layout {
   const [size, setSize] = useState(windowSize);
   useEffect(() => {
     let timers: number[] = [];
@@ -68,22 +69,25 @@ function useLayout(): Layout {
       screen.orientation?.removeEventListener?.('change', onChange);
     };
   }, []);
-  return useMemo(() => computeLayout(size.w, size.h), [size]);
+  return useMemo(() => computeLayout(size.w, size.h, dock), [size, dock]);
 }
 
 export function App() {
   useGame();
-  const layout = useLayout();
-  ui.layout = layout;
   let screen = ui.screen;
   if (!game.save.classId || !game.run) screen = 'class';
+  // The dock stands beside every screen of a game underway; the class select has the window to itself.
+  const dock = screen !== 'class';
+  const layout = useLayout(dock);
+  ui.layout = layout;
   const covered = !!ui.meditation || !!ui.faceoff || !!ui.bloodMoon || !!ui.ending;
   // The blood towers' red scenery is painted the first time it can be seen, never before the moon has risen.
   if (game.save.classId && bloodMoon(game)) installMoonScenery();
   return (
     // `overflow: clip` keeps it from scrolling; where clip is missing (Safari before 16), it is put back at once.
-    <div class="fit" onScroll={unscroll} style={css({ width: layout.width * layout.scale, height: layout.height * layout.scale })}>
-      <div class={`viewport ${layout.portrait ? 'portrait' : ''} ${layout.side ? 'side' : ''} ${game.save.classId && bloodMoon(game) ? 'blood-moon' : ''}`} style={css({ width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px`, '--stage-h': `${layout.stageH}px`, '--scale': String(layout.scale) })}>
+    <div class="fit" onScroll={unscroll} style={css({ width: (layout.width + layout.dockW) * layout.scale, height: (layout.height + layout.dockH) * layout.scale })}>
+      {dock && <Dock off={covered || ui.settingsOpen || !!ui.notice} />}
+      <div class={`viewport ${layout.portrait ? 'portrait' : ''} ${layout.side ? 'side' : ''} ${game.save.classId && bloodMoon(game) ? 'blood-moon' : ''}`} style={css({ left: layout.dockW * layout.scale, width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px`, '--stage-h': `${layout.stageH}px`, '--scale': String(layout.scale) })}>
         <ErrorBoundary>
           {screen === 'class' && <ClassSelect />}
           {screen === 'towers' && <TowerSelect />}

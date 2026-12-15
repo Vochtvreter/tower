@@ -258,9 +258,6 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .bb-rate b { font-weight: 400; }
 .bb-rate .muted { font-size: 16px; }
 .bb-rate .diff { font-size: 11px; }
-.bb-plan { flex: none; width: 136px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-.bb-btn { height: 38px; width: 100%; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
-.bb-btn .badge { margin-left: 6px; background: var(--red); color: var(--text); }
 
 /* Progress: the last climbs on a chart, and listed. */
 /* The chart gives way to the cards over it down to its smallest; past that the panel scrolls, so nothing is drawn over
@@ -921,7 +918,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
    When the canvas is drawn below screen resolution (its pixel budget, see FxLayer) it is scaled up
    pixelated, so the art stays crisp. .hero-box only names the climber for screen readers. */
 .fx-canvas { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; image-rendering: pixelated; }
-.hero-box { position: absolute; inset: 0; }
+.hero-box { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.enemy-wrap[role=button] { cursor: pointer; }
 .hero-wrap { position: absolute; left: 200px; bottom: 150px; width: 144px; height: 144px; z-index: 2; }
 /* Readouts inside that space are scaled back up so their text stays readable. */
 .hero-wrap > .plate { bottom: calc(100% + 15px); transform: translateX(-50%) scale(1.5); transform-origin: 50% 100%; }
@@ -2157,8 +2155,6 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .panel { padding: 10px 10px 16px; gap: 8px; }
 .portrait .panel > .build-bar { order: -2; }
 .portrait .panel > .away-notice, .portrait .panel > .clear-news { order: -1; }
-.portrait .bb-plan { width: 140px; }
-.portrait .bb-btn { height: 50px; font-size: 13px; }
 .portrait .chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .portrait .block.progress { flex: none; height: 400px; }
 /* The Upgrades window: the header is one row (the purse in two lines, the climb's strip in two, Close), the systems are
@@ -2421,38 +2417,15 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait:not(.side) .hunt-node.keystone b { margin-top: 10px; }
 
 /* ------------------------------------------------------------------
-   The menu and the Codex (docs/specs/menu.md): the
-   drawer and the Codex window, with their own rules for a
+   The Codex (docs/specs/menu.md): the Codex window, with their own rules for a
    phone held upright and on its side at the end.
    ------------------------------------------------------------------ */
-.mn-gap { flex: 1; }
-.mn-art { display: block; flex: none; }
-.mn-ico { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; }
-.mn-words { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.mn-words b { font-family: var(--pix); font-weight: 700; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; white-space: nowrap; }
-.mn-words em { font-style: normal; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hot > .mn-words em { color: var(--amber); }
-.upg-btn.mn-back { margin-left: 0; }
+.cx-gap { flex: 1; }
 
 .cx .row { display: flex; align-items: center; gap: 6px; }
 .cx-head { flex: none; height: 60px; }
 
-/* the drawer */
-.mn-drawer-wrap { position: absolute; inset: 0; z-index: 50; font-family: var(--body); color: var(--text); }
-.mn-veil { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(7, 6, 13, .55); cursor: pointer; }
-.mn-drawer { position: absolute; right: 0; top: 56px; bottom: 0; width: 340px; display: flex; flex-direction: column; background: #171430; box-shadow: 0 0 0 2px var(--line), 0 0 0 4px var(--ink); }
-.mn-dhead { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 3px solid var(--amber); }
-.mn-dhead h1 { flex: 1; font-size: 14px; letter-spacing: 4px; color: var(--amber); }
-.mn-dbody { flex: 1; min-height: 0; overflow: hidden auto; padding: 4px 0 10px; }
-.mn-dgroup { padding: 10px 14px 3px; font-family: var(--pix); font-size: 12px; letter-spacing: 3px; color: var(--amber-hi); text-transform: uppercase; }
-.mn-row { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 4px 14px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
-.mn-row:hover { background: var(--panel-2); }
-.mn-row .mn-ico { width: 34px; height: 34px; }
-.mn-row .mn-words { flex: 1; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
-.mn-row .mn-words b { font-size: 11px; letter-spacing: 2px; }
-.mn-row .mn-words em { font-size: 17px; }
 
-.mn-row.locked { opacity: 0.5; cursor: default; }
 
 /* the Codex */
 .cx { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--night); color: var(--text); font-family: var(--body); font-size: 18px; line-height: 1.15; }
@@ -2556,25 +2529,12 @@ button.cx-drop:not(:disabled) { cursor: pointer; } button.cx-drop:not(:disabled)
 
 /* a phone held upright: one column, a thumb's buttons */
 .portrait .cx-head { height: auto; min-height: 58px; flex-wrap: nowrap; }
-.portrait .upg-head > .upg-btn.mn-back { margin-left: 0; order: 3; padding: 0 8px; }
-.portrait .upg-head > .mn-back + .upg-btn { margin-left: 0; }
-.portrait .mn-words { gap: 3px; }
-.portrait .mn-words b { font-size: 11px; letter-spacing: 1px; }
-.portrait .mn-words em { font-size: 15px; }
-.portrait .mn-drawer { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 72%; }
-.portrait .mn-dhead .upg-btn { min-height: 44px; }
-.portrait .mn-dbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); align-content: start; }
-.portrait .mn-dgroup { grid-column: 1 / -1; padding: 5px 10px 1px; font-size: 11px; }
-.portrait .mn-row { min-height: 54px; gap: 7px; padding: 3px 10px; }
-.portrait .mn-row .mn-words { flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; }
-.portrait .mn-row .mn-words b { letter-spacing: 1px; }
-.portrait .mn-row .mn-words em { font-size: 15px; }
 .portrait .cx-tabs { flex: 1; min-width: 0; }
 .portrait .cx-tab { flex: 1; min-width: 0; min-height: 54px; flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; }
 .portrait .cx-tab b { font-size: 11px; letter-spacing: 0; }
 .portrait .cx-head { gap: 4px; padding: 0 6px; }
-.portrait .cx-head .mn-gap { display: none; }
-.portrait .cx-head > .upg-btn, .portrait .cx-head > .upg-btn.mn-back { order: 0; margin-left: 0; min-height: 50px; padding: 0 8px; }
+.portrait .cx-head .cx-gap { display: none; }
+.portrait .cx-head > .upg-btn { order: 0; margin-left: 0; min-height: 50px; padding: 0 8px; }
 .portrait .cx-best { display: flex; flex-direction: column; overflow: hidden auto; }
 .portrait .cx-towers { flex: none; flex-direction: row; padding: 0; overflow: visible; border-right: 0; border-bottom: 2px solid var(--panel-2); }
 .portrait .cx-tw { flex: 1; min-width: 0; height: 54px; justify-content: center; padding: 0; border-left: 0; border-bottom: 4px solid transparent; }
@@ -2610,12 +2570,10 @@ button.cx-drop:not(:disabled) { cursor: pointer; } button.cx-drop:not(:disabled)
 .portrait .cx-mats { padding: 8px 10px 16px; gap: 10px; }
 
 /* a phone on its side: the wide layouts again, closer set */
-.portrait.side .mn-words b { font-size: 11px; letter-spacing: 2px; } .portrait.side .mn-words em { font-size: 16px; }
-.portrait.side .mn-drawer { left: auto; right: 0; top: 0; bottom: 0; width: 560px; max-height: none; }
 
 .portrait.side .cx-head { min-height: 50px; }
 .portrait.side .cx-tabs { flex: none; } .portrait.side .cx-tab { flex: none; flex-direction: row; gap: 6px; padding: 0 12px; } .portrait.side .cx-tab b { letter-spacing: 1px; }
-.portrait.side .cx-head .mn-gap { display: block; }
+.portrait.side .cx-head .cx-gap { display: block; }
 .portrait.side .cx-best { display: grid; grid-template-columns: 180px minmax(0, 300px) minmax(0, 1fr); overflow: hidden; }
 .portrait.side .cx-towers { flex-direction: column; overflow: hidden auto; border-bottom: 0; border-right: 2px solid var(--panel-2); }
 .portrait.side .cx-tw { flex: none; height: 50px; justify-content: flex-start; gap: 6px; padding: 0 10px; border-bottom: 0; border-left: 4px solid transparent; font-size: 17px; }
@@ -2636,3 +2594,35 @@ button.cx-drop:not(:disabled) { cursor: pointer; } button.cx-drop:not(:disabled)
 .portrait.side .cx-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .portrait.side .cx-matrows { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .portrait.side .cx-cardfoot { flex-direction: row; align-items: center; }
+
+/* ------------------------------------------------------------------
+   The dock (docs/specs/dock.md): five labelled tabs beside the game's
+   own area, a rail on the left of the wide layout and of a phone on
+   its side, a bar under a phone held upright. It is outside
+   `.viewport`, scaled as it is, and nothing in it moves by itself.
+   ------------------------------------------------------------------ */
+.dock { position: absolute; transform-origin: 0 0; display: flex; background: #100e1c; color: var(--text); font-family: var(--body); line-height: 1; z-index: 2; user-select: none; }
+.dock.rail { flex-direction: column; gap: 4px; padding: 62px 0 8px; border-right: 2px solid var(--panel-2); }
+.dock.bar { flex-direction: row; border-top: 2px solid var(--panel-2); }
+.dock.off { opacity: .35; }
+.dock-tab { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.dock.rail .dock-tab { width: 100%; height: 76px; border-left: 4px solid transparent; border-right: 4px solid transparent; }
+.dock.bar .dock-tab { flex: 1; height: 100%; gap: 3px; border-top: 3px solid transparent; }
+.dock-tab:hover { background: var(--panel); color: var(--text); }
+.dock-tab.on { background: var(--panel-2); color: var(--amber-hi); }
+.dock.rail .dock-tab.on { border-left-color: var(--amber); }
+.dock.bar .dock-tab.on { border-top-color: var(--amber); }
+.dock-tab b { font-family: var(--pix); font-weight: 700; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+.dock.bar .dock-tab b { font-size: 12px; letter-spacing: 0; }
+.dock.bar .dock-ico, .dock.rail.side .dock-ico { height: 30px; }
+.dock-ico { position: relative; height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+.dock-art { display: block; flex: none; }
+.dock-n { position: absolute; top: -6px; right: -14px; min-width: 18px; height: 16px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center; background: var(--red); color: var(--text); font-family: var(--pix); font-style: normal; font-weight: 700; font-size: 10px; box-shadow: 0 0 0 2px #100e1c; }
+.dock-dot { position: absolute; top: -4px; right: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px #100e1c; }
+.dock .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dock.rail.side { padding-top: 8px; gap: 0; }
+.dock.rail.side .dock-tab { height: 96px; }
+.dock.rail.side .dock-tab b { font-size: 9px; letter-spacing: 0; }
+.upg-btn.dock-back { margin-left: 0; color: var(--amber-hi); }
+.portrait .upg-head > .upg-btn.dock-back { order: 3; padding: 0 8px; min-height: 44px; }
+.portrait .cx-head > .upg-btn.dock-back { order: 0; min-height: 50px; }

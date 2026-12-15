@@ -197,8 +197,7 @@ describe('where the player is', () => {
     expect(placeOf({ ...base, meditation: { screen: 'done', view: 'tree' } as unknown as typeof base.meditation })).toBe('meditation/done/tree');
     expect(placeOf({ ...base, meditation: { screen: 'kept', view: 'list' } as unknown as typeof base.meditation })).toBe('meditation/kept');
     expect(placeOf({ ...base, notice: { kind: 'elsewhere' }, settingsOpen: true })).toBe('notice/elsewhere');
-    expect(placeOf({ ...base, menu: true })).toBe('menu');
-    expect(placeOf({ ...base, menu: true, codex: { tab: 'handbook' } as unknown as CodexView })).toBe('codex/handbook');
+    expect(placeOf({ ...base, codex: { tab: 'handbook' } as unknown as CodexView })).toBe('codex/handbook');
     expect(placeOf(base, true)).toBe('away');
   });
 });

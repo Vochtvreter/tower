@@ -30,7 +30,7 @@ type UiState = typeof ui;
  * page and tab), or on the main screen the camera's view. `away` while the
  * tab is hidden.
  */
-export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'settingsOpen' | 'meditation' | 'notice'> & Partial<Pick<UiState, 'faceoff' | 'bloodMoon' | 'ending' | 'menu' | 'codex'>>, hidden = false): string {
+export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'settingsOpen' | 'meditation' | 'notice'> & Partial<Pick<UiState, 'faceoff' | 'bloodMoon' | 'ending' | 'codex'>>, hidden = false): string {
   if (hidden) return 'away';
   if (u.notice) return `notice/${u.notice.kind}`;
   if (u.settingsOpen) return 'settings';
@@ -41,7 +41,6 @@ export function placeOf(u: Pick<UiState, 'screen' | 'camera' | 'upgrades' | 'set
   // The answer as a path or a tree (or weighing one) is a place of its own.
   if (u.meditation) return `meditation/${u.meditation.screen}${u.meditation.view && u.meditation.view !== 'list' ? `/${u.meditation.view}` : ''}`;
   if (u.codex) return `codex/${u.codex.tab}`;
-  if (u.menu) return 'menu';
   if (u.upgrades) return u.upgrades.page === 'gear' ? `upgrades/gear/${u.upgrades.gear}` : `upgrades/${u.upgrades.page}`;
   return `main/${u.camera}`;
 }
