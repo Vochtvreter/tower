@@ -383,6 +383,43 @@ export function swingHead(speed: number): number {
  * grows. At 2 and 0.45 a climber has about 90 health at level 1 and about 2,500 at the Blood Needle, where it had
  * 180 and 300,000. 1 and 1 show the plain numbers.
  */
+/**
+ * The fights' own health scale (docs/specs/retune.md, T5; the owner's call, 2026-12-15: the fights are shrunk for
+ * real, and every class and tower refitted). A climber's own health (base, levels, gear and points) is read off its
+ * class's table (`realHealth`): half of the plain total for a new climber, and growing by a little under the square
+ * root of what the plain total grows. A monster's blows are put on the same scale floor by floor (`blow` and
+ * `blowTop` on a tower's tune, `blowAt` in data/towers.ts). Both are measured from the bot's journeys, so that with
+ * the health a climber had when a floor was its frontier, a blow there takes the share it took before: the
+ * frontier's fights are the fights they were, floors under the frontier are tougher than they were, and health
+ * beyond the journey's is worth less. What is laid over a climber's health in shares (the Weighing, stones, potions,
+ * a pact) keeps its share. At 0 the plain numbers play.
+ */
+export let REAL_FIGHTS = 1;
+/**
+ * A class's health on the fights' scale: [plain total, health] knots, read between them on a straight line of the
+ * logarithms, and `scale` times that. Fitted with the towers' `blow`: change them together, against `npm run pacing`.
+ */
+export const REAL_HEALTH: Record<ClassId, { scale: number; knots: [number, number][] }> = {
+  knight: { scale: 1, knots: [[180, 90], [220, 99.63], [269, 110.3], [328, 122.1], [401, 133.7], [489, 140.6], [598, 147.8], [730, 155.4], [892, 165.7], [1089, 180.4], [1330, 196.4], [1625, 213.9], [1984, 234.6], [2423, 259.2], [2960, 296.6], [3615, 327], [4416, 363.9], [5394, 398.6], [6588, 442.5], [8046, 476.5], [9828, 516.2], [12004, 559.2], [14661, 605.8], [17907, 659.5], [21872, 729.5], [26714, 806.9], [32629, 892.5], [39853, 990.4], [48677, 1104], [59454, 1230], [72617, 1370], [88695, 1513], [108332, 1663], [132317, 1828], [161613, 2010], [166455, 2038]] },
+  spellwright: { scale: 1, knots: [[150, 75], [319, 123.3], [680, 150.2], [1448, 203.1], [3083, 303.4], [6564, 442.1], [13975, 583.7], [29755, 820.3], [63353, 1169], [134889, 1652]] },
+  hunter: { scale: 1, knots: [[175, 80.5], [219, 100], [261, 111.2], [319, 125.3], [389, 140.4], [476, 150.8], [581, 158.5], [710, 166.7], [867, 179.8], [1059, 190.8], [1293, 214.3], [1579, 234.1], [1929, 257.5], [2356, 275.1], [2878, 304.2], [3515, 358.2], [4293, 391.3], [5244, 405.6], [6405, 436.3], [7823, 469.6], [9555, 502.4], [11670, 537.5], [14254, 575.7], [17410, 631.3], [21264, 692.3], [25972, 759.2], [31723, 830.5], [38746, 905], [47325, 986.2], [57802, 1075], [70600, 1185], [86231, 1312], [105323, 1452], [126862, 1596]] },
+};
+const REAL_LOGS = new Map<[number, number][], [number, number][]>();
+/** A climber's own health on the fights' scale, from its plain total. */
+export function realHealth(plain: number, cls: ClassId): number {
+  if (!REAL_FIGHTS || plain <= 0) return plain;
+  const { scale, knots } = REAL_HEALTH[cls];
+  let logs = REAL_LOGS.get(knots);
+  if (!logs) REAL_LOGS.set(knots, (logs = knots.map(([x, y]) => [Math.log(x), Math.log(y)])));
+  const lx = Math.log(plain);
+  // Under the first knot health keeps its share of it; past the last it grows as the last stretch does.
+  if (lx <= logs[0][0]) return (scale * plain * knots[0][1]) / knots[0][0];
+  let i = 1;
+  while (i < logs.length - 1 && lx > logs[i][0]) i++;
+  const [x0, y0] = logs[i - 1];
+  const [x1, y1] = logs[i];
+  return scale * Math.exp(y0 + ((y1 - y0) * (lx - x0)) / (x1 - x0));
+}
 export let SHOWN_POWER = 0.45;
 export let SHOWN_DIV = 2;
 /** The cap on cooldown haste. */
@@ -429,6 +466,7 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   HIT_SIZE: { family: 'stats', get: () => HIT_SIZE, set: (v) => (HIT_SIZE = v) },
   USUAL_HIT: { family: 'stats', get: () => USUAL_HIT, set: (v) => (USUAL_HIT = v) },
   HASTE_CAP: { family: 'stats', get: () => HASTE_CAP, set: (v) => (HASTE_CAP = v) },
+  REAL_FIGHTS: { family: 'stats', get: () => REAL_FIGHTS, set: (v) => (REAL_FIGHTS = v) },
   SHOWN_POWER: { family: 'stats', get: () => SHOWN_POWER, set: (v) => (SHOWN_POWER = v) },
   SHOWN_DIV: { family: 'stats', get: () => SHOWN_DIV, set: (v) => (SHOWN_DIV = v) },
   SWING_KNEE: { family: 'stats', get: () => SWING_KNEE, set: (v) => (SWING_KNEE = v) },

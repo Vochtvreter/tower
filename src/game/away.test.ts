@@ -187,7 +187,8 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     let drops = 0;
     for (let k = 0; k < 10; k++) {
       const g = fresh('knight', 100 + k);
-      hero(g).level = 11;
+      // Level 13 with no gear: levels alone carry a climber less far since health is small for real (retune.md, T5).
+      hero(g).level = 13;
       g.save.runCount = 1 + 40 * k;
       const paid = payAbsence(g, 0, 2.1 * h)!;
       expect(paid.climbs).toBeGreaterThan(30);

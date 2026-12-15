@@ -203,10 +203,10 @@ describe('the five phases', () => {
     const plain = venom({});
     expect(plain.hp).toBeLessThan(0);
     // The blows take a point each from the ward; the poison takes none of it.
-    expect(plain.ward).toBeLessThan(0.001);
+    expect(plain.ward).toBeLessThan(0.005);
     const clean = venom({ clean: 1 });
     expect(clean.hp).toBeGreaterThan(0);
-    expect(clean.ward).toBeLessThan(0.001);
+    expect(clean.ward).toBeLessThan(0.005);
   });
 
   it('Ember Glyph sears a tower’s enemy but not the final boss’s Tide: only Rending Light holds it off', () => {

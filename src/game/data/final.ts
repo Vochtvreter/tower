@@ -35,12 +35,18 @@ export const BLOOD_FINAL_WEARS = 'reborn';
 export let BLOOD_FINAL_DEPTH = 108;
 
 /** A summit's final boss: its numbers, the depth it fights at and the figure it wears, or nothing for a place that is no summit. */
-export function finalOf(towerId: string | undefined): { boss: EnemyDef; depth: number; wears: string } | undefined {
-  if (towerId === SUMMIT.id) return { boss: FINAL_BOSS, depth: FINAL_DEPTH, wears: FINAL_WEARS };
-  if (towerId === BLOOD_SUMMIT.id) return { boss: BLOOD_FINAL_BOSS, depth: BLOOD_FINAL_DEPTH, wears: BLOOD_FINAL_WEARS };
+export function finalOf(towerId: string | undefined): { boss: EnemyDef; depth: number; wears: string; blow: number } | undefined {
+  if (towerId === SUMMIT.id) return { boss: FINAL_BOSS, depth: FINAL_DEPTH, wears: FINAL_WEARS, blow: FINAL_BLOW };
+  if (towerId === BLOOD_SUMMIT.id) return { boss: BLOOD_FINAL_BOSS, depth: BLOOD_FINAL_DEPTH, wears: BLOOD_FINAL_WEARS, blow: BLOOD_FINAL_BLOW };
   return undefined;
 }
 
+/**
+ * What each final boss's blows are times on the fights' health scale (`REAL_FIGHTS` in classes.ts): about its last
+ * tower's top, where its climbers come from.
+ */
+export let FINAL_BLOW = 0.066;
+export let BLOOD_FINAL_BLOW = 0.0128;
 /** The depth it fights at, counted like a tower floor's (the Needle's top is 49). GUESS. */
 export let FINAL_DEPTH = 52;
 /** Its own enrage clock, in seconds, in place of the towers' `ENRAGE_AFTER`: the fight is a race. */
@@ -108,6 +114,8 @@ export const FINAL_PHASES: FinalPhase[] = [
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
 export const FINAL_DIALS: Record<string, ScalarDial> = {
+  FINAL_BLOW: { family: 'final', get: () => FINAL_BLOW, set: (v) => (FINAL_BLOW = v) },
+  BLOOD_FINAL_BLOW: { family: 'final', get: () => BLOOD_FINAL_BLOW, set: (v) => (BLOOD_FINAL_BLOW = v) },
   FINAL_DEPTH: { family: 'final', get: () => FINAL_DEPTH, set: (v) => (FINAL_DEPTH = v) },
   BLOOD_FINAL_DEPTH: { family: 'final', get: () => BLOOD_FINAL_DEPTH, set: (v) => (BLOOD_FINAL_DEPTH = v) },
   FINAL_ENRAGE: { family: 'final', get: () => FINAL_ENRAGE, set: (v) => (FINAL_ENRAGE = v) },

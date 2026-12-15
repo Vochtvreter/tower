@@ -98,9 +98,9 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   // The figure before the name, so a line cut short in the feed keeps it (R2 ux T4).
   if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`, 'plain', false, 'dmg');
-  if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon)));
+  if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon * (stats.hpScale ?? 1))));
   // Blood Tithe: the hunter's hits heal, more on the moon-touched and the tainted.
-  if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(dmg * (unholy(c, e) ? n.titheHoly : n.tithe))));
+  if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(dmg * (unholy(c, e) ? n.titheHoly : n.tithe) * (stats.hpScale ?? 1))));
   if (e.hp <= 0) enemyDies(g, run, e, !label && !crit);
   else moonHurt(g, run, e);
   return dmg;
