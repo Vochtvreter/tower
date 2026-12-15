@@ -557,7 +557,7 @@ Tests:
 - **averages.test.ts**: the chart rolling average
 - **floats.test.ts**: floating numbers; a pack in the room
 - **gate.test.ts**: the gate after time away; the gate under the Blood Moon (playtest Blood Moon round 1)
-- **stage.test.ts**: computeLayout; the portrait layout; a tablet held upright; a phone on its side
+- **stage.test.ts**: computeLayout; the portrait layout; a tablet held upright; a phone on its side; the dock
 
 ## src/ui/room/
 
