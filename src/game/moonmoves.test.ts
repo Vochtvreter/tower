@@ -120,7 +120,9 @@ describe('moon moves', () => {
     const total = run.roomTotal;
     e.hp = e.maxHp * 0.51;
     e.armor = 0;
-    heroDeals(g, run, statsAt(g), 1e6, 'test');
+    // A hit of a few hundredths of its health: under half, and not dead.
+    const stats = statsAt(g);
+    heroDeals(g, run, stats, (0.03 * e.maxHp) / (stats.power * (stats.dmgScale ?? 1)), 'test');
     expect(run.pack?.some((x) => x.type === 'slime' && x.summoned && x.xp === 0 && x.name === GORE_DROPLET)).toBe(true);
     expect(run.roomTotal).toBe(total + 1);
   });

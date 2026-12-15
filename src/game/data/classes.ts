@@ -378,14 +378,8 @@ export function swingHead(speed: number): number {
   return speed > 0 ? SWING_HEAD * (1 - rate / speed) : 0;
 }
 /**
- * The scale health and damage are shown on (`shown.ts`; no fight reads these): what is shown is the plain number
- * over `SHOWN_DIV` for a level 1 climber, and grows from there by the power `SHOWN_POWER` of what the plain number
- * grows. At 2 and 0.45 a climber has about 90 health at level 1 and about 2,500 at the Blood Needle, where it had
- * 180 and 300,000. 1 and 1 show the plain numbers.
- */
-/**
  * The fights' own health scale (docs/specs/retune.md, T5; the owner's call, 2026-12-15: the fights are shrunk for
- * real, and every class and tower refitted). A climber's own health (base, levels, gear and points) is read off its
+ * real, and every class and tower refitted). A climber's own health (its class's, its levels' and its gear's) is read off its
  * class's table (`realHealth`): half of the plain total for a new climber, and growing by a little under the square
  * root of what the plain total grows. A monster's blows are put on the same scale floor by floor (`blow` and
  * `blowTop` on a tower's tune, `blowAt` in data/towers.ts). Both are measured from the bot's journeys, so that with
@@ -404,15 +398,13 @@ export const REAL_HEALTH: Record<ClassId, { scale: number; knots: [number, numbe
   spellwright: { scale: 1, knots: [[150, 75], [319, 123.3], [680, 150.2], [1448, 203.1], [3083, 303.4], [6564, 442.1], [13975, 583.7], [29755, 820.3], [63353, 1169], [134889, 1652]] },
   hunter: { scale: 1, knots: [[175, 80.5], [219, 100], [261, 111.2], [319, 125.3], [389, 140.4], [476, 150.8], [581, 158.5], [710, 166.7], [867, 179.8], [1059, 190.8], [1293, 214.3], [1579, 234.1], [1929, 257.5], [2356, 275.1], [2878, 304.2], [3515, 358.2], [4293, 391.3], [5244, 405.6], [6405, 436.3], [7823, 469.6], [9555, 502.4], [11670, 537.5], [14254, 575.7], [17410, 631.3], [21264, 692.3], [25972, 759.2], [31723, 830.5], [38746, 905], [47325, 986.2], [57802, 1075], [70600, 1185], [86231, 1312], [105323, 1452], [126862, 1596]] },
 };
-const REAL_LOGS = new Map<[number, number][], [number, number][]>();
-/** A climber's own health on the fights' scale, from its plain total. */
-export function realHealth(plain: number, cls: ClassId): number {
-  if (!REAL_FIGHTS || plain <= 0) return plain;
-  const { scale, knots } = REAL_HEALTH[cls];
-  let logs = REAL_LOGS.get(knots);
-  if (!logs) REAL_LOGS.set(knots, (logs = knots.map(([x, y]) => [Math.log(x), Math.log(y)])));
+const KNOT_LOGS = new Map<[number, number][], [number, number][]>();
+/** A table of [plain, scaled] knots read at a plain total: a straight line of the logarithms between knots. */
+function readKnots({ scale, knots }: { scale: number; knots: [number, number][] }, plain: number): number {
+  let logs = KNOT_LOGS.get(knots);
+  if (!logs) KNOT_LOGS.set(knots, (logs = knots.map(([x, y]) => [Math.log(x), Math.log(y)])));
   const lx = Math.log(plain);
-  // Under the first knot health keeps its share of it; past the last it grows as the last stretch does.
+  // Under the first knot a total keeps its share of it; past the last it grows as the last stretch does.
   if (lx <= logs[0][0]) return (scale * plain * knots[0][1]) / knots[0][0];
   let i = 1;
   while (i < logs.length - 1 && lx > logs[i][0]) i++;
@@ -420,6 +412,51 @@ export function realHealth(plain: number, cls: ClassId): number {
   const [x1, y1] = logs[i];
   return scale * Math.exp(y0 + ((y1 - y0) * (lx - x0)) / (x1 - x0));
 }
+/** A climber's own health on the fights' scale, from its plain total. */
+export function realHealth(plain: number, cls: ClassId): number {
+  if (!REAL_FIGHTS || plain <= 0) return plain;
+  return readKnots(REAL_HEALTH[cls], plain);
+}
+/**
+ * The fights' own damage scale (docs/specs/retune.md, T5d): what a climber's hit does is its plain damage times one
+ * factor read off its class's table (`dmgScaleOf`, as `realHealth` reads health). Monsters' health is put on the same
+ * scale floor by floor (`life`, `lifeTop` on a tower's tune, `lifeAt` in data/towers.ts). Armor still weighs the plain
+ * hit, and what multiplies a hit (stat points, skills, crits, perks, stones, pacts) multiplies it as before, so every
+ * stat keeps its worth: a first build weighed a heavy swing for less than the plain swings it stands for, and health
+ * then beat an even split of the Knight's points. At 0 the plain numbers play.
+ */
+export let REAL_DAMAGE = 1;
+/**
+ * A class's damage on the fights' scale: [plain measure, on the scale] knots, read as `REAL_HEALTH` is, where the plain
+ * measure is power times speed's growth (`dmgScaleOf`). Fitted with the towers' `life`.
+ */
+export const REAL_POWER: Record<ClassId, { scale: number; knots: [number, number][] }> = {
+  knight: { scale: 1, knots: [[15, 7.5], [27.332, 16.84], [33.383, 18.97], [40.774, 21.37], [49.802, 24.08], [60.828, 27.12], [74.295, 30.54], [90.745, 34], [110.84, 37.85], [135.38, 42.14], [165.35, 44.07], [201.96, 45.41], [246.67, 46.79], [301.28, 51.63], [367.99, 58.86], [449.46, 68.16], [548.97, 77.5], [670.52, 83.46], [818.97, 89.76], [1000.3, 95.83], [1221.8, 102.3], [1492.3, 111.9], [1822.7, 126.1], [2226.2, 142.8], [2719.1, 159.4], [3321.1, 173.9], [4056.4, 190.4], [4954.5, 210.8], [6051.4, 233.4], [7391.2, 258.3], [8171, 271.8], [9027.7, 299.9], [11026, 360.2], [13594, 436.3], [16449, 467.8], [20091, 502.7], [24540, 538.6], [29973, 586.5], [36609, 642.7], [44714, 713], [54614, 814.2], [66706, 919.9], [81475, 1038], [99514, 1163], [121550, 1281], [148460, 1413], [181330, 1560], [221470, 1728], [270510, 1870], [330400, 2001], [403550, 2140], [492890, 2278], [602020, 2407], [735310, 2572], [898110, 2817], [1009300, 2971]] },
+  spellwright: { scale: 1, knots: [[18, 9], [32.798, 20.84], [40.06, 23.72], [48.929, 26.99], [59.762, 30.72], [72.994, 34.96], [89.155, 39.41], [108.89, 43.94], [133, 48.98], [162.45, 54.61], [198.42, 57.48], [242.35, 59.23], [296, 61.03], [361.54, 62.89], [441.59, 64.81], [539.35, 66.78], [658.77, 70.87], [804.62, 78.66], [982.77, 88.27], [1200.4, 98.46], [1466.1, 109.6], [1790.7, 121.9], [2187.2, 135.3], [2671.4, 150.3], [3262.9, 167.2], [3985.3, 186], [4867.7, 206.9], [5945.4, 224.1], [7388.2, 243.5], [8869.5, 291], [10833, 353.1], [12047, 391.2], [13232, 399.4], [16161, 418.9], [19739, 453.6], [24110, 491.6], [29448, 561.3], [35968, 639.7], [43931, 726.1], [53657, 801.6], [65537, 855.8], [80047, 912.4], [97770, 971.7], [119420, 1018], [145860, 1060], [178150, 1108], [217590, 1258], [265770, 1434], [324610, 1636], [396480, 1875], [484260, 2142], [591470, 2376], [686040, 2566]] },
+  hunter: { scale: 1, knots: [[18, 9], [32.798, 20.34], [40.06, 22.97], [48.929, 25.93], [59.762, 29.27], [72.994, 33.05], [89.155, 36.67], [108.89, 40.16], [133, 43.98], [162.45, 48.17], [198.42, 52.28], [242.35, 56.08], [296, 60.15], [361.54, 64.68], [441.59, 70.66], [539.35, 77.2], [658.77, 82.44], [804.62, 87.64], [982.77, 93.36], [1200.4, 99.46], [1466.1, 111.9], [1790.7, 125.4], [2187.2, 139.9], [2671.4, 156.2], [3262.9, 175.5], [3985.3, 200.2], [4867.7, 228.4], [5945.4, 250.7], [7425.5, 266.1], [8869.5, 310.3], [10833, 368.8], [11346, 383.8], [13232, 392.8], [16161, 409.4], [19739, 433.8], [24110, 495.6], [29448, 581.2], [35968, 685], [43931, 748.5], [53657, 784.7], [65537, 822.7], [80047, 863.5], [97770, 969.8], [119420, 1114], [145860, 1292], [178150, 1405], [217590, 1489], [265770, 1578], [324610, 1657], [396480, 1746], [484260, 1928], [594330, 2133]] },
+};
+/** A class's damage on the fights' scale, from its plain measure (`dmgScaleOf`): the table's reading. */
+export function realPower(plain: number, cls: ClassId): number {
+  if (!REAL_DAMAGE || plain <= 0) return plain;
+  return readKnots(REAL_POWER[cls], plain);
+}
+/**
+ * What a climber's plain hit is times on the fights' scale. The table is read at the power of the class, its levels
+ * and its gear times how far their speed has grown from the class's own (damage a second is power times speed, and
+ * late speed is thirty times the first: with power alone on the scale a late hit still read in the tens of
+ * thousands). One factor for every hit of the climber's, so a swing, a skill and a burn keep their shares.
+ */
+export function dmgScaleOf(corePower: number, coreSpeed: number, cls: ClassId): number {
+  if (!REAL_DAMAGE || corePower <= 0) return 1;
+  const plain = corePower * Math.max(1, coreSpeed / CLASSES[cls].base.speed);
+  return realPower(plain, cls) / plain;
+}
+/**
+ * The scale health and damage are shown on (`shown.ts`; no fight reads these): what is shown is the plain number
+ * over `SHOWN_DIV` for a level 1 climber, and grows from there by the power `SHOWN_POWER` of what the plain number
+ * grows. At 2 and 0.45 a climber has about 90 health at level 1 and about 2,500 at the Blood Needle, where it had
+ * 180 and 300,000. 1 and 1 show the plain numbers.
+ */
 export let SHOWN_POWER = 0.45;
 export let SHOWN_DIV = 2;
 /** The cap on cooldown haste. */
@@ -467,6 +504,7 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   USUAL_HIT: { family: 'stats', get: () => USUAL_HIT, set: (v) => (USUAL_HIT = v) },
   HASTE_CAP: { family: 'stats', get: () => HASTE_CAP, set: (v) => (HASTE_CAP = v) },
   REAL_FIGHTS: { family: 'stats', get: () => REAL_FIGHTS, set: (v) => (REAL_FIGHTS = v) },
+  REAL_DAMAGE: { family: 'stats', get: () => REAL_DAMAGE, set: (v) => (REAL_DAMAGE = v) },
   SHOWN_POWER: { family: 'stats', get: () => SHOWN_POWER, set: (v) => (SHOWN_POWER = v) },
   SHOWN_DIV: { family: 'stats', get: () => SHOWN_DIV, set: (v) => (SHOWN_DIV = v) },
   SWING_KNEE: { family: 'stats', get: () => SWING_KNEE, set: (v) => (SWING_KNEE = v) },

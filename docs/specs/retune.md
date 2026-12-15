@@ -91,10 +91,21 @@ not hold these, so each step says what it moves:
   - **T5c (must). The lens follows.** Health is shown as the fights count
     it (`Shown.hp` is 1); a part of the plain health (a level's growth, a
     gear line) is shown as its share of it (`Shown.part`).
-  - **T5d. Damage, stage 2.** Not built: the climber's power on a scale of
-    its own, monsters' health and armor with it, and how speed's share of
-    damage is counted.
-  - **T5e. Armor, the lens removed, saves.** Not built.
+  - **T5d (must). Damage, stage 2.** A climber's hits are on the fights'
+    own scale (`REAL_DAMAGE`, `dmgScaleOf`, the tables `REAL_POWER`,
+    `dmgScale` on the stats, laid on in `strike` after armor has weighed
+    the plain hit): one factor for every hit, read off the class's table at
+    the power of the class, its levels and its gear times how far their
+    speed has grown. Half the plain hit for a new climber, a few
+    thousandths late. A monster's health is on the same scale floor by
+    floor (`life`, `lifeTop`, `lifeAt`; `taintLife`, `FINAL_LIFE`,
+    `BLOOD_FINAL_LIFE`). What multiplies a hit keeps its whole worth: stat
+    points, skills, crits, perks, stones and pacts. Health made from
+    damage is counted from the plain hit. The lens follows: damage is
+    shown as it is (`Shown.dmg` is 1) and plain power times the climber's
+    `dmgScale`.
+  - **T5e. Armor, the lens removed, saves.** Not built: armor is the one
+    stat still on the plain scale and still squashed when shown.
 - **T6 (should).** The Knight's Mending heals on a kill (`MEND_KILL`): done,
   at 12; the owner's 30 breaks the Beacon's pin.
 
@@ -144,6 +155,53 @@ sizes or a tower's depth change by much.
 A first fit put the points inside the scale. It held the pins too, but
 only with a dozen corrections, and the point-split rule failed: with the
 bot's points changing from tower to tower, no smooth table fits.
+
+## How the fights' damage scale was measured
+
+As health was: the same four journeys a class, sampled at the gate with
+the scale off (the climber's power without points or anything laid over
+it, and its frontier floor), a life scale a tower and a power table a
+class fitted together. The exact fit left every pin about 20% slow, and
+four things were learnt on the pins:
+
+- **A tower's low floors.** A climb walks every floor under the frontier,
+  and there the monsters' health now stands higher against the climber's
+  hits than it did (the hits grew by less than the plain ones had). So
+  each table sits above the exact fit, by a correction a class and tower
+  (from 8% under it to 45% over, on a straight line between towers), and the first two
+  towers start lighter than their fit.
+- **The hunt.** The tainted and the final boss stand still while the
+  climber's power grows by a third; on a compressed table its hits grew
+  by a seventh and the hunt took 35% longer for every class. The tables
+  keep the plain growth across the hunt's range (a ramp of 26% to 45%),
+  and every blood tower's life carries it. Making the hunt's
+  monsters lighter did nothing: it was the climber's growth that was
+  missing.
+- **Heavy swings.** A first build weighed a swing that stands for many
+  plain ones for less than their sum, to keep single hits small. Speed
+  then lost most of its worth, and putting every point in health beat an
+  even split of the Knight's points at 9 of 14 checkpoints. Taken out:
+  hits are bigger where speed is high, and every stat is worth what it
+  was.
+- **A new climber.** With the first floors lighter a climber with nothing
+  raised got past floor 2 on 10 to 18 of 30 first climbs (the rule is 1),
+  and at a third of the plain numbers the least hit of 1 was a bias of
+  its own. A tower's first two floors share one life, the tables start
+  at half the plain power as the first tower starts at half the plain
+  health, and a new climber's first fights are the plain ones exactly.
+
+- **Speed.** With power alone on the scale all 72 pins held, and a level
+  60 Hunter's hits still read 15,000 to 115,000 where the lens had shown
+  a few thousand: late speed is thirty times the first and multiplied
+  every hit in full. The table is read at power times speed's growth
+  (of the class, its levels and its gear; points stay outside), the
+  journeys were sampled again and everything refitted: late hits came out
+  about nine times smaller.
+
+The tables never fall (a slope of at least 0.15 of plain growth), so more
+plain power is always more power. The script, its corrections and the
+samples are in the project files (`slowdown/fights-fit/`: `alsd.cjs`,
+`corr-damage.json`, `refx/`, `damage-sampler.ts`).
 
 ## Progress log
 

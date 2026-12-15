@@ -411,9 +411,40 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   that is not a share of it must be scaled with it: regen is (`hpScale` on
   the stats), and so is health made from damage dealt (Siphon Verse, Blood
   Tithe). A new flat amount of health, or one made from an amount of damage,
-  needs `hpScale` too. Damage, monsters' health and armor are still on the
-  plain scale and shown through the lens below (stage 2). `REAL_FIGHTS` at 0
-  plays the plain numbers.
+  needs `hpScale` too. `REAL_FIGHTS` at 0 plays the plain numbers.
+- The fights' damage scale (stage 2 of the same call, `docs/specs/retune.md`,
+  T5d): a climber's hits are small for real too. `dmgScaleOf` in
+  `data/classes.ts` reads the class's table (`REAL_POWER`, through
+  `realPower`) at the power of the class, its levels and its gear times how
+  far their speed has grown from the class's own: damage a second is power
+  times speed, and with power alone on the scale a late hit still read in
+  the tens of thousands. A new climber's hits are half the plain ones and a
+  late climber's a few thousandths. `dmgScale` on the stats is that one
+  factor, and `strike` in `combat.ts` (the one place a climber's hit is
+  sized) lays it on every hit after armor has weighed the plain hit, so a
+  swing, a skill and a burn keep their shares of the damage.
+  A monster's health is on the same scale floor by floor (`lifeAt` in
+  `data/towers.ts`: `life` on a tower's first two floors, even steps to
+  `lifeTop` on its last, `taintLife` for a tainted monster, `FINAL_LIFE` and
+  `BLOOD_FINAL_LIFE` for the final bosses). Everything that multiplies a hit
+  (stat points in power and in speed, skills, crits, perks, stones, pacts)
+  multiplies it as before, so every stat keeps its worth: never weigh one of
+  them down to make hits smaller (a first build weighed heavy swings for
+  less, speed lost its worth and the point-split rule failed). Only what
+  the class, its levels and its gear give is read off the table. Health made
+  from damage is counted from the plain hit (`healFrom`). Three things the
+  tables carry that a plain fit does not, each found on the pins: a tower's
+  low floors are walked by a climber whose hits grew by less than they had,
+  so the tables sit above the exact fit and the first two towers start
+  lighter; through the hunt the monsters stand still (the tainted, the final
+  boss) while the climber grows, so the table keeps the plain growth across
+  the hunt's range of power and every blood tower's life carries it; and a
+  new climber's first two floors are exactly the plain fights (a test: with
+  nothing raised it falls on floor 2). The tables never fall: more plain
+  power is always more power. Change a table or a tower's life only with
+  the other, against `npm run pacing` (the fit's script, corrections and
+  samples are in the project files, `slowdown/fights-fit/`). Armor is still
+  on the plain scale. `REAL_DAMAGE` at 0 plays the plain damage.
 - Shown numbers (the owner's call, 2026-12-13: numbers were far too high): health
   and damage are shown on a smaller scale than the fights are played on.
   `src/game/shown.ts` is the one rule (`squash`, dials `SHOWN_POWER` and
@@ -428,7 +459,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   Since the fights' health scale, health needs no lens: `Shown.hp` is 1 and
   `shownTotal('health')` is the health itself; only a part of the plain
   health (a level's growth, a gear line's size) is still scaled, by
-  `Shown.part`, in `shownPart`.
+  `Shown.part`, in `shownPart`. Damage needs none either since its scale:
+  `Shown.dmg` is 1 (a hit, a burn and a monster's health are shown as they
+  are), and the climber's plain power, or a part of it, is shown times its
+  `dmgScale` (`Shown.power`; `shownTotal('power', raw, dmgScale)`), so the
+  power shown times the swing's heft is about the hit. Armor is
+  the one stat still squashed.
   Every new place that shows a health or damage amount must go through it;
   shares and percentages need nothing. Experience, gold, materials and the
   dials page are not scaled.

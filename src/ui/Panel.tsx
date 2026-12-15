@@ -6,7 +6,7 @@
 import { shownAmount, shownTotal } from '../game/sim';
 import { lens } from './lens';
 import { AwayNotice } from './AwayNotice';
-import { CLASSES, MEND_KILL, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, xpToNext } from '../game/data';
+import { CLASSES, MEND_KILL, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, xpToNext, REAL_DAMAGE } from '../game/data';
 import { hero, hitHere, potionShare, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
 import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
@@ -118,11 +118,11 @@ function StatChips() {
   const stats = heroStatsNow();
   // Health, power and armor are shown on the climber's scale (`shown.ts`); regen is health a second, so on health's.
   const by = lens();
-  const values: Record<BonusStat, number> = { health: shownTotal('health', stats.maxHp), armor: shownTotal('armor', stats.armor), power: shownTotal('power', stats.power), speed: stats.speed, crit: stats.crit, regen: stats.regen * by.hp };
+  const values: Record<BonusStat, number> = { health: shownTotal('health', stats.maxHp), armor: shownTotal('armor', stats.armor), power: shownTotal('power', stats.power, stats.dmgScale), speed: stats.speed, crit: stats.crit, regen: stats.regen * by.hp };
   const detail: Record<BonusStat, string> = {
     health: `${fmt(values.health)} health. ${STAT_INFO.health.hint}`,
     armor: armorText(stats.armor),
-    power: `Each hit deals about ${fmt(shownAmount(stats.power * swingOf(stats.speed).heft, by.dmg))} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
+    power: `Each hit deals about ${fmt(shownAmount(stats.power * swingOf(stats.speed).heft, REAL_DAMAGE ? by.power : by.dmg))} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
     speed: speedText(stats),
     crit: stats.critOver > 0
       ? `${statText('crit', stats.crit)} of hits are crits, the most there can be; the crit past it makes them deal ${Math.round((CRIT_MULT + stats.critOver) * 100) / 100} times a hit (more against the tainted with Killing Blow).`

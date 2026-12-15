@@ -58,6 +58,7 @@ import {
   SUMMIT,
   TOWER_TUNE,
   blowAt,
+  lifeAt,
   TOWERS,
   TWIN_FANGS,
   UP_PAY,
@@ -445,7 +446,8 @@ describe('luck', () => {
     const power = met.map((e) => e.power);
     // A floor 1 slime before the roll: the floor's base, at the Spire's own tuning and its way in.
     const steps = enemySteps(CROOKED_SPIRE, 1);
-    const hpBase = FLOOR_HP_BASE * FLOOR_HP_GROWTH ** steps * ENEMIES.slime.hp * TOWER_TUNE.crooked.hp;
+    // Its health stands on the fights' damage scale (`lifeAt`).
+    const hpBase = FLOOR_HP_BASE * FLOOR_HP_GROWTH ** steps * ENEMIES.slime.hp * TOWER_TUNE.crooked.hp * lifeAt(TOWER_TUNE.crooked, 1, CROOKED_SPIRE.floors.length);
     // Its blows stand on the fights' health scale (`blowAt`).
     const powerBase = FLOOR_POWER_BASE * FLOOR_POWER_GROWTH ** steps * ENEMIES.slime.power * TOWER_TUNE.crooked.power * blowAt(TOWER_TUNE.crooked, 1, CROOKED_SPIRE.floors.length);
     expect(Math.min(...hp)).toBeGreaterThanOrEqual(Math.round(hpBase * (1 - ENEMY_HP_SPREAD)));

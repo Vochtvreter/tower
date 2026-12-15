@@ -7,7 +7,7 @@
 import type { Outcome, RoomType } from '../types';
 import type { TowerRule } from './rules';
 import type { ScalarDial } from './dials';
-import { REAL_FIGHTS } from './classes';
+import { REAL_DAMAGE, REAL_FIGHTS } from './classes';
 
 export interface RoomDef {
   name: string;
@@ -504,6 +504,12 @@ export interface TowerTune {
   blowTop: number;
   /** The same for a tainted monster on a hunt there: it is met by a climber from past the last pale tower. */
   taintBlow: number;
+  /** What its monsters' health is times on the fights' damage scale, on its first two floors (`lifeAt`). */
+  life: number;
+  /** The same at its last floor. */
+  lifeTop: number;
+  /** The same for a tainted monster on a hunt there. */
+  taintLife: number;
 }
 /**
  * Each tower's tuning; 1 (and no rise) unless named here. They set how long a
@@ -621,10 +627,29 @@ const TOWER_BLOW: Record<string, [number, number]> = {
 };
 /** A tainted monster's blows on that scale, in any tower: about the Needle's top, where the Hunt's climbers come from. */
 const TAINT_BLOW = 0.066;
+/**
+ * Each tower's monsters' health on the fights' damage scale, on its first two floors and its last (`life`, `lifeTop`),
+ * fitted with the classes' `REAL_POWER` (docs/specs/retune.md, "How the fights' damage scale was measured").
+ */
+const TOWER_LIFE: Record<string, [number, number]> = {
+  crooked: [0.5, 0.17],
+  fangs: [0.196, 0.0941],
+  beacon: [0.09, 0.0617],
+  ziggurat: [0.0661, 0.0407],
+  needle: [0.0447, 0.0289],
+  bloodspire: [0.0268, 0.0163],
+  bloodfangs: [0.0181, 0.0106],
+  bloodbeacon: [0.0127, 0.00701],
+  bloodziggurat: [0.00792, 0.00423],
+  bloodneedle: [0.00503, 0.00314],
+};
+/** A tainted monster's health on that scale, in any tower: the Needle's top, as its blows are. */
+const TAINT_LIFE = 0.0289;
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => {
     const [blow, blowTop] = TOWER_BLOW[t.id];
-    return [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, blow, blowTop, taintBlow: TAINT_BLOW, ...TOWER_TUNE_SET[t.id] }];
+    const [life, lifeTop] = TOWER_LIFE[t.id] ?? [1, 1];
+    return [t.id, { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, blow, blowTop, taintBlow: TAINT_BLOW, life, lifeTop, taintLife: TAINT_LIFE, ...TOWER_TUNE_SET[t.id] }];
   }),
 );
 /** What a monster's blow is times on the fights' health scale, on a floor (counted from 1) of a tower. */
@@ -633,6 +658,14 @@ export function blowAt(tune: TowerTune, floor: number, floors: number, tainted =
   if (tainted) return tune.taintBlow;
   const share = floors > 1 ? Math.min(1, Math.max(0, (floor - 1) / (floors - 1))) : 1;
   return tune.blow * Math.pow(tune.blowTop / tune.blow, share);
+}
+/** What a monster's health is times on the fights' damage scale, on a floor (counted from 1) of a tower. */
+export function lifeAt(tune: TowerTune, floor: number, floors: number, tainted = false): number {
+  if (!REAL_DAMAGE) return 1;
+  if (tainted) return tune.taintLife;
+  // The first two floors share `life`: a new climber falls on the second, and its fights there are the plain ones.
+  const share = floors > 2 ? Math.min(1, Math.max(0, (floor - 2) / (floors - 2))) : 1;
+  return tune.life * Math.pow(tune.lifeTop / tune.life, share);
 }
 
 /**

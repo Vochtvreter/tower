@@ -12,9 +12,18 @@ const newClimber = () => {
 
 describe('the scale health and damage are shown on', () => {
   it('shows a level 1 climber the plain numbers over the divisor, and grows by the power from there', () => {
-    expect(shownTotal('power', 15)).toBeCloseTo(15 / SHOWN_DIV, 9);
-    expect(shownTotal('power', 15 * 16)).toBeCloseTo((15 / SHOWN_DIV) * 16 ** SHOWN_POWER, 9);
+    expect(shownTotal('armor', 10)).toBeCloseTo(10 / SHOWN_DIV, 9);
+    expect(shownTotal('armor', 10 * 16)).toBeCloseTo((10 / SHOWN_DIV) * 16 ** SHOWN_POWER, 9);
     expect(shownTotal('armor', 40000)).toBeLessThan(400);
+    // Power is on the fights' own scale: the plain power times the climber's own factor, as its hits are.
+    expect(shownTotal('power', 15, 0.5)).toBe(7.5);
+    applyTuning({ REAL_DAMAGE: 0 });
+    try {
+      expect(shownTotal('power', 15)).toBeCloseTo(15 / SHOWN_DIV, 9);
+      expect(shownTotal('power', 15 * 16)).toBeCloseTo((15 / SHOWN_DIV) * 16 ** SHOWN_POWER, 9);
+    } finally {
+      resetTuning();
+    }
     expect(shownTotal('speed', 12.5)).toBe(12.5);
     expect(shownTotal('crit', 40)).toBe(40);
   });
@@ -54,7 +63,10 @@ describe('the scale health and damage are shown on', () => {
     expect((foe * by.dmg) / (hit * by.dmg)).toBeCloseTo(7.5, 9);
     // A part of a stat stands beside its total on the same scale.
     expect(shownPart('health', stats.maxHp / stats.hpScale!, by)).toBeCloseTo(shownTotal('health', stats.maxHp), 9);
-    expect(shownPart('power', stats.power, by)).toBeCloseTo(shownTotal('power', stats.power), 9);
+    expect(shownPart('power', stats.power, by)).toBeCloseTo(shownTotal('power', stats.power, stats.dmgScale), 9);
+    // Damage is shown as the fights count it.
+    expect(by.dmg).toBe(1);
+    expect(by.power).toBe(stats.dmgScale);
   });
 
   it('never shows nothing for something, and rewrites only the first number of a line', () => {

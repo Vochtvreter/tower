@@ -4,7 +4,7 @@
  * only what the screen says goes through here, so pacing cannot move with it.
  */
 
-import { REAL_FIGHTS, SHOWN_DIV, SHOWN_POWER } from './data';
+import { REAL_DAMAGE, REAL_FIGHTS, SHOWN_DIV, SHOWN_POWER } from './data';
 import type { HeroStats } from './types';
 
 /**
@@ -32,7 +32,9 @@ export function squash(x: number, at: number): number {
  *
  * Health is on the fights' own scale now (`REAL_FIGHTS` in data/classes.ts, the retune's first stage of the fights):
  * what a fight counts in health is shown as it is (`hp` is 1), and only a part of the climber's plain health (a
- * level's growth, a gear line's size) is still put on the climber's scale, by `part`.
+ * level's growth, a gear line's size) is still put on the climber's scale, by `part`. Damage is too (`REAL_DAMAGE`, the
+ * second stage): a hit and a monster's health are shown as they are (`dmg` is 1), and the climber's plain power, or a
+ * part of it, is put on the scale its hits are on by `power`.
  */
 export interface Shown {
   hp: number;
@@ -45,12 +47,12 @@ export interface Shown {
 
 const factor = (x: number, at: number) => (x > 0 ? squash(x, at) / x : 1);
 
-export function shownOf(stats: Pick<HeroStats, 'maxHp' | 'power' | 'speed' | 'armor' | 'hpScale'>): Shown {
+export function shownOf(stats: Pick<HeroStats, 'maxHp' | 'power' | 'speed' | 'armor' | 'hpScale' | 'dmgScale'>): Shown {
   return {
     hp: REAL_FIGHTS ? 1 : factor(stats.maxHp, HEALTH_AT),
     part: REAL_FIGHTS ? (stats.hpScale ?? 1) : factor(stats.maxHp, HEALTH_AT),
-    dmg: factor(stats.power * stats.speed, POWER_AT * SPEED_AT),
-    power: factor(stats.power, POWER_AT),
+    dmg: REAL_DAMAGE ? 1 : factor(stats.power * stats.speed, POWER_AT * SPEED_AT),
+    power: REAL_DAMAGE ? (stats.dmgScale ?? 1) : factor(stats.power, POWER_AT),
     armor: factor(stats.armor, ARMOR_AT),
   };
 }
@@ -66,10 +68,13 @@ export function shownLine(text: string, by: number, format: (n: number) => strin
   return text.replace(/\d+/, (d) => format(shownAmount(+d, by)));
 }
 
-/** A stat's total as shown: health, power and armor on their scales, the others as they are. */
-export function shownTotal(stat: string, raw: number): number {
+/**
+ * A stat's total as shown: health, power and armor on their scales, the others as they are. Power is the climber's
+ * plain power, so on the fights' damage scale it takes the climber's own factor (`dmgScale` on its stats).
+ */
+export function shownTotal(stat: string, raw: number, dmgScale = 1): number {
   if (stat === 'health') return REAL_FIGHTS ? raw : squash(raw, HEALTH_AT);
-  if (stat === 'power') return squash(raw, POWER_AT);
+  if (stat === 'power') return REAL_DAMAGE ? raw * dmgScale : squash(raw, POWER_AT);
   if (stat === 'armor') return squash(raw, ARMOR_AT);
   return raw;
 }

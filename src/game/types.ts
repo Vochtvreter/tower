@@ -644,6 +644,8 @@ export interface Game {
 
 export interface HeroStats {
   maxHp: number;
+  /** What a hit of its plain damage is times on the fights' damage scale (`realPower`). 1 when unset. */
+  dmgScale?: number;
   /** What its health is of its plain total on the fights' scale (`realHealth`): what turns an amount of damage dealt into health (Siphon Verse, Blood Tithe). 1 when unset. */
   hpScale?: number;
   armor: number;
