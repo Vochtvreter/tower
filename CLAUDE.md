@@ -392,6 +392,28 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
   Its answer is shared, so never change it; and anything new it reads must
   be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
+- The fights' health scale (the owner's call, 2026-12-15: the fights are
+  shrunk for real, `docs/specs/retune.md`, T5; stage 1 of it): a climber's
+  health is small in the fights themselves. `realHealth` reads the health of
+  the class, its levels and its gear off the class's table (`REAL_HEALTH` in
+  `data/classes.ts`: half the plain total for a new climber, a few thousand
+  where it was a few hundred thousand), and a monster's blows are put on the
+  same scale floor by floor (`blowAt` in `data/towers.ts`: `blow` and
+  `blowTop` on a tower's tune, `taintBlow` for a tainted monster,
+  `FINAL_BLOW` and `BLOOD_FINAL_BLOW` for the final bosses). The tables and
+  the towers' blows were fitted together from the bot's journeys so the fight
+  at a climber's frontier is the fight it was: change one only with the
+  other, against `npm run pacing` (the fit's scripts and samples are in the
+  project files, `slowdown/fights-fit/`). What is laid over health in shares
+  (stat points, the Weighing, stones, potions, a pact) multiplies the health
+  on the scale, so it keeps its worth: a new share of health goes there, after
+  `hpScale` in `workOutStats`, never into `core`. Anything counted in health
+  that is not a share of it must be scaled with it: regen is (`hpScale` on
+  the stats), and so is health made from damage dealt (Siphon Verse, Blood
+  Tithe). A new flat amount of health, or one made from an amount of damage,
+  needs `hpScale` too. Damage, monsters' health and armor are still on the
+  plain scale and shown through the lens below (stage 2). `REAL_FIGHTS` at 0
+  plays the plain numbers.
 - Shown numbers (the owner's call, 2026-12-13: numbers were far too high): health
   and damage are shown on a smaller scale than the fights are played on.
   `src/game/shown.ts` is the one rule (`squash`, dials `SHOWN_POWER` and
@@ -403,6 +425,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   The simulation never reads it and nothing in a save changes. The UI asks
   `src/ui/lens.ts` (`lens()`, `hpText`, `dmgText`) or `shownTotal` /
   `shownPart`; a feed line with an amount says its unit (`pushLog`'s `unit`).
+  Since the fights' health scale, health needs no lens: `Shown.hp` is 1 and
+  `shownTotal('health')` is the health itself; only a part of the plain
+  health (a level's growth, a gear line's size) is still scaled, by
+  `Shown.part`, in `shownPart`.
   Every new place that shows a health or damage amount must go through it;
   shares and percentages need nothing. Experience, gold, materials and the
   dials page are not scaled.

@@ -57,6 +57,7 @@ import {
   SET_ONE_ORDER,
   SUMMIT,
   TOWER_TUNE,
+  blowAt,
   TOWERS,
   TWIN_FANGS,
   UP_PAY,
@@ -445,7 +446,8 @@ describe('luck', () => {
     // A floor 1 slime before the roll: the floor's base, at the Spire's own tuning and its way in.
     const steps = enemySteps(CROOKED_SPIRE, 1);
     const hpBase = FLOOR_HP_BASE * FLOOR_HP_GROWTH ** steps * ENEMIES.slime.hp * TOWER_TUNE.crooked.hp;
-    const powerBase = FLOOR_POWER_BASE * FLOOR_POWER_GROWTH ** steps * ENEMIES.slime.power * TOWER_TUNE.crooked.power;
+    // Its blows stand on the fights' health scale (`blowAt`).
+    const powerBase = FLOOR_POWER_BASE * FLOOR_POWER_GROWTH ** steps * ENEMIES.slime.power * TOWER_TUNE.crooked.power * blowAt(TOWER_TUNE.crooked, 1, CROOKED_SPIRE.floors.length);
     expect(Math.min(...hp)).toBeGreaterThanOrEqual(Math.round(hpBase * (1 - ENEMY_HP_SPREAD)));
     expect(Math.max(...hp)).toBeLessThanOrEqual(Math.round(hpBase * (1 + ENEMY_HP_SPREAD)));
     expect(Math.max(...hp) - Math.min(...hp)).toBeGreaterThan(hpBase * ENEMY_HP_SPREAD);
@@ -569,7 +571,9 @@ describe('gear', () => {
     expect(s.crit).toBe(base.crit + lineAt(c, lineOf('knight', 'point')!, 3).stats.crit!);
     expect(s.armor).toBeGreaterThan(base.armor);
     expect(s.maxHp).toBeGreaterThan(base.maxHp);
-    expect(s.regen).toBe(lineAt(c, lineOf('knight', 'mending')!, 3).stats.regen);
+    // Regen is counted in health, so it stands on the fights' health scale with it.
+    expect(s.regen).toBeCloseTo(lineAt(c, lineOf('knight', 'mending')!, 3).stats.regen! * s.hpScale!, 1);
+    expect(s.hpScale).toBeLessThan(1);
     expect(base.regen).toBe(0);
     // A line that works on skills adds to the climber's effects.
     const haste = s.fx.haste;
@@ -1254,7 +1258,7 @@ describe('towers', () => {
           const e = x.run!.enemy;
           if (e && e !== last) {
             last = e;
-            const base = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, enemySteps(CROOKED_SPIRE, x.run!.floor + 1)) * ENEMIES[e.type].power * 0.8;
+            const base = FLOOR_POWER_BASE * Math.pow(FLOOR_POWER_GROWTH, enemySteps(CROOKED_SPIRE, x.run!.floor + 1)) * ENEMIES[e.type].power * 0.8 * blowAt(TOWER_TUNE.crooked, x.run!.floor + 1, CROOKED_SPIRE.floors.length);
             if (e.elite) elites++;
             else if (!e.boss) others++;
             if (!e.boss) expect(e.power).toBeCloseTo(e.elite ? base * ELITE_POWER * 0.5 : base, 6);

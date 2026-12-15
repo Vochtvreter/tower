@@ -3,7 +3,7 @@
  * chart (Progress.tsx).
  */
 
-import { shownAmount, shownPart, shownTotal } from '../game/sim';
+import { shownAmount, shownTotal } from '../game/sim';
 import { lens } from './lens';
 import { AwayNotice } from './AwayNotice';
 import { CLASSES, MEND_KILL, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, xpToNext } from '../game/data';
@@ -118,7 +118,7 @@ function StatChips() {
   const stats = heroStatsNow();
   // Health, power and armor are shown on the climber's scale (`shown.ts`); regen is health a second, so on health's.
   const by = lens();
-  const values: Record<BonusStat, number> = { health: shownTotal('health', stats.maxHp), armor: shownTotal('armor', stats.armor), power: shownTotal('power', stats.power), speed: stats.speed, crit: stats.crit, regen: shownPart('regen', stats.regen, by) };
+  const values: Record<BonusStat, number> = { health: shownTotal('health', stats.maxHp), armor: shownTotal('armor', stats.armor), power: shownTotal('power', stats.power), speed: stats.speed, crit: stats.crit, regen: stats.regen * by.hp };
   const detail: Record<BonusStat, string> = {
     health: `${fmt(values.health)} health. ${STAT_INFO.health.hint}`,
     armor: armorText(stats.armor),

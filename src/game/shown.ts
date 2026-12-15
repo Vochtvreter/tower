@@ -4,7 +4,7 @@
  * only what the screen says goes through here, so pacing cannot move with it.
  */
 
-import { SHOWN_DIV, SHOWN_POWER } from './data';
+import { REAL_FIGHTS, SHOWN_DIV, SHOWN_POWER } from './data';
 import type { HeroStats } from './types';
 
 /**
@@ -29,9 +29,15 @@ export function squash(x: number, at: number): number {
  * hits, burns, a monster's health) by `dmg`, so a hit takes the same share of a bar that it does in the fight and
  * what is shown adds up. A monster's numbers are therefore shown beside this climber: the same monster shows less
  * health to a stronger one. `power` and `armor` are for those two stats alone.
+ *
+ * Health is on the fights' own scale now (`REAL_FIGHTS` in data/classes.ts, the retune's first stage of the fights):
+ * what a fight counts in health is shown as it is (`hp` is 1), and only a part of the climber's plain health (a
+ * level's growth, a gear line's size) is still put on the climber's scale, by `part`.
  */
 export interface Shown {
   hp: number;
+  /** For a part of the climber's plain health or regen: what the whole of it is times to be the health shown. */
+  part: number;
   dmg: number;
   power: number;
   armor: number;
@@ -39,9 +45,10 @@ export interface Shown {
 
 const factor = (x: number, at: number) => (x > 0 ? squash(x, at) / x : 1);
 
-export function shownOf(stats: Pick<HeroStats, 'maxHp' | 'power' | 'speed' | 'armor'>): Shown {
+export function shownOf(stats: Pick<HeroStats, 'maxHp' | 'power' | 'speed' | 'armor' | 'hpScale'>): Shown {
   return {
-    hp: factor(stats.maxHp, HEALTH_AT),
+    hp: REAL_FIGHTS ? 1 : factor(stats.maxHp, HEALTH_AT),
+    part: REAL_FIGHTS ? (stats.hpScale ?? 1) : factor(stats.maxHp, HEALTH_AT),
     dmg: factor(stats.power * stats.speed, POWER_AT * SPEED_AT),
     power: factor(stats.power, POWER_AT),
     armor: factor(stats.armor, ARMOR_AT),
@@ -61,15 +68,15 @@ export function shownLine(text: string, by: number, format: (n: number) => strin
 
 /** A stat's total as shown: health, power and armor on their scales, the others as they are. */
 export function shownTotal(stat: string, raw: number): number {
-  if (stat === 'health') return squash(raw, HEALTH_AT);
+  if (stat === 'health') return REAL_FIGHTS ? raw : squash(raw, HEALTH_AT);
   if (stat === 'power') return squash(raw, POWER_AT);
   if (stat === 'armor') return squash(raw, ARMOR_AT);
   return raw;
 }
 
-/** A part of a stat (a level's growth, a gear line's size, regen in health a second) as shown beside the climber's total of it. */
+/** A part of a stat (a level's growth, a gear line's size, a line's regen in health a second) as shown beside the climber's total of it. */
 export function shownPart(stat: string, raw: number, by: Shown): number {
-  if (stat === 'health' || stat === 'regen') return raw * by.hp;
+  if (stat === 'health' || stat === 'regen') return raw * by.part;
   if (stat === 'power') return raw * by.power;
   if (stat === 'armor') return raw * by.armor;
   return raw;

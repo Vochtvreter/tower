@@ -24,6 +24,7 @@ import {
   SCALAR_DIALS,
   SKILLS,
   STAT_CURVE,
+  REAL_HEALTH,
   TIER_SCALE,
   TIER_SCALE_SOFT,
   FIRST_RANKS,
@@ -68,6 +69,7 @@ function build(): Dial[] {
 
   for (const c of CLASS_IDS) for (const s of STAT_IDS) out.push(field(`class.${c}.base.${s}`, 'class', CLASSES[c].base, s));
   for (const c of CLASS_IDS) for (const s of STAT_IDS) out.push(field(`class.${c}.growth.${s}`, 'class', CLASSES[c].growth, s));
+  for (const c of CLASS_IDS) out.push(field(`realhealth.${c}.scale`, 'stats', REAL_HEALTH[c], 'scale'));
   for (const c of CLASS_IDS) for (const s of STAT_IDS) if (CLASSES[c].pointShare?.[s] !== undefined) out.push(field(`class.${c}.pointShare.${s}`, 'class', CLASSES[c].pointShare!, s));
   for (const s of STAT_IDS) {
     out.push(field(`curve.${s}.knee`, 'stats', STAT_CURVE[s], 'knee'));
@@ -84,7 +86,7 @@ function build(): Dial[] {
 
   for (const id of TOWER_ORDER) {
     out.push(field(`tower.${id}.baseDepth`, 'tower', TOWERS[id], 'baseDepth'));
-    for (const k of ['hp', 'power', 'xp', 'gold', 'elite', 'rise', 'open'] as const) out.push(field(`tower.${id}.${k}`, 'tower', TOWER_TUNE[id], k));
+    for (const k of ['hp', 'power', 'xp', 'gold', 'elite', 'rise', 'open', 'blow', 'blowTop', 'taintBlow'] as const) out.push(field(`tower.${id}.${k}`, 'tower', TOWER_TUNE[id], k));
   }
 
   const numbers = skillNumbers() as Record<string, number>;

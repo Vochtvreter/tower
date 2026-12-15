@@ -3,7 +3,7 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { BASE_CRIT, CLASSES, CRIT_OVER, HASTE_OVER, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { BASE_CRIT, CLASSES, CRIT_OVER, HASTE_OVER, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, realHealth, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { LineDef, SkillId, TowerRule } from './data';
 import type { Character, Game, HeroStats, Piece, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
@@ -90,7 +90,9 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   const grown = growthAt(c.classId, c.level);
   const gear = gearTotals(c);
   const pointed = (stat: StatId) => 1 + pointShareOf(c.classId, stat) * c.points[stat];
-  let health = (cls.base.health + grown.health + gear.stats.health) * pointed('health');
+  // What the fights' health scale reads: the health of the class, its levels and its gear, before points or anything laid over it.
+  const core = cls.base.health + grown.health + gear.stats.health;
+  let health = core * pointed('health');
   let armor = (cls.base.armor + grown.armor + gear.stats.armor) * pointed('armor');
   let power = (cls.base.power + grown.power + gear.stats.power) * pointed('power');
   let speed = (cls.base.speed + grown.speed + gear.stats.speed) * pointed('speed');
@@ -146,6 +148,12 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   }
   // Past their caps, crit makes crits harder and haste makes skills hit harder (owner's call, Blood Moon options).
   const fxOut = { ...fx, haste: Math.min(HASTE_CAP, fx.haste), spellPower: fx.spellPower + brews.skills + Math.max(0, fx.haste - HASTE_CAP) * HASTE_OVER };
+  // The fights' health scale: the health of the class, its levels and its gear is put on it, and what is laid over
+  // that in shares (stat points, the Weighing, stones, potions, a pact) and what is counted in health (regen) keep
+  // their share of it. So a point in health is worth what it was beside a point in anything else.
+  const hpScale = core > 0 ? realHealth(core, c.classId) / core : 1;
+  const regenOut = regen * hpScale;
+  health *= hpScale;
   const critAll = Math.round(crit * 10) / 10;
   speed = Math.round(speed * 100) / 100;
   return {
@@ -157,7 +165,8 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
     tempo: TEMPO_POWER === 0.5 ? Math.sqrt(speed / cls.base.speed) : Math.pow(speed / cls.base.speed, TEMPO_POWER),
     crit: Math.min(MAX_CRIT, critAll),
     critOver: Math.round(Math.max(0, critAll - MAX_CRIT) * CRIT_OVER * 1000) / 1000,
-    regen: Math.round(regen * 10) / 10,
+    hpScale,
+    regen: Math.round(regenOut * 10) / 10,
     fx: fxOut,
     ranks: c.skillRanks ?? {},
   };

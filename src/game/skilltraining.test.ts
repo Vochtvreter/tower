@@ -753,11 +753,13 @@ describe('the alterations in a fight', () => {
       run.hp = max * 0.5;
       run.swing = 0.999;
       step(g, 0.05);
-      return { gain: run.hp - max * 0.5, dealt: 1e9 - e.hp, regen: heroStats(hero(g)).regen * 0.05 };
+      return { gain: run.hp - max * 0.5, dealt: 1e9 - e.hp, regen: heroStats(hero(g)).regen * 0.05, scale: heroStats(hero(g)).hpScale! };
     };
     const with_ = healed(['siphon']);
     expect(with_.dealt).toBeGreaterThan(0);
-    expect(with_.gain - with_.regen).toBeCloseTo(Math.max(1, Math.round(with_.dealt * skillNumbers().siphon)), 6);
+    // Damage is turned into health on the fights' health scale (`hpScale`).
+    expect(with_.gain - with_.regen).toBeCloseTo(Math.max(1, Math.round(with_.dealt * skillNumbers().siphon * with_.scale)), 6);
+    expect(with_.scale).toBeLessThan(1);
     const without = healed([]);
     expect(without.gain).toBeLessThan(with_.gain);
   });

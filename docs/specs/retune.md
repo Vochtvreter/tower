@@ -66,9 +66,35 @@ not hold these, so each step says what it moves:
   pays `BEHIND_XP_STEP` and `BEHIND_GOLD_STEP` times less for every step of
   reward its depth lies under the climber's frontier (`payAt` in run.ts):
   with the new growth that is exactly the old ratio.
-- **T5 (must). Fights.** Real health and damage become what the lens shows
-  now; the lens (`SHOWN_POWER`, `SHOWN_DIV`) ends at 1 and is removed; saves
-  migrated. Not built yet.
+- **T5 (must). Fights.** Real health and damage become small; the lens
+  (`SHOWN_POWER`, `SHOWN_DIV`) ends at 1 and is removed; saves migrated.
+  The owner's calls (2026-12-15, two cards): shrink the fights for real,
+  and do the full rebalance it takes (every class in every tower refitted,
+  health first, then damage, in stages; class and build balance will shift
+  in ways the pins cannot catch). The stages:
+  - **T5a (must). Health, stage 1.** A climber's health is on the fights'
+    own scale (`REAL_FIGHTS`, `realHealth`, the tables `REAL_HEALTH` in
+    data/classes.ts): the health of the class, its levels and its gear is
+    read off the class's table, half the plain total for a new climber and
+    a few thousand where it was a few hundred thousand. A monster's blows
+    are put on the same scale floor by floor (`blow`, `blowTop` on a
+    tower's tune, `blowAt`; a tainted monster's `taintBlow`, a final
+    boss's `FINAL_BLOW`, `BLOOD_FINAL_BLOW`). Both are measured (below),
+    so the fight at a climber's frontier is the fight it was.
+  - **T5b (must). What is laid over health in shares keeps its share.**
+    Stat points, the Weighing, stones, potions and a pact multiply the
+    health on the scale; regen is scaled with it (`hpScale` on the stats),
+    and so is health made from damage dealt (Siphon Verse, Blood Tithe).
+    Without this a point in health was worth under half a point in
+    anything else and the point-split rule failed (speed beat an even
+    split for two classes).
+  - **T5c (must). The lens follows.** Health is shown as the fights count
+    it (`Shown.hp` is 1); a part of the plain health (a level's growth, a
+    gear line) is shown as its share of it (`Shown.part`).
+  - **T5d. Damage, stage 2.** Not built: the climber's power on a scale of
+    its own, monsters' health and armor with it, and how speed's share of
+    damage is counted.
+  - **T5e. Armor, the lens removed, saves.** Not built.
 - **T6 (should).** The Knight's Mending heals on a kill (`MEND_KILL`): done,
   at 12; the owner's 30 breaks the Beacon's pin.
 
@@ -92,6 +118,32 @@ counted per tower (the bank would need converting at every door).
 What it looks like: a kill at the Needle's top pays hundreds, not 280,000;
 the level after 34 costs 116,000 where it cost 6.2 million; the levels of
 set two cost about 360,000 to 410,000 each where they ran to 107 million.
+
+## How the fights' health scale was measured
+
+Only one factor for both sides keeps a fight exactly, and the lens took it
+from the climber, so a monster showed differently to each climber. For
+real numbers each side needs its own: a monster's from its tower and
+floor, a climber's from its own health. They agree only along one journey,
+so the bot's journey is the reference: four journeys a class through both
+sets with the scale off, sampled at the gate every ten game minutes (the
+climber's health without points or anything laid over it, and its frontier
+floor). Fitted together: a blow scale a tower, even in the logarithm from
+its first floor to its last, and a health table a class over the logarithm
+of plain health, smooth (its slope between 0.25 and 0.75 of plain growth).
+After the fit each class's health is within 2% of the exact scale in every
+tower. What it cannot keep: a climber off the reference (floors under the
+frontier are tougher, health beyond the journey's is worth under half what
+it was, so the bot buys more speed and armor), which moved single towers
+by up to 18%; three local corrections of a few percent on the tables (the
+Knight's Ziggurat and Needle, the Hunter's Ziggurat) brought set one's
+pins in. The scripts and samples are in the project files
+(`slowdown/fights-fit/`): rerun them when a class's growth, the gear's
+sizes or a tower's depth change by much.
+
+A first fit put the points inside the scale. It held the pins too, but
+only with a dozen corrections, and the point-split rule failed: with the
+bot's points changing from tower to tower, no smooth table fits.
 
 ## Progress log
 
@@ -145,3 +197,17 @@ set two cost about 360,000 to 410,000 each where they ran to 107 million.
   the Hunter's Blood Ziggurat +19% of 30, the Spellwright's Blood Beacon
   +16% of 30; set totals within 7%), `npm run balance` 0 failed, 758 tests.
   Three saves of version 19 load with their gold shrunk. Left: fights (T5).
+- 2026-12-15, fights, stage 1 (health, T5a to T5c): built and fitted as
+  described under "How the fights' health scale was measured". A full
+  `npm run pacing` before the Hunter's first level was lowered: all 72 pins
+  hold (set one's towers within 8.4%, totals within 2.4%; hunts +0.4%,
+  +5.9%, +9.4%; closest to their lines the Hunter's Blood Spire +27% and
+  Blood Needle -26% of 30). A new Hunter then got past the second floor on
+  5 of 30 first climbs (the rule is 1): his health at level 1 is 46% of
+  the plain total, and the table is met again a quarter over it; his set
+  one pins were refitted for it (three corrections), and his 24 pins
+  replayed: all hold (set one's towers within 3.7%, hunt +2.0%, Blood
+  Ziggurat +22.8% of 30, set two -0.4%). 767 tests pass; `npm run
+  balance` 0 failed, 23 to look at. Three late saves load in the built
+  game (a Knight at the Needle shows 732 health). Left: damage (T5d),
+  armor, the lens and saves (T5e).
