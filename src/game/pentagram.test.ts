@@ -61,7 +61,7 @@ import {
 import { EMPTY_BOARD_SINCE, migrateSave } from './save';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed, tickPact } from './combat';
-import { bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, afterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
+import { carve, put, putWay, putBetter, grindStones, emptyFills, isSpare, lightsAt, lineFixes, setAuto, setFills, bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, afterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
 /** A climber before or after the win; after it, with a stone in every place unless `empty` (the board as the win gives it). */
@@ -397,6 +397,148 @@ describe('the Pentagram', () => {
     expect(stepUps(p)).toEqual([]);
     expect(litCount(p)).toBe(lit);
     expect(p.board[5]).toBe(a);
+  });
+
+  it('grinds a spare stone as it drops when asked to, on the same luck, and keeps every step up', () => {
+    const [a, b] = [fullPenta(9), fullPenta(9)];
+    allLit(a);
+    allLit(b);
+    expect(setAuto(a, true)).toBe(true);
+    expect(setAuto(a, true)).toBe(false);
+    // Tier I stones are spare on a board of tier I: with the switch on they never reach the pouch.
+    for (let i = 0; i < 20; i++) {
+      expect(findStone(a, 1)).toEqual({ stone: null, ground: true });
+      findStone(b, 1);
+    }
+    expect(pouchOf(a).length).toBe(0);
+    expect(a.dust).toBe(20 * grindOf(1));
+    expect(pouchOf(b).length).toBe(20);
+    expect(a.seed).toBe(b.seed);
+    // A step up is kept.
+    const up = findStone(a, 2).stone!;
+    expect(isSpare(a, up)).toBe(false);
+    expect(pouchOf(a)).toContain(up);
+    setAuto(a, false);
+    expect(findStone(a, 1).stone).not.toBeNull();
+    // A saved board keeps the switch only as a plain true.
+    const c = { penta: { ...structuredClone(a), auto: 'yes' as unknown as boolean } } as Parameters<typeof repairPenta>[0];
+    repairPenta(c);
+    expect(c.penta!.auto).toBeUndefined();
+  });
+
+  it('puts a stone in the better way: a graft where its own shards would darken the board, a Set where they would not', () => {
+    const p = fullPenta(9);
+    allLit(p);
+    const old = stoneById(p, p.board[0])!;
+    // A higher tier with shards that match nothing: set, it would darken its four lines; grafted, all stay lit.
+    const clash: Stone = { id: p.next++, kind: old.kind, tier: old.tier + 1, shards: [1, 2, 3, 4] };
+    p.stones.push(clash);
+    p.dust = 0;
+    // No dust: a Set is the only way.
+    expect(putWay(p, 0, clash.id)).toMatchObject({ graft: false, cost: 0 });
+    p.dust = 100;
+    const way = putWay(p, 0, clash.id)!;
+    expect(way).toMatchObject({ graft: true, cost: graftCost(clash) });
+    expect(litCount(way.after)).toBe(LINES.length);
+    // The copy is a copy: nothing moved on the board yet.
+    expect(p.board[0]).toBe(old.id);
+    expect(put(p, 0, clash.id)).toBe(true);
+    expect(p.board[0]).toBe(clash.id);
+    expect(litCount(p)).toBe(LINES.length);
+    expect(p.dust).toBe(100 - graftCost(clash));
+    // The same colours at a higher tier: the free Set is as good, so it is the way, and the old stone is kept.
+    const same: Stone = { id: p.next++, kind: old.kind, tier: clash.tier + 1, shards: [0, 0, 0, 0] };
+    p.stones.push(same);
+    expect(putWay(p, 0, same.id)).toMatchObject({ graft: false, cost: 0 });
+    expect(put(p, 0, same.id)).toBe(true);
+    expect(pouchOf(p)).toContain(clash);
+    // A stone on the board, or one that does not fit, has no way.
+    expect(putWay(p, 1, same.id)).toBeNull();
+  });
+
+  it('puts every better stone in at one press, and grinds a handful with one undo', () => {
+    const p = newPenta(3);
+    const add = (kind: Stone['kind'], tier: number, shards = [0, 0, 0, 0]) => {
+      const s: Stone = { id: p.next++, kind, tier, shards };
+      p.stones.push(s);
+      return s;
+    };
+    add('hour', 1);
+    add('heart', 1);
+    expect(putBetter(p)).toBe(2);
+    const up = add('hour', 2, [1, 2, 3, 4]);
+    p.dust = 100;
+    expect(putBetter(p)).toBe(1);
+    expect(p.board[0]).toBe(up.id);
+    expect(putBetter(p)).toBe(0);
+    const spare = [add('hour', 1), add('hour', 1)];
+    const dust = p.dust;
+    expect(grindStones(p, spare.map((x) => x.id))).toBe(2 * grindOf(1));
+    expect(pouchOf(p)).not.toContain(spare[0]);
+    expect(undoGrind(p)).toBe(true);
+    expect(p.dust).toBe(dust);
+    expect(pouchOf(p).length).toBe(2);
+    expect(pouchOf(p).some((x) => x.junk)).toBe(false);
+    expect(grindStones(p, [])).toBe(0);
+  });
+
+  it('fills every empty place with the best stone that fits it', () => {
+    const p = newPenta(3);
+    const add = (kind: Stone['kind'], tier: number) => p.stones.push({ id: p.next++, kind, tier, shards: [0, 1, 2, 3] });
+    add('hour', 1);
+    add('hour', 3);
+    add('heart', 2);
+    add('heart', 2);
+    add('iron', 2);
+    add('wrath', 1);
+    p.rev++;
+    const fills = emptyFills(p);
+    expect(fills.find((f) => f.place === 0)?.id).toBe(2);
+    // A crossing takes the highest tier, and a kind the board does not hold before a second of one it does.
+    const kinds = fills.filter((f) => f.place >= 5).map((f) => stoneById(p, f.id)!.kind);
+    expect(kinds).toEqual(['heart', 'iron', 'heart', 'wrath']);
+    expect(setFills(p)).toBe(fills.length);
+    expect(emptyFills(p)).toEqual([]);
+    expect(p.board.filter((id) => id != null).length).toBe(5);
+  });
+
+  it('lists the ways to light a dark line, and each one that is sure lights it', () => {
+    const p = fullPenta(9);
+    allLit(p);
+    expect(lineFixes(p, 0)).toBeNull();
+    // The top point shows every line another colour: its four lines go dark.
+    const top = stoneById(p, p.board[0])!;
+    top.shards = [1, 1, 1, 1];
+    p.rev++;
+    const line = PLACE_LINES[0][0];
+    expect(settle(p).lit[line]).toBe(false);
+    const now = litCount(p);
+    // In the pouch: its own kind in the board's colour, which lights all four; and one that lights nothing.
+    p.stones.push({ id: p.next++, kind: top.kind, tier: 1, shards: [0, 0, 0, 0] }, { id: p.next++, kind: top.kind, tier: 1, shards: [2, 2, 2, 2] });
+    p.chisels = 1;
+    p.dust = 100;
+    p.rev++;
+    const fx = lineFixes(p, line)!;
+    expect(fx.empty).toBe(-1);
+    expect(fx.faces.sort()).toEqual([0, 1]);
+    expect(fx.sets).toEqual([{ place: 0, id: p.next - 2, lit: 20 }]);
+    expect(lightsAt(p, p.next - 2)).toBe(0);
+    expect(lightsAt(p, p.next - 1)).toBe(-1);
+    // A recut of a shard on a dark line can only light more.
+    expect(fx.recuts.map((r) => r.place).sort()).toEqual([...LINES[line]].sort());
+    for (const r of fx.recuts) expect(r.fewer).toBe(0);
+    expect(fx.recuts.find((r) => r.place === 0)!.more).toBeGreaterThan(0);
+    // The carving it names lights the line.
+    const c = structuredClone(p);
+    expect(carve(c, fx.carve!.id, fx.carve!.shard, fx.carve!.colour)).toBe(true);
+    expect(litCount(c)).toBeGreaterThan(now);
+    expect(settle(c).lit[line]).toBe(true);
+    // A line that ends at an empty place waits for a stone: the best in the pouch that fits.
+    takeOut(p, 0);
+    const waits = lineFixes(p, line)!;
+    expect(waits.empty).toBe(0);
+    expect(waits.sets.map((f) => f.place)).toEqual([0, 0, 0]);
+    expect(waits.recuts).toEqual([]);
   });
 
   it('keeps a stone with a prismatic shard out of the spare while a line is dark', () => {

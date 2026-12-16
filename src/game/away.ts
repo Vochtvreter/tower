@@ -4,7 +4,7 @@
  * rule, and every earning (experience, gold, drops) goes through it.
  */
 
-import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, TOWER_ORDER } from './data';
+import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_GRACE_MINUTES, AWAY_SHARE, AWAY_TOWER_HOURS, TOWER_ORDER } from './data';
 import type { Game, Save } from './types';
 import { rand } from './random';
 import { charOf } from './character';
@@ -19,12 +19,21 @@ export function awayWindow(save: Save): { full: number; cap: number } {
   return { full, cap: Math.max(full, (AWAY_CAP_HOURS + more) * 3600) };
 }
 
-/** The share of its earnings a climber keeps after `away` seconds alone: 1 up to the window's full, falling evenly to 0 at its cap. */
+/** Seconds alone that still earn as play does (`AWAY_GRACE_MINUTES`, never past the window's full). */
+function graceOf(full: number): number {
+  return Math.min(full, AWAY_GRACE_MINUTES * 60);
+}
+
+/**
+ * The share of its earnings a climber keeps after `away` seconds alone: all of it through the grace, then
+ * `AWAY_SHARE` of it up to the window's full, falling evenly from there to 0 at its cap.
+ */
 export function rateAfter(save: Save, away: number): number {
   const { full, cap } = awayWindow(save);
-  if (away <= full) return 1;
+  if (away <= graceOf(full)) return 1;
+  if (away <= full) return AWAY_SHARE;
   if (away >= cap) return 0;
-  return 1 - (away - full) / (cap - full);
+  return AWAY_SHARE * (1 - (away - full) / (cap - full));
 }
 
 /**
@@ -34,11 +43,13 @@ export function rateAfter(save: Save, away: number): number {
  */
 export function earningSeconds(save: Save, from: number, to: number): number {
   const { full, cap } = awayWindow(save);
-  // Seconds of full earnings in everything up to `t` seconds away.
+  const grace = graceOf(full);
+  // Seconds of full earnings in everything up to `t` seconds away: the grace in full, the rest at the share.
   const upTo = (t: number) => {
-    if (t <= full) return Math.max(0, t);
+    if (t <= grace) return Math.max(0, t);
+    if (t <= full) return grace + AWAY_SHARE * (t - grace);
     const into = Math.min(t, cap) - full;
-    return cap > full ? full + into - (into * into) / (2 * (cap - full)) : full;
+    return grace + AWAY_SHARE * (full - grace + (cap > full ? into - (into * into) / (2 * (cap - full)) : 0));
   };
   return Math.max(0, upTo(to) - upTo(from));
 }

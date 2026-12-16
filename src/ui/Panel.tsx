@@ -7,7 +7,7 @@ import { shownAmount } from '../game/sim';
 import { lens } from './lens';
 import { AwayNotice } from './AwayNotice';
 import { CLASSES, MEND_KILL, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, weightOf, xpToNext } from '../game/data';
-import { hero, hitHere, potionShare, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
+import { hero, hitHere, potionShare, potionWords, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
 import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats, StatId } from '../game/types';
@@ -60,7 +60,7 @@ function PotionsWorking() {
         const left = a!.active[id];
         const more = a!.keep[id] ? (a!.shelf[id] ?? 0) : 0;
         return (
-          <span key={id} class="potion-on" tabIndex={0} {...tipProps(POTIONS[id].name, `+${Math.round(potionShare(hero(game), id) * 1000) / 10}% ${POTIONS[id].gives === 'skills' ? 'skill damage' : POTIONS[id].gives === 'stones' ? 'stones from kills' : POTIONS[id].gives} while it works: ${Math.ceil(left / 60)} more minutes of climbing${more ? `, then ${more} more from the shelf (kept up)` : ''}. The Alchemist is in Upgrades.`)}>
+          <span key={id} class="potion-on" tabIndex={0} {...tipProps(POTIONS[id].name, `+${Math.round(potionShare(hero(game), id) * 1000) / 10}% ${potionWords(hero(game), id)} while it works: ${Math.ceil(left / 60)} more minutes of climbing${more ? `, then ${more} more from the shelf (kept up)` : ''}. The Alchemist is in Upgrades.`)}>
             <Sprite name={POTION_ICON[id]} size={18} />
             <b>{Math.ceil(left / 60)} min</b>
             {more > 0 && <i>+{more}</i>}

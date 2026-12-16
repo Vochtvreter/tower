@@ -338,6 +338,9 @@ export const BLOOD_SUMMIT: TowerDef = {
 /** The summits, in the order they open: each closes a set of towers with its final boss (`finalOf` in `final.ts`). */
 export const SUMMITS: TowerDef[] = [SUMMIT, BLOOD_SUMMIT];
 
+/** The last summit: the end of the game as it stands. The ending and the end screen follow it, so a new set's summit takes them with it. */
+export const LAST_SUMMIT: TowerDef = SUMMITS[SUMMITS.length - 1];
+
 /** Whether a place is a summit: one fight with a final boss, not a tower to climb. */
 export function isSummit(towerId: string | undefined): boolean {
   return SUMMITS.some((s) => s.id === towerId);

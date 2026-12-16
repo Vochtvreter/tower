@@ -6,6 +6,22 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## Buying from meditation: what is left (2026-12-16)
+
+Built: the answer opens on the path, with Buy on its next step, on every row under it and one button for
+every step that is ready (`docs/specs/meditation-path.md`, "Buying"). Not built or not checked:
+
+- The tree's cards still only have Show and Follow: a branch is bought from by following it.
+- After any buy the tree's tab is shut until the climber meditates again (the answer no longer fits the
+  climber, `planProblem`), where the path keeps counting.
+- With the path bought, "Weigh the next steps" on a save in the Ziggurat answered "nothing here is surely
+  worth buying" while a point move of +11% stood in the rows: the path does not start on a point move alone.
+- A tablet held upright shows the path and only the head of the rows under it; the rows need a scroll.
+- Checked in a cloud browser only (1420x800, 1920x1080, iPhone 13 both ways, 360x780, an iPad upright), on
+  two bot saves (a Spellwright in the Ziggurat, a Knight in the Fangs). Not checked: the boss goal, perks,
+  pacts and stones bought from a row (only the test buys them), a real phone, `scripts/frame-steps.cjs`
+  and the bench.
+
 ## Experience has nothing to buy for the last third of the game (idle audit, 2026-12-16)
 
 The bot's Knight reaches `MOON_LEVEL_CAP` at the Blood Needle's door (125
@@ -40,6 +56,26 @@ It was there before the Blood Moon's slowing, which makes it smaller. The
 owner's rule is that numbers never go down: the fix is a table whose slope
 stays over the swing rate's (about 0.16 late), and a refit of both sets
 against the pins.
+
+## The Unsealed's new phases: what was not measured (2026-12-16)
+
+The phases were refitted so a keystone helps and does not unlock (`docs/specs/final-boss.md`, F16 and its log).
+Fitted on one seed a class (a save every two hours of the bot's Hunt, attempts off) and held by the hunt pins
+(Knight +5.4%, Spellwright +0.3%, Hunter -6.9%). Not measured or still open:
+
+- The bot now wins a keystone short: the Knight and the Spellwright about two hours before Stillness, the Hunter
+  before it too. The Hunt's page stays until the tree is whole, but a player may never buy the last keystone
+  before the Blood Moon. If the owner wants every keystone held at the win, raise the Echo's `tough` and lower the
+  others', against the pins.
+- Fresh from the Needle a usual attempt takes 6 to 10% of its health, and the Knight stands at 11 to 13% from
+  hour 2 to hour 6, until Unshaken: the Toll without it is still the flattest stretch.
+- A climber with no keystones at all, late in the Hunt (a player who never buys one), was measured by
+  `final.cjs --ladder` on one seed only: 58% at 20 h for the Spellwright.
+- `npm run balance`, set one's and set two's pins were not rerun: nothing before the summit reads the phases, and
+  the golden fingerprints (69) match main.
+- The Unsealed Reborn for a climber short of a keystone now meets the softer keyless rules too (half the damage
+  bites, slow pressure). The bot holds all five there, where attempts are equal to main's to the digit; a climber
+  a keystone short was not measured.
 
 ## The fights' scales: climbers off the bot's journey fight differently, and nothing measures it
 
@@ -1401,20 +1437,25 @@ with it as CLAUDE.md asks; the Blood Spire's rooms were measured with a one-off 
 Chrome's task time over 20 s under a 4x throttle). `frame-steps.cjs` and `neighbours.cjs` look for the same
 button. Fix: give a loaded save a running warp too, or bench at 1x when there is none.
 
-## The Pentagram page after the owner's design: what is left (2026-12-13)
+## The Pentagram page: what is left (2026-12-16)
 
-The page was rebuilt after the design page ("The Blood Moon", the Pentagram
-section): the board is pixel art on a canvas (`src/render/pentagram.ts`),
-with the stone card, the pouch's shelves and filter, the junk box and "what
-it gives". Not built from the design, or not checked:
+The page is "the board is the page" (the owner's pick of a UI expert's
+design, 2026-12-16; CLAUDE.md has its rules). Not built, or not checked:
 
-- On a phone the design has the stone card as a sheet at the bottom with the
-  board staying in view. The page is still one column (board, what it gives,
-  card, pouch), so setting a stone from the pouch means scrolling between
-  them.
+- Transmuting a stone (`transmute`) and carving or recutting a shard of any
+  stone picked have no button any more (the owner: no shard choices, no
+  "reroll kind"). Recut and Carve are reached from a dark line's panel only;
+  `transmute` is a rule with no way to it on the page.
+- The vision is offered only with all ten places full and a line dark (the
+  design's rule). With every line lit and higher tiers in the pouch, "Set
+  all" does the work and the vision cannot be asked for.
+- A phone's page in a short browser window (390x664) leaves the board about
+  210 design pixels a side so that the sheet never covers it.
+- The design's hover preview is a row of a dark line's list under the
+  pointer; on a touch screen a row's Set acts at once, with no preview.
 - The design's tier plates move at tiers IV and V (wisps, a glint); the
-  page's are still. Its "Best for" tags and its Now / If set table are not
-  there: one line of words says what a Set would do.
+  page has no tier plates now: a tier is a numeral on a stone's cell and in
+  its name.
 - Cost: with the page open (the climb waits at the gate) the board repaints
   20 times a second. On a cloud machine with no GPU, under a 4x CPU
   throttle at 1420x800, the page held 60 frames a second with about 420 ms

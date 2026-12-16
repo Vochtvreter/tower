@@ -7,7 +7,7 @@
  * before its icons could be read; round 3: it then lingered for hours).
  */
 
-import { MAT_NAME, POUCH_CAP, TOWERS, TROPHIES } from '../game/data';
+import { AWAY_SHARE, MAT_NAME, POUCH_CAP, TOWERS, TROPHIES } from '../game/data';
 import type { EnemyType } from '../game/data';
 import { act, closeAway, game, tipProps, ui } from '../store';
 import { gearNeeds, hero, isAttempt, matInfo, spareOf } from '../game/sim';
@@ -48,6 +48,7 @@ export function AwayNotice() {
   // Out of the way of an attempt on the final boss; it is back at the gate (Leo, playtest round 3).
   if (!a || isAttempt(game.run)) return null;
   const faded = a.seconds > a.full;
+  const share = `${Math.round(AWAY_SHARE * 100)}%`;
   // "the last 0 min brought nothing" said nothing: only a minute or more past the cap is worth saying (ux T8a).
   const stopped = a.seconds - a.cap >= 60;
   // Boss drops first, then rares: the scarce ones (Mia's "29 Crown Shard" hid behind "+4 more").
@@ -124,9 +125,9 @@ export function AwayNotice() {
       )}
       {(a.stones ?? 0) > 0 && (
         <div class="away-trophies">
-          <span {...tipProps('Stones', `Found for the Pentagram while you were away. The pouch holds ${POUCH_CAP}: with it full, a stone in the junk box or a spare one is ground to dust to make room for a better one, else the one found.`)}>
+          <span {...tipProps('Stones', `Found for the Pentagram while you were away. The pouch holds ${POUCH_CAP}: with it full, a spare stone is ground to dust to make room for a better one, else the one found.${hero(game).penta?.auto ? ' Spare stones are ground as they drop (the pouch\'s switch).' : ''}`)}>
             {a.stones === 1 ? '1 stone' : `${fmt(a.stones!)} stones`} for the Pentagram
-            {(a.ground ?? 0) > 0 && ` (${a.ground === 1 ? '1 spare stone' : `${fmt(a.ground!)} spare stones`} ground to dust: the pouch was full)`}
+            {(a.ground ?? 0) > 0 && ` (${a.ground === 1 ? '1 spare stone' : `${fmt(a.ground!)} spare stones`} ground to dust${hero(game).penta?.auto ? '' : ': the pouch was full'})`}
           </span>
         </div>
       )}
@@ -135,13 +136,10 @@ export function AwayNotice() {
           <span {...tipProps('Moon Chisel', 'A rare find in a chest of the blood towers. It carves one shard of a stone on the Pentagram to the colour you pick.')}>{a.chisels === 1 ? 'A Moon Chisel' : `${fmt(a.chisels!)} Moon Chisels`} from the chests</span>
         </div>
       )}
-      {faded && (
-        <div class="away-fade">
-          {stopped
-            ? `Earnings fade after ${awayTime(a.full)} away and stop at ${awayTime(a.cap)}: the last ${awayTime(a.seconds - a.cap)} brought nothing.`
-            : `Earnings fade after ${awayTime(a.full)} away and stop at ${awayTime(a.cap)}.`}
-        </div>
-      )}
+      <div class="away-fade">
+        {`Alone, a climber earns ${share} of what it does with you there.`}
+        {faded && (stopped ? ` That fades after ${awayTime(a.full)} away and stops at ${awayTime(a.cap)}: the last ${awayTime(a.seconds - a.cap)} brought nothing.` : ` That fades after ${awayTime(a.full)} away and stops at ${awayTime(a.cap)}.`)}
+      </div>
     </div>
   );
 }

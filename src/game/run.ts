@@ -77,7 +77,7 @@ import type { EnemyDef, TowerDef, TowerRule } from './data';
 import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult, Underway } from './types';
 import { pick, rand, spread } from './random';
 import { ranked, skillNumbers, uses, wardGrowth } from './skills';
-import { boonOf, hero, moonRisen } from './character';
+import { boonOf, deedsOf, hero, moonRisen } from './character';
 import { potionPowers } from './alchemy';
 import { earn } from './away';
 import { huntDone, perkVs, rollTaint, taintChance } from './perks';
@@ -584,6 +584,8 @@ export function noteReached(g: Game, towerId: string, floor: number, cleared = f
     progress.best = tower.floors.length;
     // The account record: this class's climber has cleared the stage.
     noteCleared(g.save, towerId, hero(g).classId);
+    // When it fell, for the end screen's road: the time climbed by then and the level.
+    if (first) deedsOf(hero(g)).at[towerId] = [hero(g).climbed ?? 0, hero(g).level];
     // The win raises the Blood Moon, and it brings the Pentagram. The clear of the tower under the summit, if the
     // gate still holds it, is over: its card said the summit waits (playtest Blood Moon round 1).
     givePenta(hero(g), g.save.seed);
@@ -768,6 +770,16 @@ export function finishRun(g: Game, outcome: Outcome) {
   const reward = attempt ? 0 : earn(g, Math.round(floorReward(run.towerId, floor, outcome) * rate * (1 + boonOf(hero(g), 'luck') + potionPowers(hero(g)).gold)));
   hero(g).gold += reward;
   hero(g).climbed = (hero(g).climbed ?? 0) + run.time;
+  // The climber's deeds (the end screen): a tower's clear is its boss felled, and so is a final boss's fall.
+  const deeds = deedsOf(hero(g));
+  deeds.climbs++;
+  deeds.kills += run.kills;
+  deeds.gold += run.gold + reward;
+  if (outcome === 'cleared') deeds.bosses++;
+  if (outcome === 'fell') {
+    deeds.falls++;
+    if (run.lastHit) deeds.fellTo[run.lastHit.enemy] = (deeds.fellTo[run.lastHit.enemy] ?? 0) + 1;
+  }
   noteReached(g, run.towerId, floor);
   const progress = hero(g).towers[run.towerId];
   const final = attempt ? { share: outcome === 'cleared' ? 1 : (run.finalShare ?? 0), phase: run.finalPhase ?? 1 } : undefined;

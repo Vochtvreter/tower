@@ -34,6 +34,8 @@ export interface Tally {
   elapsed: number;
   /** How many climbs ended in each room, in climbing order, with clears counted in one extra slot at the end. */
   ends: number[];
+  /** Kills in all the climbs (time away counts them among the climber's deeds). Missing in a tally made up by a test. */
+  kills?: number;
   /** Materials dropped in all the climbs, by material. */
   mats: Record<string, number>;
   /** Trophies of the Hunt taken in all the climbs, by monster kind (none when no climb was a hunt). */
@@ -212,6 +214,7 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     if (climb.stoneChance) tally.stones = (tally.stones ?? 0) + climb.stoneChance;
     if (climb.soul) tally.soul = (tally.soul ?? 0) + climb.soul;
     if (climb.bonusChance) tally.bonus = (tally.bonus ?? 0) + climb.bonusChance;
+    tally.kills = (tally.kills ?? 0) + climb.kills;
     tally.elapsed += t + T_GATE;
     tally.each!.push([n, depth, xp, gold, t + T_GATE]);
   }
@@ -233,6 +236,7 @@ export function merge(a: Tally, b: Tally): Tally {
     ends: a.ends.map((n, i) => n + b.ends[i]),
     mats: Object.fromEntries([...new Set([...Object.keys(a.mats), ...Object.keys(b.mats)])].map((m) => [m, (a.mats[m] ?? 0) + (b.mats[m] ?? 0)])),
     ...(a.trophies || b.trophies ? { trophies: Object.fromEntries([...new Set([...Object.keys(a.trophies ?? {}), ...Object.keys(b.trophies ?? {})])].map((m) => [m, (a.trophies?.[m] ?? 0) + (b.trophies?.[m] ?? 0)])) } : {}),
+    ...(a.kills !== undefined || b.kills !== undefined ? { kills: (a.kills ?? 0) + (b.kills ?? 0) } : {}),
     ...(a.stones || b.stones ? { stones: (a.stones ?? 0) + (b.stones ?? 0) } : {}),
     ...(a.soul || b.soul ? { soul: (a.soul ?? 0) + (b.soul ?? 0) } : {}),
     ...(a.bonus || b.bonus ? { bonus: (a.bonus ?? 0) + (b.bonus ?? 0) } : {}),
