@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOT_SKILLS, botGaps, manage, overrideBotSkills } from './bot';
-import { CLASS_IDS, CLASS_SKILLS, SKILLS, SKILL_MAX_RANK, alterationsOf, blockShare, classSkills, trainCost, xpToNext } from './data';
+import { CLASS_IDS, CLASS_SKILLS, SKILLS, SKILL_MAX_RANK, alterationsOf, blockShare, weightOf, classSkills, trainCost, xpToNext } from './data';
 import type { SkillId } from './data';
 import { buildKey } from './forecast';
 import {
@@ -441,7 +441,7 @@ describe('a rank', () => {
   it('makes Iron Will hold against bigger hits', () => {
     const c = newCharacter('knight');
     const stats = heroStats(c);
-    const least = (rank: number) => blockShare(stats.armor, 100 * ranked({ ironwill: rank }, 'ironwillMaxHit'));
+    const least = (rank: number) => blockShare(weightOf(stats), 100 * ranked({ ironwill: rank }, 'ironwillMaxHit'));
     expect(least(SKILL_MAX_RANK)).toBeGreaterThan(least(1));
     expect(ranked({ ironwill: SKILL_MAX_RANK }, 'ironwillMaxHit')).toBeGreaterThan(0);
     expect(ranked({ ironwill: SKILL_MAX_RANK }, 'ironwill')).toBeGreaterThan(ranked({}, 'ironwill'));

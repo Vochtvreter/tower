@@ -646,6 +646,8 @@ export interface HeroStats {
   maxHp: number;
   /** What a hit of its plain damage is times on the fights' damage scale (`realPower`). 1 when unset. */
   dmgScale?: number;
+  /** What the armor weighs against a hit (`blockShare`): the plain total, where `armor` is the small number the climber has (`realArmor`). Missing: the armor itself. */
+  armorWeight?: number;
   /** What its health is of its plain total on the fights' scale (`realHealth`): what turns an amount of damage dealt into health (Siphon Verse, Blood Tithe). 1 when unset. */
   hpScale?: number;
   armor: number;

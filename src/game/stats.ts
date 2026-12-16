@@ -3,7 +3,7 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { BASE_CRIT, CLASSES, CRIT_OVER, HASTE_OVER, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, realHealth, dmgScaleOf, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { BASE_CRIT, CLASSES, CRIT_OVER, HASTE_OVER, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, REAL_ARMOR, realArmor, weightOf, realHealth, dmgScaleOf, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { LineDef, SkillId, TowerRule } from './data';
 import type { Character, Game, HeroStats, Piece, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
@@ -161,7 +161,9 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   speed = Math.round(speed * 100) / 100;
   return {
     maxHp: Math.round(health),
-    armor: Math.round(armor),
+    // The armor the climber has (small, on its curve) and what it weighs against a hit (the plain total).
+    armor: REAL_ARMOR ? Math.round(realArmor(Math.round(armor)) * 10) / 10 : Math.round(armor),
+    armorWeight: Math.round(armor),
     power: Math.round(power * 10) / 10,
     speed,
     // Skills feel speed much less than hits do (a root of how much faster the hits come), so a speed build cannot keep Bulwark up nonstop.
@@ -271,7 +273,7 @@ export function rankGain(c: Character, skillId: string, stats: HeroStats = heroS
     case 'cleave': parts.push(step('cleave', pct, 'power')); break;
     case 'bash': parts.push(step('bashStun', sec, 'stun')); break;
     case 'ironwill':
-      parts.push(step('ironwillMaxHit', pct, 'of every hit blocked at least', (x) => blockShare(stats.armor, heft * x)), step('ironwill', pct, 'armor while hurt'));
+      parts.push(step('ironwillMaxHit', pct, 'of every hit blocked at least', (x) => blockShare(weightOf(stats), heft * x)), step('ironwill', pct, 'armor while hurt'));
       break;
     case 'secondwind': parts.push(step('secondwind', pct, 'of your health healed')); break;
     case 'ember': parts.push(step('ember', pct, 'power')); break;
@@ -343,7 +345,7 @@ function skillWords(skillId: string, stats: HeroStats, heft: number, rank: numbe
     case 'bash':
       return `Every ${cd}: hit for ${pct(n.bash)} power, stun the enemy for ${sec(at('bashStun'))} and knock the fury out of it: its fury starts over (the enrage does not). The stun does not land on an enemy still stunned or just out of a stun.`;
     case 'ironwill':
-      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(stats.armor, heft * at('ironwillMaxHit')))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below ${share(n.ironwillBelow)} health, your armor counts ${pct(at('ironwill'))} higher.`;
+      return `Your armor holds against big hits: it blocks at least ${pct(blockShare(weightOf(stats), heft * at('ironwillMaxHit')))} of every hit, however big. Poison hurts you ${pct(n.ironwillVenom)} less. While below ${share(n.ironwillBelow)} health, your armor counts ${pct(at('ironwill'))} higher.`;
     case 'secondwind':
       return `When below ${pct(n.secondwindBelow)} health, heal ${pct(at('secondwind'))} of your health. Comes back after ${cd}, or sooner as you are hurt: hits that take ${pct(1 / n.secondwindRecharge)} of your health in all bring it back at once.`;
     case 'bulwark':

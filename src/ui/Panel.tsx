@@ -3,10 +3,10 @@
  * chart (Progress.tsx).
  */
 
-import { shownAmount, shownTotal } from '../game/sim';
+import { shownAmount } from '../game/sim';
 import { lens } from './lens';
 import { AwayNotice } from './AwayNotice';
-import { CLASSES, MEND_KILL, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, xpToNext, REAL_DAMAGE } from '../game/data';
+import { CLASSES, MEND_KILL, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, weightOf, xpToNext } from '../game/data';
 import { hero, hitHere, potionShare, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
 import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
@@ -118,11 +118,11 @@ function StatChips() {
   const stats = heroStatsNow();
   // Health, power and armor are shown on the climber's scale (`shown.ts`); regen is health a second, so on health's.
   const by = lens();
-  const values: Record<BonusStat, number> = { health: shownTotal('health', stats.maxHp), armor: shownTotal('armor', stats.armor), power: shownTotal('power', stats.power, stats.dmgScale), speed: stats.speed, crit: stats.crit, regen: stats.regen * by.hp };
+  const values: Record<BonusStat, number> = { health: stats.maxHp, armor: stats.armor, power: stats.power * by.power, speed: stats.speed, crit: stats.crit, regen: stats.regen };
   const detail: Record<BonusStat, string> = {
     health: `${fmt(values.health)} health. ${STAT_INFO.health.hint}`,
-    armor: armorText(stats.armor),
-    power: `Each hit deals about ${fmt(shownAmount(stats.power * swingOf(stats.speed).heft, REAL_DAMAGE ? by.power : by.dmg))} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
+    armor: armorText(stats),
+    power: `Each hit deals about ${fmt(shownAmount(stats.power * swingOf(stats.speed).heft, by.power))} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
     speed: speedText(stats),
     crit: stats.critOver > 0
       ? `${statText('crit', stats.crit)} of hits are crits, the most there can be; the crit past it makes them deal ${Math.round((CRIT_MULT + stats.critOver) * 100) / 100} times a hit (more against the tainted with Killing Blow).`
@@ -158,10 +158,10 @@ function chipText(stat: BonusStat, value: number): string {
 }
 
 /** What armor does against small, usual and big hits, in numbers. */
-function armorText(armor: number): string {
-  const at = (size: number) => `${Math.round(blockShare(armor, size) * 100)}%`;
+function armorText(stats: HeroStats): string {
+  const at = (size: number) => `${Math.round(blockShare(weightOf(stats), size) * 100)}%`;
   const usual = hitHere(game);
-  return `${statText('armor', shownTotal('armor', armor))} armor blocks ${at(usual)} of a usual hit for the floor, ${at(usual / 2)} of a bite half that size and ${at(usual * 2)} of a slam twice as big.`;
+  return `${statText('armor', stats.armor)} armor blocks ${at(usual)} of a usual hit for the floor, ${at(usual / 2)} of a bite half that size and ${at(usual * 2)} of a slam twice as big.`;
 }
 
 function speedText(stats: HeroStats): string {

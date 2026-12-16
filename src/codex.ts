@@ -4,7 +4,7 @@
  * how often, and which of them a climber has met. Plain functions of the data and a climber; nothing here draws.
  */
 
-import { DROP_BOTTOM, DROP_COMMON, DROP_TOP, ENEMIES, FLOOR_HP_BASE, FLOOR_HP_GROWTH, FLOOR_POWER_BASE, FLOOR_POWER_GROWTH, MOON_MOVES, TOWERS, TOWER_ORDER, TOWER_TUNE, USUAL_HIT, VENOM_TIME, blockShare, enemySteps, floorDepth, hitSize } from './game/data';
+import { DROP_BOTTOM, DROP_COMMON, DROP_TOP, ENEMIES, FLOOR_HP_BASE, FLOOR_HP_GROWTH, FLOOR_POWER_BASE, FLOOR_POWER_GROWTH, MOON_MOVES, TOWERS, TOWER_ORDER, TOWER_TUNE, USUAL_HIT, VENOM_TIME, blockShare, weightOf, enemySteps, floorDepth, hitSize } from './game/data';
 import type { MoonMove } from './game/data';
 import { boonOf, dropsOf, heroStats, moonRisen, rareEvery } from './game/sim';
 import type { Character } from './game/types';
@@ -82,7 +82,7 @@ export function figuresAt(c: Character, towerId: string, floor: number, type: st
     interval: def.interval,
     armor,
     // As combat weighs it: a hit of the usual size for its depth counts as `hitSize`, a bigger one as more.
-    blocked: blockShare(stats.armor, (hitSize(floorDepth(tower, floor)) * hit) / (base * USUAL_HIT)),
+    blocked: blockShare(weightOf(stats), (hitSize(floorDepth(tower, floor)) * hit) / (base * USUAL_HIT)),
     blocks: blockShare(armor, stats.power),
   };
 }
