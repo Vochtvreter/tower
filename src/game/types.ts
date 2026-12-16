@@ -189,6 +189,8 @@ export interface Penta {
   rev: number;
   /** Moon Chisels held: each carves one shard to a colour picked (`carve`). A chest's bonus under the moon. */
   chisels?: number;
+  /** The player's switch: a stone that is spare as it drops is ground on the spot (`setAuto`, `findStone`). */
+  auto?: boolean;
   /** What the last grind took, until dust is next spent (`undoGrind`). */
   ground?: Stone[];
   /** How the shards are turned to light the most (`settle`): an index into the turns of four shards per place,

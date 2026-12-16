@@ -56,7 +56,7 @@ export type MeditationSort = 'value' | 'soon' | 'big';
  * pages preview, the material bag's filters, and what the climber was like
  * when it opened (for "what this visit has changed").
  */
-/** The Pentagram page's tabs. */
+/** What the Pentagram page's panel is given over to: the stones (whatever is picked), the demons' pacts, or the vision. The page has no tab bar. */
 export type PentaTab = 'stones' | 'pacts' | 'vision';
 
 export interface UpgradesView {
@@ -71,15 +71,20 @@ export interface UpgradesView {
   stone: number | null;
   /** Carving with a Moon Chisel on the stone card: missing for off, -1 with no shard picked yet, else the shard (0 to 3) whose colour is being picked. */
   carve?: number;
-  /** What the Pentagram page's side shows: the stones (the one picked and the pouch), the demons' pacts, or the vision (the board's own meditation). */
+  /** What the Pentagram page's panel shows: whatever is picked among the stones, the demons' pacts, or the vision (the board's own meditation). */
   pentaTab: PentaTab;
   /** How far a vision's search has come (0 to 1) while it runs; missing when none does. */
   seeking?: number;
   /** The line a shard under the pointer (or in focus) faces, drawn stronger on the board; missing for none. */
   line?: number | null;
-  /** The pouch shows only the stones that fit the place picked (set by a tap on a place, cleared by its ×), and of those only the ones with a shard of each of these colours. */
+  /** The dark line picked on the board, whose ways to be lit the card lists (`lineFixes`); missing for none. */
+  fix?: number | null;
+  /** A place is picked on the board (a tap on it; the same place again lets it go): the panel shows it. */
   find?: boolean;
-  cols?: number[];
+  /** The Pentagram page shows every better stone put in at once (`putBetter`) on the board, to be done or left. */
+  bulk?: boolean;
+  /** A Set the pointer is over in a dark line's list (`LineCard`), shown on the board before it is made. */
+  see?: { place: number; id: number } | null;
   /** A look picked on a piece's page to see it; none shows the look it has. */
   peek: Partial<Record<Piece, number>>;
   bag: { q: string; tower: string; kind: BagKind; used: boolean; held: boolean; sort: BagSort; page: number };

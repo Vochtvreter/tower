@@ -131,6 +131,7 @@ export function repairPenta(c: Character) {
   if (Number.isFinite(p.chisels) && p.chisels! >= 1) p.chisels = Math.floor(p.chisels!);
   else delete p.chisels;
   if (!Array.isArray(p.ground)) delete p.ground;
+  if (p.auto !== true) delete p.auto;
   const turns = p.turns as Penta['turns'] | undefined;
   if (!turns || typeof turns.key !== 'string' || !Array.isArray(turns.order) || turns.order.length !== PLACES.length || !turns.order.every((k) => Number.isInteger(k) && k >= 0 && k < ORDERS.length)) delete p.turns;
   p.soul = Number.isFinite(p.soul) && p.soul! > 0 ? Math.floor(p.soul!) : 0;
@@ -722,6 +723,17 @@ export function findStone(p: Penta, tier: number): { stone: Stone | null; ground
   const kinds = big ? BIG_STONES : SMALL_STONES;
   const stone = cutStone(p, kinds[Math.floor(randOf(p) * kinds.length)], tier);
   p.rev++;
+  // The player's switch (`setAuto`): a stone that is spare as it drops is ground on the spot, the pouch full or not.
+  // A stone whose Set would light a line is kept too (`lightsAt`: one stone's search, only with the switch on).
+  if (p.auto && isSpare(p, stone)) {
+    p.stones.push(stone);
+    const lights = lightsAt(p, stone.id) >= 0;
+    p.stones.pop();
+    if (!lights) {
+      p.dust += grindOf(tier);
+      return { stone: null, ground: true };
+    }
+  }
   if (pouchOf(p).length < POUCH_CAP) {
     p.stones.push(stone);
     return { stone, ground: false };
@@ -825,6 +837,8 @@ export function undoGrind(p: Penta): boolean {
   const dust = back.reduce((n, s) => n + grindOf(s.tier), 0);
   if (p.dust < dust) return false;
   p.dust -= dust;
+  // Back in the pouch proper: the page has no junk box to take them out of.
+  for (const s of back) delete s.junk;
   p.stones.push(...back);
   delete p.ground;
   changed(p);
@@ -1023,8 +1037,106 @@ export function isStepUp(p: Penta, s: Stone): boolean {
  * round 2).
  */
 export function spareStones(p: Penta): Stone[] {
-  const dark = litCount(p) < LINES.length;
-  return pouchOf(p).filter((s) => !s.junk && !isStepUp(p, s) && !(dark && s.shards.includes(PRISM)));
+  return pouchOf(p).filter((s) => !s.junk && isSpare(p, s));
+}
+
+/** Whether a stone (held or just found) is spare: no step up anywhere it fits, and no prismatic shard while a line is dark. */
+export function isSpare(p: Penta, s: Stone): boolean {
+  return !isStepUp(p, s) && !(litCount(p) < LINES.length && s.shards.includes(PRISM));
+}
+
+/**
+ * Grind spare stones as they drop, or stop (the player's switch on the pouch): with it on, a stone found that is
+ * spare (`isSpare`) goes straight to dust and never reaches the pouch. The stones already held are left alone.
+ */
+export function setAuto(p: Penta, on: boolean): boolean {
+  if (!!p.auto === on) return false;
+  if (on) p.auto = true;
+  else delete p.auto;
+  return true;
+}
+
+/**
+ * The place where a Set of a stone from the pouch would light more lines than are lit now, or -1: only a place that
+ * holds its own kind at its tier or lower is tried (an empty place or a lower tier is a step up already, and another
+ * kind's place is a swap of stats). Exact, so slow (a search of the turns a place): a page asks it a stone at a time.
+ */
+export function lightsAt(p: Penta, id: number): number {
+  const s = stoneById(p, id);
+  if (!s || placeOf(p, id) >= 0) return -1;
+  let best = -1;
+  let most = litCount(p);
+  for (let place = 0; place < PLACES.length; place++) {
+    const there = stoneById(p, p.board[place]);
+    if (!there || there.kind !== s.kind || there.tier > s.tier) continue;
+    const n = litAfterSet(p, place, id);
+    if (n > most) [best, most] = [place, n];
+  }
+  return best;
+}
+
+/** A way to light a dark line (`lineFixes`). */
+export interface LineFixes {
+  /** The line's two places, and the colour each shows it (null for an empty place). */
+  ends: [number, number];
+  faces: [number | null, number | null];
+  /** The end that holds no stone, or -1: the line waits for one. */
+  empty: number;
+  /** Stones in the pouch a Set of which lights the line (at an empty end: the best that fit), with the lines lit after. */
+  sets: { place: number; id: number; lit: number }[];
+  /** Recutting the shard an end shows the line: its cost in dust and the chances it lights more lines or darkens some. */
+  recuts: { place: number; id: number; shard: number; cost: number; more: number; fewer: number }[];
+  /** Carving with a Moon Chisel, when one is held: the lower stone's shard to the colour the other end shows. Sure. */
+  carve: { place: number; id: number; shard: number; colour: number } | null;
+}
+
+/**
+ * Every way to light a dark line, for the page: a stone from the pouch set at one of its ends (only over its own
+ * kind, so no stat is swapped), a recut of the shard an end shows it, a carving. Nothing for a lit line.
+ */
+export function lineFixes(p: Penta, line: number): LineFixes | null {
+  const pair = LINES[line];
+  const { lit, shard } = settle(p);
+  if (!pair || lit[line]) return null;
+  const ends: [number, number] = [pair[0], pair[1]];
+  const stones = ends.map((place) => stoneById(p, p.board[place]));
+  const faces = ends.map((place) => shard[place][PLACE_LINES[place].indexOf(line)]) as [number | null, number | null];
+  const now = lit.filter(Boolean).length;
+  const pouch = pouchOf(p).filter((s) => !s.junk);
+  const lights = (place: number, id: number) => {
+    const copy = structuredClone(p);
+    if (!setStone(copy, place, id)) return 0;
+    const after = settle(copy).lit;
+    return after[line] ? after.filter(Boolean).length : 0;
+  };
+  const empty = ends.find((place) => p.board[place] == null) ?? -1;
+  const sets: LineFixes['sets'] = [];
+  if (empty >= 0) {
+    for (const s of pouch.filter((x) => fits(empty, x.kind)).sort((a, b) => b.tier - a.tier || a.id - b.id).slice(0, 3)) sets.push({ place: empty, id: s.id, lit: litAfterSet(p, empty, s.id) });
+    return { ends, faces, empty, sets, recuts: [], carve: null };
+  }
+  ends.forEach((place, i) => {
+    for (const s of pouch) {
+      if (s.kind !== stones[i]!.kind) continue;
+      const n = lights(place, s.id);
+      if (n > now) sets.push({ place, id: s.id, lit: n });
+    }
+  });
+  const tierOf = (id: number) => stoneById(p, id)!.tier;
+  sets.sort((a, b) => tierOf(b.id) - tierOf(a.id) || b.lit - a.lit || a.id - b.id);
+  const facing = (place: number) => shardLines(p, place).findIndex((x) => x.line === line);
+  const recuts = ends.map((place, i) => {
+    const s = stones[i]!;
+    const k = facing(place);
+    return { place, id: s.id, shard: k, cost: recutCost(s), ...recutOdds(p, s.id, k) };
+  });
+  let carveFix: LineFixes['carve'] = null;
+  if ((p.chisels ?? 0) >= 1) {
+    const i = stones[0]!.tier <= stones[1]!.tier ? 0 : 1;
+    const colour = faces[1 - i];
+    if (colour !== null && colour !== PRISM) carveFix = { place: ends[i], id: stones[i]!.id, shard: facing(ends[i]), colour };
+  }
+  return { ends, faces, empty, sets: sets.slice(0, 3), recuts, carve: carveFix };
 }
 
 /**
@@ -1046,6 +1158,35 @@ export function stepUps(p: Penta): { place: number; id: number }[] {
     out.push({ place, id: best.id });
   }
   return out;
+}
+
+/**
+ * The best stone in the pouch (out of the junk box) for each empty place: the highest tier that fits, and of those a
+ * kind the board does not hold yet; one stone a place. Setting is free, so these are steps up too.
+ */
+export function emptyFills(p: Penta): { place: number; id: number }[] {
+  const used = new Set<number>();
+  const kinds = new Set(p.board.map((id) => stoneById(p, id)?.kind));
+  const out: { place: number; id: number }[] = [];
+  for (let place = 0; place < PLACES.length; place++) {
+    if (p.board[place] != null) continue;
+    const fit = pouchOf(p)
+      .filter((s) => !s.junk && !used.has(s.id) && fits(place, s.kind))
+      .sort((a, b) => b.tier - a.tier || a.id - b.id);
+    if (!fit.length) continue;
+    const best = fit.find((s) => s.tier === fit[0].tier && !kinds.has(s.kind)) ?? fit[0];
+    used.add(best.id);
+    kinds.add(best.kind);
+    out.push({ place, id: best.id });
+  }
+  return out;
+}
+
+/** Set the best stone in every empty place (`emptyFills`). Returns how many were set. */
+export function setFills(p: Penta): number {
+  let n = 0;
+  for (const { place, id } of emptyFills(p)) if (setStone(p, place, id)) n++;
+  return n;
 }
 
 /** The dust all of `stepUps` take, and how many of them (in order) the dust held pays for, and their dust. */
@@ -1074,6 +1215,58 @@ export function junkSpare(p: Penta): number {
   for (const s of spare) s.junk = true;
   if (spare.length) changed(p);
   return spare.length;
+}
+
+/**
+ * The better way to put a stone from the pouch into a place, and the board after it (a copy): a Set (free, the stone
+ * comes with its own shards and what sat there goes back to the pouch), or, where a graft is allowed and paid for,
+ * the graft when the board is worth more with the old stone's shards kept (`boardWorth`). The page shows one button
+ * and the game picks the way (the owner's call, 2026-12-16: nobody wants to weigh shards). Null when it cannot go there.
+ */
+export function putWay(p: Penta, place: number, id: number): { graft: boolean; cost: number; after: Penta } | null {
+  if (placeOf(p, id) >= 0 || setProblem(p, place, id)) return null;
+  const set = structuredClone(p);
+  setStone(set, place, id);
+  // A graft uses the old stone up: over another kind that is a stat given away for good, so such a stone is only ever set.
+  if (graftProblem(p, place, id) || stoneById(p, p.board[place])?.kind !== stoneById(p, id)?.kind) return { graft: false, cost: 0, after: set };
+  const grafted = structuredClone(p);
+  graft(grafted, place, id);
+  if (boardWorth(grafted).worth > boardWorth(set).worth + 1e-9) return { graft: true, cost: graftCost(stoneById(p, id)!), after: grafted };
+  return { graft: false, cost: 0, after: set };
+}
+
+/** Put a stone from the pouch into a place the better way (`putWay`). */
+export function put(p: Penta, place: number, id: number): boolean {
+  const way = putWay(p, place, id);
+  if (!way) return false;
+  return way.graft ? graft(p, place, id) : setStone(p, place, id);
+}
+
+/**
+ * Every better stone put in at one press: the best stone into each empty place, each sure step up the better way
+ * (`putWay`; a graft the dust cannot pay becomes a Set when the board is still worth more), then each Set the page
+ * found to light more lines (`lights`: a stone's id and its place, from `lightsAt`), checked again as the board
+ * changes. Returns how many stones went in.
+ */
+export function putBetter(p: Penta, lights: Iterable<readonly [number, number]> = []): number {
+  let n = setFills(p);
+  for (const { place, id } of stepUps(p)) {
+    const way = putWay(p, place, id);
+    if (!way || boardWorth(way.after).worth <= boardWorth(p).worth + 1e-9) continue;
+    if (way.graft ? graft(p, place, id) : setStone(p, place, id)) n++;
+  }
+  for (const [id, place] of lights) {
+    if (place < 0 || placeOf(p, id) >= 0 || setProblem(p, place, id)) continue;
+    if (litAfterSet(p, place, id) > litCount(p) && setStone(p, place, id)) n++;
+  }
+  return n;
+}
+
+/** Grind these stones of the pouch to dust at once (through the junk box, so the one undo covers them). Returns the dust. */
+export function grindStones(p: Penta, ids: number[]): number {
+  let any = false;
+  for (const id of ids) any = setJunk(p, id, true) || any;
+  return any ? grindJunk(p) : 0;
 }
 
 /* ------------------------------------------------------------------ */
