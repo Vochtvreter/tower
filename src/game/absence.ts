@@ -9,7 +9,7 @@
 import { POTION_IDS, TOWERS } from './data';
 import type { Character, Game, Save } from './types';
 import { merge, placeAt, simulate } from './forecast';
-import { bonusesAway, dropsOf, potionCover, alchemyBusy, tickAlchemy, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
+import { bonusesAway, deedsOf, dropsOf, potionCover, alchemyBusy, tickAlchemy, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -147,6 +147,15 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
     // never played again as a first clear (Blood Moon round 2, Ada: BEST at F4 under "Best: floor 8").
     if (news && g.run?.towerId === towerId) g.run.beatenBefore = Math.max(g.run.beatenBefore, floorsBeaten(g, towerId));
   }
+  // The climber's deeds (the end screen) count the whole stretch, as an open tab's climbs would: at the sample's
+  // rates, with no luck drawn.
+  const deeds = deedsOf(c);
+  const per = sample.climbs > 0 ? climbs / sample.climbs : 0;
+  const won = Math.round(sample.clears * per);
+  deeds.climbs += climbs;
+  deeds.kills += Math.round((sample.kills ?? 0) * per);
+  deeds.bosses += won;
+  deeds.falls += Math.max(0, climbs - won);
   if (earning <= 0) return pay;
   const blend = (a: number, b: number | undefined) => (bare && b !== undefined ? a * cover + ((b * sample.elapsed) / bare.elapsed) * (1 - cover) : a);
   pay.xp = Math.round(blend(sample.xp[0], bare?.xp[0]) * share);
@@ -169,6 +178,7 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   if (bossMat && kills > 0) pay.mats[bossMat] = kills;
   c.xp += pay.xp;
   hero(g).gold += pay.gold;
+  deeds.gold += pay.gold;
   for (const [m, n] of Object.entries(pay.mats)) c.mats[m] = (c.mats[m] ?? 0) + n;
   for (const [type, n] of Object.entries(pay.trophies)) c.trophies[type] = (c.trophies[type] ?? 0) + n;
   for (const [type, [kills, chance]] of Object.entries(sample.odds ?? {})) {
