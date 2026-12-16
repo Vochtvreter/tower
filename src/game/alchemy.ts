@@ -158,10 +158,10 @@ export function condensable(c: Character): number {
 
 export function condenseProblem(c: Character, n = 1): string | null {
   if (!alchemyOpen(c)) return 'The alchemist comes once the first tower is cleared.';
-  if ((c.alchemy?.know ?? 0) + condensing(c) + n > KNOW_SHELF) return `Knowledge keeps ${KNOW_SHELF} at most, what is condensing counted.`;
+  if ((c.alchemy?.know ?? 0) + condensing(c) + n > KNOW_SHELF) return `Knowledge keeps ${KNOW_SHELF} at most, what is being made counted.`;
   const p = knowPrice(c);
-  if (c.xp < p.xp * n) return `Condensing takes ${fmtN(p.xp * n)} experience.`;
-  if (c.gold < p.gold * n) return `Condensing takes ${fmtN(p.gold * n)} gold.`;
+  if (c.xp < p.xp * n) return `Making knowledge takes ${fmtN(p.xp * n)} experience.`;
+  if (c.gold < p.gold * n) return `Making knowledge takes ${fmtN(p.gold * n)} gold.`;
   return null;
 }
 
@@ -316,7 +316,7 @@ export function brewProblem(c: Character, id: PotionId): string | null {
   if ((a?.shelf[id] ?? 0) + brewing(c, id) >= POTION_SHELF) return `The shelf keeps ${POTION_SHELF} of each, those brewing counted.`;
   if (brewing(c) >= BREW_QUEUE) return `The still takes ${BREW_QUEUE} brews at a time.`;
   const cost = brewCost(id);
-  if ((a?.know ?? 0) < cost.know) return 'Brewing takes a knowledge: condense some first.';
+  if ((a?.know ?? 0) < cost.know) return 'Brewing takes a knowledge: make some first.';
   for (const [m, n] of Object.entries(cost.mats)) if ((c.mats[m] ?? 0) < n) return `Brewing takes ${n} ${MAT_NAME[m] ?? m}.`;
   const plus = additionOf(c, id);
   // The addition's own material on top of what the recipe takes of it (the Seeker's Philter and the Moon Prism).
