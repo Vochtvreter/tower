@@ -6,6 +6,14 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## Experience has nothing to buy for the last third of the game (idle audit, 2026-12-16)
+
+The bot's Knight reaches `MOON_LEVEL_CAP` at the Blood Needle's door (125
+game hours) and plays 82 hours more: 1.3 million experience banked at the
+door, 7.7 million at the summit, 11 million at the end (Spellwright 4.4
+million, Hunter 2.8 million). Knowledge takes experience but its gold is
+the brake, so the pile grows. One seed a class.
+
 ## The fights' scales: climbers off the bot's journey fight differently, and nothing measures it
 
 Since health and damage are small for real (`docs/specs/retune.md`, T5),

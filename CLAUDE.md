@@ -467,6 +467,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   a gear line's size, plain power) is shown times the climber's own factor
   for that stat (`shownPart`; `hpScale`, `dmgScale`, armor over its weight;
   the UI asks `lens()` in `src/ui/lens.ts`), so it stands beside the total.
+  Power is shown as what a swing does (`shownPower`: plain power on the
+  damage scale times the plain swings a swing stands for, `heft`), and a part
+  of power on the same scale: the scale alone reads power times speed's
+  growth, so the Power shown fell with every level (the idle audit,
+  2026-12-16). What a level gives is read off the climber a level on
+  (`levelGains` in `store/upgrades.ts`), never off a growth times today's
+  scale, and the Codex's monsters are on the fights' scales (`figuresAt`).
   `hpText` and `dmgText` only write an amount whole and compact. Experience,
   gold, materials and the dials page are as they are. Saves hold none of
   these numbers (a climb underway is ended when the game opens), so the

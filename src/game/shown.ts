@@ -2,24 +2,31 @@
  * How the parts of a climber's numbers are shown. Health, damage and armor are small in the fights themselves (the
  * fights' scales, `REAL_FIGHTS`, `REAL_DAMAGE` and `REAL_ARMOR` in data/classes.ts), so what a fight counts is shown as
  * it is. Only a part of a climber's plain total (a level's growth, a gear line's size) still needs a factor to stand
- * beside the total: the climber's own, which its stats carry. Nothing in a fight reads this.
+ * beside the total: the climber's own, which its stats carry. Power is shown as what a swing does (`shownPower`).
+ * Nothing in a fight reads this.
  */
 
+import { swingOf } from './data';
 import type { HeroStats } from './types';
 
 /** What a part of each plain total is times to be shown beside the climber's total of it. */
 export interface Shown {
   /** For a part of the climber's plain health or regen (`hpScale`). */
   part: number;
-  /** For the climber's plain power, or a part of it: the scale its hits are on (`dmgScale`). */
+  /**
+   * For the climber's plain power, or a part of it: what a swing of it does, the scale its hits are on (`dmgScale`)
+   * times the plain swings a swing stands for (`swingOf`). With the scale alone the Power shown fell with every level:
+   * the scale reads power times speed's growth, so growth in speed shrank it (the idle audit, 2026-12-16). A swing's
+   * damage is what the room shows, and it grows with the climber.
+   */
   power: number;
   /** For a part of the climber's plain armor: the armor it has over what that armor weighs. */
   armor: number;
 }
 
-export function shownOf(stats: Pick<HeroStats, 'armor' | 'armorWeight' | 'hpScale' | 'dmgScale'>): Shown {
+export function shownOf(stats: Pick<HeroStats, 'armor' | 'armorWeight' | 'hpScale' | 'dmgScale' | 'speed'>): Shown {
   const weight = stats.armorWeight ?? stats.armor;
-  return { part: stats.hpScale ?? 1, power: stats.dmgScale ?? 1, armor: weight > 0 ? stats.armor / weight : 1 };
+  return { part: stats.hpScale ?? 1, power: (stats.dmgScale ?? 1) * swingOf(stats.speed).heft, armor: weight > 0 ? stats.armor / weight : 1 };
 }
 
 /** An amount as shown: whole, and never nothing for something (a hit of 0.3 is a 1). */
@@ -39,4 +46,9 @@ export function shownPart(stat: string, raw: number, by: Shown): number {
   if (stat === 'power') return raw * by.power;
   if (stat === 'armor') return raw * by.armor;
   return raw;
+}
+
+/** The climber's Power as shown: what one swing does before armor (its plain power on the fights' scale, times the plain swings a swing stands for). */
+export function shownPower(stats: Pick<HeroStats, 'power' | 'dmgScale' | 'speed'>): number {
+  return stats.power * (stats.dmgScale ?? 1) * swingOf(stats.speed).heft;
 }

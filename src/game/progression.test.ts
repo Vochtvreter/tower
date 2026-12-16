@@ -153,7 +153,8 @@ describe('wisdom and luck checks', () => {
       // Some wisdom earns more experience a minute than none (and some luck more gold).
       expect(Math.max(...sw.rows[b].slice(1, -1).map((r) => r.value))).toBeGreaterThan(sw.rows[b][0].value);
     }
-  });
+      // It plays a journey: two seconds here, over the usual five on a busy runner.
+  }, 60_000);
 });
 
 describe('progression', () => {
