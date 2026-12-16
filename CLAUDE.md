@@ -1207,6 +1207,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - The alchemist (`docs/specs/alchemy.md`, the owner's answer to the late
   piles of experience and gold): every rule in `src/game/alchemy.ts`, numbers
   in `data/alchemy.ts` (family 'alchemy'), the page `src/ui/UpgradesAlchemy.tsx`.
+  The page is read at a glance (the owner's ask, 2026-12-16): stations along
+  the top, a shelf of tiles that show only state, and one panel for what is
+  picked with every button in it. Keep buttons off the tiles, and put a new
+  thing the alchemist does in a station or the panel.
   It opens with the first clear (`alchemyOpen`). Knowledge is condensed from
   experience and gold priced from an ordinary kill at the climber's frontier
   (`frontierKill`, `knowPrice`), so it follows what the climber earns and an

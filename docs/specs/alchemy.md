@@ -155,3 +155,13 @@ sold a whole set's levels at its door.
 - 2026-12-13: A16, the still (simulation, absence, bot, page, tests); an
   hour a brew and `BREW_STILLS`. A17, timed condensing. A18 and A19, the
   drinks for drops, gold and experience, and the recipe book.
+- 2026-12-16: the page laid out to be read at a glance (the owner's ask after
+  the idle audit: "hard to understand at a glance"; three mockups, the shelf
+  built). No rule or number changed. Three stations along the top in the
+  order things flow (knowledge, the still, the recipe book); a shelf of tiles
+  that show only a potion's state (what it gives, how many are held, a bar
+  while it works); one panel for what is picked, which holds every button.
+  An unknown recipe is a tile and research starts from it, with its tower's
+  materials and what is held of each. Keep up is a switch; a cost is red,
+  with what is held, only while it is short. On a phone held upright the
+  panel opens under the picked tile's row.
