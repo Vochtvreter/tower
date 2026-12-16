@@ -9,7 +9,7 @@ import { useRef, useState } from 'preact/hooks';
 import { BELLOWS_STEP, RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MAT_NAME, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, TOWERS } from '../game/data';
 import type { PotionId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
-import { upgradeCost, upgradeLevel, upgradeMax, upgradeProblem, brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseLeft, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen } from '../game/sim';
+import { upgradeCost, upgradeLevel, upgradeMax, upgradeProblem, brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseLeft, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, potionWords, recipeOpen } from '../game/sim';
 import type { Character } from '../game/types';
 import { alchemyUpgrade, alchemyBrew, alchemyResearch, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
@@ -17,7 +17,6 @@ import { MatIcon } from './UpgradesGear';
 import { Sprite } from './Sprite';
 
 const ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid', plenty: 'potionPlenty', sage: 'potionSage', gilt: 'potionGilt', seeker: 'potionSeeker' };
-const GIVES: Record<string, string> = { health: 'health', armor: 'armor', power: 'power', speed: 'speed', skills: 'skill damage', drops: 'material drops', gold: 'gold', xp: 'experience', stones: 'stones from kills' };
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 const minutes = (s: number) => {
@@ -274,7 +273,7 @@ function Recipe({ c, id }: { c: Character; id: PotionId }) {
   const why = brewProblem(c, id);
   const drinkWhy = drinkProblem(c, id);
   const next = level < MASTERY_MAX ? masteryBrews(level + 1) : null;
-  const gives = `+${pct(potionShare(c, id))} ${GIVES[def.gives]}`;
+  const gives = `+${pct(potionShare(c, id))} ${potionWords(c, id)}`;
   if (!open)
     return (
       <div
