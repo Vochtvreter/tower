@@ -7,10 +7,10 @@
 
 import {
   BAND_GOLD, BELLOWS_CHEST, BELLOWS_GOLD, BELLOWS_STEP, STILLS, BREW_QUEUE, BREW_SECONDS, BREW_SPEED, BREW_STILLS, CONDENSE_SECONDS, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
-  KNOW_SHELF, MAT_NAME, RESEARCH_BATCH, RESEARCH_SECONDS, RESEARCH_SLOTS, SET_ONE_ORDER, TOWER_MATS, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
+  KNOW_SHELF, MAT_NAME, ADDITIONS, ADDITION_IDS, ADD_COST, JOURNAL_KEPT, RESEARCH_BATCH, RESEARCH_SECONDS, RESEARCH_SLOTS, SET_ONE_ORDER, TOWER_MATS, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
   TOWERS, TOWER_ORDER, TOWER_TUNE, floorDepth, rewardSteps, tuningChanges,
 } from './data';
-import type { PotionGives, PotionId } from './data';
+import type { PotionDef, PotionGives, PotionId } from './data';
 import type { Alchemy, Character } from './types';
 
 /** A climber's alchemy, made the first time it is needed. */
@@ -95,9 +95,17 @@ export function tickResearch(c: Character, dt: number) {
   a.research.left -= dt;
   if (a.research.left > 0) return;
   const known = (a.known ??= []);
-  const found = discoveries(known, a.research.mats);
+  const mats = a.research.mats;
+  const found = discoveries(known, mats);
   known.push(...found);
   a.found = found;
+  // A chest material studied teaches its addition, whatever it was studied with.
+  const adds = mats.filter((m) => ADDITIONS[m] && !a.adds?.includes(m));
+  if (adds.length) (a.adds ??= []).push(...adds);
+  const studied = (a.studied ??= []);
+  for (const m of mats) if (!studied.includes(m)) studied.push(m);
+  (a.journal ??= []).unshift({ mats: [...mats], found: [...found], adds });
+  a.journal.length = Math.min(a.journal.length, JOURNAL_KEPT);
   delete a.research;
 }
 
@@ -310,7 +318,44 @@ export function brewProblem(c: Character, id: PotionId): string | null {
   const cost = brewCost(id);
   if ((a?.know ?? 0) < cost.know) return 'Brewing takes a knowledge: condense some first.';
   for (const [m, n] of Object.entries(cost.mats)) if ((c.mats[m] ?? 0) < n) return `Brewing takes ${n} ${MAT_NAME[m] ?? m}.`;
+  const plus = additionOf(c, id);
+  // The addition's own material on top of what the recipe takes of it (the Seeker's Philter and the Moon Prism).
+  if (plus && (c.mats[plus] ?? 0) < ADD_COST + (cost.mats[plus] ?? 0)) return `Its addition takes ${ADD_COST} ${MAT_NAME[plus] ?? plus}${cost.mats[plus] ? ' more' : ''}.`;
   return null;
+}
+
+/** The additions the climber knows, in tower order. */
+export function knownAdditions(c: Pick<Character, 'alchemy'>): string[] {
+  return ADDITION_IDS.filter((m) => c.alchemy?.adds?.includes(m));
+}
+
+/** The addition set on a recipe (a known one), or null. */
+export function additionOf(c: Pick<Character, 'alchemy'>, id: PotionId): string | null {
+  const m = c.alchemy?.plus?.[id];
+  return m && c.alchemy?.adds?.includes(m) ? m : null;
+}
+
+/** Set, or with null take off, the addition every next brew of a recipe gets. Bottles already made keep theirs. */
+export function setAddition(c: Character, id: PotionId, mat: string | null): boolean {
+  const a = alchemyOf(c);
+  if (mat === null) {
+    if (a.plus) delete a.plus[id];
+    return true;
+  }
+  if (!ADDITIONS[mat] || !a.adds?.includes(mat) || !recipeOpen(c, id)) return false;
+  (a.plus ??= {})[id] = mat;
+  return true;
+}
+
+/** Bottles of a recipe on the shelf that carry an addition. */
+export function infusedOf(c: Pick<Character, 'alchemy'>, id: PotionId): number {
+  return Object.values(c.alchemy?.infused?.[id] ?? {}).reduce((s, n) => s + n, 0);
+}
+
+/** The additions working in a recipe's potion now. */
+export function additionsWorking(c: Pick<Character, 'alchemy'>, id: PotionId): string[] {
+  const t = c.alchemy?.plusActive?.[id];
+  return t ? ADDITION_IDS.filter((m) => (t[m] ?? 0) > 0) : [];
 }
 
 /** Set a brew at the still: paid now, on the shelf once it has brewed (`tickBrews`). */
@@ -320,13 +365,19 @@ export function brew(c: Character, id: PotionId): boolean {
   const cost = brewCost(id);
   a.know -= cost.know;
   for (const [m, n] of Object.entries(cost.mats)) c.mats[m] -= n;
-  a.still.push({ id, left: brewSeconds(c) });
+  const plus = additionOf(c, id);
+  if (plus) c.mats[plus] -= ADD_COST;
+  a.still.push(plus ? { id, left: brewSeconds(c), plus } : { id, left: brewSeconds(c) });
   return true;
 }
 
 /** A brew done: onto the shelf, counted toward its recipe's mastery. */
-function brewed(c: Character, id: PotionId) {
+function brewed(c: Character, id: PotionId, plus?: string) {
   const a = alchemyOf(c);
+  if (plus && ADDITIONS[plus]) {
+    const t = ((a.infused ??= {})[id] ??= {});
+    t[plus] = (t[plus] ?? 0) + 1;
+  }
   const before = masteryOf(c, id);
   a.shelf[id] = (a.shelf[id] ?? 0) + 1;
   a.brewed[id] = (a.brewed[id] ?? 0) + 1;
@@ -350,7 +401,10 @@ export function tickBrews(c: Character, dt: number) {
     time -= passed;
     if (passed < soonest) return;
     for (let i = 0; i < Math.min(stills(c), still.length); ) {
-      if (still[i].left <= 0) brewed(c, still.splice(i, 1)[0].id as PotionId);
+      if (still[i].left <= 0) {
+        const done = still.splice(i, 1)[0];
+        brewed(c, done.id as PotionId, done.plus);
+      }
       else i++;
     }
   }
@@ -383,10 +437,29 @@ export function drinkProblem(c: Character, id: PotionId): string | null {
 export function drink(c: Character, id: PotionId): boolean {
   if (drinkProblem(c, id)) return false;
   const a = alchemyOf(c);
-  a.shelf[id]--;
   if (!(a.active[id] > 0)) a.rev++;
-  a.active[id] = (a.active[id] ?? 0) + POTION_SECONDS;
+  a.active[id] = (a.active[id] ?? 0) + uncork(a, id);
   return true;
+}
+
+/**
+ * Take a bottle of a recipe off the shelf (there is one) and say how many seconds of climbing it adds. One that
+ * carries an addition is taken first, the recipe's set addition before another: Sealing Wax makes it last longer,
+ * any other addition works for the bottle's time.
+ */
+function uncork(a: Alchemy, id: string): number {
+  a.shelf[id]--;
+  const t = a.infused?.[id];
+  const set = a.plus?.[id];
+  const plus = t && (set && (t[set] ?? 0) > 0 ? set : ADDITION_IDS.find((m) => (t[m] ?? 0) > 0));
+  if (!t || !plus) return POTION_SECONDS;
+  if (--t[plus] <= 0) delete t[plus];
+  const def = ADDITIONS[plus];
+  if (def.gives === 'lasts') return POTION_SECONDS * (1 + def.size());
+  const on = ((a.plusActive ??= {})[id] ??= {});
+  if (!((on[plus] ?? 0) > 0)) a.rev++;
+  on[plus] = (on[plus] ?? 0) + POTION_SECONDS;
+  return POTION_SECONDS;
 }
 
 /** Whether a recipe is kept up: when its potion runs out the climber drinks the next from the shelf, live and away. */
@@ -402,7 +475,8 @@ export function setKeep(c: Character, id: PotionId, on: boolean) {
 export function potionCover(c: Pick<Character, 'alchemy'>, id: PotionId): number {
   const a = c.alchemy;
   if (!a) return 0;
-  return (a.active[id] ?? 0) + (a.keep[id] ? (a.shelf[id] ?? 0) * POTION_SECONDS : 0);
+  const lasts = Object.entries(a.infused?.[id] ?? {}).reduce((s, [m, n]) => s + (ADDITIONS[m]?.gives === 'lasts' ? n * ADDITIONS[m].size() : 0), 0);
+  return (a.active[id] ?? 0) + (a.keep[id] ? ((a.shelf[id] ?? 0) + lasts) * POTION_SECONDS : 0);
 }
 
 /** The potions working now run on for `dt` seconds of climbing; one that runs out is followed by the next if kept up. */
@@ -412,9 +486,17 @@ export function tickPotions(c: Character, dt: number) {
   for (const id in a.active) {
     let left = a.active[id] - dt;
     // A long stretch (time away paid at once) may drink several in turn.
-    while (left <= 0 && a.keep[id] && (a.shelf[id] ?? 0) > 0) {
-      a.shelf[id]--;
-      left += POTION_SECONDS;
+    // An addition's time runs with its potion's, before the next bottle adds to it.
+    const on = a.plusActive?.[id];
+    if (on) for (const m in on) on[m] -= dt;
+    while (left <= 0 && a.keep[id] && (a.shelf[id] ?? 0) > 0) left += uncork(a, id);
+    if (on || a.plusActive?.[id]) {
+      const t = a.plusActive![id];
+      for (const m in t) if (!(t[m] > 0) || left <= 0) {
+        delete t[m];
+        a.rev++;
+      }
+      if (!Object.keys(t).length) delete a.plusActive![id];
     }
     if (left > 0) a.active[id] = left;
     else {
@@ -426,7 +508,7 @@ export function tickPotions(c: Character, dt: number) {
 
 /** What the potions working now give: a share of each stat, of skill damage, and of drops, gold and experience. All 0 with none. */
 export type PotionPowers = Record<PotionGives, number>;
-export const NO_POTIONS: PotionPowers = { health: 0, armor: 0, power: 0, speed: 0, skills: 0, drops: 0, gold: 0, xp: 0, stones: 0 };
+export const NO_POTIONS: PotionPowers = { health: 0, armor: 0, power: 0, speed: 0, skills: 0, drops: 0, gold: 0, xp: 0, stones: 0, crit: 0, haste: 0 };
 const KEPT = new WeakMap<Alchemy, { rev: number; tuning: number; powers: PotionPowers }>();
 
 /** The working potions' powers, kept until a potion starts or ends, a mastery is reached or a dial changes. */
@@ -436,9 +518,42 @@ export function potionPowers(c: Pick<Character, 'alchemy'>): PotionPowers {
   const kept = KEPT.get(a);
   if (kept && kept.rev === a.rev && kept.tuning === tuningChanges()) return kept.powers;
   const powers = { ...NO_POTIONS };
-  for (const id of POTION_IDS) if ((a.active[id] ?? 0) > 0) powers[POTIONS[id].gives] += potionShare(c, id);
+  const plus = new Set<string>();
+  for (const id of POTION_IDS) {
+    if (!((a.active[id] ?? 0) > 0)) continue;
+    const def: PotionDef = POTIONS[id];
+    powers[def.gives] += potionShare(c, id);
+    if (def.also) powers[def.also] += potionShare(c, id);
+    // What was added to the bottles working: each addition counts once however many potions carry it.
+    for (const m in a.plusActive?.[id] ?? {}) if ((a.plusActive![id][m] ?? 0) > 0) plus.add(m);
+  }
+  for (const m of plus) {
+    const def = ADDITIONS[m];
+    if (def && def.gives !== 'lasts') powers[def.gives] += def.size();
+  }
   KEPT.set(a, { rev: a.rev, tuning: tuningChanges(), powers });
   return powers;
+}
+
+const GIVES_WORDS: Record<PotionGives, string> = { health: 'health', armor: 'armor', power: 'power', speed: 'speed', skills: 'skill damage', drops: 'material drops', gold: 'gold', xp: 'experience', stones: 'stones from kills', crit: 'crit chance', haste: 'skill haste' };
+
+/** What an addition does, in words: "+5% crit chance", "lasts 50% longer". */
+export function additionWords(mat: string): string {
+  const def = ADDITIONS[mat];
+  if (!def) return '';
+  const pct = `${Math.round(def.size() * 1000) / 10}%`;
+  return def.gives === 'lasts' ? `lasts ${pct} longer` : `+${pct} ${GIVES_WORDS[def.gives]}`;
+}
+
+/**
+ * What a potion strengthens, in words for this climber, after its share ("+50% ..."). A drink for drops and stones
+ * says nothing of stones until the climber has a Pentagram to set them in (the owner's call: what does not exist
+ * yet is not mentioned).
+ */
+export function potionWords(c: Pick<Character, 'penta'>, id: PotionId): string {
+  const def: PotionDef = POTIONS[id];
+  if (def.gives === 'stones' && def.also) return c.penta ? `${GIVES_WORDS[def.also]}, stones from kills too` : GIVES_WORDS[def.also];
+  return def.also ? `${GIVES_WORDS[def.gives]} and ${GIVES_WORDS[def.also]}` : GIVES_WORDS[def.gives];
 }
 
 /** Put right a stored alchemy: whole numbers, known recipes only, nothing below zero. */
@@ -465,7 +580,11 @@ export function repairAlchemy(c: Character) {
   if (Array.isArray(raw.still))
     for (const b of raw.still as unknown[]) {
       const id = (b as { id?: unknown })?.id;
-      if (typeof id === 'string' && (POTION_IDS as readonly string[]).includes(id)) still.push({ id, left: Math.min(brewSeconds(), num((b as { left?: unknown }).left) || brewSeconds()) });
+      if (typeof id === 'string' && (POTION_IDS as readonly string[]).includes(id)) {
+        const plus = (b as { plus?: unknown }).plus;
+        const left = Math.min(brewSeconds(), num((b as { left?: unknown }).left) || brewSeconds());
+        still.push(typeof plus === 'string' && ADDITIONS[plus] ? { id, left, plus } : { id, left });
+      }
     }
   // The book: a save from before it (no `known`) keeps every recipe it could brew then, the first five whose tower
   // it had reached; the recipes added with the book are researched like any (alchemy.md, A19).
@@ -479,12 +598,52 @@ export function repairAlchemy(c: Character) {
     if (mats.length) researching = { mats, left: Math.min(researchSeconds(mats.length), num(r.left) || researchSeconds(mats.length)) };
   }
   const found = Array.isArray(raw.found) ? POTION_IDS.filter((id) => (raw.found as unknown[]).includes(id)) : undefined;
+  // What research has been through. A save from before the journal says only what is known: the materials of the
+  // recipes in its book were studied, and nothing more can be told.
+  const strings = (v: unknown, ok: (m: string) => boolean) => (Array.isArray(v) ? [...new Set((v as unknown[]).filter((m): m is string => typeof m === 'string' && ok(m)))] : []);
+  const isMat = (m: string) => researchMats().includes(m);
+  const studied = Array.isArray(raw.studied) ? strings(raw.studied, isMat) : researchMats().filter((m) => known.some((id) => m in POTIONS[id].mats));
+  const adds = strings(raw.adds, (m) => !!ADDITIONS[m]);
+  for (const m of adds) if (!studied.includes(m)) studied.push(m);
+  const journal: NonNullable<Alchemy['journal']> = [];
+  if (Array.isArray(raw.journal))
+    for (const e of (raw.journal as unknown[]).slice(0, JOURNAL_KEPT)) {
+      const r = e as { mats?: unknown; found?: unknown; adds?: unknown } | null;
+      const mats = strings(r?.mats, isMat);
+      if (mats.length) journal.push({ mats, found: strings(r?.found, (m) => (POTION_IDS as readonly string[]).includes(m)), adds: strings(r?.adds, (m) => !!ADDITIONS[m]) });
+    }
+  const plus: Record<string, string> = {};
+  if (raw.plus && typeof raw.plus === 'object') for (const id of known) {
+    const m = (raw.plus as Record<string, unknown>)[id];
+    if (typeof m === 'string' && adds.includes(m)) plus[id] = m;
+  }
+  const shelf = table(raw.shelf, true);
+  const active = table(raw.active, false);
+  // Bottles with an addition: never more than the shelf holds; an addition works no longer than its potion.
+  const nested = (t: unknown, cap: (id: string) => number, whole: boolean) => {
+    const out: Record<string, Record<string, number>> = {};
+    if (t && typeof t === 'object') for (const id of POTION_IDS) {
+      const row = (t as Record<string, unknown>)[id];
+      let room = cap(id);
+      if (!row || typeof row !== 'object' || !(room > 0)) continue;
+      for (const m of ADDITION_IDS) {
+        const v = Math.min(whole ? room : cap(id), whole ? Math.floor(num((row as Record<string, unknown>)[m])) : num((row as Record<string, unknown>)[m]));
+        if (!(v > 0)) continue;
+        (out[id] ??= {})[m] = v;
+        if (whole) room -= v;
+      }
+    }
+    return out;
+  };
+  const infused = nested(raw.infused, (id) => shelf[id] ?? 0, true);
+  const plusActive = nested(raw.plusActive, (id) => active[id] ?? 0, false);
+  const some = (t: object) => Object.keys(t).length > 0;
   const cond = Math.floor(num(raw.condensing));
   const condenseLeft = Math.min(condenseSeconds(), num(raw.condenseLeft) || condenseSeconds());
   const level = (v: unknown, max: number) => Math.min(max, Math.floor(num(v)));
   const bellows = level(raw.bellows, upgradeMax('bellows'));
   const more = level(raw.stills, upgradeMax('stills'));
-  c.alchemy = { ...(bellows > 0 ? { bellows } : {}), ...(more > 0 ? { stills: more } : {}), ...(cond > 0 ? { condensing: cond, condenseLeft } : {}), ...(researching ? { research: researching } : {}), ...(found ? { found } : {}), known, know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf: table(raw.shelf, true), active: table(raw.active, false), keep, brewed: table(raw.brewed, true), still: still.slice(0, Math.max(BREW_QUEUE, 1)), rev: Math.floor(num(raw.rev)) };
+  c.alchemy = { ...(bellows > 0 ? { bellows } : {}), ...(more > 0 ? { stills: more } : {}), ...(cond > 0 ? { condensing: cond, condenseLeft } : {}), ...(researching ? { research: researching } : {}), ...(found ? { found } : {}), ...(studied.length ? { studied } : {}), ...(adds.length ? { adds } : {}), ...(journal.length ? { journal } : {}), ...(some(plus) ? { plus } : {}), ...(some(infused) ? { infused } : {}), ...(some(plusActive) ? { plusActive } : {}), known, know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf, active, keep, brewed: table(raw.brewed, true), still: still.slice(0, Math.max(BREW_QUEUE, 1)), rev: Math.floor(num(raw.rev)) };
 }
 
 /** The recipes there were before the book: a save from then knows those whose tower it had reached. */

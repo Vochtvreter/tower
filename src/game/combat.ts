@@ -29,6 +29,7 @@ import {
   FINAL_FURY,
   FINAL_MEND,
   FINAL_PHASES,
+  FINAL_PRESS,
   FINAL_STACKS,
   FINAL_TIMEOUT,
   FINAL_VENOM,
@@ -48,7 +49,7 @@ import type { TowerRule } from './data';
 import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
 import { rand, spread } from './random';
 import { ranked, skillNumbers, uses } from './skills';
-import { boonOf, hero, moonRisen } from './character';
+import { boonOf, deedsOf, hero, moonRisen } from './character';
 import { potionPowers } from './alchemy';
 import { earn, keep } from './away';
 import { dropMaterials, dropsOf } from './gear';
@@ -63,6 +64,16 @@ function guardOf(c: Character, e: Enemy): number {
   if (!e.final) return 1;
   const phase = e.phase ?? 1;
   return hasKeystone(c, phase) ? 1 : (FINAL_PHASES[phase - 1]?.guard ?? 1);
+}
+
+/** How many times the first blow's a keyless Venom's or Echo's pressure stands at: it grows `FINAL_PRESS` of the first with every blow of the phase. */
+function pressOf(e: Enemy): number {
+  return 1 + FINAL_PRESS * Math.max(0, (e.press ?? 1) - 1);
+}
+
+/** How much tougher and harder-hitting the Unsealed is in the phase it stands in (`tough`, `blow` in `FINAL_PHASES`); 1 for anything else, the Unsealed Reborn too. */
+function phaseStep(e: Enemy, what: 'tough' | 'blow'): number {
+  return e.final && !e.moon ? (FINAL_PHASES[(e.phase ?? 1) - 1]?.[what] ?? 1) : 1;
 }
 
 /**
@@ -143,9 +154,12 @@ function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false,
   const wanting = e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'weighing' ? Math.max(0, 1 - FINAL_WEIGH * (e.press ?? 0) * edge.tip) : 1;
   const raw = stats.power * execute * open * mult * (crit ? (edge.crit || CRIT_MULT) + stats.critOver : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting * soulOf(g.run, stonePowers(c)) * pactEdge(g.run, c, e);
   // The hit on the plain scale, as armor weighs it, and then on the fights' own (`dmgScale`).
-  const plain = raw * heft * (1 - blockShare(armorOf(e) * (1 - edge.sunder), raw)) * guardOf(c, e) * shellOf(e);
+  const plain = raw * heft * (1 - blockShare(armorOf(e) * (1 - edge.sunder), raw)) * (guardOf(c, e) / phaseStep(e, 'tough')) * shellOf(e);
   const dmg = Math.max(1, Math.round(plain * (stats.dmgScale ?? 1)));
   if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
+  // The hardest hit, for the end screen.
+  const deeds = deedsOf(c);
+  if (dmg > deeds.hit) deeds.hit = dmg;
   return { dmg, crit, plain };
 }
 
@@ -508,7 +522,7 @@ export function echoBlow(g: Game, run: Run, stats: HeroStats) {
   if (!e) return;
   const c = hero(g);
   // Each echo is louder than the last, unless Stillness holds it to a murmur.
-  shock(g, run, stats, e, FINAL_ECHO * (hasKeystone(c, 5) ? perkVs(c, e).echo : (e.press ?? 1)), 'The echo');
+  shock(g, run, stats, e, FINAL_ECHO * (hasKeystone(c, 5) ? perkVs(c, e).echo : pressOf(e)), 'The echo');
 }
 
 /**
@@ -518,7 +532,7 @@ export function echoBlow(g: Game, run: Run, stats: HeroStats) {
 function envenom(c: Character, run: Run, e: Enemy, edge: PerkEdge, maxHp: number) {
   // The final boss's poison is a share of the climber's own health a second, so it presses every build alike.
   // Without Clean Blood each stack is stronger than the last (`press`); with it they stay as weak as the first, cut.
-  const dps = Math.max(1, Math.round((e.final ? maxHp * FINAL_VENOM * (hasKeystone(c, 2) ? 1 : (e.press ?? 1)) : e.power * VENOM_SHARE) * edge.venom));
+  const dps = Math.max(1, Math.round((e.final ? maxHp * FINAL_VENOM * (hasKeystone(c, 2) ? 1 : pressOf(e)) : e.power * VENOM_SHARE) * edge.venom));
   if (!run.poison) pushFx(run, 'hero', 'poison', 'Poisoned');
   if (ruleOf(run) === 'stacking') {
     const stacks = run.poison ? [...(run.poison.stacks ?? [{ dps: run.poison.dps, time: run.poison.time }])] : [];
@@ -607,7 +621,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
   // The Hourstone slows the fury's count.
   const fury = furyOf(((e.age ?? 0) - (e.calmed ?? 0)) * edge.fury * (e.final ? FINAL_FURY : 1) * (1 - stones.hour));
   // What only the tainted bring: Warding softens them, and the Toll's blows are heavy.
-  const taint = edge.soften * (phase?.id === 'toll' ? TOLL_POWER : 1);
+  const taint = edge.soften * (phase?.id === 'toll' ? TOLL_POWER : 1) * phaseStep(e, 'blow');
   const raw = Math.round(e.power * fury * 2 ** (e.rage ?? 0) * spread(g, HIT_SPREAD) * (heavy ? ENEMY_HEAVY_MULT : 1) * (e.weak > 0 ? 1 - n.warcry : 1) * (parried ? 1 - n.riposteSoften : 1) * taint * (1 - pactPowers(c).dread) * big * moonMore(run, e, moon === 'marked') * ((run.hallowed ?? 0) > 0 ? 1 - ranked(stats.ranks, 'ground') : 1));
   // Armor weighs each hit against the usual one at this depth: small bites are mostly stopped, big slams mostly not.
   // Fury is left out, so armor keeps its grip as a fight drags on.

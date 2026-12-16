@@ -6,6 +6,7 @@ import type {
   ClassId,
   ClimbRecord,
   Craving,
+  Deeds,
   Game,
   Piece,
   Save,
@@ -230,9 +231,27 @@ function repairProgress(c: Character) {
   else delete c.firsts;
   if (typeof c.newClear !== 'string' || !c.towers[c.newClear]?.cleared) delete c.newClear;
   repairAlchemy(c);
+  repairDeeds(c);
   if (c.climbed !== undefined && !(typeof c.climbed === 'number' && Number.isFinite(c.climbed) && c.climbed >= 0)) delete c.climbed;
   // Nor does the clear under the summit wait to be seen once the summit has fallen: it said the summit waits.
   if (moonRisen(c) && c.newClear === SUMMIT.requires) delete c.newClear;
+}
+
+/** A climber's deeds as saved, put right: every counter a number, and a first clear only of a stage it has cleared. */
+function repairDeeds(c: Character) {
+  if (c.deeds === undefined) return;
+  if (!isObject(c.deeds)) {
+    delete c.deeds;
+    return;
+  }
+  const raw = c.deeds as unknown as Record<string, unknown>;
+  const count = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+  const fellTo = Object.fromEntries(Object.entries(isObject(raw.fellTo) ? raw.fellTo : {}).filter(([, n]) => count(n) > 0)) as Record<string, number>;
+  const at: Deeds['at'] = {};
+  for (const [stage, v] of Object.entries(isObject(raw.at) ? raw.at : {})) {
+    if (c.towers[stage]?.cleared && Array.isArray(v) && v.length === 2) at[stage] = [count(v[0]), count(v[1])];
+  }
+  c.deeds = { since: count(raw.since), climbs: count(raw.climbs), falls: count(raw.falls), kills: count(raw.kills), bosses: count(raw.bosses), gold: count(raw.gold), chests: count(raw.chests), hit: count(raw.hit), fellTo, at };
 }
 
 /** A climber from before `CHEST_SINCE`: for each tower it has cleared, the chest material the tiers its pieces have not taken there still cost. */

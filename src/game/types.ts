@@ -99,6 +99,30 @@ export interface Character {
   alchemy?: Alchemy;
   /** Game seconds this climber has spent climbing, live and away, counted since it was first kept (the act's ending shows it, blood-moon.md B22). Missing until the first climb ends. */
   climbed?: number;
+  /** What this climber has done, for the end screen (`deedsOf` in character.ts): counted since it was first kept. Missing until the first. */
+  deeds?: Deeds;
+}
+
+/** A climber's deeds: the counters the end screen shows (`src/endStats.ts`). Plain data; nothing in a fight reads them. */
+export interface Deeds {
+  /** The game seconds this climber had climbed when its deeds were first kept (0 for one counted from its first climb). */
+  since: number;
+  /** Climbs ended, attempts on a final boss counted, live and away. */
+  climbs: number;
+  /** Climbs that ended with the climber felled. */
+  falls: number;
+  kills: number;
+  /** Tower bosses and final bosses felled. */
+  bosses: number;
+  /** Gold earned by climbing: kills, chests and floor rewards. */
+  gold: number;
+  chests: number;
+  /** The hardest hit dealt, as the fights count it. */
+  hit: number;
+  /** Falls by the name of the monster that struck last. */
+  fellTo: Record<string, number>;
+  /** Each stage's first clear, by stage id: the game seconds climbed by then (`climbed`) and the climber's level. */
+  at: Record<string, [climbed: number, level: number]>;
 }
 
 /** A climber's alchemy (`alchemy.ts`): plain data, by recipe id (`POTIONS`). */
@@ -120,13 +144,25 @@ export interface Alchemy {
   research?: { mats: string[]; left: number };
   /** What the last research found (recipe ids; empty when it found nothing), until the next starts. */
   found?: string[];
+  /** Every material ever put into research. Missing on a save from before the journal: see `repairAlchemy`. */
+  studied?: string[];
+  /** The researches done, newest first (`JOURNAL_KEPT` at most): what was studied, the recipes and the additions it found. */
+  journal?: { mats: string[]; found: string[]; adds: string[] }[];
+  /** Additions known (chest materials researched, `ADDITIONS`). */
+  adds?: string[];
+  /** The addition set on a recipe: every brew of it takes that chest material too. */
+  plus?: Record<string, string>;
+  /** Bottles on the shelf that carry an addition, by recipe and addition (they are counted in `shelf` too). */
+  infused?: Record<string, Record<string, number>>;
+  /** Game seconds of climbing each working addition has left, by recipe and addition. */
+  plusActive?: Record<string, Record<string, number>>;
   /** The alchemist's upgrades, bought with what chests hold (`buyUpgrade`): levels of bellows, and stills beyond the first. */
   bellows?: number;
   stills?: number;
   /** Brews made of each recipe (its mastery). */
   brewed: Record<string, number>;
   /** The still: brews paid for and waiting, in order; the first is brewing, with `left` game seconds to go. */
-  still: { id: string; left: number }[];
+  still: { id: string; left: number; plus?: string }[];
   /** Bumped when a potion starts or ends or a mastery is reached, so `heroStats` notices. */
   rev: number;
 }
@@ -165,6 +201,8 @@ export interface Penta {
   rev: number;
   /** Moon Chisels held: each carves one shard to a colour picked (`carve`). A chest's bonus under the moon. */
   chisels?: number;
+  /** The player's switch: a stone that is spare as it drops is ground on the spot (`setAuto`, `findStone`). */
+  auto?: boolean;
   /** What the last grind took, until dust is next spent (`undoGrind`). */
   ground?: Stone[];
   /** How the shards are turned to light the most (`settle`): an index into the turns of four shards per place,

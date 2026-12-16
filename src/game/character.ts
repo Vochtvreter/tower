@@ -1,7 +1,7 @@
 /** The climber: who is playing, and the XP and points of a level. */
 
 import { CLASSES, CLASS_IDS, STAGES, SUMMIT, TOWER_ORDER, LEVEL_CAP, MOON_LEVEL_CAP, LUCK_KNEE, LUCK_MAX, POINTS_PER_LEVEL, WARP_START, WISDOM_KNEE, WISDOM_MAX, xpToNext } from './data';
-import type { BoonId, Character, ClassId, Game, Rift, Save } from './types';
+import type { BoonId, Character, ClassId, Deeds, Game, Rift, Save } from './types';
 import { POINT_IDS } from './types';
 import { tidySkills } from './skills';
 
@@ -47,6 +47,11 @@ export function levelsReady(c: Character): number {
   let n = 0;
   for (let xp = c.xp, l = c.level; l < levelCap(c) && xp >= xpToNext(l); l++, n++) xp -= xpToNext(l);
   return n;
+}
+
+/** A climber's deeds, begun when first asked for (`Deeds`): the counters the end screen shows. */
+export function deedsOf(c: Character): Deeds {
+  return (c.deeds ??= { since: c.climbed ?? 0, climbs: 0, falls: 0, kills: 0, bosses: 0, gold: 0, chests: 0, hit: 0, fellTo: {}, at: {} });
 }
 
 /** Every stat point the climber's levels have given, placed or not. */

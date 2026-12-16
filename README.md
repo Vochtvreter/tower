@@ -246,14 +246,22 @@ you shop.
   towers' materials into research, and every recipe made only of them is
   found. Besides the five that strengthen the climber, three strengthen
   what the climb brings: more material drops, more gold, more experience.
-  Potions wait on a shelf; drink one, or keep a recipe up and the
+  Research has a tab of its own, with every material marked as researched
+  or not and a journal of what each research found. What only a tower's
+  chests hold can be researched too: it is then an addition, set on a
+  potion so that every brew takes one more and the bottle has a second,
+  small effect (lasts longer, a little health, crit chance, skill haste or
+  gold).
+  Potions wait on a shelf; drink one, or switch a recipe's Auto-drink on and the
   next is drunk when one runs out, away too. Every brew masters its recipe a
   little, and each mastery makes its potions stronger. It is where
   experience and gold go once levels and training run out.
 - **Time away.** The climb goes on in a tab left open, but a climber left
-  alone tires: for the first 2 hours away it earns in full, then less and
-  less, and from 4 hours on it keeps climbing and earns nothing (experience,
-  gold and drops alike; new floors still count). Both grow an hour for
+  alone earns less: after 10 minutes with no input it earns half of what it
+  does with the player there (the owner's call: a night away is a step, and
+  a warp is the fast way to power), for the first 2 hours away, then less
+  and less, and from 4 hours on it keeps climbing and earns nothing
+  (experience, gold and drops alike; new floors still count). Both grow an hour for
   every tower cleared, so with four towers down it is 6 hours and 8. Any
   input, or coming back to the tab, sets the clock back. Back after 10
   minutes or more from another tab or window (or from long enough for
@@ -284,30 +292,36 @@ you shop.
   out the imagined climbs on a vision of the tower, the tower or upgrade
   being tried floats above the climber ("Edge 7?", "+12%"), everything
   weighed is listed best first with a glow for how sure, and the stages are
-  named underneath. On waking, one list: the point move and every upgrade,
-  each with its **impact** (as a share of the climber now, "+25%";
-  "no significant impact" when it surely adds under 5%, "unclear" when
-  luck could not tell), its **wait** (now, minutes of climbing, or what it
-  needs) and its **value** (the gain for each minute waited, a climb
-  counted). Every upgrade is imagined on the same dice as the climber, climb
-  by climb, and played until luck has decided it either way; the biggest and
-  the most worth get a closer look. A level says where its point goes (or
-  which stats are alike for it). The player sorts it by best value,
-  soonest or biggest and narrows it to points, levels, skills, gear or
-  tiers. Each row is weighed alone against the climber now, so every order
-  is honest. A tap shows an upgrade in the Upgrades window, or places the
-  points; nothing is bought or placed until the player says so. The answer
-  is kept: meditating again shows it, with what has been bought since.
-  Two more views go further, each weighed on a tap: the **path** (the best
+  named underneath. On waking the answer opens on the **path**: the best
   step by value, then the best with that one bought and paid for, up to
-  five steps, each with when it can be had and what the climber is then)
-  and the **tree** (the five best first steps, each grown into its own
-  path, side by side; branches that come to the same buys join, and the
-  one that holds the most gain over 45 minutes is lit). "Follow" makes a
-  branch the path; the Upgrades window then marks its next step, and the
-  path ticks off what is bought, or says when something off it was. The
-  next climb waits until the climber rises (Rise, or Escape; closing the
-  goals goes back to the list, or rises if there is none).
+  five steps, each with its price, when it can be had and what the climber
+  is then. Under it stands everything else as rows: the point move and
+  every other upgrade, each with its **impact** (as a share of the climber
+  now, "+25%"; "no significant impact" when it surely adds under 5%,
+  "unclear" when luck could not tell), its **wait** (now, minutes of
+  climbing, or what it needs) and its price. Every upgrade is imagined on
+  the same dice as the climber, climb by climb, and played until luck has
+  decided it either way; the biggest and the most worth get a closer look.
+  A level says where its point goes (or which stats are alike for it). The
+  player sorts the rows by best value, soonest or biggest and narrows them
+  to points, levels, skills, gear or tiers. Each row is weighed alone
+  against the climber now, so every order is honest. The answer is bought
+  from: the path's next step and every row the climber can pay for has
+  **Buy**, and one button buys every step of the path that is ready, in its
+  order (an alteration, which cannot be undone, takes a second press);
+  "Use" places the points. Nothing is bought without a press, and
+  meditating stays free. A bought row stays where it stood, ticked; the
+  other rows' prices and waits follow what is left, and a gain weighed
+  before the buy is marked "~" until it is weighed again. A tap on the rest
+  of a row shows the upgrade in the Upgrades window. The answer is kept:
+  meditating again shows it, with what has been bought since. The **tree**
+  is the other view, weighed on a tap (the five best first steps, each
+  grown into its own path, side by side; branches that come to the same
+  buys join, and the one that holds the most gain over 45 minutes is lit).
+  "Follow" makes a branch the path; the Upgrades window then marks its next
+  step, and the path ticks off what is bought, or says when something off
+  it was. The next climb waits until the climber rises (Rise, or Escape;
+  closing the goals goes back to the answer, or rises if there is none).
 - **The gate.** Every climb starts and ends at the gate. Both views show it:
   the tower map as a card with the last climb's result, the room as a bar
   under the scene (the result in a few words, the first thing worth doing

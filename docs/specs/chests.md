@@ -49,8 +49,9 @@ Until now a room's chest held gold only (six floor rewards).
   `BELLOWS_GOLD` of that tower's band in gold; and a second and third still
   (`STILLS`: Whale Oil, then Moon Prisms). `buyUpgrade` in `alchemy.ts`.
 - **C8 (must).** A recipe from chest materials: the Seeker's Philter (two
-  Moon Prisms, Black Glass), under which kills drop stones half again as often
-  (not chests, not bosses). Chest materials can be researched.
+  Moon Prisms, Black Glass), a drink for drops (the owner's call, 2026-12-16):
+  commons drop half again as often, and so do stones from kills (not chests,
+  not bosses). Its words name stones only once the climber has a Pentagram. Chest materials can be researched.
 - **C9 (must).** The Pentagram's chest-only item: the Moon Chisel, a bonus of
   the blood towers' chests, carves one shard of a stone on the board to the
   colour picked (`carve`), where dust only rerolls it.

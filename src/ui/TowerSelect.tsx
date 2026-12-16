@@ -1,6 +1,6 @@
 /** The Towers screen: every tower's silhouette, its rule and whether it is open. */
 
-import { BLOOD_SUMMIT, SUMMITS, finalOf, CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, TOWER_SETS, setOf, TOWER_RULES, TOWER_TUNE, floorDepth, floorExtent, ruleText } from '../game/data';
+import { BLOOD_SUMMIT, LAST_SUMMIT, SUMMITS, finalOf, CLASSES, CROOKED_SPIRE, FINAL_BOSS, FINAL_PHASES, PERKS, SUMMIT, TOWERS, TOWER_ORDER, TOWER_SETS, setOf, TOWER_RULES, TOWER_TUNE, floorDepth, floorExtent, ruleText } from '../game/data';
 import { useLayoutEffect } from 'preact/hooks';
 import { climbing, hasKeystone, hero, towerOpen, towerPay, payAt } from '../game/sim';
 import { forecastFor } from '../forecasting';
@@ -271,9 +271,14 @@ function EndingCard() {
         <span class="pix16b blood-word" tabIndex={0} {...tipProps('The Blood Moon wanes', 'The Eclipse has fallen at the top of the Blood Needle, and the red has drained from the moon, for now. Every tower stays open, and everything you have earned is still yours.')}>
           The Blood Moon wanes
         </span>
-        <button type="button" class="btn small" data-track="ending-again" onClick={() => playEnding(true)}>
-          Watch again
-        </button>
+        <span class="final-acts">
+          <button type="button" class="btn small" data-track="ending-record" onClick={() => playEnding(true, true)}>
+            Record
+          </button>
+          <button type="button" class="btn small" data-track="ending-again" onClick={() => playEnding(true)}>
+            Watch again
+          </button>
+        </span>
       </div>
     </div>
   );
@@ -331,7 +336,7 @@ export function TowerSelect() {
           {SUMMITS.filter((s) => towerOpen(game, s.id) && shown.includes(s.requires!)).map((s) => (
             <FinalCard key={s.id} summit={s.id} />
           ))}
-          {shown === SET_TWO_ORDER && c.towers[BLOOD_SUMMIT.id]?.cleared && <EndingCard />}
+          {shown.includes(LAST_SUMMIT.requires!) && c.towers[LAST_SUMMIT.id]?.cleared && <EndingCard />}
 
           <div class="t-row">
             {shown.map((id) => {

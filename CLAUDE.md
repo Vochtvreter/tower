@@ -121,9 +121,12 @@ move its lasting rules into this file and `README.md`.
   Needle falls, with every gear rank, with the Hunt's whole tree, with the
   keystones alone and with each one left out (`--class`, `--seeds`,
   `--attempts`, `--set`). `--ladder 0.1,3,10,20` adds the share of its
-  health taken with the first k keystones at those hours of hunting: each
-  keystone should carry a climber about a phase and none should be
-  skippable. Rerun it after changing the boss's dials
+  health taken with the first k keystones at those hours of hunting: the
+  share should rise with every keystone and every hour, with no phase a
+  wall and none falling by itself (the owner's rule, 2026-12-16: a keystone
+  helps, it does not unlock; each phase is tougher than the last, `tough`
+  and `blow` in `FINAL_PHASES`, and the pressures without a keystone grow
+  slowly: never make one a hard stop again). Rerun it after changing the boss's dials
   (`FINAL_*`, `TOLL_*`, `final.boss.*`, `final.phase.*`), the perks or the
   gear's top.
 - `node scripts/hunt.cjs` plays the grind from the Needle's fall to the
@@ -530,9 +533,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`botFeedsRift`): what is spare could still have paid for a later band
   (`UP_PAY`), so the report measures it beside the plain journeys, and
   `scripts/calendar.cjs` counts the warps each kind of player gets.
-- Time away (`docs/specs/idle.md`): a climber left alone earns in full for
-  `AWAY_FULL_HOURS`, then less, and nothing from `AWAY_CAP_HOURS` on, and
-  keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every
+- Time away (`docs/specs/idle.md`): a climber left alone earns as play does
+  for `AWAY_GRACE_MINUTES`, then `AWAY_SHARE` of it (a half; the owner's
+  call, 2026-12-16: a night away is a step, never a pile of levels, and the
+  warp is the fast way to power: do not raise what time away pays without
+  asking) up to `AWAY_FULL_HOURS`, then less, and nothing from
+  `AWAY_CAP_HOURS` on, and keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every
   earning goes through `earn` (experience, gold) or `keep` (drops), so a new
   kind of earning must too. The window is the climber's (`awayWindow(save)`
   reads the climber the save plays) and grows `AWAY_TOWER_HOURS` for each
@@ -616,11 +622,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   four stats and the goal's own boon, `searchIds`). The search generators only
   ask for climbs and never play one, so tests feed them made-up tallies;
   every want says why it is played (`Why`, and its `upgrade`), which is what
-  the screen puts into words. The answer is one list (point moves and
-  upgrades, each with impact, wait and value), sorted by the player (best
-  value, soonest, biggest; `ui.meditation.sort`) and narrowed by kind
-  (`show`); every row is weighed alone against the climber now, which is
-  what keeps any order honest. Impact is a percentage of the climber now,
+  the screen puts into words. The answer opens on the path (below) and
+  under it everything else as rows (point moves and upgrades, each with its
+  impact, wait and price), sorted by the player (best value, soonest,
+  biggest; `ui.meditation.sort`) and narrowed by kind (`show`); every such
+  row is weighed alone against the climber now, which is what keeps any
+  order honest. Impact is a percentage of the climber now,
   and a row surely under `SMALL` (5%) says "no significant impact" (owner's
   call, after rows judged on ten climbs showed upgrades losing floors):
   never show a gain as a figure it is not sure of, and never drop a real
@@ -638,14 +645,27 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the point. `src/meditating.ts` plays them on its own pool
   of forecast workers and keeps a log of every batch; the screen replays that
   log at a pace the eye can follow (`SHOW_SECONDS`), so what it shows is what
-  the search looked at, in order. The answer is a suggestion: "Show" opens
-  the Upgrades window on the upgrade, "Use" places the points (and opens the
-  Character page); it never buys or applies itself. The last answer is kept
+  the search looked at, in order. The answer is bought from (the owner's call,
+  2026-12-16, `docs/specs/meditation-path.md`, "Buying"): a row or the
+  path's next step the climber can pay for has Buy, and one button buys
+  every step of the path that is ready, in its order. A press buys exactly
+  what the row names, trainings included, all or nothing, through `purchase`
+  in `upgrades.ts` (the player's own actions; a test holds it equal to
+  `buyImagined`); an alteration takes two presses, as on the Skills page
+  (`ui.meditation.armed`); "Use" places the points in place. Nothing is ever
+  bought without a press, and meditating stays free. A bought row stays
+  where it stood; the other rows' prices and waits are worked out again
+  from what is held, and a gain weighed before the buy is marked "~". A
+  press on the rest of a row is "Show": it opens the Upgrades window on the
+  upgrade. The last answer is kept
   for the page's life (`kept`, not in the save) with the climber as it was,
   so meditating again shows it and what was bought since (`changedSince`).
-  The answer can also be shown as a path or a tree (`ui.meditation.view`,
-  `docs/specs/meditation-path.md`), weighed only when its tab is tapped and
-  only while the answer still fits the climber (`planProblem`): the path is
+  The path is part of the answer and the tree its other view
+  (`ui.meditation.view`, `docs/specs/meditation-path.md`): the path is
+  weighed as soon as the search ends, while the screen is still replaying
+  it, the tree only when its tab is tapped, and both only while the answer
+  still fits the climber (`planProblem`; with no path, the rows stand
+  alone): the path is
   the best step by value, then the best with it bought **and paid**
   (`buyImagined`, held equal to buying by a test) after waiting for it at
   the pace of the climber before (`earn`), up to `PATH_STEPS`; the tree grows
@@ -849,7 +869,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   width alone a 669x951 folding phone was 634 tall and its menus took half
   the screen), the stage `PORTRAIT_STAGE_H` tall with the room at
   `PORTRAIT_ROOM_ZOOM` (half size; both grow with a wider column, up to
-  `PORTRAIT_ROOM_ZOOM_MAX`) and the panel scrolling under it. Menus there
+  `PORTRAIT_ROOM_ZOOM_MAX`) and the panel scrolling under it. A new game
+  there opens on the room, with the start button and how the game goes
+  (`pickClass`), and the map key is closed until asked for and lies along
+  the ground, in place of the tower's rule tag while open: nothing may
+  stand over the tower (the owner: "too cluttered"). Menus there
   stay short (the owner's call): the Upgrades window's header, page icons
   and forecast are three rows, about a quarter of a phone's height, and a
   page's tabs share one row; measure before adding a row to them. Its styles are all under `.portrait` in
@@ -1169,9 +1193,29 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `arrange` searches the stones held for the arrangement worth the most
   (`worthOf`), the store runs it a little each drawn frame on a copy
   (`arranging`, `stepVision` in `store/upgrades.ts`) and pays the soul when
-  it lands (`keepVision`, `visionCost`), and the page's Vision tab shows it
-  to lay or let go (`takeVision`); it only ever sets stones, and a crossing
-  keeps its kind. The bot uses `botPenta`, never the UI. The page
+  it lands (`keepVision`, `visionCost`), and the page's panel shows it on the
+  board to lay or let go (`takeVision`); it only ever sets stones, and a crossing
+  keeps its kind. The bot uses `botPenta`, never the UI. The page is "the board is the page"
+  (the owner's pick of a UI expert's design, 2026-12-16; the owner: the Pentagram is a "click to upgrade" feature,
+  nobody wants to weigh shards): no tabs. The board with what it gives, one panel for whatever is picked, and the
+  pouch. What is tapped is the thing itself: a place, a dark line (a mark at its middle, whose panel lists every way
+  to light it, `lineFixes`: a new way to light a line is a row there), the eye in the middle (the pacts), a stone of
+  the pouch. Every change is shown on the board before it is made (`previewOf`: the board drawn from a copy, lines
+  gained and lost and the places that change marked over it, the figures it moves in the readout and in the panel's
+  lines, `moves`): a new action that changes the board gets a preview there. A stone has one mark, "better" (`betterOf`:
+  the best stone for an empty place, `emptyFills`; a sure step up, `stepUps`; or a Set that lights more lines,
+  `lightsAt`, a search a stone, so the store weighs a few a frame, `pentaLights`, `stepMarks`), and one button, Set:
+  the game picks the way in (`putWay`, `put`: a Set, or a graft over its own kind where the board is worth more with
+  the old shards kept), and "Set all" does every better stone at once (`putBetter`). Hovering a stone says what it
+  does and what it is to the board (a tip); its panel says only what setting it would change. Never bring a choice of
+  shards, a graft button or transmuting back to the page; recutting and carving live in a dark line's panel. Stones
+  that are no better anywhere and light no line are the pouch's spare group, ground at one press with one undo
+  (`grindStones`, `undoGrind`), and its switch (`p.auto`, `setAuto`) grinds such stones as they drop, in `findStone`,
+  on the same luck (never one that would light a line). With nothing picked the panel lists what there is to do
+  (`IdleCard`), only "Set all" loud. A stone found in a climb is said in a toast (`watchStones`). On a phone the
+  board stays put at the top with the readout beside it, sized from the page's height (`--pgb`), the pouch scrolls
+  under it and the panel is a sheet at the foot that never covers the board (`.pg-cardwrap`), so a new panel goes
+  inside it. The page
   (`src/ui/UpgradesPentagram.tsx`) follows the owner's design page: the
   board is pixel art on one small canvas (`src/render/pentagram.ts`, 240
   art pixels square, 20 frames a second and only while the page is open),
@@ -1204,13 +1248,56 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   with no pact, with no stone over tier III and with an empty board. Rerun
   it after changing `final.blood.*`, the stones, the pacts or set two's
   pacing. Meditation's boss goal is the first boss's only.
+- The end screen (`src/ui/EndScreen.tsx`, figures in `src/endStats.ts`; the owner's ask, 2026-12-16: stats, time,
+  power, "fun stuff to look at", easy to move behind whatever the latest content is) closes the game as it stands:
+  it shows when the boss of `LAST_SUMMIT` (the last entry of `SUMMITS`) falls, after that act's ending scene
+  (`MoonWane` today), and again from the Towers screen's card. `endingDue` and the card ask `LAST_SUMMIT`, never a
+  summit by name, so a new set's summit takes the screen with it: its ending scene only has to show `EndScreen` when
+  it is done. The road is the time between each stage's first clear (`roadOf`, in `roadOrder`: each set's towers,
+  then its summit), from `c.deeds.at`, written by `noteReached`; the counters are the climber's deeds (`deedsOf` in
+  `character.ts`: climbs, falls, kills, bosses, gold, chests, the hardest hit, what felled it), counted in
+  `finishRun`, `strike`, `openChest` and, at the sample's rates with no luck drawn, `payAbsence`. Nothing in a fight
+  reads them. They count from when they were first kept (`since`), and the screen says so: a clear from before is
+  part of one leg, "Before the record". A new counter is a field on `Deeds`, its repair in `repairDeeds` and a row
+  in `counters`.
 - The alchemist (`docs/specs/alchemy.md`, the owner's answer to the late
   piles of experience and gold): every rule in `src/game/alchemy.ts`, numbers
   in `data/alchemy.ts` (family 'alchemy'), the page `src/ui/UpgradesAlchemy.tsx`.
-  The page is read at a glance (the owner's ask, 2026-12-16): stations along
-  the top, a shelf of tiles that show only state, and one panel for what is
-  picked with every button in it. Keep buttons off the tiles, and put a new
-  thing the alchemist does in a station or the panel.
+  The page is "the lane" (the owner's pick, 2026-12-16, after a UI expert's
+  review: lay it out along a bottle's path, not by kind of thing). Two tabs.
+  Potions: a line a potion read left to right (what a brew takes, Brew, the
+  still, the shelf, in use, Auto-drink) under the stations as headings
+  (knowledge with its price on the Make button, the still, the shelf, in
+  use); what a brew takes is always on show, and what is short is red with
+  what is held and the tower it comes from; a pressed potion opens mastery,
+  Brew ×5, Drink one and its addition; the still's head opens its queue and
+  upgrades; a recipe not found keeps its place, dashed, and leads to
+  Research. Research is a tab of its own (the owner: "so that we can see
+  which things we researched and which we have not"): recipes and additions
+  found and unknown, the materials tower by tower (each tower's name over
+  all its researchable drops, the owner's layout), each in a box of its
+  rarity's colour with a tick once researched and a dot while never, and a
+  journal of what each research found (`studied`, `journal` on the alchemy,
+  `JOURNAL_KEPT`). A new thing a potion goes through is a column of the
+  lane; a new thing to learn is a list in Research. The words on the page
+  are Make (condense) and Auto-drink (keep up); the code keeps its names.
+  Rarity is a table (`Rarity`, `KIND_RARITY`, `rarityOf` in `data/gear.ts`:
+  commons common, a chest's find uncommon, a tower's rare rare, a boss's
+  drop epic, nothing legendary yet), its colours grey, silver, gold, purple
+  and red (`--r-<rarity>`, `.rar-<rarity>` in the stylesheet; the owner's
+  call): a new kind of drop is an entry in `KIND_RARITY`, and anything that
+  shows a drop's rarity asks `rarityOf`. How long a find takes is never
+  shown on the alchemist's page (the owner's call).
+  Additions (the owner's call, 2026-12-16: chest finds keep a use after the
+  alchemist's upgrades): what a first-set tower's chests alone hold can be
+  researched (`ADDITIONS` in `data/alchemy.ts`, keyed by the material), and
+  is then set on a recipe (`setAddition`, one a recipe): every next brew
+  takes `ADD_COST` of it more and its bottle carries a second, small effect
+  while it works (`infused`, `plusActive`, `uncork`; Sealing Wax makes the
+  bottle last longer instead). The same addition in two potions counts once
+  (`potionPowers`), so nine potions cannot stack one effect. A new addition
+  is a row in `ADDITIONS` and its dial; size it well under a potion and
+  measure it (`ISSUES.md` has the figures).
   It opens with the first clear (`alchemyOpen`). Knowledge is condensed from
   experience and gold priced from an ordinary kill at the climber's frontier
   (`frontierKill`, `knowPrice`), so it follows what the climber earns and an

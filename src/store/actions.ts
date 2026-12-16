@@ -5,7 +5,7 @@
  * back (`markClimbStart`, `backAtGate`), which the loop calls too.
  */
 
-import { AWAY_GRACE_MINUTES, BLOOD_SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
+import { AWAY_GRACE_MINUTES, LAST_SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
 import { activateWarp, attemptFinal, summitNow, beginClimb, chooseClass, classProblem, climbing, seeClasses, endClimb, enterTower, hero, resumeClimb, seeClear, setHunt, setOnward, levelsReady, recordClimb, retreat, speedProblem, topUpCravings, totalRooms, towerOpen } from '../game/sim';
 import type { Character, ClassId } from '../game/types';
 import { STAT_IDS } from '../game/types';
@@ -96,7 +96,8 @@ export function pickClass(classId: ClassId) {
       chooseClass(game, classId);
       enterTower(game);
       ui.progressTower = null;
-      jumpCamera('tower');
+      // A phone's map has no room for the gate's card: its first screen is the room, with the start button and how the game goes.
+      jumpCamera(ui.layout.portrait && game.save.runCount === 0 ? 'room' : 'tower');
       const speed = ui.speeds[classId];
       if (speed && !speedProblem(hero(game), speed)) game.save.speed = speed;
     }
@@ -212,7 +213,7 @@ export function playBloodMoon() {
 export const ENDING = 'ending-reborn';
 
 /**
- * Whether the act's ending is owed now: the climber has beaten the Blood Moon's final boss and has not been shown it, and
+ * Whether the ending is owed now: the climber has beaten the last summit's boss (`LAST_SUMMIT`: the end of the game as it stands) and has not been shown it, and
  * nothing else covers the game (a window, the face-off, the moon's rising, a notice). A live clear's victory banner
  * plays out first. The loop asks it only while the player is there (`PRESENT_SECONDS`), so a clear made in a tab left
  * alone, or while the game was closed, is shown when the player is back, and the game never waits under it unseen.
@@ -220,18 +221,18 @@ export const ENDING = 'ending-reborn';
 export function endingDue(): boolean {
   if (!game.save.classId || ui.ending) return false;
   const c = hero(game);
-  if (!c.towers[BLOOD_SUMMIT.id]?.cleared || c.firsts?.includes(ENDING)) return false;
+  if (!c.towers[LAST_SUMMIT.id]?.cleared || c.firsts?.includes(ENDING)) return false;
   return ui.screen === 'main' && !ui.upgrades && !ui.settingsOpen && !ui.meditation && !ui.faceoff && !ui.bloodMoon && !ui.notice && game.run?.phase !== 'victory';
 }
 
-/** Play the act's ending: once by itself for each climber (`endingDue`), and again from the Towers screen. */
-export function playEnding(again = false) {
+/** Play the ending: once by itself for each climber (`endingDue`), and again from the Towers screen, where `done` opens it at the end screen. */
+export function playEnding(again = false, done = false) {
   act(() => {
     const c = hero(game);
     if (!c.firsts?.includes(ENDING)) c.firsts = [...(c.firsts ?? []), ENDING];
     ui.screen = 'main';
     ui.tip = null;
-    ui.ending = { done: false, at: performance.now(), ...(again ? { again } : {}) };
+    ui.ending = { done, at: performance.now(), ...(again ? { again } : {}) };
   });
 }
 
@@ -242,6 +243,12 @@ export function passEnding() {
     act(() => (ui.ending = null));
     if (e.again) go('towers');
   } else if (e) act(() => (e.done = true));
+}
+
+/** From the end screen to the class select, to start or go on with another climber. */
+export function anotherClimber() {
+  act(() => (ui.ending = null));
+  go('class');
 }
 
 /** Turn back from the face-off: the game goes on as it was. */

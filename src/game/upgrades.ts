@@ -10,10 +10,12 @@ import type { EnemyType, MatKind, PactId, PerkId } from './data';
 import type { Character, Piece, PointId, Save } from './types';
 import type { LineDef } from './data';
 import { PIECES, POINT_IDS } from './types';
+import type { Game } from './types';
 import { rankOf, skillPoints, skillPointsInAll, tidySkills } from './skills';
-import { bandOf, bandTop, bandsOpen, rankAfter, canPay, lineOf, lookName, maxRank, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierChest, tierCost, tierOf, tiersOf, upPays } from './gear';
-import { perkOpen, perkPrice, perkRank } from './perks';
-import { levelCap } from './character';
+import { bandOf, bandTop, bandsOpen, buyRank, tierUp, rankAfter, canPay, lineOf, lookName, maxRank, nextRank, paidWith, payMats, pieceCap, rankCap, rankCost, tierChest, tierCost, tierOf, tiersOf, upPays } from './gear';
+import { buyPerk, perkOpen, perkPrice, perkRank } from './perks';
+import { hero, levelCap } from './character';
+import { applyBuild, learn, levelUp, rankUp, train } from './actions';
 import { bind, bindCost, graft, graftCost, pactOf, pactText, stepUps, stoneById } from './pentagram';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -516,6 +518,81 @@ export function buyImagined(save: Save, up: Upgrade): void {
     c.penta.dust = Math.max(0, c.penta.dust - (cost.dust ?? 0));
     c.penta.soul = Math.max(0, (c.penta.soul ?? 0) - (cost.soul ?? 0));
   }
+}
+
+/** Why an upgrade cannot be bought now, in words, or null: what the climber holds must pay its whole price (`costOf`), trainings included. */
+export function purchaseProblem(g: Game, up: Upgrade): string | null {
+  const c = hero(g);
+  if (boughtAlready(up, c)) return 'Bought already.';
+  const short = shortOf(costOf(up, c), holdings(g.save));
+  if (short.xp > 0) return 'Needs more experience.';
+  if (short.gold > 0) return 'Needs more gold.';
+  if (short.mats.length) return `Needs ${short.mats[0].n} more ${MAT_NAME[short.mats[0].mat]}.`;
+  if (short.trophies.length) return `Needs ${short.trophies[0][1]} more ${TROPHIES[short.trophies[0][0]]}.`;
+  if (short.dust > 0) return `Needs ${short.dust} more dust.`;
+  if (short.soul > 0) return `Needs ${short.soul} more soul power.`;
+  return null;
+}
+
+/** A row that can no longer be bought because the climber has it: a level past the cap, an alteration learned, a pact bound. */
+function boughtAlready(up: Upgrade, c: Character): boolean {
+  if (up.kind === 'level') return c.level >= levelCap(c);
+  if (up.kind === 'alter') return c.skills.includes(up.skill);
+  if (up.kind === 'pact') return c.penta?.bound === up.pact;
+  return false;
+}
+
+/**
+ * Buy an upgrade for real, as the player asks from meditation's answer (the owner's call, 2026-12-16: a press
+ * there buys; nothing is ever bought without one). It goes through the player's own actions (`levelUp`, `buyRank`,
+ * `tierUp`, `train`, `rankUp`, `learn`, `buyPerk`, `bind`, `graft`), so it is what `buyImagined` imagines (a test
+ * holds them equal), and a level's point is placed where the upgrade says (`pointsAfter`). All of it or none: when
+ * any part is refused the climber is put back as they were. Says what stopped it, or null when it is bought.
+ */
+export function purchase(g: Game, up: Upgrade): string | null {
+  const problem = purchaseProblem(g, up);
+  if (problem) return problem;
+  const classId = g.save.classId!;
+  const before = structuredClone(g.save.chars[classId]);
+  const c = hero(g);
+  const ok = ((): boolean => {
+    switch (up.kind) {
+      case 'level': {
+        const points = pointsAfter(up, c.points);
+        if (levelUp(g)) return false;
+        // The point goes where the row says; with points still waiting to be placed it stays the player's to place.
+        applyBuild(g, { points });
+        return true;
+      }
+      case 'rank':
+        return buyRank(g, up.line);
+      case 'ranks':
+        return Object.entries(up.lines).every(([id, n]) => Array.from({ length: n }).every(() => buyRank(g, id)));
+      case 'tier': {
+        const lines = tierLines(c, up.piece);
+        if (!tierUp(g, up.piece)) return false;
+        // The ranks weighed with it, each line as far as the piece's new cap lets it go, as `imagine` counts them.
+        for (const l of lines) for (let i = 0; i < (up.ranks ?? 0); i++) if (!buyRank(g, l.id)) break;
+        return true;
+      }
+      case 'skill':
+      case 'alter': {
+        for (let i = pointsNeeded(c, up).trains; i > 0; i--) if (train(g)) return false;
+        return (up.kind === 'skill' ? rankUp(g, up.skill) : learn(g, up.skill)) === null;
+      }
+      case 'perk':
+        return buyPerk(g, up.perk);
+      case 'pact':
+        return !!c.penta && bind(c.penta, up.pact);
+      case 'graft':
+        return !!c.penta && graft(c.penta, up.place, up.id);
+    }
+  })();
+  if (!ok) {
+    g.save.chars[classId] = before;
+    return 'It could not be bought.';
+  }
+  return null;
 }
 
 /** What `minutes` of climbing at a climb's income adds to what the climber holds, on this save (a copy: it is changed). */

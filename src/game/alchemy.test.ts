@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER } from './data';
-import { alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb } from './sim';
+import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER, ADDITIONS, ADDITION_IDS, ADD_COST, ADD_LASTS, ADD_CRIT, ADD_GOLD, RESEARCH_BATCH, RESEARCH_SECONDS, SET_ONE_ORDER, TOWER_MATS, rarityOf } from './data';
+import { additionOf, additionWords, additionsWorking, infusedOf, knownAdditions, potionCover, setAddition, alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb } from './sim';
 import { payAbsence } from './absence';
 import { gainXp } from './run';
 import type { Character, Game } from './types';
@@ -315,6 +315,163 @@ describe('the alchemist', () => {
     const pay = payAbsence(g, 0, 4 * 3600);
     expect(pay).not.toBeNull();
     expect(c.alchemy!.active.vigor ?? 0).toBe(0);
+  });
+});
+
+describe('research and what it remembers', () => {
+  it('keeps a journal of each research, newest first, and the materials studied', () => {
+    const g = alchemist();
+    const c = hero(g);
+    c.mats = { hide: 500, wick: 500, gel: 500 };
+    expect(research(c, ['wick'])).toBe(true);
+    tickResearch(c, RESEARCH_SECONDS);
+    expect(c.alchemy!.journal).toEqual([{ mats: ['wick'], found: [], adds: [] }]);
+    expect(research(c, ['wick', 'gel'])).toBe(true);
+    tickResearch(c, 2 * RESEARCH_SECONDS);
+    expect(c.alchemy!.journal![0]).toEqual({ mats: ['wick', 'gel'], found: ['plenty'], adds: [] });
+    expect(c.alchemy!.journal).toHaveLength(2);
+    expect(c.alchemy!.studied).toEqual(['wick', 'gel']);
+  });
+
+  it('gives an old save the materials of the recipes it knows as studied, and keeps the rest through a save', () => {
+    const g = alchemist();
+    const c = hero(g);
+    repairAlchemy(c);
+    expect(c.alchemy!.studied).toEqual(['hide', 'fang']);
+    c.mats.wax = 50;
+    research(c, ['wax']);
+    tickResearch(c, RESEARCH_SECONDS);
+    setAddition(c, 'vigor', 'wax');
+    known(c, 1);
+    made(c, 'vigor');
+    const save = migrateSave(JSON.parse(JSON.stringify(g.save)))!;
+    const a = save.chars.knight.alchemy!;
+    expect(a.adds).toEqual(['wax']);
+    expect(a.plus).toEqual({ vigor: 'wax' });
+    expect(a.infused).toEqual({ vigor: { wax: 1 } });
+    expect(a.journal).toHaveLength(1);
+    expect(a.studied).toContain('wax');
+    // A broken one is put right: no addition never learned, no more bottles with one than the shelf holds.
+    const json = JSON.parse(JSON.stringify(g.save));
+    json.chars.knight.alchemy.plus = { vigor: 'prism', fury: 7 };
+    json.chars.knight.alchemy.infused = { vigor: { wax: 99, nonsense: 2 } };
+    json.chars.knight.alchemy.adds = ['wax', 'hide'];
+    const fixed = migrateSave(json)!.chars.knight.alchemy!;
+    expect(fixed.plus).toBeUndefined();
+    expect(fixed.infused).toEqual({ vigor: { wax: 1 } });
+    expect(fixed.adds).toEqual(['wax']);
+  });
+
+  it('gives every material a rarity, the chests’ finds a step over the commons', () => {
+    for (const t of SET_ONE_ORDER) {
+      expect(rarityOf(TOWER_MATS[t].offense)).toBe('common');
+      expect(rarityOf(TOWER_MATS[t].chest)).toBe('uncommon');
+      expect(rarityOf(TOWER_MATS[t].rare)).toBe('rare');
+      expect(rarityOf(TOWER_MATS[t].boss)).toBe('epic');
+    }
+  });
+});
+
+describe('additions', () => {
+  /** An alchemist who has researched every chest find and holds plenty of each. */
+  function adept(): Game {
+    const g = alchemist();
+    const c = hero(g);
+    for (const m of ADDITION_IDS) c.mats[m] = 100;
+    for (const m of ADDITION_IDS) {
+      expect(research(c, [m])).toBe(true);
+      tickResearch(c, RESEARCH_SECONDS);
+    }
+    return g;
+  }
+
+  it('are what the first set’s chests alone hold, each with words', () => {
+    expect(ADDITION_IDS).toEqual(SET_ONE_ORDER.map((t) => TOWER_MATS[t].chest));
+    for (const m of ADDITION_IDS) expect(additionWords(m)).not.toBe('');
+    expect(ADDITIONS.wax.gives).toBe('lasts');
+  });
+
+  it('are learned by researching the chest find, whatever it is studied with', () => {
+    const g = alchemist();
+    const c = hero(g);
+    c.mats.wax = 30;
+    expect(knownAdditions(c)).toEqual([]);
+    expect(setAddition(c, 'vigor', 'wax')).toBe(false);
+    research(c, ['wax', 'hide']);
+    tickResearch(c, 2 * RESEARCH_SECONDS);
+    expect(knownAdditions(c)).toEqual(['wax']);
+    expect(c.alchemy!.journal![0].adds).toEqual(['wax']);
+    expect(c.mats.wax).toBe(30 - RESEARCH_BATCH);
+  });
+
+  it('take one more of the chest find a brew, and the bottle carries it', () => {
+    const g = adept();
+    const c = hero(g);
+    known(c, 3);
+    expect(setAddition(c, 'vigor', 'whaleoil')).toBe(true);
+    expect(additionOf(c, 'vigor')).toBe('whaleoil');
+    const before = c.mats.whaleoil;
+    expect(made(c, 'vigor')).toBe(true);
+    expect(c.mats.whaleoil).toBe(before - ADD_COST);
+    expect(infusedOf(c, 'vigor')).toBe(1);
+    // Without the chest find the brew is refused; with the addition taken off it is plain again.
+    c.mats.whaleoil = 0;
+    expect(brewProblem(c, 'vigor')).toMatch(/addition/);
+    setAddition(c, 'vigor', null);
+    expect(made(c, 'vigor')).toBe(true);
+    expect(infusedOf(c, 'vigor')).toBe(1);
+    expect(c.alchemy!.shelf.vigor).toBe(2);
+  });
+
+  it('work while their bottle does, once however many potions carry the same one', () => {
+    const g = adept();
+    const c = hero(g);
+    known(c, 4);
+    setAddition(c, 'vigor', 'whaleoil');
+    setAddition(c, 'fury', 'whaleoil');
+    made(c, 'vigor');
+    made(c, 'fury');
+    expect(potionPowers(c).crit).toBe(0);
+    const plain = heroStats(c).crit;
+    drink(c, 'vigor');
+    expect(additionsWorking(c, 'vigor')).toEqual(['whaleoil']);
+    expect(potionPowers(c).crit).toBeCloseTo(ADD_CRIT, 6);
+    expect(heroStats(c).crit).toBeCloseTo(plain + ADD_CRIT * 100, 1);
+    drink(c, 'fury');
+    expect(potionPowers(c).crit).toBeCloseTo(ADD_CRIT, 6);
+    tickPotions(c, POTION_SECONDS + 1);
+    expect(potionPowers(c).crit).toBe(0);
+    expect(heroStats(c).crit).toBeCloseTo(plain, 1);
+    expect(c.alchemy!.plusActive).toEqual({});
+  });
+
+  it('drink the bottle with an addition first, and a plain bottle after it gives none', () => {
+    const g = adept();
+    const c = hero(g);
+    known(c, 4);
+    made(c, 'vigor');
+    setAddition(c, 'vigor', 'prism');
+    made(c, 'vigor');
+    setKeep(c, 'vigor', true);
+    expect(infusedOf(c, 'vigor')).toBe(0);
+    expect(potionPowers(c).gold).toBeCloseTo(ADD_GOLD, 6);
+    tickPotions(c, POTION_SECONDS + 10);
+    // The second bottle, a plain one, was drunk as the first ran out.
+    expect(c.alchemy!.shelf.vigor ?? 0).toBe(0);
+    expect(c.alchemy!.active.vigor).toBeGreaterThan(0);
+    expect(potionPowers(c).gold).toBe(0);
+  });
+
+  it('make a bottle last longer with Sealing Wax, counted in what the shelf covers', () => {
+    const g = adept();
+    const c = hero(g);
+    known(c, 4);
+    setAddition(c, 'vigor', 'wax');
+    made(c, 'vigor');
+    made(c, 'vigor');
+    setKeep(c, 'vigor', true);
+    expect(c.alchemy!.active.vigor).toBeCloseTo(POTION_SECONDS * (1 + ADD_LASTS), 6);
+    expect(potionCover(c, 'vigor')).toBeCloseTo(2 * POTION_SECONDS * (1 + ADD_LASTS), 6);
   });
 });
 
