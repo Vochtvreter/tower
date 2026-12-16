@@ -3,7 +3,7 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { BASE_CRIT, CLASSES, CRIT_OVER, HASTE_OVER, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, REAL_ARMOR, realArmor, weightOf, realHealth, dmgScaleOf, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { BASE_CRIT, CLASSES, CRIT_OVER, HASTE_OVER, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, REAL_ARMOR, realArmor, weightOf, realHealth, dmgScaleOf, moonMeasure, moonSlowOf, MOON_FROM, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { LineDef, SkillId, TowerRule } from './data';
 import type { Character, Game, HeroStats, Piece, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
@@ -60,6 +60,20 @@ export function heroStats(c: Character, rule?: TowerRule): HeroStats {
 const KEPT = new WeakMap<Character, { inputs: number[]; ranks: Character['skillRanks']; stats: HeroStats }>();
 const RULES: (TowerRule | undefined)[] = [undefined, 'stacking', 'mending', 'weighing', 'echoes'];
 
+/** Where the Blood Moon's slowing starts for a climber: its class's measure, or its own at the win if that was more. */
+function moonFromOf(c: Character): number {
+  return Math.max(MOON_FROM[c.classId], c.moonFrom ?? 0);
+}
+
+/**
+ * A climber's measure as the Blood Moon's slowing reads it, for a climber whose moon has not risen: `noteReached`
+ * keeps it on the climber at the win when it is over its class's (`moonFrom`).
+ */
+export function moonMeasureOf(c: Character): number {
+  const s = heroStats(c);
+  return moonMeasure(s.power, s.speed, s.crit, s.critOver, s.dmgScale ?? 1);
+}
+
 /** Everything `workOutStats` reads that can change, as numbers in a fixed order (the class's lines, then the pieces). */
 function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
   const out = [tuningChanges(), RULES.indexOf(rule), c.level];
@@ -68,6 +82,7 @@ function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
   for (const piece of PIECES) out.push(c.tiers[piece] ?? 0);
   out.push(c.penta?.rev ?? 0);
   out.push(c.alchemy?.rev ?? 0);
+  out.push(moonRisen(c) ? moonFromOf(c) : 0);
   return out;
 }
 
@@ -77,10 +92,10 @@ function sameInputs(kept: number[], c: Character, rule: TowerRule | undefined): 
   let i = 3;
   for (const stat of STAT_IDS) if (kept[i++] !== c.points[stat]) return false;
   const lines = GEAR_LINES[c.classId];
-  if (kept.length !== i + lines.length + PIECES.length + 2) return false;
+  if (kept.length !== i + lines.length + PIECES.length + 3) return false;
   for (const line of lines) if (kept[i++] !== (c.ranks[line.id] ?? 0)) return false;
   for (const piece of PIECES) if (kept[i++] !== (c.tiers[piece] ?? 0)) return false;
-  return kept[i] === (c.penta?.rev ?? 0) && kept[i + 1] === (c.alchemy?.rev ?? 0);
+  return kept[i] === (c.penta?.rev ?? 0) && kept[i + 1] === (c.alchemy?.rev ?? 0) && kept[i + 2] === (moonRisen(c) ? moonFromOf(c) : 0);
 }
 
 /** The climber's stats worked out from scratch (`heroStats` keeps them). */
@@ -159,6 +174,10 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   health *= hpScale;
   const critAll = Math.round(crit * 10) / 10;
   speed = Math.round(speed * 100) / 100;
+  const critOver = Math.round(Math.max(0, critAll - MAX_CRIT) * CRIT_OVER * 1000) / 1000;
+  // The fights' damage scale, and under the Blood Moon its slower growth (`MOON_SLOW`).
+  let dmgScale = dmgScaleOf(corePower, coreSpeed, c.classId);
+  if (moonRisen(c)) dmgScale *= moonSlowOf(moonMeasure(Math.round(power * 10) / 10, speed, critAll, critOver, dmgScale), c.classId, moonFromOf(c));
   return {
     maxHp: Math.round(health),
     // The armor the climber has (small, on its curve) and what it weighs against a hit (the plain total).
@@ -169,9 +188,9 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
     // Skills feel speed much less than hits do (a root of how much faster the hits come), so a speed build cannot keep Bulwark up nonstop.
     tempo: TEMPO_POWER === 0.5 ? Math.sqrt(speed / cls.base.speed) : Math.pow(speed / cls.base.speed, TEMPO_POWER),
     crit: Math.min(MAX_CRIT, critAll),
-    critOver: Math.round(Math.max(0, critAll - MAX_CRIT) * CRIT_OVER * 1000) / 1000,
+    critOver,
     hpScale,
-    dmgScale: dmgScaleOf(corePower, coreSpeed, c.classId),
+    dmgScale,
     regen: Math.round(regenOut * 10) / 10,
     fx: fxOut,
     ranks: c.skillRanks ?? {},

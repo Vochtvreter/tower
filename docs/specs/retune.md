@@ -116,6 +116,27 @@ not hold these, so each step says what it moves:
     none of the fights' numbers, so nothing is migrated.
 - **T6 (should).** The Knight's Mending heals on a kill (`MEND_KILL`): done,
   at 12; the owner's 30 breaks the Beacon's pin.
+- **T7 (must). The Blood Moon grows slower** (the owner's calls,
+  2026-12-16: "numbers should always go up, never down, just the scale at
+  which they grow should not be as rampant"; about 4 times slower; Power
+  counts crits). Through act two a climber's damage a second grew about 35
+  times (the Spellwright's 50) where the sheet's Power grew 5: the scales
+  of T5 hold the class, its levels and its gear, and act two is where
+  crit, stat points and skills pile on outside them. So once a climber's
+  Blood Moon has risen, what its hits do grows by the power `1 -
+  MOON_SLOW` (0.56; `MOON_SLOW_OF` a class) of what its whole offense on
+  the sheet grows past the win (`moonMeasure`: power on the fights' scale
+  times speed's growth times what crits add; `MOON_FROM` a class, or the
+  climber's own at its win if that was more, `moonFrom`, so no hit falls
+  as the moon rises). It is one more factor in `dmgScale`, so every hit
+  keeps its share and power, speed and crit keep their worth beside each
+  other; what the sheet does not hold (skill ranks, the large stones, a
+  pact) counts for more beside them. The blood towers' `life` and
+  `BLOOD_FINAL_LIFE` are fitted to it against set two's pins; set one and
+  the hunt do not read it and play exactly as before. The Power shown is
+  what a swing does on average, crits counted (`shownPower`, `critWorth`):
+  with crit in the measure and out of the Power shown, a rank of crit
+  bought under the moon made the Power shown fall.
 
 ## How the worth of experience was measured
 

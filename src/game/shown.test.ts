@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASS_IDS, MOON_LEVEL_CAP, blockShare, realArmor, swingOf, weightOf } from './data';
+import { CLASS_IDS, MOON_LEVEL_CAP, blockShare, critWorth, realArmor, swingOf, weightOf } from './data';
 import { chooseClass, hero, heroStats, newGame } from './sim';
 import { applyTuning, resetTuning } from './tuning';
 import { shownAmount, shownLine, shownOf, shownPart, shownPower } from './shown';
@@ -18,7 +18,8 @@ describe('how a climber’s numbers are shown', () => {
     expect(by.part).toBe(stats.hpScale);
     expect(shownPart('health', stats.maxHp / stats.hpScale!, by)).toBeCloseTo(stats.maxHp, 9);
     // Plain power is on the scale the climber's hits are on.
-    expect(by.power).toBe(stats.dmgScale);
+    // (A new climber's swing is one plain swing; what its crits add on average is counted.)
+    expect(by.power).toBeCloseTo(stats.dmgScale! * critWorth(stats.crit, stats.critOver), 9);
     expect(shownPart('power', 15, { ...by, power: 0.5 })).toBe(7.5);
     // The whole of the armor's weight is the armor the climber has.
     expect(shownPart('armor', weightOf(stats), by)).toBeCloseTo(stats.armor, 9);
@@ -63,14 +64,14 @@ describe('armor on its curve (docs/specs/retune.md, T5e)', () => {
 });
 
 describe('the Power shown', () => {
-  it('is what a swing does, and never falls with a level', () => {
+  it('is what a swing does on average, crits counted, and never falls with a level', () => {
     for (const classId of CLASS_IDS) {
       const g = newGame(1);
       chooseClass(g, classId);
       const c = hero(g);
       c.xp = 1e15;
       let before = shownPower(heroStats(c));
-      expect(before).toBeCloseTo(heroStats(c).power * heroStats(c).dmgScale! * swingOf(heroStats(c).speed).heft, 9);
+      expect(before).toBeCloseTo(heroStats(c).power * heroStats(c).dmgScale! * swingOf(heroStats(c).speed).heft * critWorth(heroStats(c).crit, heroStats(c).critOver), 9);
       for (let level = c.level; level < MOON_LEVEL_CAP; level++) {
         c.level = level + 1;
         const after = shownPower(heroStats(c));

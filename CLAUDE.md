@@ -449,6 +449,28 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the other, against `npm run pacing` (the fit's script, corrections and
   samples are in the project files, `slowdown/fights-fit/`). `REAL_DAMAGE`
   at 0 plays the plain damage.
+- The Blood Moon grows slower (`docs/specs/retune.md`, T7; the owner's
+  rule, 2026-12-16: numbers always go up, never down, only not as
+  rampantly): once a climber's Blood Moon has risen, what its hits do grows
+  by the power `1 - MOON_SLOW` of what its whole offense on the sheet grows
+  past the win (`moonMeasure` in `data/classes.ts`: power on the damage
+  scale times speed's growth times what crits add; from `MOON_FROM` of its
+  class, or its own measure at the win when that was more, `c.moonFrom`,
+  written by `noteReached`, so no hit falls as the moon rises). It is one
+  more factor in `dmgScale` (`workOutStats`), so `strike` needs nothing and
+  every hit keeps its share; power, speed and crit keep their worth beside
+  each other, and what the sheet does not hold (skill ranks, the large
+  stones, a pact) counts for more beside them. Set one and the hunt never
+  read it. The blood towers' `life` and `BLOOD_FINAL_LIFE` are fitted to
+  it: change `MOON_SLOW`, `MOON_SLOW_OF` or `MOON_FROM` only with them,
+  against set two's pins (`node scripts/pacing.cjs --keep-wins wins.json`
+  once, then `--wins wins.json` plays set two alone from those wins; the
+  fit's sets and logs are in the project files, `big-numbers/`), and
+  remeasure the Reborn (`scripts/bloodfinal.cjs`). Never shrink act two's
+  numbers with anything that can make a number fall: a factor by floor or
+  tower makes hits fall as the climber walks up, and a factor read off
+  anything the Power shown does not count makes the sheet fall when that
+  is bought. `MOON_SLOW` at 0 plays act two as it grew before.
 - Numbers on screen are the fights' own (the owner's calls, 2026-12-13 and
   2026-12-15: the numbers had been far too high; first a display scale made
   them smaller on screen only, then the fights were shrunk for real,
@@ -467,8 +489,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   a gear line's size, plain power) is shown times the climber's own factor
   for that stat (`shownPart`; `hpScale`, `dmgScale`, armor over its weight;
   the UI asks `lens()` in `src/ui/lens.ts`), so it stands beside the total.
-  Power is shown as what a swing does (`shownPower`: plain power on the
-  damage scale times the plain swings a swing stands for, `heft`), and a part
+  Power is shown as what a swing does on average, crits counted
+  (`shownPower`: plain power on the damage scale times the plain swings a
+  swing stands for, `heft`, times `critWorth`; the owner's call, 2026-12-16:
+  the Blood Moon's slowing reads crit, and without it in the Power shown a
+  rank of crit bought under the moon made that fall), and a part
   of power on the same scale: the scale alone reads power times speed's
   growth, so the Power shown fell with every level (the idle audit,
   2026-12-16). What a level gives is read off the climber a level on

@@ -89,6 +89,11 @@ export interface Character {
   /** A tower this climber cleared for the first time that the player has not yet seen: the gate shows it (and what it opened) until they dismiss it or travel (`seeClear`). It holds nothing up. */
   newClear?: string;
   /**
+   * The climber's offense on the sheet at its win over the final boss, kept when it was more than its class's
+   * (`MOON_FROM`): the Blood Moon's slowing starts from it, so no hit falls as the moon rises (`moonMeasureOf`).
+   */
+  moonFrom?: number;
+  /**
    * Set when the climber moves on by itself: from the gate of a tower it has cleared, the next climb sets off in
    * the tower that clear opened (`onwardTower` in `run.ts`). Unset, it farms the tower it stands at.
    */

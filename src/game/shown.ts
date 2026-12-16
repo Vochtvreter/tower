@@ -2,11 +2,11 @@
  * How the parts of a climber's numbers are shown. Health, damage and armor are small in the fights themselves (the
  * fights' scales, `REAL_FIGHTS`, `REAL_DAMAGE` and `REAL_ARMOR` in data/classes.ts), so what a fight counts is shown as
  * it is. Only a part of a climber's plain total (a level's growth, a gear line's size) still needs a factor to stand
- * beside the total: the climber's own, which its stats carry. Power is shown as what a swing does (`shownPower`).
+ * beside the total: the climber's own, which its stats carry. Power is shown as what a swing does on average, crits counted (`shownPower`).
  * Nothing in a fight reads this.
  */
 
-import { swingOf } from './data';
+import { critWorth, swingOf } from './data';
 import type { HeroStats } from './types';
 
 /** What a part of each plain total is times to be shown beside the climber's total of it. */
@@ -24,9 +24,9 @@ export interface Shown {
   armor: number;
 }
 
-export function shownOf(stats: Pick<HeroStats, 'armor' | 'armorWeight' | 'hpScale' | 'dmgScale' | 'speed'>): Shown {
+export function shownOf(stats: Pick<HeroStats, 'armor' | 'armorWeight' | 'hpScale' | 'dmgScale' | 'speed' | 'crit' | 'critOver'>): Shown {
   const weight = stats.armorWeight ?? stats.armor;
-  return { part: stats.hpScale ?? 1, power: (stats.dmgScale ?? 1) * swingOf(stats.speed).heft, armor: weight > 0 ? stats.armor / weight : 1 };
+  return { part: stats.hpScale ?? 1, power: (stats.dmgScale ?? 1) * swingOf(stats.speed).heft * critWorth(stats.crit, stats.critOver), armor: weight > 0 ? stats.armor / weight : 1 };
 }
 
 /** An amount as shown: whole, and never nothing for something (a hit of 0.3 is a 1). */
@@ -48,7 +48,12 @@ export function shownPart(stat: string, raw: number, by: Shown): number {
   return raw;
 }
 
-/** The climber's Power as shown: what one swing does before armor (its plain power on the fights' scale, times the plain swings a swing stands for). */
-export function shownPower(stats: Pick<HeroStats, 'power' | 'dmgScale' | 'speed'>): number {
-  return stats.power * (stats.dmgScale ?? 1) * swingOf(stats.speed).heft;
+/**
+ * The climber's Power as shown: what one swing does on average before armor (its plain power on the fights' scale,
+ * times the plain swings a swing stands for, times what its crits add). Crits are counted (the owner's call,
+ * 2026-12-16) because the Blood Moon's slowing reads them: without them, a rank of crit bought under the moon made the
+ * Power shown fall, and numbers only ever rise.
+ */
+export function shownPower(stats: Pick<HeroStats, 'power' | 'dmgScale' | 'speed' | 'crit' | 'critOver'>): number {
+  return stats.power * (stats.dmgScale ?? 1) * swingOf(stats.speed).heft * critWorth(stats.crit, stats.critOver);
 }

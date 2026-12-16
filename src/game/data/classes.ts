@@ -452,6 +452,43 @@ export function dmgScaleOf(corePower: number, coreSpeed: number, cls: ClassId): 
   return realPower(plain, cls) / plain;
 }
 /**
+ * The Blood Moon's slower growth (the owner's call, 2026-12-16: numbers always rise, only not as rampantly; act two's
+ * hits and monsters' health were growing about 35 times and are fitted to grow about 9): once a climber's Blood Moon
+ * has risen, what its hits do grows by the power `1 - MOON_SLOW` of what its whole offense on the sheet grows past
+ * where the slowing starts (`moonMeasure`: what a swing does on average, crits counted, as the sheet's Power says). One
+ * factor for every hit (it is part of `dmgScale`), so a swing, a skill and a burn keep their shares, and power, speed
+ * and crit, from gear, levels, points, stones or potions, keep their worth beside each other; what the sheet does not
+ * hold (skill ranks, the large stones, a pact) counts for more beside them. More of anything is always more damage:
+ * the hits never fall. The blood towers' `life` and the Reborn's are fitted to it, against the pacing pins. 0 plays act
+ * two as it grew before.
+ */
+export let MOON_SLOW = 0.63;
+/** Each class's own share of the slowing (fitted to its pins: the classes' offense grows through act two at different paces). */
+export const MOON_SLOW_OF: Record<ClassId, number> = { knight: 1, spellwright: 0.954, hunter: 0.982 };
+/**
+ * Each class's measure where the slowing starts: the most the bot's climbers have at the win (the pins' hunts). A
+ * climber that wins with more starts from its own (`moonFrom` on the climber), so no hit falls as the moon rises.
+ */
+export const MOON_FROM: Record<ClassId, number> = { knight: 428, spellwright: 450, hunter: 588 };
+/** What crits add to a climber's damage on average: 1 with none, 2.6 at the cap with a crit of 3.1 times. */
+export function critWorth(crit: number, critOver = 0): number {
+  return 1 + (Math.min(MAX_CRIT, Math.max(0, crit)) / 100) * (CRIT_MULT + critOver - 1);
+}
+/**
+ * A climber's offense on the sheet, as the Blood Moon's slowing reads it (`dmgScale` before the slowing): what a swing
+ * does on average, which is the Power shown (`shownPower`). So the Power shown rises whenever this does. With swings a
+ * second in it too, a rank of speed bought under the moon made the Power shown fall: the slowing took more from the
+ * swing than the rank's heft gave it.
+ */
+export function moonMeasure(power: number, speed: number, crit: number, critOver: number, dmgScale: number): number {
+  return power * dmgScale * swingOf(speed).heft * critWorth(crit, critOver);
+}
+/** What the Blood Moon's slowing makes of a climber's hits, from its measure: 1 up to where it starts (`from`), less past it. */
+export function moonSlowOf(measure: number, cls: ClassId, from = MOON_FROM[cls]): number {
+  if (!MOON_SLOW || measure <= from) return 1;
+  return Math.pow(measure / from, -MOON_SLOW * MOON_SLOW_OF[cls]);
+}
+/**
  * Armor is small for real too (the last stage of the fights' scales, `docs/specs/retune.md`, T5e): the armor a
  * climber has is its plain total on a curve, half of it for a new climber and growing from there by the power
  * `ARMOR_CURVE` of what the plain total grows (at 0.45 a late climber has a hundred or two where the plain total was
@@ -516,6 +553,13 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   HASTE_CAP: { family: 'stats', get: () => HASTE_CAP, set: (v) => (HASTE_CAP = v) },
   REAL_FIGHTS: { family: 'stats', get: () => REAL_FIGHTS, set: (v) => (REAL_FIGHTS = v) },
   REAL_DAMAGE: { family: 'stats', get: () => REAL_DAMAGE, set: (v) => (REAL_DAMAGE = v) },
+  MOON_SLOW: { family: 'stats', get: () => MOON_SLOW, set: (v) => (MOON_SLOW = v) },
+  'MOON_SLOW_OF.knight': { family: 'stats', get: () => MOON_SLOW_OF.knight, set: (v) => (MOON_SLOW_OF.knight = v) },
+  'MOON_SLOW_OF.spellwright': { family: 'stats', get: () => MOON_SLOW_OF.spellwright, set: (v) => (MOON_SLOW_OF.spellwright = v) },
+  'MOON_SLOW_OF.hunter': { family: 'stats', get: () => MOON_SLOW_OF.hunter, set: (v) => (MOON_SLOW_OF.hunter = v) },
+  'MOON_FROM.knight': { family: 'stats', get: () => MOON_FROM.knight, set: (v) => (MOON_FROM.knight = v) },
+  'MOON_FROM.spellwright': { family: 'stats', get: () => MOON_FROM.spellwright, set: (v) => (MOON_FROM.spellwright = v) },
+  'MOON_FROM.hunter': { family: 'stats', get: () => MOON_FROM.hunter, set: (v) => (MOON_FROM.hunter = v) },
   REAL_ARMOR: { family: 'stats', get: () => REAL_ARMOR, set: (v) => (REAL_ARMOR = v) },
   ARMOR_CURVE: { family: 'stats', get: () => ARMOR_CURVE, set: (v) => (ARMOR_CURVE = v) },
   ARMOR_DIV: { family: 'stats', get: () => ARMOR_DIV, set: (v) => (ARMOR_DIV = v) },

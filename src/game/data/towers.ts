@@ -637,11 +637,12 @@ const TOWER_LIFE: Record<string, [number, number]> = {
   beacon: [0.0802, 0.0496],
   ziggurat: [0.0541, 0.0292],
   needle: [0.0329, 0.0189],
-  bloodspire: [0.0173, 0.00919],
-  bloodfangs: [0.0105, 0.00526],
-  bloodbeacon: [0.00664, 0.00311],
-  bloodziggurat: [0.00254, 0.0023],
-  bloodneedle: [0.00219, 0.0012],
+  // The blood towers' are fitted to the Blood Moon's slower growth too (`MOON_SLOW` in data/classes.ts).
+  bloodspire: [0.0173, 0.007063],
+  bloodfangs: [0.00807, 0.002843],
+  bloodbeacon: [0.00323, 0.001221],
+  bloodziggurat: [0.001108, 0.000819],
+  bloodneedle: [0.000709, 0.000322],
 };
 /** A tainted monster's health on that scale, in any tower: the Needle's top, as its blows are. */
 const TAINT_LIFE = 0.0189;

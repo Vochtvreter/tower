@@ -8,6 +8,7 @@
 //   --seeds 24 --hunts 4 --moons 6 --offset 0    # journeys through set one, hunts to the win, climbs of set two
 //                                                # from each win, and which seeds (an offset plays other luck)
 //   --only one|hunt                              # stop after set one, or after the hunt
+//   --keep-wins wins.json, then --wins wins.json # keep the games at the win, and play set two alone from them
 //
 // A pin is the median over the seeds of one figure for one class, and how far it may move (`BANDS`): set one's
 // hours a tower and the level it is left at, the hunt's hours, and the same for the blood towers, whose hours luck
@@ -50,15 +51,27 @@ async function main() {
   const only = opt('only', '');
   const now = {};
 
-  const one = classes.flatMap((classId) => seeds(+opt('seeds', 24)).map((seed) => ({ kind: 'one', classId, seed, set })));
-  gather(now, 'one', one, await playAll(__filename, one, 'set one'));
-  if (only !== 'one') {
-    const hunt = classes.flatMap((classId) => seeds(+opt('hunts', 4)).map((seed) => ({ kind: 'hunt', classId, seed, set })));
-    const hunted = await playAll(__filename, hunt, 'hunts');
-    gather(now, 'hunt', hunt, hunted);
-    if (only !== 'hunt') {
-      const moon = hunted.flatMap((r, i) => (r.save ? seeds(+opt('moons', 6)).map((seed) => ({ kind: 'moon', classId: hunt[i].classId, seed, set, save: r.save })) : []));
-      gather(now, 'moon', moon, await playAll(__filename, moon, 'set two'));
+  // `--wins file` plays set two alone, from the games at the win kept there by `--keep-wins file` (for a change that
+  // only the Blood Moon feels: set one and the hunt are then not played, and only set two's pins are checked).
+  const wins = opt('wins', null);
+  const moons = (won) => won.flatMap((w) => seeds(+opt('moons', 6)).map((seed) => ({ kind: 'moon', classId: w.classId, seed, set, save: w.save })));
+  if (wins) {
+    const moon = moons(JSON.parse(fs.readFileSync(wins, 'utf8')).filter((w) => classes.includes(w.classId)));
+    gather(now, 'moon', moon, await playAll(__filename, moon, 'set two'));
+  } else {
+    const one = classes.flatMap((classId) => seeds(+opt('seeds', 24)).map((seed) => ({ kind: 'one', classId, seed, set })));
+    gather(now, 'one', one, await playAll(__filename, one, 'set one'));
+    if (only !== 'one') {
+      const hunt = classes.flatMap((classId) => seeds(+opt('hunts', 4)).map((seed) => ({ kind: 'hunt', classId, seed, set })));
+      const hunted = await playAll(__filename, hunt, 'hunts');
+      gather(now, 'hunt', hunt, hunted);
+      const won = hunted.flatMap((r, i) => (r.save ? [{ classId: hunt[i].classId, save: r.save }] : []));
+      const keep = opt('keep-wins', null);
+      if (keep) fs.writeFileSync(keep, JSON.stringify(won));
+      if (only !== 'hunt') {
+        const moon = moons(won);
+        gather(now, 'moon', moon, await playAll(__filename, moon, 'set two'));
+      }
     }
   }
 
@@ -76,6 +89,7 @@ async function main() {
   for (const classId of classes)
     for (const [k, pin] of Object.entries(pins[classId] ?? {})) {
       if (only && (pin.kind === 'moon' || (only === 'one' && pin.kind === 'hunt'))) continue;
+      if (wins && pin.kind !== 'moon') continue;
       const band = BANDS[pin.kind][k.split(' ').pop()];
       const got = now[classId]?.[k];
       const moved = got ? got.at / pin.at - 1 : NaN;
