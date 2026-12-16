@@ -208,6 +208,52 @@ most gain held over 45 minutes), and the two can differ (a cheap step first
 can hold more gain early). "Follow" on a branch makes it the path the
 Upgrades window marks.
 
+## Buying (2026-12-16)
+
+The owner, on the idle audit's finding that every row of a big answer was a
+trip to the Upgrades window: "We should be able to buy from the meditation
+screen somehow", and "keep it free". Four mockups were shown
+(`/mnt/project-files/meditation-buy/`); the owner picked **path first, then
+the rest**. This replaces M1, M19, M20 and M28's "only suggests", and drops
+M11 (the chart beside the path: the rows say the same).
+
+- **B1 (Must)** The answer opens on the path. It is weighed as part of the
+  meditation: at once when the search ends, while the screen is still
+  replaying the search, and the screen waits for it only if it catches up
+  first. Meditating stays free and asks nothing new.
+- **B2 (Must)** The path's next step has Buy when the climber can pay for
+  it, and one button buys every step that is ready, in the path's order
+  (`stepPlans`, `buyReadySteps` in `src/meditating.ts`). Each step shows its
+  price with the steps before it bought (a training is dearer after
+  another). Bought in order, the path's figures stay exact.
+- **B3 (Must)** Under the path, on the same screen, is everything else: the
+  list's rows that the path does not hold, each weighed alone, with its
+  price and Buy, sorted and narrowed as the list was. With no path (the boss
+  goal, nothing surely better, woken early) the rows stand alone.
+- **B4 (Must)** A press buys exactly what the row names, trainings included,
+  all of it or nothing, by the game's own actions (`purchase` in
+  `src/game/upgrades.ts`, held equal to `buyImagined` by a test). A level's
+  point goes where the row says. Nothing is bought without a press.
+- **B5 (Must)** An alteration takes two presses on the same button; between
+  them its row says what it does, what it takes and that it is for good.
+  "Buy the steps ready now" takes a second press when an alteration is among
+  them.
+- **B6 (Must)** A bought row stays where it stood, ticked. After a buy the
+  other rows' prices and waits are worked out again from what is held, and
+  a gain weighed alone before the buy is marked "~". A bundle of ranks partly
+  bought another way says "changed since" and has no Buy.
+- **B7 (Must)** Buying a row before the path is done is off the path (M18).
+  A path walked to its end is done, not left: "Weigh the next steps"
+  meditates again from the climber as they are.
+- **B8 (Should)** A press on the rest of a row is Show, as before. The tree
+  keeps Follow; a followed branch is bought as the path.
+- **B9 (Must)** Held upright the path's rows take two lines (there were no
+  portrait rules for them before), and a phone on its side starts the answer
+  at the top.
+
+Not done: buying from the tree's own cards; weighing the rows again in the
+background after a buy (it is "Weigh again", one press, free).
+
 ## Design (as built)
 
 ### The search (`src/game/optimize.ts`)

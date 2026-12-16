@@ -6,6 +6,22 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## Buying from meditation: what is left (2026-12-16)
+
+Built: the answer opens on the path, with Buy on its next step, on every row under it and one button for
+every step that is ready (`docs/specs/meditation-path.md`, "Buying"). Not built or not checked:
+
+- The tree's cards still only have Show and Follow: a branch is bought from by following it.
+- After any buy the tree's tab is shut until the climber meditates again (the answer no longer fits the
+  climber, `planProblem`), where the path keeps counting.
+- With the path bought, "Weigh the next steps" on a save in the Ziggurat answered "nothing here is surely
+  worth buying" while a point move of +11% stood in the rows: the path does not start on a point move alone.
+- A tablet held upright shows the path and only the head of the rows under it; the rows need a scroll.
+- Checked in a cloud browser only (1420x800, 1920x1080, iPhone 13 both ways, 360x780, an iPad upright), on
+  two bot saves (a Spellwright in the Ziggurat, a Knight in the Fangs). Not checked: the boss goal, perks,
+  pacts and stones bought from a row (only the test buys them), a real phone, `scripts/frame-steps.cjs`
+  and the bench.
+
 ## Experience has nothing to buy for the last third of the game (idle audit, 2026-12-16)
 
 The bot's Knight reaches `MOON_LEVEL_CAP` at the Blood Needle's door (125

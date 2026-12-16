@@ -619,11 +619,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   four stats and the goal's own boon, `searchIds`). The search generators only
   ask for climbs and never play one, so tests feed them made-up tallies;
   every want says why it is played (`Why`, and its `upgrade`), which is what
-  the screen puts into words. The answer is one list (point moves and
-  upgrades, each with impact, wait and value), sorted by the player (best
-  value, soonest, biggest; `ui.meditation.sort`) and narrowed by kind
-  (`show`); every row is weighed alone against the climber now, which is
-  what keeps any order honest. Impact is a percentage of the climber now,
+  the screen puts into words. The answer opens on the path (below) and
+  under it everything else as rows (point moves and upgrades, each with its
+  impact, wait and price), sorted by the player (best value, soonest,
+  biggest; `ui.meditation.sort`) and narrowed by kind (`show`); every such
+  row is weighed alone against the climber now, which is what keeps any
+  order honest. Impact is a percentage of the climber now,
   and a row surely under `SMALL` (5%) says "no significant impact" (owner's
   call, after rows judged on ten climbs showed upgrades losing floors):
   never show a gain as a figure it is not sure of, and never drop a real
@@ -641,14 +642,27 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the point. `src/meditating.ts` plays them on its own pool
   of forecast workers and keeps a log of every batch; the screen replays that
   log at a pace the eye can follow (`SHOW_SECONDS`), so what it shows is what
-  the search looked at, in order. The answer is a suggestion: "Show" opens
-  the Upgrades window on the upgrade, "Use" places the points (and opens the
-  Character page); it never buys or applies itself. The last answer is kept
+  the search looked at, in order. The answer is bought from (the owner's call,
+  2026-12-16, `docs/specs/meditation-path.md`, "Buying"): a row or the
+  path's next step the climber can pay for has Buy, and one button buys
+  every step of the path that is ready, in its order. A press buys exactly
+  what the row names, trainings included, all or nothing, through `purchase`
+  in `upgrades.ts` (the player's own actions; a test holds it equal to
+  `buyImagined`); an alteration takes two presses, as on the Skills page
+  (`ui.meditation.armed`); "Use" places the points in place. Nothing is ever
+  bought without a press, and meditating stays free. A bought row stays
+  where it stood; the other rows' prices and waits are worked out again
+  from what is held, and a gain weighed before the buy is marked "~". A
+  press on the rest of a row is "Show": it opens the Upgrades window on the
+  upgrade. The last answer is kept
   for the page's life (`kept`, not in the save) with the climber as it was,
   so meditating again shows it and what was bought since (`changedSince`).
-  The answer can also be shown as a path or a tree (`ui.meditation.view`,
-  `docs/specs/meditation-path.md`), weighed only when its tab is tapped and
-  only while the answer still fits the climber (`planProblem`): the path is
+  The path is part of the answer and the tree its other view
+  (`ui.meditation.view`, `docs/specs/meditation-path.md`): the path is
+  weighed as soon as the search ends, while the screen is still replaying
+  it, the tree only when its tab is tapped, and both only while the answer
+  still fits the climber (`planProblem`; with no path, the rows stand
+  alone): the path is
   the best step by value, then the best with it bought **and paid**
   (`buyImagined`, held equal to buying by a test) after waiting for it at
   the pace of the climber before (`earn`), up to `PATH_STEPS`; the tree grows
