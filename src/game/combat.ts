@@ -73,13 +73,18 @@ export function unholy(c: Pick<Character, 'towers'>, e: Enemy): boolean {
   return !!(e.moon || e.tainted) || (!e.final && (e.elite || e.boss) && !moonRisen(c));
 }
 
+/** The plain damage a heal is counted from (Siphon Verse, Blood Tithe): the hit's on the plain scale, by as much of it as landed. */
+function healFrom(dmg: number, struck: number, plain: number): number {
+  return struck > 0 ? plain * (dmg / struck) : plain;
+}
+
 /** One hit of the climber's on the enemy in front. Returns the damage it did (0 with no enemy). `sure` makes it a crit (Heartseeker on an elite or a boss). */
 export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: string | null, sure = false, heft = 1): number {
   const e = run.enemy;
   if (!e) return 0;
   const c = hero(g);
   const n = skillNumbers();
-  const { dmg: struck, crit } = strike(g, stats, e, mult, sure, heft);
+  const { dmg: struck, crit, plain } = strike(g, stats, e, mult, sure, heft);
   let dmg = struck;
   // The Gravestone: what is left under its line after the blow is cut down (a boss's line is half as high; never the final boss).
   const grave = e.final ? 0 : stonePowers(c).grave * (e.boss ? 0.5 : 1);
@@ -98,9 +103,9 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   // The figure before the name, so a line cut short in the feed keeps it (R2 ux T4).
   if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`, 'plain', false, 'dmg');
-  if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(dmg * n.siphon * (stats.hpScale ?? 1))));
+  if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(healFrom(dmg, struck, plain) * n.siphon * (stats.hpScale ?? 1))));
   // Blood Tithe: the hunter's hits heal, more on the moon-touched and the tainted.
-  if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(dmg * (unholy(c, e) ? n.titheHoly : n.tithe) * (stats.hpScale ?? 1))));
+  if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(healFrom(dmg, struck, plain) * (unholy(c, e) ? n.titheHoly : n.tithe) * (stats.hpScale ?? 1))));
   if (e.hp <= 0) enemyDies(g, run, e, !label && !crit);
   else moonHurt(g, run, e);
   return dmg;
@@ -125,7 +130,7 @@ export function lastRites(g: Game, run: Run): number {
  * if the Hunt's perks do. A swing that stands for `heft` plain swings (`swingOf`) does `heft` times the damage, and
  * armor weighs it as the plain swings it stands for, so a slower, heavier swing is not a way through armor.
  */
-function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false, heft = 1): { dmg: number; crit: boolean } {
+function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false, heft = 1): { dmg: number; crit: boolean; plain: number } {
   const c = hero(g);
   const n = skillNumbers();
   const crit = rand(g) * 100 < stats.crit || sure;
@@ -136,9 +141,11 @@ function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false,
   // The final boss's Weighing finds the climber's blows wanting, more with each blow it strikes, by as much of it as still counts (`tip`; none with Unweighed).
   const wanting = e.final && FINAL_PHASES[(e.phase ?? 1) - 1]?.id === 'weighing' ? Math.max(0, 1 - FINAL_WEIGH * (e.press ?? 0) * edge.tip) : 1;
   const raw = stats.power * execute * open * mult * (crit ? (edge.crit || CRIT_MULT) + stats.critOver : 1) * spread(g, HIT_SPREAD) * edge.dmg * wanting * soulOf(g.run, stonePowers(c)) * pactEdge(g.run, c, e);
-  const dmg = Math.max(1, Math.round(raw * heft * (1 - blockShare(armorOf(e) * (1 - edge.sunder), raw)) * guardOf(c, e) * shellOf(e)));
+  // The hit on the plain scale, as armor weighs it, and then on the fights' own (`dmgScale`).
+  const plain = raw * heft * (1 - blockShare(armorOf(e) * (1 - edge.sunder), raw)) * guardOf(c, e) * shellOf(e);
+  const dmg = Math.max(1, Math.round(plain * (stats.dmgScale ?? 1)));
   if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
-  return { dmg, crit };
+  return { dmg, crit, plain };
 }
 
 /**

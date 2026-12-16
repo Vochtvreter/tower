@@ -29,7 +29,7 @@ import { notifySoon } from './redraw';
 
 /** A stat as the Upgrades window shows it: health is the climber's most, and health, power and armor are on the shown scale (`shown.ts`). */
 export function shownStat(stats: HeroStats, stat: StatId): number {
-  return shownTotal(stat, stat === 'health' ? stats.maxHp : stats[stat]);
+  return shownTotal(stat, stat === 'health' ? stats.maxHp : stats[stat], stats.dmgScale);
 }
 
 /** The page and tab the window last showed, so it opens where the player left it. */

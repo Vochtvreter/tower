@@ -6,7 +6,7 @@
 
 import { shownAmount, shownOf } from '../game/sim';
 import type { Shown } from '../game/sim';
-import { REAL_FIGHTS, SHOWN_DIV, SHOWN_POWER } from '../game/data';
+import { REAL_DAMAGE, REAL_FIGHTS, SHOWN_DIV, SHOWN_POWER } from '../game/data';
 import { heroStatsNow } from '../store';
 import { compact } from './common';
 
@@ -15,7 +15,7 @@ let kept: { key: string; shown: Shown } | null = null;
 /** The factors for the climber now, under its tower's rule (the room's health bar is drawn against those stats). */
 export function lens(): Shown {
   const s = heroStatsNow();
-  const key = `${s.maxHp}|${s.power}|${s.speed}|${s.armor}|${s.hpScale}|${SHOWN_POWER}|${SHOWN_DIV}|${REAL_FIGHTS}`;
+  const key = `${s.maxHp}|${s.power}|${s.speed}|${s.armor}|${s.hpScale}|${s.dmgScale}|${SHOWN_POWER}|${SHOWN_DIV}|${REAL_FIGHTS}|${REAL_DAMAGE}`;
   if (kept?.key !== key) kept = { key, shown: shownOf(s) };
   return kept.shown;
 }

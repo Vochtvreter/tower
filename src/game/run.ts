@@ -14,7 +14,9 @@ import {
   ROOM_THREE_CHANCE,
   TOWER_TUNE,
   blowAt,
+  lifeAt,
   REAL_FIGHTS,
+  REAL_DAMAGE,
   ENEMIES,
   ENEMY_HP_SPREAD,
   ENEMY_POWER_SPREAD,
@@ -237,7 +239,7 @@ export function runDepth(g: Game): number {
 }
 
 /** A tower with no tuning entry: nothing scaled. */
-const NO_TUNE = { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, blow: 1, blowTop: 1, taintBlow: 1 };
+const NO_TUNE = { hp: 1, power: 1, xp: 1, gold: 1, elite: 1, rise: 0, open: 0, blow: 1, blowTop: 1, taintBlow: 1, life: 1, lifeTop: 1, taintLife: 1 };
 
 /**
  * What kills in a tower pay this climber, as multiples of what its enemies give: the tower's own `xp` and
@@ -291,7 +293,9 @@ function spawnEnemy(g: Game, depth: number, steps: number, type: string, elite: 
   const summit = as ? finalOf(towerNow?.id) : undefined;
   const powBase = powPlain * (summit ? (REAL_FIGHTS ? summit.blow : 1) : towerNow ? blowAt(tune, (g.run?.floor ?? 0) + 1, towerNow.floors.length, tainted) : 1);
   const pay = payAt(towerPay(hero(g), g.run?.towerId ?? ''), depth);
-  const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? eliteHp(depth) : 1) * spread(g, ENEMY_HP_SPREAD) * tune.hp));
+  // Its health on the fights' damage scale (`lifeAt`): the floor's share, a tainted monster's or the summit's.
+  const life = summit ? (REAL_DAMAGE ? summit.life : 1) : towerNow ? lifeAt(tune, (g.run?.floor ?? 0) + 1, towerNow.floors.length, tainted) : 1;
+  const maxHp = Math.max(1, Math.round(hpBase * def.hp * (elite ? eliteHp(depth) : 1) * spread(g, ENEMY_HP_SPREAD) * tune.hp * life));
   // Rewards keep growing at the full rate, so deeper floors pay off more than they cost.
   const xp = FLOOR_XP_BASE * Math.pow(FLOOR_XP_GROWTH, rewardSteps(depth)) * def.xp * (elite ? ELITE_XP : 1) * pay.xp;
   const gold = FLOOR_GOLD_BASE * Math.pow(FLOOR_GOLD_GROWTH, rewardSteps(depth)) * (GOLD_ROLL_MIN + rand(g) * GOLD_ROLL_SPAN) * (elite ? ELITE_GOLD : boss ? BOSS_GOLD : 1) * pay.gold;

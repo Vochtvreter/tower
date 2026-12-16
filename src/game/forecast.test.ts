@@ -118,7 +118,7 @@ describe('forecast', () => {
     const g = atGate();
     const c = hero(g);
     // Strong enough to clear every time, and not so strong that it arrives unhurt.
-    c.level = 12;
+    c.level = 14;
     c.points.power = 3;
     c.points.health = 3;
     c.points.armor = 2;

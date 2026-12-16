@@ -187,8 +187,9 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     let drops = 0;
     for (let k = 0; k < 10; k++) {
       const g = fresh('knight', 100 + k);
-      // Level 13 with no gear: levels alone carry a climber less far since health is small for real (retune.md, T5).
-      hero(g).level = 13;
+      // Level 15 with no gear: levels alone carry a climber less far since health and damage are small for real
+      // (retune.md, T5: 13 after health, 15 after damage).
+      hero(g).level = 15;
       g.save.runCount = 1 + 40 * k;
       const paid = payAbsence(g, 0, 2.1 * h)!;
       expect(paid.climbs).toBeGreaterThan(30);
@@ -206,7 +207,8 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     let drops = 0;
     for (let k = 0; k < 16; k++) {
       const g = fresh('knight', 300 + k);
-      hero(g).level = 9 + (k % 3);
+      // Two levels more than before the fights' damage scale, for the same reason.
+      hero(g).level = 11 + (k % 3);
       g.save.runCount = 1 + 40 * k;
       const paid = payAbsence(g, 0, (0.5 + (k % 4) * 0.5) * h)!;
       const n = paid.mats.glyph ?? 0;

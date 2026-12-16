@@ -3,7 +3,7 @@
  * make of each skill (timings and the descriptions the UI shows).
  */
 
-import { BASE_CRIT, CLASSES, CRIT_OVER, HASTE_OVER, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, realHealth, blockShare, WEIGH, WEIGH_GEAR } from './data';
+import { BASE_CRIT, CLASSES, CRIT_OVER, HASTE_OVER, GEAR_LINES, HASTE_CAP, tuningChanges, MAX_CRIT, pointShareOf, growthAt, SKILLS, SKILL_MAX_RANK, HIT_SIZE, STAT_CURVE, TEMPO_POWER, realHealth, dmgScaleOf, blockShare, WEIGH, WEIGH_GEAR } from './data';
 import type { LineDef, SkillId, TowerRule } from './data';
 import type { Character, Game, HeroStats, Piece, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
@@ -94,8 +94,11 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
   const core = cls.base.health + grown.health + gear.stats.health;
   let health = core * pointed('health');
   let armor = (cls.base.armor + grown.armor + gear.stats.armor) * pointed('armor');
-  let power = (cls.base.power + grown.power + gear.stats.power) * pointed('power');
-  let speed = (cls.base.speed + grown.speed + gear.stats.speed) * pointed('speed');
+  // What the fights' damage scale reads, as `core` is for health: the power and the speed of the class, its levels and its gear.
+  const corePower = cls.base.power + grown.power + gear.stats.power;
+  let power = corePower * pointed('power');
+  const coreSpeed = cls.base.speed + grown.speed + gear.stats.speed;
+  let speed = coreSpeed * pointed('speed');
   const crit = BASE_CRIT + gear.stats.crit + stonePowers(c).crit;
   const regen = gear.stats.regen;
   const { fx } = gear;
@@ -166,6 +169,7 @@ function workOutStats(c: Character, rule?: TowerRule): HeroStats {
     crit: Math.min(MAX_CRIT, critAll),
     critOver: Math.round(Math.max(0, critAll - MAX_CRIT) * CRIT_OVER * 1000) / 1000,
     hpScale,
+    dmgScale: dmgScaleOf(corePower, coreSpeed, c.classId),
     regen: Math.round(regenOut * 10) / 10,
     fx: fxOut,
     ranks: c.skillRanks ?? {},

@@ -100,7 +100,9 @@ describe('pacing', () => {
         expect(r.reached[3].run).toBe(1);
         expect(r.cleared).toBe(true);
         expect(r.reached[12].run).toBeGreaterThanOrEqual(15);
-        expect(climbMinutes(r)).toBeGreaterThan(90);
+        // 80, not 90: since the fights' damage scale the Fangs' low floors are lighter and its top heavier (the
+        // pins hold its median within 5%), and one of these seeds takes 83 minutes.
+        expect(climbMinutes(r)).toBeGreaterThan(80);
         expect(climbMinutes(r)).toBeLessThan(540);
         steps.push(biggestStep(r, 12));
       }

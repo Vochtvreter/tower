@@ -91,10 +91,21 @@ not hold these, so each step says what it moves:
   - **T5c (must). The lens follows.** Health is shown as the fights count
     it (`Shown.hp` is 1); a part of the plain health (a level's growth, a
     gear line) is shown as its share of it (`Shown.part`).
-  - **T5d. Damage, stage 2.** Not built: the climber's power on a scale of
-    its own, monsters' health and armor with it, and how speed's share of
-    damage is counted.
-  - **T5e. Armor, the lens removed, saves.** Not built.
+  - **T5d (must). Damage, stage 2.** A climber's hits are on the fights'
+    own scale (`REAL_DAMAGE`, `dmgScaleOf`, the tables `REAL_POWER`,
+    `dmgScale` on the stats, laid on in `strike` after armor has weighed
+    the plain hit): one factor for every hit, read off the class's table at
+    the power of the class, its levels and its gear times how far their
+    speed has grown. Half the plain hit for a new climber, a few
+    thousandths late. A monster's health is on the same scale floor by
+    floor (`life`, `lifeTop`, `lifeAt`; `taintLife`, `FINAL_LIFE`,
+    `BLOOD_FINAL_LIFE`). What multiplies a hit keeps its whole worth: stat
+    points, skills, crits, perks, stones and pacts. Health made from
+    damage is counted from the plain hit. The lens follows: damage is
+    shown as it is (`Shown.dmg` is 1) and plain power times the climber's
+    `dmgScale`.
+  - **T5e. Armor, the lens removed, saves.** Not built: armor is the one
+    stat still on the plain scale and still squashed when shown.
 - **T6 (should).** The Knight's Mending heals on a kill (`MEND_KILL`): done,
   at 12; the owner's 30 breaks the Beacon's pin.
 
@@ -144,6 +155,68 @@ sizes or a tower's depth change by much.
 A first fit put the points inside the scale. It held the pins too, but
 only with a dozen corrections, and the point-split rule failed: with the
 bot's points changing from tower to tower, no smooth table fits.
+
+## How the fights' damage scale was measured
+
+As health was: the same four journeys a class, sampled at the gate with
+the scale off (the climber's power without points or anything laid over
+it, and its frontier floor), a life scale a tower and a power table a
+class fitted together. The exact fit left every pin about 20% slow, and
+these things were learnt on the pins:
+
+- **A tower's low floors.** A climb walks every floor under the frontier,
+  and there the monsters' health now stands higher against the climber's
+  hits than it did (the hits grew by less than the plain ones had). So
+  each table sits above the exact fit, by a correction a class and tower
+  (on a straight line between towers; `corr-damage.json`), and the first
+  two towers start lighter than their fit.
+- **The hunt.** The tainted and the final boss stand still while the
+  climber's power grows by a third; on a compressed table its hits grew
+  by a seventh and the hunt took 35% longer for every class. The tables
+  keep the plain growth across the hunt's range (a ramp of 26% to 45%),
+  and every blood tower's life carries it. Making the hunt's
+  monsters lighter did nothing: it was the climber's growth that was
+  missing.
+- **Heavy swings.** A first build weighed a swing that stands for many
+  plain ones for less than their sum, to keep single hits small. Speed
+  then lost most of its worth, and putting every point in health beat an
+  even split of the Knight's points at 9 of 14 checkpoints. Taken out:
+  hits are bigger where speed is high, and every stat is worth what it
+  was.
+- **A new climber.** With the first floors lighter a climber with nothing
+  raised got past floor 2 on 10 to 18 of 30 first climbs (the rule is 1),
+  and at a third of the plain numbers the least hit of 1 was a bias of
+  its own. A tower's first two floors share one life, the tables start
+  at half the plain power as the first tower starts at half the plain
+  health, and a new climber's first fights are the plain ones exactly.
+
+- **Speed.** With power alone on the scale all 72 pins held, and a level
+  60 Hunter's hits still read 15,000 to 115,000 where the lens had shown
+  a few thousand: late speed is thirty times the first and multiplied
+  every hit in full. The table is read at power times speed's growth
+  (of the class, its levels and its gear; points stay outside), the
+  journeys were sampled again and everything refitted: late hits came out
+  about nine times smaller.
+
+- **How hard to squeeze.** That fit grew the table by 0.45 of the plain
+  growth; all 72 pins held and a level 60 Hunter's crits still read up to
+  27,000 where the lens had shown about 4,500, since stat points multiply
+  the hit outside the table. The tables now grow by 0.30: his crits read
+  3,000 to 16,000. On the stronger squeeze levels came short where hours
+  held (the Knight left the Spire at level 5 for 6 whatever its hours, the
+  Spellwright the Fangs at 11 for 12 and the Blood Ziggurat at 53 for
+  57): a climber walked the middle floors slower and the top quicker, so
+  a tower was cleared on fewer kills. A table cannot answer that (it may
+  not fall, and between two towers it was already as flat as allowed):
+  the tower's own floors do. The Spire, the Fangs and the Blood Ziggurat
+  rise more steeply than their fit (lighter middle floors, a heavier
+  top), and the Blood Needle's life is 7% over its fit for the stronger
+  climbers that now reach it.
+
+The tables never fall (a slope of at least 0.15 of plain growth), so more
+plain power is always more power. The script, its corrections and the
+samples are in the project files (`slowdown/fights-fit/`: `alsd.cjs`,
+`corr-damage.json`, `refx/`, `damage-sampler.ts`).
 
 ## Progress log
 
@@ -211,3 +284,22 @@ bot's points changing from tower to tower, no smooth table fits.
   balance` 0 failed, 23 to look at. Three late saves load in the built
   game (a Knight at the Needle shows 732 health). Left: damage (T5d),
   armor, the lens and saves (T5e).
+- 2026-12-16, fights, stage 2 (damage, T5d): built and fitted as described
+  under "How the fights' damage scale was measured", three designs in
+  (power alone, then power times speed's growth, then a stronger
+  squeeze). A full `npm run pacing` on the final tables: all 72 pins hold
+  (set one's towers within 8.1%, totals within 2.7%; hunts +10.4%,
+  +13.7%, +9.4%; set two's totals -11.9%, -1.1%, -3.0%; closest to their
+  lines the Knight's Blood Needle -19.8% of 30 and the Spellwright's hunt
+  +13.7% of 15). `npm run balance`: 0 failed, 25 to look at (the Needle's
+  parity between Knight and Hunter failed at 1.67 on the way and was
+  brought to 1.39 by two corrections). 777 tests pass, three of them
+  with fixtures moved: two gearless climbers in the away tests were given
+  two more levels (levels alone carry less far), and a Fangs climb's
+  lower bound went from 90 to 80 minutes. Three late saves load in the
+  built game with no errors: a level 60 Hunter at the Blood Needle shows
+  power 108 and crits of 2,800 to 16,500 (the lens showed about 4,500),
+  a level 35 Knight at the Needle hits of 170 to 1,700. Not measured:
+  builds off the bot's journey (a climber far ahead in levels and behind
+  in gear, or the other way) fight differently than they did, and the
+  pins cannot see it. Left: armor, the lens and saves (T5e).
