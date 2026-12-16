@@ -375,3 +375,19 @@ samples are in the project files (`slowdown/fights-fit/`: `alsd.cjs`,
   stones' farm, the worth of each thing in act two (ISSUES.md), and no
   save was migrated: a climber past the win reads smaller numbers and
   fights as it did.
+- 2026-12-16, later (T8 on the main of that evening): the Unsealed's new
+  phases landed meanwhile and shorten the hunt, so a climber wins with two
+  or three fewer trainings and starts act two weaker. Main itself then
+  holds 70 of the 72 pins: the Spellwright's Blood Spire takes 9.0 hours
+  for a pin of 6.34 (+42%) and the Knight clears it at level 37 for 39
+  (set two alone from main's own wins; the log is in the project files,
+  `big-numbers/main-moon.log`). With this merged in, the fit of the entry
+  above broke four pins, the Knight a sixth slower than main's, so his
+  `MOON_SLOW_OF` went from 1.115 to 1.04. From the same wins it then holds
+  69 of 72: main's two (the Spellwright's Blood Spire +51%, the Knight's
+  level there 37) and the Knight's Blood Fangs level, 42 for a pin of 45
+  where main has 43 (band 5%). Set one and the hunts are main's (hunts
+  +5.4 / +0.3 / -6.9%); set two's totals are +3.4 / +4.3 / +2.9% of the
+  pins where main's are +1.4 / +4.1 / -4.1%. The pins were not recorded
+  again: that is the owner's to say. The Knight's figures above were
+  measured with 1.115; with 1.04 his late hits are a little larger.

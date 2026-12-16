@@ -464,7 +464,7 @@ export function dmgScaleOf(corePower: number, coreSpeed: number, cls: ClassId): 
  */
 export let MOON_SLOW = 0.63;
 /** Each class's own share of the slowing (fitted to its pins: the classes' offense grows through act two at different paces). */
-export const MOON_SLOW_OF: Record<ClassId, number> = { knight: 1.115, spellwright: 0.985, hunter: 0.972 };
+export const MOON_SLOW_OF: Record<ClassId, number> = { knight: 1.04, spellwright: 0.985, hunter: 0.972 };
 /**
  * Each class's measure where the slowing starts: the most the bot's climbers have at the win (the pins' hunts: 428,
  * 450 and 588), and later for the Knight, whose Blood Spire and Blood Beacon were slow and whose Blood Needle quick
