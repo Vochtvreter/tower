@@ -1,33 +1,17 @@
 /**
  * The act's ending (docs/specs/blood-moon.md, B22): after a climber's first clear of the Blood Needle the red drains
- * from the moon over the Needle's broken tip, then a few closing words and what the climber's run came to. Played once
- * by itself for each climber, and again from the Towers screen. A tap skips to the last frame, and a second goes back.
+ * from the moon over the Needle's broken tip, then the end screen (`EndScreen.tsx`): what the climber's whole climb came to. Played once
+ * by itself for each climber, and again from the Towers screen. A tap skips to the end screen.
  */
 
 import { useEffect, useRef } from 'preact/hooks';
-import { BLOOD_FINAL_BOSS, BLOOD_SUMMIT, DEMONS, SUMMIT, TOWER_ORDER } from '../game/data';
-import { answered, hero, wornOf } from '../game/sim';
+import { hero, wornOf } from '../game/sim';
 import { game, passEnding, ui } from '../store';
 import { FACE_H, FACE_W, WANE_END, paintMoonwane } from '../render/faceoff';
 import { addPainter, reducedMotion } from '../render/loop';
 import { css } from './css';
+import { EndScreen } from './EndScreen';
 import { climberLook } from './lantern';
-
-/** What the climber's run came to, as label and figure. */
-function summary(): [string, string][] {
-  const c = hero(game);
-  const cleared = TOWER_ORDER.filter((id) => c.towers[id]?.cleared).length;
-  const rows: [string, string][] = [
-    ['Towers cleared', `${cleared} of ${TOWER_ORDER.length}`],
-    ['The Unsealed', c.towers[SUMMIT.id]?.cleared ? 'Beaten' : 'Standing'],
-    [BLOOD_FINAL_BOSS.name.replace(/^The Unsealed /, 'And '), c.towers[BLOOD_SUMMIT.id]?.cleared ? 'Beaten' : 'Standing'],
-    ['Level', `${c.level}`],
-    ['Demons answered', `${c.penta ? answered(c.penta) : 0} of ${DEMONS.length}`],
-  ];
-  // Counted since it was first kept, so a climber from before then shows none.
-  if ((c.climbed ?? 0) >= 3600) rows.push(['Hours climbed', `${Math.round(c.climbed! / 3600)}`]);
-  return rows;
-}
 
 export function MoonWane() {
   const e = ui.ending;
@@ -56,22 +40,7 @@ export function MoonWane() {
     <div class="faceoff moonrise ending" role="dialog" aria-label="The Blood Moon wanes" onClick={done ? undefined : passEnding} data-track="ending-skip">
       <canvas ref={canvas} class="face-scene" width={FACE_W} height={FACE_H} aria-hidden="true" style={css({ width: FACE_W * s, height: FACE_H * s, left: Math.round((width - FACE_W * s) / 2), top: Math.round((height - FACE_H * s) / 2) })} />
       {done ? (
-        <div class="face-name">
-          <span class="eyebrow">THE UNSEALED REBORN HAS FALLEN</span>
-          <h1>The Blood Moon wanes</h1>
-          <p>The red drains from the moon, and the Needle's shards go dark. The towers are quiet, for now.</p>
-          <dl class="ending-run">
-            {summary().map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <button type="button" class="btn primary" data-track="ending-continue" onClick={passEnding} ref={(el) => el?.focus()}>
-            Continue
-          </button>
-        </div>
+        <EndScreen />
       ) : (
         <span class="face-skip dim fs15">Tap to skip</span>
       )}

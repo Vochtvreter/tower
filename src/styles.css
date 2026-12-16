@@ -1241,13 +1241,37 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .moon-list li { display: flex; gap: 10px; align-items: baseline; }
 .moon-list li::before { content: ''; flex: none; width: 8px; height: 8px; background: #e8283c; box-shadow: 2px 2px 0 #000; transform: translateY(-2px); }
 .face-skip { position: absolute; right: 22px; bottom: 14px; }
-/* The act's ending (MoonWane.tsx): the words on the left, clear of the moon and the climber under it. */
-.ending .face-name { top: 16%; left: 5%; right: auto; width: 48%; align-items: flex-start; }
-.ending .face-name p { max-width: none; text-align: left; }
-.ending-run { display: grid; grid-template-columns: auto auto; gap: 4px 18px; margin: 4px 0 6px; padding: 10px 14px; background: rgba(6, 4, 14, 0.72); border: 2px solid #45377a; }
-.ending-run div { display: contents; }
-.ending-run dt { color: #9a94c4; font-size: 18px; }
-.ending-run dd { margin: 0; color: #fff0e0; font-family: var(--pix); font-size: 16px; text-align: right; }
+/* The end screen (EndScreen.tsx), over the ending's scene, which it dims: tiles, the road and the deeds. */
+.end-screen { position: absolute; inset: 0; overflow-y: auto; cursor: default; background: linear-gradient(rgba(6, 4, 14, 0.55), rgba(6, 4, 14, 0.86) 30%); }
+.end-col { display: flex; flex-direction: column; gap: 12px; padding: 5% 5% 3%; }
+.end-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+.end-title { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.end-title .eyebrow { color: #ff9a8a; }
+.end-title h1 { margin: 0; font-size: 40px; letter-spacing: 3px; line-height: 1.15; color: #ffd0b0; text-shadow: 3px 3px 0 #5a1020; }
+.end-box { padding: 10px 14px; background: rgba(6, 4, 14, 0.8); border: 2px solid #45377a; }
+.end-tiles { flex: none; width: 52%; display: flex; gap: 10px; }
+.end-tiles .end-box { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.end-tiles b { font-family: var(--pix); font-size: 26px; font-weight: normal; color: #ffd76a; }
+.end-tiles span, .end-cap { font-size: 15px; color: #9a94c4; text-transform: uppercase; letter-spacing: 1px; }
+.end-cap { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.end-bar { display: flex; height: 34px; gap: 2px; }
+.end-bar i { flex-basis: 0; min-width: 6px; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.28), inset 0 3px 0 rgba(255, 255, 255, 0.18); }
+.end-legs { margin: 12px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px 12px; }
+.end-legs li { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding-left: 10px; border-left: 6px solid; }
+.end-legs span { font-size: 15px; color: #c9c4ee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.end-legs b { font-family: var(--pix); font-size: 13px; font-weight: normal; color: #fff0e0; }
+.end-legs em { font-style: normal; font-size: 13px; color: #9a94c4; }
+.end-low { display: flex; gap: 12px; align-items: stretch; }
+.end-deeds { flex: 1; }
+.end-deeds dl { margin: 0; display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 5px 14px; }
+.end-deeds dl div { display: contents; }
+.end-deeds dt { color: #9a94c4; font-size: 17px; }
+.end-deeds dd { margin: 0 14px 0 0; color: #fff0e0; font-family: var(--pix); font-size: 14px; text-align: right; }
+.end-deeds dl div:nth-child(even) dd { margin-right: 0; }
+.end-side { width: 30%; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.end-side p { margin: 0; font-size: 17px; line-height: 1.3; color: #9a94c4; }
+.end-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.end-btns .btn { min-height: 44px; flex: 1; white-space: nowrap; }
 .ending-card { width: 380px; }
 .final-acts { display: flex; align-items: center; gap: 6px; }
 .med-who { font-family: var(--pix); font-weight: 700; font-size: 18px; letter-spacing: 4px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
@@ -2358,16 +2382,23 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .class-card { flex: none; padding: 14px; gap: 12px; }
 .portrait .class-cols { gap: 12px; font-size: 18px; }
 .portrait .class-select > .btn.back { position: relative; left: auto; top: auto; flex: none; }
-/* The act's ending: the words fill the column over the scene, which keeps the moon and the climber below them. */
-.portrait .ending .face-name { top: 6%; left: 6%; right: 6%; width: auto; gap: 8px; }
+/* The end screen: one column, the road's legs three across. */
+.portrait .end-col { padding: 5% 5% 4%; gap: 10px; }
+.portrait .end-head { flex-direction: column; align-items: stretch; gap: 10px; }
+.portrait .end-title h1 { font-size: 28px; }
+.portrait .end-tiles { width: auto; }
+.portrait .end-tiles b { font-size: 20px; }
+.portrait .end-legs { grid-template-columns: repeat(3, 1fr); }
+.portrait .end-low { flex-direction: column; }
+.portrait .end-side { width: auto; }
+.portrait .end-deeds dt { font-size: 15px; }
+.portrait .end-deeds dd { font-size: 12px; }
+.portrait .end-btns .btn { min-height: 54px; }
 .portrait .moonrise .face-name { top: 8%; left: 5%; right: 5%; gap: 8px; }
 .portrait .moonrise .face-name h1 { font-size: 34px; text-align: center; }
 .portrait .moonrise .face-name p { max-width: none; font-size: 18px; }
 .portrait .moonrise .moon-list { font-size: 17px; }
 .portrait .moonrise .face-name .btn { min-height: 54px; min-width: 200px; }
-.portrait .ending .face-name h1 { font-size: 34px; }
-.portrait .ending .face-name p { font-size: 18px; }
-.portrait .ending .face-name .btn { min-height: 54px; min-width: 200px; }
 /* The face-off on a phone: the boss's name sits a line under the climber's, since the two do not fit side by side (the Unsealed Reborn). */
 .portrait .face-side.right { top: 17%; }
 
