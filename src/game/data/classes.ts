@@ -464,12 +464,14 @@ export function dmgScaleOf(corePower: number, coreSpeed: number, cls: ClassId): 
  */
 export let MOON_SLOW = 0.63;
 /** Each class's own share of the slowing (fitted to its pins: the classes' offense grows through act two at different paces). */
-export const MOON_SLOW_OF: Record<ClassId, number> = { knight: 1, spellwright: 0.954, hunter: 0.982 };
+export const MOON_SLOW_OF: Record<ClassId, number> = { knight: 1.115, spellwright: 0.985, hunter: 0.972 };
 /**
- * Each class's measure where the slowing starts: the most the bot's climbers have at the win (the pins' hunts). A
- * climber that wins with more starts from its own (`moonFrom` on the climber), so no hit falls as the moon rises.
+ * Each class's measure where the slowing starts: the most the bot's climbers have at the win (the pins' hunts: 428,
+ * 450 and 588), and later for the Knight, whose Blood Spire and Blood Beacon were slow and whose Blood Needle quick
+ * with it starting at the win. A climber that wins with more starts from its own (`moonFrom` on the climber), so no
+ * hit falls as the moon rises.
  */
-export const MOON_FROM: Record<ClassId, number> = { knight: 428, spellwright: 450, hunter: 588 };
+export const MOON_FROM: Record<ClassId, number> = { knight: 500, spellwright: 450, hunter: 588 };
 /** What crits add to a climber's damage on average: 1 with none, 2.6 at the cap with a crit of 3.1 times. */
 export function critWorth(crit: number, critOver = 0): number {
   return 1 + (Math.min(MAX_CRIT, Math.max(0, crit)) / 100) * (CRIT_MULT + critOver - 1);

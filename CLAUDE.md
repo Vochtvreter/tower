@@ -449,14 +449,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the other, against `npm run pacing` (the fit's script, corrections and
   samples are in the project files, `slowdown/fights-fit/`). `REAL_DAMAGE`
   at 0 plays the plain damage.
-- The Blood Moon grows slower (`docs/specs/retune.md`, T7; the owner's
+- The Blood Moon grows slower (`docs/specs/retune.md`, T8; the owner's
   rule, 2026-12-16: numbers always go up, never down, only not as
   rampantly): once a climber's Blood Moon has risen, what its hits do grows
-  by the power `1 - MOON_SLOW` of what its whole offense on the sheet grows
-  past the win (`moonMeasure` in `data/classes.ts`: power on the damage
-  scale times speed's growth times what crits add; from `MOON_FROM` of its
-  class, or its own measure at the win when that was more, `c.moonFrom`,
-  written by `noteReached`, so no hit falls as the moon rises). It is one
+  by the power `1 - MOON_SLOW` of what the Power shown grows past the win
+  (`moonMeasure` in `data/classes.ts`: what a swing does on average, crits
+  counted, before the slowing; from `MOON_FROM` of its class, or its own
+  measure at the win when that was more, `c.moonFrom`, written by
+  `noteReached`, so no hit falls as the moon rises). The measure is the
+  Power shown and nothing else on purpose: with swings a second in it, a
+  rank of speed bought under the moon made the Power shown fall. It is one
   more factor in `dmgScale` (`workOutStats`), so `strike` needs nothing and
   every hit keeps its share; power, speed and crit keep their worth beside
   each other, and what the sheet does not hold (skill ranks, the large

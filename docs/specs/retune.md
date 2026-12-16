@@ -116,7 +116,7 @@ not hold these, so each step says what it moves:
     none of the fights' numbers, so nothing is migrated.
 - **T6 (should).** The Knight's Mending heals on a kill (`MEND_KILL`): done,
   at 12; the owner's 30 breaks the Beacon's pin.
-- **T7 (must). The Blood Moon grows slower** (the owner's calls,
+- **T8 (must). The Blood Moon grows slower** (the owner's calls,
   2026-12-16: "numbers should always go up, never down, just the scale at
   which they grow should not be as rampant"; about 4 times slower; Power
   counts crits). Through act two a climber's damage a second grew about 35
@@ -124,9 +124,9 @@ not hold these, so each step says what it moves:
   of T5 hold the class, its levels and its gear, and act two is where
   crit, stat points and skills pile on outside them. So once a climber's
   Blood Moon has risen, what its hits do grows by the power `1 -
-  MOON_SLOW` (0.56; `MOON_SLOW_OF` a class) of what its whole offense on
-  the sheet grows past the win (`moonMeasure`: power on the fights' scale
-  times speed's growth times what crits add; `MOON_FROM` a class, or the
+  MOON_SLOW` (0.63; `MOON_SLOW_OF` a class) of what the Power shown grows
+  past the win (`moonMeasure`: what a swing does on average, crits
+  counted; `MOON_FROM` a class, or the
   climber's own at its win if that was more, `moonFrom`, so no hit falls
   as the moon rises). It is one more factor in `dmgScale`, so every hit
   keeps its share and power, speed and crit keep their worth beside each
@@ -337,3 +337,41 @@ samples are in the project files (`slowdown/fights-fit/`: `alsd.cjs`,
   the game before (with the journeys' reported armor held equal, the one
   thing in them that is meant to change), so the pins stand as measured
   for stage 2.
+- 2026-12-16, the Blood Moon grows slower (T8): built and fitted. The
+  first build measured a climber by damage a second on the sheet (power
+  times speed's growth times crit) and held set two's pins, but in the
+  built game a level that brought speed made the Power shown fall (the
+  level card read "-0.8 power"): the measure is now the Power shown itself,
+  and a test buys every level, point and gear rank on a late save and
+  checks none lowers what a swing does. Fitted on set two alone from the
+  games at the win (`--keep-wins`, `--wins`), six rounds: `MOON_SLOW` 0.63,
+  `MOON_SLOW_OF` 1.115 / 0.985 / 0.972, `MOON_FROM` 500 / 450 / 588, the
+  blood towers' `life` lower tower by tower (the Blood Spire's door as it
+  was and its top 0.83 of it, the Blood Needle's 0.32 and 0.27),
+  `BLOOD_FINAL_LIFE` a quarter, and the Blood
+  Ziggurat's experience 0.47 to 0.52 (the Spellwright cleared it at 54
+  for her pin's 57 with its hours held). The full `npm run pacing` on the
+  code as built: all 72 pins hold. Set one's totals -1.7 / +2.7 / -0.6%
+  and the hunts +10.4 / +13.7 / +9.4%, as before it; set two's totals
+  -1.0 / -4.8 / -0.7%, its largest moves the Knight's Blood Beacon +18.9%
+  and the Spellwright's Blood Ziggurat -13.2% (band 30%). Two full runs
+  before it each broke one of the Spellwright's level pins by a level
+  (her levels sit a level under their pins at every blood tower): a kept
+  win from before `moonFrom` plays her differently than a full run, so
+  keep the wins afresh. One climb from each idle-audit save, before and
+  after: a Knight at the end hits for 1.8K where it was 7.6K (the Hunter
+  3.5K for 12K, the Spellwright 2.5K for 10K), monsters stand at up to
+  1.2M where it was 4.7M, the Blood Needle's boss as fought about 2M for 7.4M and
+  the Reborn about 5M for 20M; the Power shown runs 424 at the win to 915
+  (the Hunter 581 to 1,336, the Spellwright 440 to 1,073). The Reborn
+  (`scripts/bloodfinal.cjs`, one seed a class, played before the Blood
+  Ziggurat's experience was raised): an attempt at the Blood Needle's
+  clear with the whole Pentagram takes 84 / 63 / 91% of its health where
+  it took 81 / 84 / 74%, and it falls after 7.8 / 9.2 / 0.1 hours where
+  it took 12.6 / 3.6 / 0.1; an empty board takes 38 / 46 / 29% where it
+  took 32 / 34 / 25%, and the Hunter with an empty board now wins after
+  17.7 hours where 40 were not enough: what the sheet does not hold counts
+  for more, as T8 says, and one seed cannot size it. Not measured: the
+  stones' farm, the worth of each thing in act two (ISSUES.md), and no
+  save was migrated: a climber past the win reads smaller numbers and
+  fights as it did.

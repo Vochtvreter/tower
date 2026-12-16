@@ -606,7 +606,9 @@ const TOWER_TUNE_SET: Record<string, Partial<TowerTune>> = {
   // The gold shrink (docs/specs/retune.md, T4) moved a tenth to a third of the Blood Ziggurat's hours out of the
   // Blood Needle into it for every class (the set's hours held): its gear's gold barely moved that for the Hunter,
   // a little more experience here did (0.45 to 0.47; more, and he leaves it levels over his pin). See ISSUES.md.
-  bloodziggurat: { hp: 8.5, power: 1.1, xp: 0.47 },
+  // Under the Blood Moon's slowing (retune.md, T8) the Spellwright cleared it at level 54 for her pin's 57 with its
+  // hours held: 0.52 brings her to 56 and leaves the Hunter at 57 for 55, inside his band.
+  bloodziggurat: { hp: 8.5, power: 1.1, xp: 0.52 },
   bloodneedle: { hp: 17, power: 0.95, xp: 0.35, open: 2 },
 };
 /**
@@ -638,10 +640,10 @@ const TOWER_LIFE: Record<string, [number, number]> = {
   ziggurat: [0.0541, 0.0292],
   needle: [0.0329, 0.0189],
   // The blood towers' are fitted to the Blood Moon's slower growth too (`MOON_SLOW` in data/classes.ts).
-  bloodspire: [0.0173, 0.007063],
+  bloodspire: [0.0173, 0.00763],
   bloodfangs: [0.00807, 0.002843],
-  bloodbeacon: [0.00323, 0.001221],
-  bloodziggurat: [0.001108, 0.000819],
+  bloodbeacon: [0.003359, 0.00127],
+  bloodziggurat: [0.001019, 0.000819],
   bloodneedle: [0.000709, 0.000322],
 };
 /** A tainted monster's health on that scale, in any tower: the Needle's top, as its blows are. */
