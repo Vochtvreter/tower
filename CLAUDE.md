@@ -530,9 +530,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`botFeedsRift`): what is spare could still have paid for a later band
   (`UP_PAY`), so the report measures it beside the plain journeys, and
   `scripts/calendar.cjs` counts the warps each kind of player gets.
-- Time away (`docs/specs/idle.md`): a climber left alone earns in full for
-  `AWAY_FULL_HOURS`, then less, and nothing from `AWAY_CAP_HOURS` on, and
-  keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every
+- Time away (`docs/specs/idle.md`): a climber left alone earns as play does
+  for `AWAY_GRACE_MINUTES`, then `AWAY_SHARE` of it (a half; the owner's
+  call, 2026-12-16: a night away is a step, never a pile of levels, and the
+  warp is the fast way to power: do not raise what time away pays without
+  asking) up to `AWAY_FULL_HOURS`, then less, and nothing from
+  `AWAY_CAP_HOURS` on, and keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every
   earning goes through `earn` (experience, gold) or `keep` (drops), so a new
   kind of earning must too. The window is the climber's (`awayWindow(save)`
   reads the climber the save plays) and grows `AWAY_TOWER_HOURS` for each

@@ -251,9 +251,11 @@ you shop.
   little, and each mastery makes its potions stronger. It is where
   experience and gold go once levels and training run out.
 - **Time away.** The climb goes on in a tab left open, but a climber left
-  alone tires: for the first 2 hours away it earns in full, then less and
-  less, and from 4 hours on it keeps climbing and earns nothing (experience,
-  gold and drops alike; new floors still count). Both grow an hour for
+  alone earns less: after 10 minutes with no input it earns half of what it
+  does with the player there (the owner's call: a night away is a step, and
+  a warp is the fast way to power), for the first 2 hours away, then less
+  and less, and from 4 hours on it keeps climbing and earns nothing
+  (experience, gold and drops alike; new floors still count). Both grow an hour for
   every tower cleared, so with four towers down it is 6 hours and 8. Any
   input, or coming back to the tab, sets the clock back. Back after 10
   minutes or more from another tab or window (or from long enough for
