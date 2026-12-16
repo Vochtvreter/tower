@@ -162,14 +162,14 @@ As health was: the same four journeys a class, sampled at the gate with
 the scale off (the climber's power without points or anything laid over
 it, and its frontier floor), a life scale a tower and a power table a
 class fitted together. The exact fit left every pin about 20% slow, and
-four things were learnt on the pins:
+these things were learnt on the pins:
 
 - **A tower's low floors.** A climb walks every floor under the frontier,
   and there the monsters' health now stands higher against the climber's
   hits than it did (the hits grew by less than the plain ones had). So
   each table sits above the exact fit, by a correction a class and tower
-  (from 8% under it to 45% over, on a straight line between towers), and the first two
-  towers start lighter than their fit.
+  (on a straight line between towers; `corr-damage.json`), and the first
+  two towers start lighter than their fit.
 - **The hunt.** The tainted and the final boss stand still while the
   climber's power grows by a third; on a compressed table its hits grew
   by a seventh and the hunt took 35% longer for every class. The tables
@@ -197,6 +197,21 @@ four things were learnt on the pins:
   (of the class, its levels and its gear; points stay outside), the
   journeys were sampled again and everything refitted: late hits came out
   about nine times smaller.
+
+- **How hard to squeeze.** That fit grew the table by 0.45 of the plain
+  growth; all 72 pins held and a level 60 Hunter's crits still read up to
+  27,000 where the lens had shown about 4,500, since stat points multiply
+  the hit outside the table. The tables now grow by 0.30: his crits read
+  3,000 to 16,000. On the stronger squeeze levels came short where hours
+  held (the Knight left the Spire at level 5 for 6 whatever its hours, the
+  Spellwright the Fangs at 11 for 12 and the Blood Ziggurat at 53 for
+  57): a climber walked the middle floors slower and the top quicker, so
+  a tower was cleared on fewer kills. A table cannot answer that (it may
+  not fall, and between two towers it was already as flat as allowed):
+  the tower's own floors do. The Spire, the Fangs and the Blood Ziggurat
+  rise more steeply than their fit (lighter middle floors, a heavier
+  top), and the Blood Needle's life is 7% over its fit for the stronger
+  climbers that now reach it.
 
 The tables never fall (a slope of at least 0.15 of plain growth), so more
 plain power is always more power. The script, its corrections and the
@@ -269,3 +284,22 @@ samples are in the project files (`slowdown/fights-fit/`: `alsd.cjs`,
   balance` 0 failed, 23 to look at. Three late saves load in the built
   game (a Knight at the Needle shows 732 health). Left: damage (T5d),
   armor, the lens and saves (T5e).
+- 2026-12-16, fights, stage 2 (damage, T5d): built and fitted as described
+  under "How the fights' damage scale was measured", three designs in
+  (power alone, then power times speed's growth, then a stronger
+  squeeze). A full `npm run pacing` on the final tables: all 72 pins hold
+  (set one's towers within 8.1%, totals within 2.7%; hunts +10.4%,
+  +13.7%, +9.4%; set two's totals -11.9%, -1.1%, -3.0%; closest to their
+  lines the Knight's Blood Needle -19.8% of 30 and the Spellwright's hunt
+  +13.7% of 15). `npm run balance`: 0 failed, 25 to look at (the Needle's
+  parity between Knight and Hunter failed at 1.67 on the way and was
+  brought to 1.39 by two corrections). 777 tests pass, three of them
+  with fixtures moved: two gearless climbers in the away tests were given
+  two more levels (levels alone carry less far), and a Fangs climb's
+  lower bound went from 90 to 80 minutes. Three late saves load in the
+  built game with no errors: a level 60 Hunter at the Blood Needle shows
+  power 108 and crits of 2,800 to 16,500 (the lens showed about 4,500),
+  a level 35 Knight at the Needle hits of 170 to 1,700. Not measured:
+  builds off the bot's journey (a climber far ahead in levels and behind
+  in gear, or the other way) fight differently than they did, and the
+  pins cannot see it. Left: armor, the lens and saves (T5e).

@@ -6,6 +6,22 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## The fights' scales: climbers off the bot's journey fight differently, and nothing measures it
+
+Since health and damage are small for real (`docs/specs/retune.md`, T5),
+the tables and the towers' blows and lives are fitted to the bot's
+journeys, and the pins hold those. A climber far from them is not held by
+anything: levels alone carry a gearless climber less far (the away tests'
+gearless Knight needed level 13, then 15, where 12 cleared the Spire), a
+tower's middle floors are lighter and its top heavier in the Spire, the
+Fangs and the Blood Ziggurat (one test seed clears the Fangs in 83
+minutes, the bound was 90), and percent bonuses laid over a hit (skills,
+crits, perks, pacts) are worth more against monsters whose health grew
+less. Late hits also read two to three times what the lens showed (a level
+60 Hunter's crits 2,800 to 16,500 against about 4,500). The balance
+report's rules pass (0 failed); a playtest of real builds has not been
+done.
+
 ## The retune's gold: the Blood Ziggurat took hours from the Blood Needle, and nobody knows why
 
 After the gold shrink (docs/specs/retune.md, T4), with trainings and gear

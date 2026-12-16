@@ -440,7 +440,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   boss) while the climber grows, so the table keeps the plain growth across
   the hunt's range of power and every blood tower's life carries it; and a
   new climber's first two floors are exactly the plain fights (a test: with
-  nothing raised it falls on floor 2). The tables never fall: more plain
+  nothing raised it falls on floor 2). A table can only rise and so cannot
+  slow a class in one tower by much: when hours held but a tower was left
+  a level or more short (cleared on fewer kills), its own floors were made
+  steeper instead (lighter middle floors, a heavier top: the Spire, the
+  Fangs, the Blood Ziggurat). The tables never fall: more plain
   power is always more power. Change a table or a tower's life only with
   the other, against `npm run pacing` (the fit's script, corrections and
   samples are in the project files, `slowdown/fights-fit/`). Armor is still

@@ -48,8 +48,8 @@ export function finalOf(towerId: string | undefined): { boss: EnemyDef; depth: n
 export let FINAL_BLOW = 0.066;
 export let BLOOD_FINAL_BLOW = 0.0128;
 /** What each final boss's health is times on the fights' damage scale (`REAL_DAMAGE` in classes.ts). */
-export let FINAL_LIFE = 0.0289;
-export let BLOOD_FINAL_LIFE = 0.00314;
+export let FINAL_LIFE = 0.0189;
+export let BLOOD_FINAL_LIFE = 0.00112;
 /** The depth it fights at, counted like a tower floor's (the Needle's top is 49). GUESS. */
 export let FINAL_DEPTH = 52;
 /** Its own enrage clock, in seconds, in place of the towers' `ENRAGE_AFTER`: the fight is a race. */

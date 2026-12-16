@@ -632,19 +632,19 @@ const TAINT_BLOW = 0.066;
  * fitted with the classes' `REAL_POWER` (docs/specs/retune.md, "How the fights' damage scale was measured").
  */
 const TOWER_LIFE: Record<string, [number, number]> = {
-  crooked: [0.5, 0.17],
-  fangs: [0.196, 0.0941],
-  beacon: [0.09, 0.0617],
-  ziggurat: [0.0661, 0.0407],
-  needle: [0.0447, 0.0289],
-  bloodspire: [0.0268, 0.0163],
-  bloodfangs: [0.0181, 0.0106],
-  bloodbeacon: [0.0127, 0.00701],
-  bloodziggurat: [0.00792, 0.00423],
-  bloodneedle: [0.00503, 0.00314],
+  crooked: [0.5, 0.181],
+  fangs: [0.129, 0.0996],
+  beacon: [0.0802, 0.0496],
+  ziggurat: [0.0541, 0.0292],
+  needle: [0.0329, 0.0189],
+  bloodspire: [0.0173, 0.00919],
+  bloodfangs: [0.0105, 0.00526],
+  bloodbeacon: [0.00664, 0.00311],
+  bloodziggurat: [0.00254, 0.0023],
+  bloodneedle: [0.00219, 0.0012],
 };
 /** A tainted monster's health on that scale, in any tower: the Needle's top, as its blows are. */
-const TAINT_LIFE = 0.0289;
+const TAINT_LIFE = 0.0189;
 export const TOWER_TUNE: Record<string, TowerTune> = Object.fromEntries(
   TOWER_LIST.map((t) => {
     const [blow, blowTop] = TOWER_BLOW[t.id];
