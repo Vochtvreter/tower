@@ -6,6 +6,40 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## Shown Power falls as a climber levels, and the level card promises the wrong gains (idle audit, 2026-12-16)
+
+The Character page's Power is plain power times `dmgScale`, and `dmgScale`
+reads power times speed's growth, so growth in speed shrinks the Power
+shown. Measured with `heroStats` level by level from the bot's saves: a
+Spellwright's shown Power goes 39.0 at level 22 to 37.5 at level 30, a
+Knight's 40.7 at 24 to 38.6 at 28, and across the journey the Knight reads
+28 at minute 10, 41 at the Needle's door, 104 at the Blood Ziggurat's door
+and 91 with the last boss fallen. The page marks the drop in red after a
+level. Damage a second does rise; nothing on the page shows it. The level
+card (`growthWords`, through `shownPart`) is on the scale of the level
+before: level 2 promised +45 health, +5.0 armor, +6.3 power and gave +21,
++1.9 and about +15; level 30 promised +0.6 power and the shown Power fell.
+Hits on screen also stand far from Power (Power 51, crits of 1,100; Power
+97, crits of 11,000). The audit's page and saves are in the project files,
+`idle-audit/`.
+
+## The Codex shows monsters' health and blows from before the fights' scales (idle audit, 2026-12-16)
+
+`src/codex.ts` works a monster's health and hit out from the plain tables
+and never lays `lifeAt` or `blowAt` over them. Bestiary, Glass Shard, Blood
+Needle floor 1: 426.8M health and a hit of 230K, where the fight shows the
+same monster at about 1M and the climber has 3,315 health. The armor
+shares on the entry are right (they are ratios); the two figures are not
+the fights' own.
+
+## Experience has nothing to buy for the last third of the game (idle audit, 2026-12-16)
+
+The bot's Knight reaches `MOON_LEVEL_CAP` at the Blood Needle's door (125
+game hours) and plays 82 hours more: 1.3 million experience banked at the
+door, 7.7 million at the summit, 11 million at the end (Spellwright 4.4
+million, Hunter 2.8 million). Knowledge takes experience but its gold is
+the brake, so the pile grows. One seed a class.
+
 ## The fights' scales: climbers off the bot's journey fight differently, and nothing measures it
 
 Since health and damage are small for real (`docs/specs/retune.md`, T5),
