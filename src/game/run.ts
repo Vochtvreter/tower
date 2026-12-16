@@ -72,7 +72,7 @@ import {
   GORE_DROPLET,
   monsterName,
 } from './data';
-import { weightOf } from './data';
+import { MOON_FROM, weightOf } from './data';
 import type { EnemyDef, TowerDef, TowerRule } from './data';
 import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult, Underway } from './types';
 import { pick, rand, spread } from './random';
@@ -81,7 +81,7 @@ import { boonOf, deedsOf, hero, moonRisen } from './character';
 import { potionPowers } from './alchemy';
 import { earn } from './away';
 import { huntDone, perkVs, rollTaint, taintChance } from './perks';
-import { heroStats } from './stats';
+import { heroStats, moonMeasureOf } from './stats';
 import { givePenta, tideAfter } from './pentagram';
 import { noteCleared } from './save';
 
@@ -575,6 +575,11 @@ export function noteReached(g: Game, towerId: string, floor: number, cleared = f
   progress.best = Math.max(best, Math.min(tower.floors.length, floor));
   if (cleared) {
     const first = !progress.cleared;
+    // The win over the final boss: the Blood Moon's slowing starts from what the climber has now, if that is more than its class's.
+    if (first && towerId === SUMMIT.id) {
+      const measure = moonMeasureOf(hero(g));
+      if (measure > MOON_FROM[hero(g).classId]) hero(g).moonFrom = measure;
+    }
     progress.cleared = true;
     progress.best = tower.floors.length;
     // The account record: this class's climber has cleared the stage.

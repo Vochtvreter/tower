@@ -30,6 +30,33 @@ door, 7.7 million at the summit, 11 million at the end (Spellwright 4.4
 million, Hunter 2.8 million). Knowledge takes experience but its gold is
 the brake, so the pile grows. One seed a class.
 
+## The Blood Moon's slower growth: what it did to the worth of each thing is not measured (2026-12-16)
+
+Under the moon a climber's hits grow by less than its sheet does
+(`MOON_SLOW`, `docs/specs/retune.md`, T8), and the blood towers' health is
+fitted to the bot's journeys. Power, speed and crit keep their worth beside
+each other; what the sheet does not hold counts for more beside them: skill
+ranks, the large stones (the Gravestone's reap, the Soul stone), a pact's
+clock, Bloodthorn. Before it, what was not a plain hit was already 35 to
+43% of a late climber's damage (one climb from each idle-audit save). The
+balance report plays set one only, so no rule looks at act two: nobody has
+checked that a spread of points still beats a dump there, or how much more
+the Pentagram now carries. A save already past the win reads smaller numbers
+after the update (a Knight at the Reborn's door about 1,800 a usual hit
+where it was 7,300); its fights are as hard as they were.
+
+## A rank of a speed line can lower the Power shown by a fraction of a point (2026-12-16)
+
+The Power shown is what a swing does. Where a class's damage table is
+nearly flat, speed from a gear rank or a level adds less to a swing's weight
+than the swing rate takes from it, and the Power shown falls by up to 0.4
+(the Hunter's Trigger at the win: 581 to 580.7; 17 of the 57 idle-audit
+saves have one such line, in both sets, and one a level, by 0.04). Damage a second rises every time.
+It was there before the Blood Moon's slowing, which makes it smaller. The
+owner's rule is that numbers never go down: the fix is a table whose slope
+stays over the swing rate's (about 0.16 late), and a refit of both sets
+against the pins.
+
 ## The Unsealed's new phases: what was not measured (2026-12-16)
 
 The phases were refitted so a keystone helps and does not unlock (`docs/specs/final-boss.md`, F16 and its log).

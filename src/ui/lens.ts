@@ -14,7 +14,7 @@ let kept: { key: string; shown: Shown } | null = null;
 /** The factors for the climber now, under its tower's rule. */
 export function lens(): Shown {
   const s = heroStatsNow();
-  const key = `${s.armor}|${s.armorWeight}|${s.hpScale}|${s.dmgScale}|${s.speed}`;
+  const key = `${s.armor}|${s.armorWeight}|${s.hpScale}|${s.dmgScale}|${s.speed}|${s.crit}|${s.critOver}`;
   if (kept?.key !== key) kept = { key, shown: shownOf(s) };
   return kept.shown;
 }

@@ -122,7 +122,7 @@ function StatChips() {
   const detail: Record<BonusStat, string> = {
     health: `${fmt(values.health)} health. ${STAT_INFO.health.hint}`,
     armor: armorText(stats),
-    power: `A swing deals about ${fmt(shownAmount(values.power))} damage before the enemy's armor. Big hits lose less to armor than small ones.`,
+    power: `A swing deals about ${fmt(shownAmount(values.power))} damage on average before the enemy's armor, crits counted. Big hits lose less to armor than small ones.`,
     speed: speedText(stats),
     crit: stats.critOver > 0
       ? `${statText('crit', stats.crit)} of hits are crits, the most there can be; the crit past it makes them deal ${Math.round((CRIT_MULT + stats.critOver) * 100) / 100} times a hit (more against the tainted with Killing Blow).`
