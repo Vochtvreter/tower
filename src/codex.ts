@@ -4,7 +4,7 @@
  * how often, and which of them a climber has met. Plain functions of the data and a climber; nothing here draws.
  */
 
-import { DROP_BOTTOM, DROP_COMMON, DROP_TOP, ENEMIES, FLOOR_HP_BASE, FLOOR_HP_GROWTH, FLOOR_POWER_BASE, FLOOR_POWER_GROWTH, MOON_MOVES, TOWERS, TOWER_ORDER, TOWER_TUNE, USUAL_HIT, VENOM_TIME, blockShare, weightOf, enemySteps, floorDepth, hitSize } from './game/data';
+import { DROP_BOTTOM, DROP_COMMON, DROP_TOP, ENEMIES, FLOOR_HP_BASE, FLOOR_HP_GROWTH, FLOOR_POWER_BASE, FLOOR_POWER_GROWTH, MOON_MOVES, TOWERS, TOWER_ORDER, TOWER_TUNE, USUAL_HIT, VENOM_TIME, blockShare, blowAt, lifeAt, weightOf, enemySteps, floorDepth, hitSize } from './game/data';
 import type { MoonMove } from './game/data';
 import { boonOf, dropsOf, heroStats, moonRisen, rareEvery } from './game/sim';
 import type { Character } from './game/types';
@@ -76,9 +76,11 @@ export function figuresAt(c: Character, towerId: string, floor: number, type: st
   const hit = base * def.power * (tune?.power ?? 1);
   const armor = Math.round(def.armor[0] + def.armor[1] * steps);
   const stats = heroStats(c, tower.rule);
+  // As the fights count them: health on the fights' damage scale and the blow on their health scale, floor by floor.
+  const floors = tower.floors.length;
   return {
-    hp: Math.round(FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, steps) * def.hp * (tune?.hp ?? 1)),
-    hit,
+    hp: Math.round(FLOOR_HP_BASE * Math.pow(FLOOR_HP_GROWTH, steps) * def.hp * (tune?.hp ?? 1) * (tune ? lifeAt(tune, floor, floors) : 1)),
+    hit: hit * (tune ? blowAt(tune, floor, floors) : 1),
     interval: def.interval,
     armor,
     // As combat weighs it: a hit of the usual size for its depth counts as `hitSize`, a bigger one as more.

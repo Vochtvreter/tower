@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { blockShare, realArmor, weightOf } from './data';
+import { CLASS_IDS, MOON_LEVEL_CAP, blockShare, realArmor, swingOf, weightOf } from './data';
 import { chooseClass, hero, heroStats, newGame } from './sim';
 import { applyTuning, resetTuning } from './tuning';
-import { shownAmount, shownLine, shownOf, shownPart } from './shown';
+import { shownAmount, shownLine, shownOf, shownPart, shownPower } from './shown';
 
 const newClimber = () => {
   const g = newGame(1);
@@ -59,5 +59,30 @@ describe('armor on its curve (docs/specs/retune.md, T5e)', () => {
       resetTuning();
     }
     expect(stats.armor).toBeCloseTo(realArmor(weightOf(stats)), 1);
+  });
+});
+
+describe('the Power shown', () => {
+  it('is what a swing does, and never falls with a level', () => {
+    for (const classId of CLASS_IDS) {
+      const g = newGame(1);
+      chooseClass(g, classId);
+      const c = hero(g);
+      c.xp = 1e15;
+      let before = shownPower(heroStats(c));
+      expect(before).toBeCloseTo(heroStats(c).power * heroStats(c).dmgScale! * swingOf(heroStats(c).speed).heft, 9);
+      for (let level = c.level; level < MOON_LEVEL_CAP; level++) {
+        c.level = level + 1;
+        const after = shownPower(heroStats(c));
+        // The scale alone fell by half a percent a level; a swing may lose a hair where the tables are flat, never a point.
+        expect(after, `${classId} level ${c.level}`).toBeGreaterThan(before * 0.999);
+        before = after;
+      }
+    }
+  });
+
+  it('puts a part of plain power on the same scale as the Power shown', () => {
+    const stats = heroStats(hero(newClimber()));
+    expect(shownPart('power', stats.power, shownOf(stats))).toBeCloseTo(shownPower(stats), 9);
   });
 });

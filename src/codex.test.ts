@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES, TOWERS, TOWER_ORDER } from './game/data';
-import { chooseClass, hero, newGame as freshGame } from './game/sim';
+import { beginClimb, chooseClass, enterTower, hero, newGame as freshGame, step } from './game/sim';
 import type { Game } from './game/types';
 import { codexTowers, dropLines, dwellers, everyText, figuresAt, floorFor, met, metCount, traitsOf } from './codex';
 
@@ -66,5 +66,33 @@ describe('the Codex\'s facts', () => {
     expect(everyText(1)).toBe('every kill');
     expect(everyText(4)).toBe('about 1 kill in 4');
     expect(everyText(45.4)).toBe('about 1 kill in 45');
+  });
+
+  it('shows a monster\'s health and blow as the fights count them', () => {
+    // Every ordinary monster a climb meets stands within its luck (30% each way) of the figures its entry shows.
+    for (const id of [TOWER_ORDER[0], TOWER_ORDER[4], TOWER_ORDER[9]]) {
+      const g = newGame();
+      const c = hero(g);
+      // The towers before it cleared, so its door is open; the monsters are the same for any climber.
+      for (const t of TOWER_ORDER.slice(0, TOWER_ORDER.indexOf(id))) c.towers[t] = { ...c.towers[t], best: TOWERS[t].floors.length, cleared: true };
+      enterTower(g, id);
+      expect(g.run?.towerId).toBe(id);
+      beginClimb(g);
+      let seen = 0;
+      let last: unknown = null;
+      for (let i = 0; i < 4000 && seen < 3; i++) {
+        step(g, 0.05);
+        const e = g.run?.enemy;
+        if (!e || e === last || e.elite || ENEMIES[e.type].boss) continue;
+        last = e;
+        seen++;
+        const f = figuresAt(c, id, g.run!.floor + 1, e.type);
+        expect(e.maxHp / f.hp, `${id} ${e.type} health`).toBeGreaterThan(0.65);
+        expect(e.maxHp / f.hp, `${id} ${e.type} health`).toBeLessThan(1.35);
+        expect(e.power / f.hit, `${id} ${e.type} blow`).toBeGreaterThan(0.65);
+        expect(e.power / f.hit, `${id} ${e.type} blow`).toBeLessThan(1.35);
+      }
+      expect(seen, id).toBeGreaterThan(0);
+    }
   });
 });

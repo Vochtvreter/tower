@@ -15,6 +15,7 @@ import { arranging, dropVision, keepVision, takeVision, visionProblem, bestPlace
 import { brew, condense, condensable, drink, research, setKeep } from '../game/sim';
 import { POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
+import { heroStats, ruleHere, shownPower } from '../game/sim';
 import { boonOf, buyPerk, huntDone, huntShown, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
 import type { BoonId, HeroStats, Penta, StatId } from '../game/types';
@@ -28,7 +29,19 @@ import { notifySoon } from './redraw';
 
 /** A stat as the Upgrades window shows it: health is the climber's most, and health, power and armor are on the shown scale (`shown.ts`). */
 export function shownStat(stats: HeroStats, stat: StatId): number {
-  return stat === 'health' ? stats.maxHp : stat === 'power' ? stats.power * (stats.dmgScale ?? 1) : stats[stat];
+  return stat === 'health' ? stats.maxHp : stat === 'power' ? shownPower(stats) : stats[stat];
+}
+
+/**
+ * What the next level gives each stat as shown, with its point unplaced: the climber a level on beside the climber
+ * now, each on its own scales. A level's plain growth times today's scale promised gains the level never gave (the
+ * idle audit, 2026-12-16: level 2 promised +45 health and gave +21).
+ */
+export function levelGains(): Record<StatId, number> {
+  const c = hero(game);
+  const now = heroStatsNow();
+  const next = heroStats({ ...c, level: c.level + 1 }, ruleHere(game));
+  return Object.fromEntries(STAT_IDS.map((s) => [s, shownStat(next, s) - shownStat(now, s)])) as Record<StatId, number>;
 }
 
 /** The page and tab the window last showed, so it opens where the player left it. */
