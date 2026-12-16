@@ -34,12 +34,15 @@ the brake, so the pile grows. One seed a class.
 
 The phases were refitted so a keystone helps and does not unlock (`docs/specs/final-boss.md`, F16 and its log).
 Fitted on one seed a class (a save every two hours of the bot's Hunt, attempts off) and held by the hunt pins
-(Knight +5.4%, Spellwright +0.3%, Hunter -6.9%). Not measured or still open:
+(Knight +10.9%, Spellwright +13.5%, Hunter +9.3%, as before the refit). Not measured or still open:
 
-- The bot now wins a keystone short: the Knight and the Spellwright about two hours before Stillness, the Hunter
-  before it too. The Hunt's page stays until the tree is whole, but a player may never buy the last keystone
-  before the Blood Moon. If the owner wants every keystone held at the win, raise the Echo's `tough` and lower the
-  others', against the pins.
+- Set two's pins: the first values (lighter top phases, the Echo at half) let the bot win a keystone short, two to
+  three hours sooner, and broke two of set two's pins on main (Spellwright Blood Spire hours +42%, Knight Blood
+  Spire level -5.1%). Mended the same day (the Echo at a fifth without Stillness, the heavier phases): the Hunt
+  ends when it did before (28.7 / 26.7 / 22.2 h) and 71 of 72 pins hold. The one left is the Spellwright's Blood
+  Ziggurat level, 53 against a pin of 57 (-7.0%, band 5%): with the boss exactly as it was before the refit the
+  same run reads 54.5 (-4.4%), with the heavier phases and the Echo at half 54, so the pin sits at its band's
+  edge and one level of luck breaks it. Not mended: nothing in the boss moves it reliably.
 - Fresh from the Needle a usual attempt takes 6 to 10% of its health, and the Knight stands at 11 to 13% from
   hour 2 to hour 6, until Unshaken: the Toll without it is still the flattest stretch.
 - A climber with no keystones at all, late in the Hunt (a player who never buys one), was measured by
