@@ -1949,35 +1949,139 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pg-roll > i b { display: block; height: 100%; background: var(--blood); transform-origin: 0 50%; }
 
 /* The Hunt (ui/UpgradesHunt.tsx), the hunt's trophies at the gate and the final boss's card on the Towers screen */
-.upg-main > .alc { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 16px; }
-/* The Alchemist page: knowledge on the left, the five recipes beside it (src/ui/UpgradesAlchemy.tsx). */
-.alc-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.alc-recipes { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden auto; }
-.alc-recipe { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; background: var(--night); border: 2px solid #262248; border-left: 6px solid var(--alc, #262248); }
-.alc-recipe.kept { border-color: var(--alc); }
-.alc-recipe.shut { flex-direction: row; align-items: center; gap: 10px; opacity: 0.7; }
-.alc-name { display: flex; flex-direction: column; min-width: 0; }
-.alc-shelf { font-size: 22px; font-weight: 700; }
-.alc-time { font-size: 15px; color: var(--dim, #8f89b3); }
-.alc-time.on { color: var(--alc); font-weight: 700; }
-.alc-recipe .warn { color: #ff8a7a; }
-/* The still: the brew under way with its bar (a transform, drawn in the climb's frames), and the queue after it. */
-/* Research: the first towers' materials to pick from (a batch each), and the one under way. */
-.alc-research { display: flex; flex-direction: column; gap: 8px; }
-.alc-mats { display: flex; flex-wrap: wrap; gap: 4px; }
-.alc-mat { width: 34px; height: 34px; display: grid; place-items: center; background: var(--night); border: 2px solid #262248; padding: 0; cursor: pointer; }
-.alc-mat.on { border-color: var(--alc); background: #1d2a44; }
-.alc-mat.short { opacity: 0.4; cursor: default; }
-.alc-cond { display: flex; flex-direction: column; gap: 4px; --alc: #6fb6ff; }
-.alc-cond:empty { display: none; }
-.alc-still .alc-bar { position: relative; height: 10px; background: #14112a; border: 2px solid #262248; overflow: hidden; }
-.alc-still .alc-fill { position: absolute; inset: 0; background: var(--alc, var(--amber)); transform-origin: 0 50%; will-change: transform; }
-.alc-ups { flex-wrap: wrap; }
+/* The Alchemist page (src/ui/UpgradesAlchemy.tsx), "the lane": two tabs. Potions is a line a potion on one grid
+   (`--g`) under the stations as headings; Research is three columns. Phones rearrange the same parts (last section). */
+.upg-main > .alc { display: flex; flex-direction: column; min-height: 0; --g: 216px 204px 96px 132px 92px minmax(0, 1fr) 88px; }
+.alc-tabs { flex: none; display: flex; margin-bottom: 8px; }
+.alc-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 18px; background: #171430; border: 2px solid var(--panel-2); color: var(--soft); font-family: var(--pix); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; }
+.alc-tabs button + button { border-left: 0; }
+.alc-tabs button[aria-selected='true'] { background: var(--amber); color: #1a1200; border-color: var(--amber); }
+.alc-tabs b { font-weight: 400; }
+.alc-tabs .alc-prog { font-family: var(--body); font-size: 16px; letter-spacing: 0; text-transform: none; }
+.alc-lane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.alc-heads, .alc-cols, .alc-row { flex: none; display: grid; grid-template-columns: var(--g); }
+.alc-head { min-width: 0; min-height: 70px; display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 8px 12px; background: #171430; border: 2px solid var(--panel-2); border-left-width: 0; color: inherit; font: inherit; text-align: left; }
+.alc-head:first-child { border-left-width: 2px; }
+.alc-h-know, .alc-h-still, .alc-h-use { grid-column: span 2; }
+.alc-h-know.hot { box-shadow: inset 0 0 0 2px var(--amber); }
+button.alc-h-still { cursor: pointer; }
+button.alc-h-still:hover, .alc-h-still.sel { background: #1d1a3a; }
+.alc-h-still.sel { border-bottom-color: var(--amber); }
+.alc-caret { font-family: var(--pix); font-size: 12px; }
+.alc-num { display: inline-flex; align-items: baseline; gap: 2px; font-size: 17px; white-space: nowrap; }
+.alc-num b { font-size: 22px; }
+.alc-near { color: var(--amber); }
+.alc-short, .alc .alc-chip.short { color: #ff8a7a; }
+.alc-knowlive, .alc-stilllive { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.alc-stilllive { justify-content: space-between; }
+.alc-makes { flex-wrap: wrap; }
+.alc-make { display: inline-flex; align-items: center; gap: 8px; }
+.alc-make > span { display: inline-flex; align-items: center; gap: 3px; font-family: var(--body); font-size: 16px; letter-spacing: 0; }
+.alc-make .short { color: #ff8a7a; }
+.upg-btn.amber.alc-make .upg-coin { box-shadow: 0 0 0 1px #1b1406, inset -2px -2px 0 var(--amber-lo); }
+/* A bar moved by transform, drawn in the climb's frames. */
+.alc-bar { position: relative; flex: 1; min-width: 28px; height: 10px; background: #14112a; border: 2px solid #262248; overflow: hidden; }
+.alc-fill { position: absolute; inset: 0; background: var(--alc, var(--amber)); transform-origin: 0 50%; will-change: transform; }
+.alc-prog { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 16px; white-space: nowrap; }
+.alc-prog:empty { display: none; }
+.alc-time { color: var(--alc); font-weight: 700; font-size: 17px; }
+/* The still's drawer: its queue and its upgrades. */
+.alc-draw { flex: none; display: flex; flex-direction: column; gap: 9px; padding: 10px 14px; background: #131029; border: 2px solid var(--amber); border-top: 0; }
+.alc-queue { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 38px; }
+.alc-slot { width: 32px; height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 2px 2px 3px; background: #100e22; border: 2px solid #262248; }
+.alc-slot.now { border-color: var(--alc); }
+.alc-slot .alc-bar { flex: none; align-self: stretch; min-width: 0; height: 5px; border-width: 1px; }
 .alc-up { display: inline-flex; align-items: center; gap: 8px; }
 .alc-upcost { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; }
 .alc-upcost .short { color: var(--red, #ff5d6c); }
-.alc-queue { display: flex; flex-wrap: wrap; gap: 2px; min-height: 24px; align-items: center; }
-.alc-brewing { font-size: 14px; color: var(--alc); }
+.upg-btn.amber .alc-upcost .upg-coin { box-shadow: 0 0 0 1px #1b1406, inset -2px -2px 0 var(--amber-lo); }
+/* The columns' names, and a line a potion. */
+.alc-cols { height: 22px; align-items: center; font-family: var(--pix); font-size: 9px; letter-spacing: 1px; color: #8f89b3; text-transform: uppercase; }
+.alc-cols span { padding-left: 12px; white-space: nowrap; }
+.alc-cols .ar::before { content: '▸ '; color: var(--stone); }
+.alc-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: thin; }
+.alc-item { flex: none; }
+.alc-row { min-height: 50px; align-items: stretch; background: #171430; border: 2px solid var(--panel-2); border-top-width: 0; border-left: 6px solid var(--alc, #262248); }
+.alc-item:first-child .alc-row { border-top-width: 2px; }
+.alc-row.shut { border-style: dashed; border-left-width: 6px; }
+.alc-row.open { background: #1b1838; }
+.alc-cell { min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border: 0; border-right: 2px solid #1f1b3c; background: none; color: inherit; font: inherit; }
+.alc-c-auto { justify-content: center; border-right: 0; }
+.alc-c-find { grid-column: span 5; border-right: 0; }
+button.alc-c-pot { gap: 9px; text-align: left; cursor: pointer; }
+button.alc-c-pot:hover { background: #201d40; }
+.alc-eff { flex: 1; min-width: 0; font-size: 21px; line-height: 1.05; }
+.alc-star { flex: none; color: var(--amber); font-size: 16px; }
+.alc-takes { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.alc-wrap { flex-wrap: wrap; }
+.alc-from { font-size: 14px; color: #ff8a7a; white-space: nowrap; }
+.alc-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px 2px 3px; background: #100e22; border: 2px solid #262248; font-size: 18px; white-space: nowrap; }
+.alc-chip.short { border-color: #6a2a30; }
+.alc-chip.dim { padding: 2px 8px; }
+.alc-chip.plus { border-color: var(--r-uncommon); background: #1c1e26; }
+button.alc-addb { min-width: 28px; justify-content: center; padding: 2px 6px; border-style: dashed; border-color: var(--r-uncommon); background: none; color: var(--r-uncommon); font-family: var(--body); font-weight: 700; cursor: pointer; }
+.alc-c-still b { font-size: 20px; }
+.alc-ghost { flex: 1; border-top: 2px dashed #2a2550; }
+.alc-gbar { flex: 1; min-width: 30px; height: 10px; border: 2px dashed #2a2550; }
+.alc-use { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.alc-lasts { font-size: 15px; color: var(--muted); white-space: nowrap; }
+/* Auto-drink: a switch with its state under it. */
+.alc-sw { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #8f89b3; font-family: var(--pix); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+.alc-sw i { position: relative; flex: none; width: 44px; height: 20px; background: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
+.alc-sw b { position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; background: var(--muted); transition: transform .12s ease, background .12s ease; will-change: transform; }
+.alc-sw.on { color: var(--alc); }
+.alc-sw.on i { box-shadow: inset 0 0 0 2px var(--alc); }
+.alc-sw.on b { transform: translateX(24px); background: var(--alc); }
+.alc-sw.nudge i { outline: 2px solid var(--amber); outline-offset: 2px; }
+/* A pressed potion's strips. */
+.alc-open { background: #131029; border: 2px solid var(--amber); border-top: 0; border-left: 6px solid var(--alc, var(--amber)); }
+.alc-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 14px; }
+.alc-strip + .alc-strip { padding-top: 0; }
+.alc-name { font-size: 21px; font-weight: 400; }
+.alc-mastery { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; --alc: var(--amber); }
+.alc-mastery .alc-bar { flex: none; width: 70px; height: 8px; }
+.alc-add { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 2px 8px 2px 5px; background: #100e22; border: 2px solid #262248; color: var(--soft); font-family: var(--body); font-size: 17px; cursor: pointer; }
+.alc-add:hover { border-color: var(--stone); }
+.alc-add.on { border-color: var(--r-uncommon); background: #1c1e26; color: var(--text); }
+/* Research: what is found, the materials tower by tower, the journal. A material's box wears its rarity's colour. */
+.alc { --r-common: #6f6f7c; --r-uncommon: #cfd6e4; --r-rare: #f0b040; --r-epic: #b07ef0; --r-legendary: #e0453a; }
+.rar-common { --r: var(--r-common); }
+.rar-uncommon { --r: var(--r-uncommon); }
+.rar-rare { --r: var(--r-rare); }
+.rar-epic { --r: var(--r-epic); }
+.rar-legendary { --r: var(--r-legendary); }
+.alc-res { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr) 270px; gap: 10px; }
+.alc-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #171430; border: 2px solid var(--panel-2); }
+.alc-scroll { min-height: 0; display: flex; flex-direction: column; gap: 5px; overflow: hidden auto; scrollbar-width: thin; }
+.alc-sub { margin-top: 6px; }
+.alc-rec { flex: none; display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 2px 8px; background: var(--night); border-left: 5px solid var(--r, var(--alc, #262248)); font-size: 19px; }
+.alc-rec.shut { border: 2px dashed #2a2550; border-left-width: 5px; }
+.alc-rec.want, .alc-tw.want { outline: 2px solid var(--amber); outline-offset: 2px; }
+.alc-recname { flex: 1; min-width: 0; line-height: 1.05; }
+.alc-recname small { display: block; font-size: 14px; }
+.alc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; color: var(--muted); }
+.alc-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.alc-sw-r { width: 12px; height: 12px; border: 2px solid var(--r); background: color-mix(in srgb, var(--r) 22%, #0c0a1c); }
+.alc-tick { font-style: normal; font-weight: 700; font-size: 12px; color: #7fd18a; }
+.alc-dot { width: 7px; height: 7px; background: var(--amber); }
+.alc-towers { min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px 16px; overflow: hidden auto; scrollbar-width: thin; padding: 2px; }
+.alc-tw { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.alc-twname { font-family: var(--pix); font-size: 9px; letter-spacing: 1px; color: #8f89b3; text-transform: uppercase; }
+.alc-boxes { display: flex; flex-wrap: wrap; gap: 4px; }
+.alc-mat { position: relative; width: 50px; padding: 5px 0 3px; background: color-mix(in srgb, var(--r) 10%, #0c0a1c); border: 2px solid var(--r); color: var(--soft); font-family: var(--body); font-size: 15px; cursor: pointer; }
+.alc-matin { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.alc-mat.on { background: color-mix(in srgb, var(--r) 30%, #0c0a1c); outline: 2px solid var(--amber); outline-offset: 1px; }
+.alc-mat:disabled { cursor: default; }
+.alc-mat:disabled .alc-matin { opacity: .4; }
+.alc-mat .alc-tick { position: absolute; top: 0; right: 3px; }
+.alc-mat.new::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; background: var(--amber); }
+.alc-go { flex: none; display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 10px; border-top: 2px solid var(--panel-2); min-height: 48px; }
+.alc-pickslot { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 2px dashed #2a2550; }
+.alc-log { flex: none; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 2px 6px; background: var(--night); font-size: 17px; }
+.alc-logfound { display: flex; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
+.alc-logadd { color: var(--r); }
+.pg-chisel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.pg-chisel .upg-btn { display: inline-flex; align-items: center; gap: 4px; }
 .upg-main > .hunt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
 /* The tree: nodes placed on a grid of six columns and five rows, with the lines between them drawn under. */
 .hunt-tree { min-height: 0; }
@@ -2222,10 +2326,57 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-figure-big { transform: scale(.5); transform-origin: 50% 100%; }
 /* The Pentagram: the board, then the stone and the pouch. */
 .portrait .upg-main > .pg { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.portrait .upg-main > .alc { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.portrait .alc-recipes { overflow: visible; }
-.portrait .alc-acts .upg-btn { min-height: 54px; }
-.portrait .alc-mat { width: 54px; height: 54px; }
+.portrait .upg-main > .alc { display: flex; flex-direction: column; }
+.portrait .alc-tabs button { flex: 1; justify-content: center; min-height: 54px; font-size: 12px; letter-spacing: 1px; }
+.portrait .alc-lane, .portrait .alc-rows { display: block; overflow: visible; }
+.portrait .alc-heads { display: flex; flex-direction: column; gap: 6px; }
+.portrait .alc-head { min-height: 54px; border-left-width: 2px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px; }
+.portrait .alc-head > .row { flex: 1 0 150px; }
+.portrait .alc-h-shelf, .portrait .alc-h-use, .portrait .alc-cols { display: none; }
+.portrait .alc-makes { flex: 1 0 auto; }
+.portrait .alc-makes .upg-btn { flex: 1; min-height: 54px; justify-content: center; }
+.portrait .alc-draw { padding: 8px; }
+.portrait .alc-draw .upg-btn { min-height: 54px; }
+.portrait .alc-rows { margin-top: 8px; }
+.portrait .alc-row { grid-template-columns: minmax(0, 1fr) auto 64px 46px 62px; grid-template-areas: 'pot pot use use auto' 'takes brew still held held'; gap: 4px 6px; padding: 5px 6px 7px; }
+.portrait .alc-row.shut { grid-template-areas: 'pot pot pot find find' 'takes takes takes find find'; }
+.portrait .alc-cell { padding: 0; border-right: 0; }
+.portrait .alc-c-pot { grid-area: pot; min-height: 54px; }
+.portrait .alc-c-pot .sprite { width: 32px; height: 32px; }
+.portrait .alc-c-use { grid-area: use; }
+.portrait .alc-c-auto { grid-area: auto; }
+.portrait .alc-c-takes { grid-area: takes; }
+.portrait .alc-c-brew { grid-area: brew; }
+.portrait .alc-c-still { grid-area: still; }
+.portrait .alc-c-still::before, .portrait .alc-c-held::before { content: '▸'; color: var(--stone); font-size: 12px; }
+.portrait .alc-c-held { grid-area: held; justify-content: flex-end; }
+.portrait .alc-c-find { grid-area: find; grid-column: auto; justify-content: flex-end; }
+.portrait .alc-c-brew .upg-btn, .portrait .alc-c-find .upg-btn, .portrait .alc-strip .upg-btn { min-height: 54px; }
+.portrait .alc-c-still .alc-bar { display: none; }
+.portrait .alc-eff { font-size: 20px; }
+.portrait .alc-sw { min-width: 60px; min-height: 54px; justify-content: center; font-size: 12px; }
+.portrait .alc-sw i { width: 54px; height: 26px; }
+.portrait .alc-sw b { width: 20px; height: 20px; }
+.portrait .alc-sw.on b { transform: translateX(28px); }
+.portrait .alc-chip { padding: 4px 5px 4px 3px; font-size: 17px; }
+.portrait button.alc-addb { min-width: 44px; min-height: 44px; }
+.portrait .alc-strip { padding: 8px; gap: 6px 8px; }
+.portrait .alc-strip .ml-auto { flex: 1 0 100%; }
+.portrait .alc-strip .ml-auto .upg-btn { flex: 1; }
+.portrait .alc-add { min-height: 54px; }
+.portrait .alc-res { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.portrait .alc-col, .portrait .alc-towers, .portrait .alc-tabs { flex: none; }
+.portrait .alc-col-mats { order: -1; }
+.portrait .alc-scroll, .portrait .alc-towers { overflow: visible; }
+.portrait .alc-mat { width: 58px; min-height: 56px; font-size: 16px; }
+.portrait .alc-twname { font-size: 12px; }
+.portrait .alc-legend { font-size: 14px; }
+.portrait .alc-go { flex-wrap: wrap; position: sticky; bottom: -28px; z-index: 1; margin: 0 -12px -10px; padding: 8px 12px 36px; background: #171430; }
+.portrait .alc-go .upg-btn { min-height: 54px; min-width: 120px; }
+.portrait .alc-rec { min-height: 44px; }
+/* A phone on its side: the same lines in one scrolling column. */
+.portrait.side .alc-go { position: static; margin: 0; padding: 10px 0 0; }
+.portrait.side .upg-main > .alc { display: block; position: absolute; inset: 6px 8px 0; padding-bottom: 20px; overflow: hidden auto; scrollbar-width: thin; }
 .portrait .pg-pacts > .pg-demon.shut { position: static; margin-bottom: 0; padding: 8px 0 0; }
 /* The Pentagram on a phone: the board stays put at the top with what it gives beside it; under it the pouch scrolls,
    headed by what there is to do; whatever is picked is a sheet at the foot of the page, which never covers the board. */

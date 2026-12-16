@@ -130,6 +130,29 @@ sold a whole set's levels at its door.
   reached); the three new drinks are researched like any. A climber who
   never used the alchemist starts with an empty book.
 
+- **A20 (must).** Research is its own tab and remembers (the owner's ask,
+  2026-12-16: "so that we can see which things we researched and which
+  things we have not"): the alchemy keeps the materials ever studied
+  (`studied`) and a journal of the last `JOURNAL_KEPT` researches with what
+  each found (`journal`). A save from before it counts the materials of the
+  recipes it knows as studied (`repairAlchemy`). The tab lists each tower's
+  researchable drops under the tower's name, each in a box of its rarity's
+  colour (A22), ticked once researched.
+- **A21 (must).** Additions (the owner's call, 2026-12-16): what only a
+  first-set tower's chests hold can be researched, whatever it is studied
+  with, and is then an addition (`ADDITIONS`). Set on a recipe
+  (`setAddition`, one a recipe), every next brew takes `ADD_COST` of it more
+  and the bottle carries a second effect while it works: Sealing Wax the
+  bottle lasts `ADD_LASTS` longer, Antivenom `ADD_HEALTH` health, Whale Oil
+  `ADD_CRIT` crit chance, Myrrh `ADD_HASTE` skill haste, Moon Prism
+  `ADD_GOLD` gold. A bottle with an addition is drunk before a plain one;
+  the same addition in several potions counts once. Bottles already brewed
+  keep what they have.
+- **A22 (must).** Rarity is a table (`KIND_RARITY`, `rarityOf` in
+  `data/gear.ts`): common, uncommon (chest finds), rare, epic (boss drops),
+  legendary (none yet), shown grey, silver, gold, purple and red. How long a
+  find takes is never shown on the alchemist's page.
+
 ## Open questions
 
 - Should potions also come in a blood form (the blood towers' twins as
@@ -155,3 +178,29 @@ sold a whole set's levels at its door.
 - 2026-12-13: A16, the still (simulation, absence, bot, page, tests); an
   hour a brew and `BREW_STILLS`. A17, timed condensing. A18 and A19, the
   drinks for drops, gold and experience, and the recipe book.
+- 2026-12-16: the page laid out to be read at a glance (the owner's ask after
+  the idle audit: "hard to understand at a glance"; three mockups, the shelf
+  built). No rule or number changed. Three stations along the top in the
+  order things flow (knowledge, the still, the recipe book); a shelf of tiles
+  that show only a potion's state (what it gives, how many are held, a bar
+  while it works); one panel for what is picked, which holds every button.
+  An unknown recipe is a tile and research starts from it, with its tower's
+  materials and what is held of each. Keep up is a switch; a cost is red,
+  with what is held, only while it is short. On a phone held upright the
+  panel opens under the picked tile's row.
+- 2026-12-16 (later): the page rebuilt as "the lane" (the owner found the
+  shelf better but "not very intuitive"; a UI expert's diagnosis: it was laid
+  out by kind of thing, not along a bottle's path). A20 to A22 built: the
+  Research tab with its journal, additions from chest finds, the rarity
+  table. Measured with `simulate` on 13 of the idle audit's saves, 100 climbs
+  each, an addition beside the same potion without it: Antivenom +0.5 to
+  +8% depth (a Draught of Vigor: +0 to +18%), Whale Oil -0.2 to +4.7%
+  experience a minute (a Fang Tonic: +6 to +13%), Myrrh 0 to +1.5%
+  experience a minute with depth too noisy to call, Moon Prism +7 to +9%
+  gold a minute (the Gilt Elixir gives 30%). Each a quarter to a half of a
+  potion in its own field; the dials are left at their first values. Not
+  built: the find times the owner picked for rarer drops (uncommon 15
+  minutes, rare 2 hours, epic 12 hours, legendary 3 days of farming the
+  right tower) and any new rare, epic or legendary material for the
+  alchemist; both change the drop economy and wait for the owner's choice of
+  which drops they are (ISSUES.md).
