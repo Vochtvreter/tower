@@ -26,6 +26,8 @@ export interface PotionDef {
   gives: PotionGives;
   /** The share it adds to what it gives, before mastery. */
   share: number;
+  /** A second thing it strengthens by the same share (the Seeker's Philter: every drop, the stones with them). */
+  also?: PotionGives;
   /** The first-set tower its reagents drop in (a hint in the book). */
   tower: string;
   /** Its reagents and how many of each a brew takes (times `REAGENT_MULT`). Researching all of them discovers it. */
@@ -53,9 +55,11 @@ export const POTIONS = {
   plenty: { name: 'Gatherer’s Elixir', short: 'Plenty', kind: 'elixir', gives: 'drops', share: 0.3, tower: 'crooked', mats: { wick: 3, gel: 3 }, color: '#7fd06a' },
   sage: { name: 'Tincture of Insight', short: 'Insight', kind: 'tincture', gives: 'xp', share: 0.3, tower: 'beacon', mats: { pearl: 2, stormgel: 2 }, color: '#4fd6c4' },
   gilt: { name: 'Scarab Gilt Elixir', short: 'Gilt', kind: 'elixir', gives: 'gold', share: 0.3, tower: 'ziggurat', mats: { scarab: 5, linen: 5 }, color: '#c99a2e' },
-  // From what only the Needle's chests hold (chests.md, C8): kills under the Blood Moon drop stones more often
-  // (not chests or bosses, which always hold one). Brewed before the moon, it does nothing yet.
-  seeker: { name: 'Seeker’s Philter', short: 'Seeker', kind: 'potion', gives: 'stones', share: 0.5, tower: 'needle', mats: { prism: 2, glass: 6 }, color: '#e06a8c' },
+  // From what only the Needle's chests hold (chests.md, C8): drops come more often, the stones of power with them
+  // (the owner's call, 2026-12-16: it is a drink for drops, stones included, so it works before the moon too, and
+  // says nothing of stones until there are any). Commons as the Gatherer's Elixir, and kills under the Blood Moon
+  // drop stones more often (not chests or bosses, which always hold one).
+  seeker: { name: 'Seeker’s Philter', short: 'Seeker', kind: 'potion', gives: 'stones', also: 'drops', share: 0.5, tower: 'needle', mats: { prism: 2, glass: 6 }, color: '#e06a8c' },
 } as const satisfies Record<string, PotionDef>;
 
 export type PotionId = keyof typeof POTIONS;

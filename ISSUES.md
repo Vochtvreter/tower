@@ -14,6 +14,14 @@ door, 7.7 million at the summit, 11 million at the end (Spellwright 4.4
 million, Hunter 2.8 million). Knowledge takes experience but its gold is
 the brake, so the pile grows. One seed a class.
 
+## The Hunt runs 9 to 14% over its pins on main (2026-12-16)
+
+`node scripts/pacing.cjs --only hunt --seeds 1` on main at db82222 (the hunts are the pins' own four seeds): hunt
+hours Knight 28.6 against a pin of 25.9 (+10.4%), Spellwright 26.8 against 23.5 (+13.7%), Hunter 22.2 against 20.3
+(+9.4%). All inside the ±15% band, all on the same side, and the Spellwright is 1.3 points from breaking. Not
+measured: which step of the retune moved it (the pins held at each step). The next change that slows the Hunt at
+all will break a pin; the cause should be found before then.
+
 ## The fights' scales: climbers off the bot's journey fight differently, and nothing measures it
 
 Since health and damage are small for real (`docs/specs/retune.md`, T5),
