@@ -303,6 +303,48 @@ describe('the five phases', () => {
     for (const x of still) expect(x).toBeCloseTo(FINAL_ECHO * PERKS.stillness.step, 2);
   });
 
+  it('each phase is tougher and hits harder than the one before, and without its keystone half a blow bites', () => {
+    for (let i = 1; i < FINAL_PHASES.length; i++) {
+      expect(FINAL_PHASES[i].tough).toBeGreaterThan(FINAL_PHASES[i - 1].tough);
+      expect(FINAL_PHASES[i].blow).toBeGreaterThanOrEqual(FINAL_PHASES[i - 1].blow);
+      // A keystone helps, it does not unlock (the owner's call, 2026-12-16): never a wall again.
+      expect(FINAL_PHASES[i].guard).toBeGreaterThanOrEqual(0.4);
+    }
+    // What a climber deals in a phase, per second of the fight, with its keystone and without.
+    const dealt = (phase: number, perks: Record<string, number>) => {
+      const g = after();
+      hero(g).perks = perks;
+      const e = standoff(g, phase);
+      runUntil(g, () => e.phase === phase, 30);
+      e.power = 0;
+      const from = e.hp;
+      runUntil(g, () => false, 20);
+      return from - e.hp;
+    };
+    const key = (phase: number) => ({ [FINAL_PHASES[phase - 1].keystone]: 1 });
+    // The Echo's health counts for more than Venom's by the two phases' toughness.
+    expect(dealt(5, key(5)) / dealt(2, key(2))).toBeCloseTo(FINAL_PHASES[1].tough / FINAL_PHASES[4].tough, 1);
+    expect(dealt(5, {}) / dealt(5, key(5))).toBeCloseTo(FINAL_PHASES[4].guard, 1);
+  });
+
+  it('the Unsealed Reborn does not read the phases\' toughness', () => {
+    const g = after();
+    const e = standoff(g, 5);
+    runUntil(g, () => e.phase === 5, 30);
+    e.power = 0;
+    const plain = e.hp;
+    runUntil(g, () => false, 10);
+    const pale = plain - e.hp;
+    const h = after();
+    const f = standoff(h, 5);
+    runUntil(h, () => f.phase === 5, 30);
+    f.power = 0;
+    f.moon = true;
+    const before = f.hp;
+    runUntil(h, () => false, 10);
+    expect((before - f.hp) / pale).toBeGreaterThan(FINAL_PHASES[4].tough * 0.8);
+  });
+
   it('the Echo sounds again behind a shield: Bulwark turns the blow aside, not its echo', () => {
     // Before round 3's fix a Knight whose Bulwark held every blow never heard the Echo and needed no Stillness.
     const shielded = pressure(5, {}, 12, true);

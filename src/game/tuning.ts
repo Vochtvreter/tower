@@ -118,7 +118,7 @@ function build(): Dial[] {
   out.push(field('final.boss.armor', 'final', FINAL_BOSS.armor, 0));
   for (const k of ['hp', 'power', 'interval'] as const) out.push(field(`final.blood.${k}`, 'final', BLOOD_FINAL_BOSS, k));
   out.push(field('final.blood.armor', 'final', BLOOD_FINAL_BOSS.armor, 0));
-  for (const phase of FINAL_PHASES) out.push(field(`final.phase.${phase.id}.guard`, 'final', phase, 'guard'));
+  for (const phase of FINAL_PHASES) for (const k of ['guard', 'tough', 'blow'] as const) out.push(field(`final.phase.${phase.id}.${k}`, 'final', phase, k));
   TIER_SCALE.forEach((_, i) => out.push(field(`tier.scale.${i}`, 'gear', TIER_SCALE, i)));
   TIER_SCALE_SOFT.forEach((_, i) => out.push(field(`tier.soft.${i}`, 'gear', TIER_SCALE_SOFT, i)));
   FIRST_RANKS.forEach((_, i) => out.push(field(`first.rank.${i + 1}`, 'gear', FIRST_RANKS, i)));

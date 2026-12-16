@@ -85,7 +85,7 @@ export function ladderReport(set: Tuning, classId: ClassId, seeds: number, attem
     }
   }
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-  const lines = [`${classId} after ${hours} h of hunting: ${seeds} seeds, ${attempts} attempts each`, '| Keystones held | Attempts won | Usual share of its health | Wanted |', '| --- | --- | --- | --- |'];
-  rows.forEach((xs, k) => lines.push(`| ${k === 0 ? 'none' : `the first ${k}`} | ${(100 * mean(xs.map((x) => x.win))).toFixed(0)}% | ${(100 * mean(xs.map((x) => x.share))).toFixed(0)}% | ${k === keys.length ? 'wins' : `${k * 20} to ${k * 20 + 20}%`} |`));
+  const lines = [`${classId} after ${hours} h of hunting: ${seeds} seeds, ${attempts} attempts each`, 'A keystone helps, it does not unlock: the share should rise with every keystone and every hour, stop at no door and not jump to a win.', '| Keystones held | Attempts won | Usual share of its health |', '| --- | --- | --- |'];
+  rows.forEach((xs, k) => lines.push(`| ${k === 0 ? 'none' : `the first ${k}`} | ${(100 * mean(xs.map((x) => x.win))).toFixed(0)}% | ${(100 * mean(xs.map((x) => x.share))).toFixed(0)}% |`));
   return lines.join('\n');
 }

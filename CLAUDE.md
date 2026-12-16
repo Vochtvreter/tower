@@ -121,9 +121,12 @@ move its lasting rules into this file and `README.md`.
   Needle falls, with every gear rank, with the Hunt's whole tree, with the
   keystones alone and with each one left out (`--class`, `--seeds`,
   `--attempts`, `--set`). `--ladder 0.1,3,10,20` adds the share of its
-  health taken with the first k keystones at those hours of hunting: each
-  keystone should carry a climber about a phase and none should be
-  skippable. Rerun it after changing the boss's dials
+  health taken with the first k keystones at those hours of hunting: the
+  share should rise with every keystone and every hour, with no phase a
+  wall and none falling by itself (the owner's rule, 2026-12-16: a keystone
+  helps, it does not unlock; each phase is tougher than the last, `tough`
+  and `blow` in `FINAL_PHASES`, and the pressures without a keystone grow
+  slowly: never make one a hard stop again). Rerun it after changing the boss's dials
   (`FINAL_*`, `TOLL_*`, `final.boss.*`, `final.phase.*`), the perks or the
   gear's top.
 - `node scripts/hunt.cjs` plays the grind from the Needle's fall to the

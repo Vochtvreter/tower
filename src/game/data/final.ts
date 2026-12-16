@@ -65,32 +65,41 @@ export let FINAL_FURY = 0.2;
 
 /**
  * Each phase has a pressure of its own that only its keystone takes away, sized in shares of the climber's health or
- * of the boss's, so that no build blocks or outlasts it and both classes meet the same wall (the ladder, F16).
- * Each grows with every blow the boss strikes in the phase (`press`): the numbers below are the first blow's, the
- * second's is twice that, and so on, so that no amount of healing waits a phase out, while a climber strong enough
- * to burn a fifth of its health in a few blows can still force one phase without its keystone.
+ * of the boss's, so that it presses every build alike. Each grows with every blow the boss strikes in the phase
+ * (`press`): the numbers below are the first blow's, the second's is twice that, and so on, so that no amount of
+ * healing waits a phase out. They are small on purpose (the owner's call, 2026-12-16): a climber without the
+ * keystone gets further into the phase with every hour of the Hunt, and stops dead nowhere (at four times these,
+ * the Tide mended all a climber dealt and the Weighing blunted every blow to nothing after twelve). Fitted with
+ * the phases' `tough` on a save from every two hours of the bot's Hunt; rerun `scripts/final.cjs --ladder` and
+ * the Hunt's pins after changing one.
  */
+/**
+ * How fast Venom's and the Echo's pressure grows without the keystone: each blow's is this share of the first
+ * blow's more than the one before (the other three have no pressure at all with their keystone, so their own
+ * numbers say how fast they grow). With the keystone both stay at the first blow's, cut by the perk.
+ */
+export let FINAL_PRESS = 0.1;
 /** Phase 1, the Toll: its blows come this much slower and hit this much harder; without Unshaken each toll also stuns for this long and shakes this share of the climber's health loose, blocked or not. */
 export let TOLL_SLOW = 1.5;
 export let TOLL_POWER = 1.6;
 export let TOLL_STUN = 0.8;
-export let TOLL_SHOCK = 0.012;
+export let TOLL_SHOCK = 0.0045;
 /** Phase 2, Venom: every blow, blocked or not, adds a stack of poison (the Fangs' rule), each this share of the climber's health a second, up to `FINAL_STACKS`. Clean Blood cuts it. */
 export let FINAL_VENOM = 0.004;
 export let FINAL_STACKS = 6;
 /** Phase 3, the Tide: share of its health it mends a second (the Beacon's rule) unless it is seared, which is what Rending Light does. */
-export let FINAL_MEND = 0.001;
+export let FINAL_MEND = 0.00003;
 /** Phase 4, the Weighing: the climber's stats are tipped as in the Ziggurat and their blows count this much less. Unweighed lifts both. */
-export let FINAL_WEIGH = 0.08;
+export let FINAL_WEIGH = 0.02;
 /** Phase 5, the Echo: each blow sounds again a moment later for this share of the climber's health, blocked or not. Stillness quiets it. */
 export let FINAL_ECHO = 0.02;
 
 /**
- * Share of the climber's damage that bites in a later phase without its keystone: the thing draws on a tower's
- * power the climber has no answer to. Venom's and the Echo's are stronger: a Knight with the whole tree outlasted
- * the poison, and the last rung is the one that must not be forced (playtest round 3). Not a dial: it is part of the phases' table (`final.phase.<id>.guard`).
+ * Share of the climber's damage that bites in a later phase without its keystone: half (the owner's call,
+ * 2026-12-16: a keystone helps, it does not unlock; at a tenth each phase was a wall, and the one after it fell
+ * by itself). A row of the phases' table may have its own (`final.phase.<id>.guard`).
  */
-const FINAL_GUARD = 0.12;
+const FINAL_GUARD = 0.5;
 
 /** One phase: its name, the tower whose power it turns, and the keystone that answers it. */
 export interface FinalPhase {
@@ -102,17 +111,26 @@ export interface FinalPhase {
   keystone: PerkId;
   /** Share of the climber's damage that bites in this phase without its keystone (1 for all of it). */
   guard: number;
+  /**
+   * How much tougher and harder-hitting the Unsealed is in this phase than its plain numbers: its health in the
+   * phase counts `tough` times (the climber's blows bite that much less) and its blows land `blow` times as hard,
+   * keystone or no keystone. They rise phase by phase (the owner's call, 2026-12-16: each phase harder than the
+   * one before, so that no early phase is a wall and none falls by itself once the one before is won). The
+   * Unsealed Reborn does not read them: it is sized by its own health and blows (`BLOOD_FINAL_*`).
+   */
+  tough: number;
+  blow: number;
   /** The tower rule that holds while the phase lasts, where the phase is that rule turned on the climber (`combat.ts` and `stats.ts` own the rules). */
   rule?: TowerRule;
 }
 
 /** The five phases, first to last. Each lasts an even share of the boss's health. */
 export const FINAL_PHASES: FinalPhase[] = [
-  { id: 'toll', name: 'The Toll', tower: 'crooked', text: 'Slow, heavy blows. Each toll stuns you and shakes you harder than the last, shield or no shield.', keystone: 'unshaken', guard: 1 },
-  { id: 'venom', name: 'Venom', tower: 'fangs', text: 'Every blow lays on poison, each stack stronger than the last, nothing heals or wards it off, and your blows barely bite.', keystone: 'clean', guard: 0.08, rule: 'stacking' },
-  { id: 'tide', name: 'The Tide', tower: 'beacon', text: 'It mends faster with every blow it strikes unless it is seared, and your blows barely bite.', keystone: 'rending', guard: FINAL_GUARD, rule: 'mending' },
-  { id: 'weighing', name: 'The Weighing', tower: 'ziggurat', text: 'Your stats are tipped as in the Ziggurat, your blows barely bite, and each of its blows blunts them more.', keystone: 'unweighed', guard: FINAL_GUARD, rule: 'weighing' },
-  { id: 'echo', name: 'The Echo', tower: 'needle', text: 'Every blow sounds again, louder each time, and your blows barely bite.', keystone: 'stillness', guard: 0.06 },
+  { id: 'toll', name: 'The Toll', tower: 'crooked', text: 'Slow, heavy blows. Each toll stuns you and shakes you harder than the last, shield or no shield.', keystone: 'unshaken', guard: 1, tough: 1.3, blow: 1 },
+  { id: 'venom', name: 'Venom', tower: 'fangs', text: 'Every blow lays on poison, each stack stronger than the last, nothing heals or wards it off, and your blows bite half as deep.', keystone: 'clean', guard: FINAL_GUARD, tough: 2.3, blow: 1.1, rule: 'stacking' },
+  { id: 'tide', name: 'The Tide', tower: 'beacon', text: 'It mends faster with every blow it strikes unless it is seared, and your blows bite half as deep.', keystone: 'rending', guard: FINAL_GUARD, tough: 3.3, blow: 1.2, rule: 'mending' },
+  { id: 'weighing', name: 'The Weighing', tower: 'ziggurat', text: 'Your stats are tipped as in the Ziggurat, your blows bite half as deep, and each of its blows blunts them more.', keystone: 'unweighed', guard: FINAL_GUARD, tough: 4.2, blow: 1.3, rule: 'weighing' },
+  { id: 'echo', name: 'The Echo', tower: 'needle', text: 'Every blow sounds again, louder each time, and your blows bite half as deep.', keystone: 'stillness', guard: FINAL_GUARD, tough: 5, blow: 1.4 },
 ];
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
@@ -135,4 +153,5 @@ export const FINAL_DIALS: Record<string, ScalarDial> = {
   FINAL_WEIGH: { family: 'final', get: () => FINAL_WEIGH, set: (v) => (FINAL_WEIGH = v) },
   FINAL_MEND: { family: 'final', get: () => FINAL_MEND, set: (v) => (FINAL_MEND = v) },
   FINAL_ECHO: { family: 'final', get: () => FINAL_ECHO, set: (v) => (FINAL_ECHO = v) },
+  FINAL_PRESS: { family: 'final', get: () => FINAL_PRESS, set: (v) => (FINAL_PRESS = v) },
 };
