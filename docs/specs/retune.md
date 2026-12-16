@@ -391,3 +391,9 @@ samples are in the project files (`slowdown/fights-fit/`: `alsd.cjs`,
   pins where main's are +1.4 / +4.1 / -4.1%. The pins were not recorded
   again: that is the owner's to say. The Knight's figures above were
   measured with 1.115; with 1.04 his late hits are a little larger.
+- 2026-12-16, night (T8 on main dff4480): the Unsealed's pacing was put
+  right on main (the hunts are +10.9 / +13.5 / +9.3% again), and with that
+  merged in the full `npm run pacing` on this code holds all 72 pins, the
+  Knight's `MOON_SLOW_OF` at 1.04: set one's totals -1.7 / +2.7 / -0.6%,
+  set two's +2.4 / -8.2 / +0.2%. No pin was recorded again. The wins of
+  that run are kept (`big-numbers/wins4.json`).
