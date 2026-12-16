@@ -19,6 +19,8 @@ import {
   changedSince,
   boughtSince,
   buyImagined,
+  purchase,
+  purchaseProblem,
   buyRank,
   chooseClass,
   costOf,
@@ -202,6 +204,41 @@ describe('upgrades as data', () => {
       };
       expect(state(paid), upgradeKey(up)).toBe(state(bought));
     }
+  });
+
+  it('buys an upgrade for real just as it was imagined bought and paid, and all of it or nothing', () => {
+    const g = atGate();
+    rich(g);
+    // Everything meditation would weigh for this climber, each bought alone: the climber after is the one imagined paid.
+    const ups = upgradesOf(g.save, WEIGH_ALL);
+    expect(ups.map((u) => u.kind)).toEqual(expect.arrayContaining(['level', 'rank', 'ranks', 'skill', 'alter']));
+    for (const up of [...ups, { kind: 'level', point: 'speed' } as Upgrade]) {
+      const paid = copy(g.save);
+      buyImagined(paid, up);
+      const real: Game = { save: copy(g.save), run: null };
+      expect(purchaseProblem(real, up), upgradeKey(up)).toBeNull();
+      expect(purchase(real, up), upgradeKey(up)).toBeNull();
+      const state = (sv: Save) => {
+        const k = sv.chars.knight;
+        return JSON.stringify([k.level, k.ranks, k.tiers, k.skillRanks, k.skills, k.trained, Math.round(k.xp), Math.round(k.gold), k.mats]);
+      };
+      expect(state(real.save), upgradeKey(up)).toBe(state(paid));
+      expect(boughtSince(up, g.save.chars.knight, real.save.chars.knight), upgradeKey(up)).toBe(true);
+    }
+    // A level's point lands where the row says.
+    const lv: Game = { save: copy(g.save), run: null };
+    const had = hero(lv).points.speed;
+    purchase(lv, { kind: 'level', point: 'speed' });
+    expect(hero(lv).points.speed).toBe(had + 1);
+
+    // Short of the price: refused in words and nothing changes, not even the trainings an alteration would take first.
+    const poor: Game = { save: copy(g.save), run: null };
+    const alter = ups.find((u) => u.kind === 'alter')!;
+    hero(poor).gold = 1;
+    const was = JSON.stringify(poor.save);
+    expect(purchaseProblem(poor, alter)).toBe('Needs more gold.');
+    expect(purchase(poor, alter)).toBe('Needs more gold.');
+    expect(JSON.stringify(poor.save)).toBe(was);
   });
 
   it('weighs the Pentagram\'s pacts and grafts, and imagines and pays for them as binding and grafting do', () => {

@@ -284,30 +284,36 @@ you shop.
   out the imagined climbs on a vision of the tower, the tower or upgrade
   being tried floats above the climber ("Edge 7?", "+12%"), everything
   weighed is listed best first with a glow for how sure, and the stages are
-  named underneath. On waking, one list: the point move and every upgrade,
-  each with its **impact** (as a share of the climber now, "+25%";
-  "no significant impact" when it surely adds under 5%, "unclear" when
-  luck could not tell), its **wait** (now, minutes of climbing, or what it
-  needs) and its **value** (the gain for each minute waited, a climb
-  counted). Every upgrade is imagined on the same dice as the climber, climb
-  by climb, and played until luck has decided it either way; the biggest and
-  the most worth get a closer look. A level says where its point goes (or
-  which stats are alike for it). The player sorts it by best value,
-  soonest or biggest and narrows it to points, levels, skills, gear or
-  tiers. Each row is weighed alone against the climber now, so every order
-  is honest. A tap shows an upgrade in the Upgrades window, or places the
-  points; nothing is bought or placed until the player says so. The answer
-  is kept: meditating again shows it, with what has been bought since.
-  Two more views go further, each weighed on a tap: the **path** (the best
+  named underneath. On waking the answer opens on the **path**: the best
   step by value, then the best with that one bought and paid for, up to
-  five steps, each with when it can be had and what the climber is then)
-  and the **tree** (the five best first steps, each grown into its own
-  path, side by side; branches that come to the same buys join, and the
-  one that holds the most gain over 45 minutes is lit). "Follow" makes a
-  branch the path; the Upgrades window then marks its next step, and the
-  path ticks off what is bought, or says when something off it was. The
-  next climb waits until the climber rises (Rise, or Escape; closing the
-  goals goes back to the list, or rises if there is none).
+  five steps, each with its price, when it can be had and what the climber
+  is then. Under it stands everything else as rows: the point move and
+  every other upgrade, each with its **impact** (as a share of the climber
+  now, "+25%"; "no significant impact" when it surely adds under 5%,
+  "unclear" when luck could not tell), its **wait** (now, minutes of
+  climbing, or what it needs) and its price. Every upgrade is imagined on
+  the same dice as the climber, climb by climb, and played until luck has
+  decided it either way; the biggest and the most worth get a closer look.
+  A level says where its point goes (or which stats are alike for it). The
+  player sorts the rows by best value, soonest or biggest and narrows them
+  to points, levels, skills, gear or tiers. Each row is weighed alone
+  against the climber now, so every order is honest. The answer is bought
+  from: the path's next step and every row the climber can pay for has
+  **Buy**, and one button buys every step of the path that is ready, in its
+  order (an alteration, which cannot be undone, takes a second press);
+  "Use" places the points. Nothing is bought without a press, and
+  meditating stays free. A bought row stays where it stood, ticked; the
+  other rows' prices and waits follow what is left, and a gain weighed
+  before the buy is marked "~" until it is weighed again. A tap on the rest
+  of a row shows the upgrade in the Upgrades window. The answer is kept:
+  meditating again shows it, with what has been bought since. The **tree**
+  is the other view, weighed on a tap (the five best first steps, each
+  grown into its own path, side by side; branches that come to the same
+  buys join, and the one that holds the most gain over 45 minutes is lit).
+  "Follow" makes a branch the path; the Upgrades window then marks its next
+  step, and the path ticks off what is bought, or says when something off
+  it was. The next climb waits until the climber rises (Rise, or Escape;
+  closing the goals goes back to the answer, or rises if there is none).
 - **The gate.** Every climb starts and ends at the gate. Both views show it:
   the tower map as a card with the last climb's result, the room as a bar
   under the scene (the result in a few words, the first thing worth doing
