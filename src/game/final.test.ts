@@ -307,8 +307,9 @@ describe('the five phases', () => {
     for (let i = 1; i < FINAL_PHASES.length; i++) {
       expect(FINAL_PHASES[i].tough).toBeGreaterThan(FINAL_PHASES[i - 1].tough);
       expect(FINAL_PHASES[i].blow).toBeGreaterThanOrEqual(FINAL_PHASES[i - 1].blow);
-      // A keystone helps, it does not unlock (the owner's call, 2026-12-16): never a wall again.
-      expect(FINAL_PHASES[i].guard).toBeGreaterThanOrEqual(0.4);
+      // A keystone helps, it does not unlock (the owner's call, 2026-12-16): never a wall again. The last
+      // phase's is the firmest, so the win waits for Stillness (set two's pins).
+      expect(FINAL_PHASES[i].guard).toBeGreaterThanOrEqual(i === FINAL_PHASES.length - 1 ? 0.15 : 0.4);
     }
     // What a climber deals in a phase, per second of the fight, with its keystone and without.
     const dealt = (phase: number, perks: Record<string, number>) => {

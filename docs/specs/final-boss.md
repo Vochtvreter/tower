@@ -456,3 +456,22 @@ expect all of them. Instead:
   +13.7%), Hunter 18.9 (-6.9%; main +9.4%). Golden: 69 fingerprints match
   main; attempts on the Unsealed Reborn from three late saves equal main's
   to the digit. The bot now wins a keystone short (`ISSUES.md`).
+- 2026-12-16, later: **the win waits for Stillness again.** With the
+  values above the bot won a keystone short, two to three hours sooner,
+  and reached the Blood Moon with two or three fewer trainings: on main
+  two of set two's pins broke (Spellwright Blood Spire hours +42%, Knight
+  Blood Spire level -5.1%; found by the Blood Moon numbers thread). The
+  whole pacing check with the boss exactly as before the refit (a tuning
+  set): all 72 pins hold. Now `tough` is 1.3, 2.4, 3.5, 4.6, 5.7 and the
+  Echo's `guard` 0.2 (a fifth of the damage bites without Stillness; the
+  other three stay at a half). Hunt hours 28.7 / 26.7 / 22.2 (before the
+  refit 28.6 / 26.8 / 22.3); 71 of 72 pins hold, the one out is the
+  Spellwright's Blood Ziggurat level, 53 against 57, which read 54.5 with
+  the old boss (`ISSUES.md`). On the Hunt's snapshots (24 attempts): no
+  win without Stillness before it is bought; without it a usual attempt
+  takes 84 to 87% at hours 20 to 26 and the Hunter's reaches 100% by hour
+  28; with it Knight 100% won at 26 h, Spellwright 75% at 24 h, Hunter
+  100% at 22 h. The share at hours 0 to 16 is as in the entry above.
+  Lesson: the Hunt's length is not the only thing set two's pins hold;
+  what the climber owns at the win is, so run the whole pacing check
+  after changing when the boss falls, not `--only hunt`.
