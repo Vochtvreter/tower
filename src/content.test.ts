@@ -34,6 +34,7 @@ import {
 } from './game/data';
 import type { EnemyType, MatKind } from './game/data';
 import { enemySizeOf } from './ui/climbView';
+import { FINDS, FIND_IDS } from './game/data';
 import { droppersOf, dropsOf, matInfo, maxRank, moonTierOf, rankCost, tierLook, tiersOf, wornOf } from './game/sim';
 import { moonMark, moonRim, moonTouch } from './ui/gearArt';
 import { PIECES } from './game/types';
@@ -275,7 +276,8 @@ describe('gear', () => {
     const all = TOWER_ORDER.flatMap((id) => [...new Set(Object.values(TOWER_MATS[id]))]);
     expect(new Set(all).size).toBe(all.length);
     expect(new Set(prizes).size).toBe(prizes.length);
-    expect(Object.keys(MAT_NAME).sort()).toEqual([...all].sort());
+    // The alchemist's finds are named too: no gear takes them and no monster carries them.
+    expect(Object.keys(MAT_NAME).sort()).toEqual([...all, ...FIND_IDS].sort());
   });
 
   it('has every monster drop the materials of one tower, and every tower drop all of its own', () => {
@@ -302,7 +304,7 @@ describe('gear', () => {
 
   it('names the monsters that drop every material, the Blood Moon\'s twins too (Blood Moon round 1)', () => {
     // What only chests hold has no monster to name.
-    for (const mat of Object.keys(MAT_NAME)) if (matInfo(mat)?.kind !== 'chest') expect(droppersOf(mat).length, mat).toBeGreaterThan(0);
+    for (const mat of Object.keys(MAT_NAME)) if (matInfo(mat)?.kind !== 'chest' && !FINDS[mat]) expect(droppersOf(mat).length, mat).toBeGreaterThan(0);
   });
 
   it('draws no two materials of a tower alike (Blood Moon round 1: Eclipse Stone and Black Disc)', () => {

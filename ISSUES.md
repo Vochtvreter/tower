@@ -158,18 +158,24 @@ own).
 
 ## The alchemist: what is left (docs/specs/alchemy.md)
 
-- Rarer drops are not built. The owner picked find times (2026-12-16,
-  "Scarce": uncommon 15 minutes, rare 2 hours, epic 12 hours, legendary 3
-  days of farming the right tower, never shown on the alchemist's page) and
-  the rarity table has all five (`KIND_RARITY`), but today's drops keep
-  their rates: a chest find (uncommon) comes every 3 to 15 minutes in its
-  tower, a tower's rare (1 in 32 to 70 kills) and a boss's drop far sooner
-  than 2 and 12 hours, and nothing is legendary. Rares and boss drops pay
-  gear capstones and tiers, so slowing them moves every pacing pin. Open
-  with the owner: which drops become rare, epic and legendary for the
-  alchemist (new materials, or the existing ones), and what researching
-  them gives. The Research tab shows only what can be researched now
-  (commons and chest finds).
+- The alchemist's finds (alchemy.md A23 to A25) are sized by a first guess.
+  What was measured is in alchemy.md's progress log (forecasts from audit
+  saves, a potion or addition working against none); nothing plays them
+  over a whole game: the bot finds none and uses none, so no pin, balance
+  rule or calendar counts them, and a player with every rare addition, new
+  recipe and lasting gift working climbs faster than the bot by more than
+  the chest additions' few percent. Not measured at all: what the five
+  lasting gifts are worth over days (a sixth still, 25% longer bottles, 25%
+  faster brewing, 10% stronger potions, knowledge at half price).
+- Finds come with climbing time in the tower, not kill by kill as the plan
+  put to the owner said: a kill's chance would have made a fast farmer find
+  them several times sooner than the times the owner picked. They come in
+  the pale towers only (a blood tower brings none), and a legendary means
+  72 hours of climbing one old tower, which nothing else asks of a late
+  climber.
+- The five new recipes' bottles are the old bottle with a purple stopper,
+  and the fifteen finds' icons are existing material shapes recoloured: no
+  art of their own.
 - Additions are sized by a first guess and measured only with forecasts
   (alchemy.md's progress log, 13 saves, 100 climbs): each a quarter to a
   half of a potion in its field, Myrrh's (skill haste) too noisy to call.

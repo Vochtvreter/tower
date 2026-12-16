@@ -252,6 +252,14 @@ you shop.
   potion so that every brew takes one more and the bottle has a second,
   small effect (lasts longer, a little health, crit chance, skill haste or
   gold).
+  Each of the first five towers also hides three finds made for the
+  alchemist, which turn up now and then while a climber climbs there (time
+  away counts, at what it earns): a rare one, researched into a stronger
+  addition that takes one of it a brew; an epic one, which teaches a recipe
+  nothing else does; and a legendary one, which gives the alchemist
+  something for good (another still, longer bottles, faster brewing,
+  stronger potions, cheaper knowledge). A find is a "?" in its tower's row
+  until the first one comes.
   Potions wait on a shelf; drink one, or switch a recipe's Auto-drink on and the
   next is drunk when one runs out, away too. Every brew masters its recipe a
   little, and each mastery makes its potions stronger. It is where

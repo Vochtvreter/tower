@@ -35,6 +35,8 @@ export interface PotionDef {
   mats: Record<string, number>;
   /** Its colour on the page and in the panel. */
   color: string;
+  /** An epic find (`FINDS`) that alone teaches it: researching its reagents does not, researching the find does. */
+  key?: string;
 }
 
 /**
@@ -61,6 +63,12 @@ export const POTIONS = {
   // says nothing of stones until there are any). Commons as the Gatherer's Elixir, and kills under the Blood Moon
   // drop stones more often (not chests or bosses, which always hold one).
   seeker: { name: 'Seeker’s Philter', short: 'Seeker', kind: 'potion', gives: 'stones', also: 'drops', share: 0.5, tower: 'needle', mats: { prism: 2, glass: 6 }, color: '#e06a8c' },
+  // Five that only an epic find teaches (the owner's call, 2026-12-16), brewed from their tower's commons like any.
+  keen: { name: 'Bellfounder’s Draught', short: 'Keen', kind: 'potion', gives: 'crit', share: 0.08, tower: 'crooked', mats: { iron: 6, wick: 3 }, color: '#9fc4ff', key: 'bellheart' },
+  quick: { name: 'Brood Draught', short: 'Quick', kind: 'potion', gives: 'haste', share: 0.08, tower: 'fangs', mats: { sinew: 6, granite: 6 }, color: '#b4e36a', key: 'queenegg' },
+  bulwark: { name: 'Siren’s Tonic', short: 'Bulwark', kind: 'tincture', gives: 'health', also: 'armor', share: 0.08, tower: 'beacon', mats: { shell: 3, pearl: 2 }, color: '#3fd0d8', key: 'sirenscale' },
+  fortune: { name: 'Pharaoh’s Cordial', short: 'Fortune', kind: 'elixir', gives: 'gold', also: 'xp', share: 0.2, tower: 'ziggurat', mats: { scarab: 4, sunstone: 4 }, color: '#ffd166', key: 'pharaohseal' },
+  eclipse: { name: 'Eclipse Elixir', short: 'Eclipse', kind: 'elixir', gives: 'power', also: 'skills', share: 0.07, tower: 'needle', mats: { glass: 6, stariron: 6 }, color: '#d0d0e8', key: 'voidheart' },
 } as const satisfies Record<string, PotionDef>;
 
 export type PotionId = keyof typeof POTIONS;
@@ -133,18 +141,50 @@ export let ADD_HEALTH = 0.05;
 export let ADD_CRIT = 0.05;
 export let ADD_HASTE = 0.05;
 export let ADD_GOLD = 0.1;
+/** A rare find as an addition is about a potion's worth (a potion's own first share), one find a brew. */
+export let ADD_RARE_XP = 0.12;
+export let ADD_RARE_POWER = 0.1;
+export let ADD_RARE_ARMOR = 0.15;
+export let ADD_RARE_SPEED = 0.06;
+export let ADD_RARE_SKILLS = 0.15;
+/**
+ * How long a find takes (the owner's pick, 2026-12-16, "Scarce"): game hours of climbing in its tower on average,
+ * each wait drawn evenly within `FIND_SPREAD` of that either way, so it never takes twice the average. Never shown
+ * on the alchemist's page. Time away counts at what it earns (`earnRate`).
+ */
+export let FIND_RARE_HOURS = 2;
+export let FIND_EPIC_HOURS = 12;
+export let FIND_LEGEND_HOURS = 72;
+export let FIND_SPREAD = 0.9;
+/** How many of a find research takes (a batch of anything else is `RESEARCH_BATCH`). */
+export const FIND_BATCH = 1;
+/**
+ * What researching a legendary find gives, for good: another still, bottles that last longer, a faster still,
+ * stronger potions, cheaper knowledge.
+ */
+export type BoonKind = 'still' | 'lasts' | 'bellows' | 'potency' | 'thrift';
+export let BOON_LASTS = 0.25;
+export let BOON_BELLOWS = 0.25;
+export let BOON_POTENCY = 0.1;
+export let BOON_THRIFT = 0.5;
+export const BOONS: Record<string, BoonKind> = { firstflame: 'still', worldfang: 'lasts', abysspearl: 'bellows', suntear: 'potency', eclipseshard: 'thrift' };
 /** What an addition does: `lasts` lengthens the bottle, anything else is a share of that power while the bottle works. */
 export interface AdditionDef {
   gives: PotionGives | 'lasts';
   size: () => number;
 }
-/** The additions, by the chest material that makes them (the first set's five: `TOWER_MATS[tower].chest`). */
+/** The additions, by the material that makes them: what the first set's chests hold (`TOWER_MATS[tower].chest`), then its rare finds (`FINDS`). */
 export const ADDITIONS: Record<string, AdditionDef> = {
   wax: { gives: 'lasts', size: () => ADD_LASTS },
   antivenom: { gives: 'health', size: () => ADD_HEALTH },
   whaleoil: { gives: 'crit', size: () => ADD_CRIT },
   myrrh: { gives: 'haste', size: () => ADD_HASTE },
   prism: { gives: 'gold', size: () => ADD_GOLD },
+  gravedust: { gives: 'xp', size: () => ADD_RARE_XP },
+  kingvenom: { gives: 'power', size: () => ADD_RARE_POWER },
+  ambergris: { gives: 'armor', size: () => ADD_RARE_ARMOR },
+  sunresin: { gives: 'speed', size: () => ADD_RARE_SPEED },
+  stardust: { gives: 'skills', size: () => ADD_RARE_SKILLS },
 };
 export const ADDITION_IDS = Object.keys(ADDITIONS);
 /** Researches kept in the alchemist's journal. */
@@ -175,4 +215,17 @@ export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   ADD_CRIT: { family: 'alchemy', get: () => ADD_CRIT, set: (v) => (ADD_CRIT = v) },
   ADD_HASTE: { family: 'alchemy', get: () => ADD_HASTE, set: (v) => (ADD_HASTE = v) },
   ADD_GOLD: { family: 'alchemy', get: () => ADD_GOLD, set: (v) => (ADD_GOLD = v) },
+  ADD_RARE_XP: { family: 'alchemy', get: () => ADD_RARE_XP, set: (v) => (ADD_RARE_XP = v) },
+  ADD_RARE_POWER: { family: 'alchemy', get: () => ADD_RARE_POWER, set: (v) => (ADD_RARE_POWER = v) },
+  ADD_RARE_ARMOR: { family: 'alchemy', get: () => ADD_RARE_ARMOR, set: (v) => (ADD_RARE_ARMOR = v) },
+  ADD_RARE_SPEED: { family: 'alchemy', get: () => ADD_RARE_SPEED, set: (v) => (ADD_RARE_SPEED = v) },
+  ADD_RARE_SKILLS: { family: 'alchemy', get: () => ADD_RARE_SKILLS, set: (v) => (ADD_RARE_SKILLS = v) },
+  FIND_RARE_HOURS: { family: 'alchemy', get: () => FIND_RARE_HOURS, set: (v) => (FIND_RARE_HOURS = v) },
+  FIND_EPIC_HOURS: { family: 'alchemy', get: () => FIND_EPIC_HOURS, set: (v) => (FIND_EPIC_HOURS = v) },
+  FIND_LEGEND_HOURS: { family: 'alchemy', get: () => FIND_LEGEND_HOURS, set: (v) => (FIND_LEGEND_HOURS = v) },
+  FIND_SPREAD: { family: 'alchemy', get: () => FIND_SPREAD, set: (v) => (FIND_SPREAD = v) },
+  BOON_LASTS: { family: 'alchemy', get: () => BOON_LASTS, set: (v) => (BOON_LASTS = v) },
+  BOON_BELLOWS: { family: 'alchemy', get: () => BOON_BELLOWS, set: (v) => (BOON_BELLOWS = v) },
+  BOON_POTENCY: { family: 'alchemy', get: () => BOON_POTENCY, set: (v) => (BOON_POTENCY = v) },
+  BOON_THRIFT: { family: 'alchemy', get: () => BOON_THRIFT, set: (v) => (BOON_THRIFT = v) },
 };

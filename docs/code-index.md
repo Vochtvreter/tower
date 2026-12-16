@@ -84,7 +84,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (21 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `alchemyAddition`, `alchemyUpgrade`, `pentaCarve`, `alchemyBrew`, `alchemyCondense`, `alchemyResearch`, `alchemyDrink`, `alchemyKeep`, `buyLevels`, `buyPerkRank`, `buyTrainings`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `levelGains`, `openUpgrades`, `pentaBind`, `pentaPick`, `pentaRecut`, `pentaReroll`, `pentaKeepRoll`, `pentaDropRoll`, `pentaSet`, `pentaPut`, `pentaPutAll`, `pentaBulk`, `pentaGrindThese`, `pentaSee`, `pentaTab`, `pentaTakeOut`, `pentaVision`, `pentaTakeVision`, `pentaDropVision`, `showPentagram`, `pentaTap`, `pentaFix`, `pentaAuto`, `pentaLights`, `pentaClose`, `pentaUndo`, `pressTwice`, `showRift`, `shownStat`, `upgradesBack`, `viewUpgrades`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `playBloodMoon`, `playEnding`, `passEnding`, `anotherClimber`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `chooseOnward`, `startWarp`, `toggleHunt`, `huntIn`, `huntArrive`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `CODEX_NAME`, `CODEX_TABS`, `DOCK_NAME`, `DOCK_PAGES`, `DOCK_TABS`, `closeCodex`, `codexMonster`, `codexTower`, `dockTab`, `dockTo`, `follow`, `goBack`, `openCodex`, `openLore`, `pageName`, `pageOpen`, `tabOfPage`, `toClimber`, `toMonster`, `viewCodex`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `CodexTab`, `CodexView`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`, `DockTab`
-- **styles.css** (2843 lines): every style in the game. Sections, in order:
+- **styles.css** (2847 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -153,7 +153,7 @@ The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), s
 - **dock.ts** (195 lines): The dock (docs/specs/dock.md): which of its five tabs the player is on, going to one, following a link from one page to another with the way back kept (`ui.cameFrom`), and opening and paging the Codex (`ui.codex`).
   - Exports: `DOCK_TABS`, `DOCK_NAME`, `DOCK_PAGES`, `CODEX_TABS`, `CODEX_NAME`, `tabOfPage`, `pageName`, `dockTab`, `dockTo`, `openLore`, `follow`, `toMonster`, `toClimber`, `goBack`, `pageOpen`, `openCodex`, `closeCodex`, `viewCodex`, `codexTower`, `codexMonster`, `forgetCodex`
   - Types: `DockTab`
-- **loop.ts** (239 lines): The game loop: once a frame (and twice a second in a background tab) the climb moves on at the game's speed, catching up in bigger steps after time away, the camera takes its step, sounds and music follow, and the page redraws.
+- **loop.ts** (240 lines): The game loop: once a frame (and twice a second in a background tab) the climb moves on at the game's speed, catching up in bigger steps after time away, the camera takes its step, sounds and music follow, and the page redraws.
   - Exports: `startLoop`
 - **redraw.ts** (212 lines): Redrawing: the listeners every component registers (`useGame` for the page, `useFrame` for the few parts that show the climb as it moves), `notify` for a change the player or the UI made, `notifySoon` for news that can come many times a frame, the frame's own redraw while the climb moves, and what held parts of the page key on (`changeCount`, `saveShown`).
   - Exports: `OUT_OF_SIGHT`, `changeCount`, `saveShown`, `notify`, `notifySoon`, `redrawFrame`, `redrawMissed`, `useFrame`, `useSettle`, `useGame`
@@ -164,8 +164,8 @@ The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), s
   - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `UpgradesPage`, `CodexTab`, `CodexView`, `GearTab`, `BagKind`, `BagSort`, `MeditationSort`, `PentaTab`, `UpgradesView`, `Tip`, `ClimbSetOff`, `AwayNotice`, `Notice`
 - **tips.ts** (215 lines): Tips and toasts: the hint next to whatever the pointer is over (opened by hover, focus or a tap: `tipProps`, `tipHandlers`), and the short message that comes and goes (`toast`).
   - Exports: `toast`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `watchTouches`, `checkTip`
-- **upgrades.ts** (620 lines): Opening, closing and paging the Upgrades window (`ui.upgrades`). It remembers the page it was left on, and what the climber was like when it opened, for "what this visit has changed".
-  - Exports: `shownStat`, `levelGains`, `lastUpgradesPage`, `openUpgrades`, `closeUpgrades`, `upgradesBack`, `pressTwice`, `showRift`, `buyLevels`, `buyTrainings`, `alchemyCondense`, `alchemyResearch`, `alchemyUpgrade`, `alchemyBrew`, `alchemyDrink`, `alchemyKeep`, `alchemyAddition`, `feedRift`, `buyPerkRank`, `viewUpgrades`, `pentaSet`, `pentaPut`, `pentaBulk`, `pentaPutAll`, `pentaGrindThese`, `pentaSee`, `pentaTab`, `showPentagram`, `pentaPick`, `pentaTap`, `pentaFix`, `pentaAuto`, `pentaLights`, `stepMarks`, `watchStones`, `pentaTakeOut`, `pentaClose`, `pentaCarve`, `pentaRecut`, `pentaUndo`, `pentaVision`, `stepVision`, `pentaTakeVision`, `pentaDropVision`, `pentaBind`, `pentaReroll`, `pentaKeepRoll`, `pentaDropRoll`
+- **upgrades.ts** (637 lines): Opening, closing and paging the Upgrades window (`ui.upgrades`). It remembers the page it was left on, and what the climber was like when it opened, for "what this visit has changed".
+  - Exports: `shownStat`, `levelGains`, `lastUpgradesPage`, `openUpgrades`, `closeUpgrades`, `upgradesBack`, `pressTwice`, `showRift`, `buyLevels`, `buyTrainings`, `alchemyCondense`, `alchemyResearch`, `alchemyUpgrade`, `alchemyBrew`, `alchemyDrink`, `alchemyKeep`, `alchemyAddition`, `feedRift`, `buyPerkRank`, `viewUpgrades`, `pentaSet`, `pentaPut`, `pentaBulk`, `pentaPutAll`, `pentaGrindThese`, `pentaSee`, `pentaTab`, `showPentagram`, `pentaPick`, `pentaTap`, `pentaFix`, `pentaAuto`, `pentaLights`, `stepMarks`, `watchStones`, `watchFinds`, `pentaTakeOut`, `pentaClose`, `pentaCarve`, `pentaRecut`, `pentaUndo`, `pentaVision`, `stepVision`, `pentaTakeVision`, `pentaDropVision`, `pentaBind`, `pentaReroll`, `pentaKeepRoll`, `pentaDropRoll`
 - **usage.ts** (354 lines): Usage tracking's side in the store (the recorder is `src/usage.ts`): where the player is in the UI, worked out from `ui` (`placeOf`), noted once a frame by the game loop, and the page's clicks, its leaving and the Settings switch passed on to the recorder.
   - Exports: `placeOf`, `collectorFor`, `startUsageWatch`, `watchUsage`, `buildData`, `notePenta`, `forecastData`, `provideForecast`, `climbSetOff`, `noteClimb`, `noteFinal`, `buysBetween`, `noteBuys`, `noteRift`, `noteAlchemy`, `noteBack`, `followUsageSetting`, `usageLogText`
 
@@ -173,13 +173,13 @@ The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), s
 
 The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `run` → `combat` → `moves` → `actions` → `sim`, checked by `src/architecture.test.ts`); `data.ts` (the tables in `data/`, passed on) and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, the public face, and tables and types straight from `data.ts` and `types.ts`.
 
-- **absence.ts** (233 lines): Time the game did not play through (docs/specs/idle.md, A10): the page was closed, or the browser had frozen it.
+- **absence.ts** (236 lines): Time the game did not play through (docs/specs/idle.md, A10): the page was closed, or the browser had frozen it.
   - Exports: `payAbsence`
   - Types: `AbsencePay`
 - **actions.ts** (136 lines): The player's changes to the climber: buying levels, placing stat points, training for skill points, ranking skills up, learning alterations and applying a whole build. Each returns what stopped it, if anything.
   - Exports: `levelUp`, `classProblem`, `newClassWaiting`, `seeClasses`, `chooseClass`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
-- **alchemy.ts** (654 lines): The alchemist (docs/specs/alchemy.md): experience and gold condensed into knowledge, knowledge and a first-set tower's materials brewed into potions from the recipes research has found (each condensing and each brew takes time) kept on a shelf, and a potion drunk strengthening the climber for a while of climbing.
-  - Exports: `alchemyOf`, `newAlchemy`, `alchemyOpen`, `recipeOpen`, `knownRecipes`, `researchMats`, `discoveries`, `researchSeconds`, `researchProblem`, `research`, `tickResearch`, `frontierKill`, `knowPrice`, `condenseSeconds`, `condensing`, `condenseLeft`, `condensable`, `condenseProblem`, `condense`, `tickCondense`, `tickAlchemy`, `alchemyMade`, `alchemyBusy`, `brewCost`, `brewSeconds`, `brewing`, `stills`, `upgradeMax`, `upgradeLevel`, `upgradeCost`, `upgradeProblem`, `buyUpgrade`, `stock`, `stillLeft`, `brewProblem`, `knownAdditions`, `additionOf`, `setAddition`, `infusedOf`, `additionsWorking`, `brew`, `tickBrews`, `masteryBrews`, `masteryOf`, `potionShare`, `drinkProblem`, `drink`, `setKeep`, `potionCover`, `tickPotions`, `NO_POTIONS`, `potionPowers`, `additionWords`, `potionWords`, `repairAlchemy`
+- **alchemy.ts** (759 lines): The alchemist (docs/specs/alchemy.md): experience and gold condensed into knowledge, knowledge and a first-set tower's materials brewed into potions from the recipes research has found (each condensing and each brew takes time) kept on a shelf, and a potion drunk strengthening the climber for a while of climbing.
+  - Exports: `alchemyOf`, `newAlchemy`, `alchemyOpen`, `hasBoon`, `bottleSeconds`, `boonWords`, `findSeen`, `tickFinds`, `recipeOpen`, `knownRecipes`, `researchMats`, `discoveries`, `batchOf`, `researchSeconds`, `researchProblem`, `research`, `tickResearch`, `frontierKill`, `knowPrice`, `condenseSeconds`, `condensing`, `condenseLeft`, `condensable`, `condenseProblem`, `condense`, `tickCondense`, `tickAlchemy`, `alchemyMade`, `alchemyBusy`, `brewCost`, `brewSeconds`, `brewing`, `stills`, `upgradeMax`, `upgradeLevel`, `upgradeCost`, `upgradeProblem`, `buyUpgrade`, `stock`, `stillLeft`, `brewProblem`, `knownAdditions`, `additionOf`, `setAddition`, `infusedOf`, `additionsWorking`, `brew`, `tickBrews`, `masteryBrews`, `masteryOf`, `potionShare`, `drinkProblem`, `drink`, `setKeep`, `potionCover`, `tickPotions`, `NO_POTIONS`, `potionPowers`, `additionWords`, `potionWords`, `repairAlchemy`
   - Types: `AlchemyUpgrade`, `PotionPowers`
 - **away.ts** (76 lines): Time away (docs/specs/idle.md): a climber left alone earns in full for a while, then less, then nothing, and keeps climbing. `earnRate` is the one rule, and every earning (experience, gold, drops) goes through it.
   - Exports: `awayWindow`, `rateAfter`, `earningSeconds`, `earnRate`, `earn`, `keep`
@@ -226,7 +226,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **shown.ts** (59 lines): How the parts of a climber's numbers are shown. Health, damage and armor are small in the fights themselves (the fights' scales, `REAL_FIGHTS`, `REAL_DAMAGE` and `REAL_ARMOR` in data/classes.ts), so what a fight counts is shown as it is.
   - Exports: `shownOf`, `shownAmount`, `shownLine`, `shownPart`, `shownPower`
   - Types: `Shown`
-- **sim.ts** (239 lines): The simulation's tick (`step`) and its public face.
+- **sim.ts** (243 lines): The simulation's tick (`step`) and its public face.
   - Exports: `step`, `awayWindow`, `earningSeconds`, `rateAfter`, `earnRate`, `rand`, `currentRoom`, `climbing`, `atGate`, `currentTower`, `ruleHere`, `statsAt`, `hitHere`, `towerOpen`, `floorsBeaten`, `totalRooms`, `runDepth`, `enterTower`, `beginClimb`, `touchGate`, `idleAtGate`, `seeClear`, `retreat`, `endClimb`, `underwayOf`, `resumeClimb`, `noteReached`, `towerPay`, `payAt`, `floorReward`, `ruleOf`, `attemptFinal`, `finalOpen`, `summitNow`, `bloodMoon`, `isAttempt`, `firstBossFight`, `huntProblem`, `hunting`, `setHunt`, `setOnward`, `onwardTower`, `wardTop`, `seaMends`, `levelUp`, `chooseClass`, `classProblem`, `newClassWaiting`, `seeClasses`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
 - **skills.ts** (262 lines): Skills: the numbers every skill works with, a climber's ranks in its five skills, the alterations it has learned, and the skill points training gives. Buying any of them is in `sim.ts`.
   - Exports: `skillNumbers`, `rankOf`, `ranked`, `wardGrowth`, `uses`, `unhandled`, `tidySkills`, `skillPointsSpent`, `skillPoints`, `skillPointsInAll`, `trainProblem`, `skillRankProblem`, `learnProblem`
@@ -236,7 +236,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **tuning.ts** (176 lines): The tuning suite's dials: every tuning number in the game by a dotted id, with its default, and `applyTuning` to lay a tuning set (plain JSON) over the defaults for an experiment.
   - Exports: `DIALS`, `matchDials`, `resetTuning`, `applyTuning`
   - Types: `Dial`, `TuningValue`, `Tuning`
-- **types.ts** (711 lines): The simulation's shared types: stats, gear, the climber, the save, the run (enemies, moves, effects, the log) and the game.
+- **types.ts** (717 lines): The simulation's shared types: stats, gear, the climber, the save, the run (enemies, moves, effects, the log) and the game.
   - Exports: `STAT_IDS`, `BOON_IDS`, `POINT_IDS`, `BONUS_STATS`, `PIECES`
   - Types: `ClassId`, `StatId`, `BoonId`, `PointId`, `BonusStat`, `Piece`, `RoomType`, `Phase`, `Outcome`, `Effects`, `EffectId`, `GearStats`, `Character`, `Deeds`, `Alchemy`, `ChestLoot`, `Stone`, `Penta`, `Pact`, `Craving`, `Rift`, `Build`, `TowerProgress`, `ClimbRecord`, `Save`, `Enemy`, `Dot`, `FxKind`, `Fx`, `ActKind`, `Act`, `Echo`, `LogLine`, `LastHit`, `RunResult`, `Underway`, `Dying`, `Run`, `Game`, `HeroStats`
 - **upgrades.ts** (752 lines): Upgrades as data, for meditation: what the climber could buy next (a level, a gear rank, a piece's next tier, a skill rank or an alteration, each with the training it needs, or a rank of a perk of the Hunt), what it costs, how long until it can be paid, and imagining it bought on a copy of the save.
@@ -245,7 +245,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 
 Tests:
 
-- **alchemy.test.ts**: the recipe book; the alchemist; research and what it remembers; additions; the step between the sets
+- **alchemy.test.ts**: the recipe book; the alchemist; research and what it remembers; additions; the alchemist’s finds; the step between the sets
 - **away.test.ts**: time away (docs/specs/idle.md); time the game did not play (docs/specs/idle.md)
 - **balance.test.ts**: pacing
 - **bloodfinal.test.ts**: the Blood Moon's final boss
@@ -278,9 +278,9 @@ Tests:
 
 The game's content and tuning numbers, one module a kind (classes and stats, skills, gear, enemies, tower rules, towers). They import only each other and `types.ts`; `data.ts` passes them all on, so the rest of the game imports from `./data` and never from here. Each module keeps the setters of its own single-number dials (`CLASS_DIALS` and the rest), as only it can assign them.
 
-- **alchemy.ts** (178 lines): The alchemist's numbers (docs/specs/alchemy.md): what condensing experience and gold into knowledge costs, the potions brewed from knowledge and a first-set tower's materials, how long one lasts, how many are kept, how brewing masters a recipe, and how a warp in the past multiplies its drops.
-  - Exports: `POTIONS`, `POTION_IDS`, `KNOW_KILLS`, `KNOW_GOLD_KILLS`, `POTION_SECONDS`, `POTION_SHELF`, `BREW_SECONDS`, `BREW_QUEUE`, `BREW_SPEED`, `BREW_STILLS`, `CONDENSE_SECONDS`, `RESEARCH_BATCH`, `RESEARCH_SLOTS`, `RESEARCH_SECONDS`, `KNOW_SHELF`, `REAGENT_MULT`, `MASTERY_FIRST`, `MASTERY_STEP`, `MASTERY_MAX`, `ADD_COST`, `ADD_LASTS`, `ADD_HEALTH`, `ADD_CRIT`, `ADD_HASTE`, `ADD_GOLD`, `ADDITIONS`, `ADDITION_IDS`, `JOURNAL_KEPT`, `ALCHEMY_DIALS`
-  - Types: `PotionGives`, `PotionKind`, `PotionDef`, `PotionId`, `AdditionDef`
+- **alchemy.ts** (231 lines): The alchemist's numbers (docs/specs/alchemy.md): what condensing experience and gold into knowledge costs, the potions brewed from knowledge and a first-set tower's materials, how long one lasts, how many are kept, how brewing masters a recipe, and how a warp in the past multiplies its drops.
+  - Exports: `POTIONS`, `POTION_IDS`, `KNOW_KILLS`, `KNOW_GOLD_KILLS`, `POTION_SECONDS`, `POTION_SHELF`, `BREW_SECONDS`, `BREW_QUEUE`, `BREW_SPEED`, `BREW_STILLS`, `CONDENSE_SECONDS`, `RESEARCH_BATCH`, `RESEARCH_SLOTS`, `RESEARCH_SECONDS`, `KNOW_SHELF`, `REAGENT_MULT`, `MASTERY_FIRST`, `MASTERY_STEP`, `MASTERY_MAX`, `ADD_COST`, `ADD_LASTS`, `ADD_HEALTH`, `ADD_CRIT`, `ADD_HASTE`, `ADD_GOLD`, `ADD_RARE_XP`, `ADD_RARE_POWER`, `ADD_RARE_ARMOR`, `ADD_RARE_SPEED`, `ADD_RARE_SKILLS`, `FIND_RARE_HOURS`, `FIND_EPIC_HOURS`, `FIND_LEGEND_HOURS`, `FIND_SPREAD`, `FIND_BATCH`, `BOON_LASTS`, `BOON_BELLOWS`, `BOON_POTENCY`, `BOON_THRIFT`, `BOONS`, `ADDITIONS`, `ADDITION_IDS`, `JOURNAL_KEPT`, `ALCHEMY_DIALS`
+  - Types: `PotionGives`, `PotionKind`, `PotionDef`, `PotionId`, `BoonKind`, `AdditionDef`
 - **away.ts** (31 lines): Time away (docs/specs/idle.md): how long a climber left alone keeps earning in full, when its earnings reach nothing, and how short an absence does not count. The rule that uses them is `away.ts` one level up.
   - Exports: `AWAY_FULL_HOURS`, `AWAY_CAP_HOURS`, `AWAY_TOWER_HOURS`, `AWAY_GRACE_MINUTES`, `AWAY_SHARE`, `AWAY_DIALS`
 - **chests.ts** (83 lines): The treasure chests' numbers (docs/specs/chests.md): the loot table a room's chest is rolled on, as a monster's drops are, what its rare bonus can be, and what the alchemist's own upgrades take of the materials only chests hold (`TOWER_MATS[tower].chest`).
@@ -298,9 +298,9 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
 - **final.ts** (160 lines): The final boss (docs/specs/final-boss.md): the thing beneath the towers, fought on the Needle's summit in five phases, each turning one tower's power on the climber. Its numbers; the fight is in `combat.ts`.
   - Exports: `FINAL_BOSS`, `FINAL_WEARS`, `BLOOD_FINAL_BOSS`, `BLOOD_FINAL_WEARS`, `BLOOD_FINAL_DEPTH`, `finalOf`, `FINAL_BLOW`, `BLOOD_FINAL_BLOW`, `FINAL_LIFE`, `BLOOD_FINAL_LIFE`, `FINAL_DEPTH`, `FINAL_ENRAGE`, `FINAL_TIMEOUT`, `FINAL_FURY`, `FINAL_PRESS`, `TOLL_SLOW`, `TOLL_POWER`, `TOLL_STUN`, `TOLL_SHOCK`, `FINAL_VENOM`, `FINAL_STACKS`, `FINAL_MEND`, `FINAL_WEIGH`, `FINAL_ECHO`, `FINAL_PHASES`, `FINAL_DIALS`
   - Types: `FinalPhase`
-- **gear.ts** (392 lines): The gear tables: each class's pieces and seven lines, the bands of ranks and their sizes, gold and materials per tower, what each monster drops and how often, and the tiers a piece is raised through.
-  - Exports: `MOON_TIERS`, `TIER_NAME`, `TIER_SCALE`, `TIER_SCALE_SOFT`, `BAND_GROWTH_MIN_SOFT`, `TOWER_MATS`, `TWINS`, `RARITIES`, `KIND_RARITY`, `rarityOf`, `MAT_NAME`, `DROPS`, `GEAR_LINES`, `BAND_RANKS`, `BAND_RISE`, `ASCEND_BAND`, `BAND_SHARE`, `FIRST_RANKS`, `BAND_SIZE_SOFT`, `BAND_GROWTH_MIN`, `BAND_SIZE`, `BAND_GOLD`, `MAT_YIELD`, `TWIN_YIELD`, `ASCEND_RANKS`, `ASCEND_STEP`, `UP_PAY`, `UP_PAY_RANKS`, `CAP_RARES`, `TIER_BOSS`, `TIER_CHEST`, `TIER_BONUS`, `DROP_COMMON`, `RARE_EVERY`, `ELITE_COMMONS`, `ELITE_RARE`, `DROP_BOTTOM`, `DROP_TOP`, `MEND_KILL`, `GEAR_DIALS`
-  - Types: `PieceDef`, `MatRole`, `MatKind`, `Rarity`, `LineDef`
+- **gear.ts** (415 lines): The gear tables: each class's pieces and seven lines, the bands of ranks and their sizes, gold and materials per tower, what each monster drops and how often, and the tiers a piece is raised through.
+  - Exports: `MOON_TIERS`, `TIER_NAME`, `TIER_SCALE`, `TIER_SCALE_SOFT`, `BAND_GROWTH_MIN_SOFT`, `TOWER_MATS`, `TWINS`, `RARITIES`, `KIND_RARITY`, `rarityOf`, `FINDS`, `FIND_IDS`, `MAT_NAME`, `DROPS`, `GEAR_LINES`, `BAND_RANKS`, `BAND_RISE`, `ASCEND_BAND`, `BAND_SHARE`, `FIRST_RANKS`, `BAND_SIZE_SOFT`, `BAND_GROWTH_MIN`, `BAND_SIZE`, `BAND_GOLD`, `MAT_YIELD`, `TWIN_YIELD`, `ASCEND_RANKS`, `ASCEND_STEP`, `UP_PAY`, `UP_PAY_RANKS`, `CAP_RARES`, `TIER_BOSS`, `TIER_CHEST`, `TIER_BONUS`, `DROP_COMMON`, `RARE_EVERY`, `ELITE_COMMONS`, `ELITE_RARE`, `DROP_BOTTOM`, `DROP_TOP`, `MEND_KILL`, `GEAR_DIALS`
+  - Types: `PieceDef`, `MatRole`, `MatKind`, `Rarity`, `FindDef`, `LineDef`
 - **moon.ts** (156 lines): What the Blood Moon does to its monsters beyond their numbers (docs/specs/blood-moon.md): from a floor up, a hall's monster may come in a pack of two or three that fight at once, and every monster has learned a moon move (`MOON_MOVES`).
   - Exports: `MOON_MOVES`, `MOON_NAMES`, `GORE_DROPLET`, `monsterName`, `ECLIPSE`, `PACK_FROM`, `PACK_TRIO_FROM`, `PACK_PAIR`, `PACK_PAIR_LATE`, `PACK_TRIO_LATE`, `PACK_HP_PAIR`, `PACK_HP_TRIO`, `PACK_ATTENDANT`, `PACK_PAY`, `MOON_DIALS`
   - Types: `MoonWhen`, `MoonMove`
@@ -471,7 +471,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `MoonWane`
 - **Notice.tsx** (139 lines): What stops the game until the player deals with it (a newer or unreadable save, another tab, an error), and the error boundary.
   - Exports: `CopyButton`, `ErrorBoundary`, `NoticeLayer`
-- **Panel.tsx** (187 lines): The management panel: the climber, the build bar (ForecastView.tsx) and the progress chart (Progress.tsx).
+- **Panel.tsx** (186 lines): The management panel: the climber, the build bar (ForecastView.tsx) and the progress chart (Progress.tsx).
   - Exports: `Panel`
 - **PathMark.tsx** (61 lines): The mark the Upgrades window puts beside the next step of the path the player follows from meditation (docs/specs/meditation-path.md), and nothing when there is no path, it is done, or the climber left it.
   - Exports: `nextOnPathIs`, `PathMark`, `TrainMark`
@@ -493,7 +493,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `roomCenter`, `TowerView`
 - **Upgrades.tsx** (906 lines): The Upgrades window: a full-screen window over the game for everything the climber grows by (Character, Skills, Gear and the Timewarp), bought on the spot while the climb goes on behind it.
   - Exports: `Upgrades`
-- **UpgradesAlchemy.tsx** (777 lines): The Upgrades window's Alchemist page (docs/specs/alchemy.md), "the lane" (the owner's pick, 2026-12-16, worked out with a UI expert): two tabs.
+- **UpgradesAlchemy.tsx** (817 lines): The Upgrades window's Alchemist page (docs/specs/alchemy.md), "the lane" (the owner's pick, 2026-12-16, worked out with a UI expert): two tabs.
   - Exports: `AlchemyPage`
 - **UpgradesGear.tsx** (740 lines): The Upgrades window's Gear page: a tab for each piece with its tiers (its looks), its lines and raising it to the next tier, and the material bag (every material, where it drops, what is held).
   - Exports: `MatIcon`, `GearPage`
@@ -537,7 +537,7 @@ Preact components and the pixel art of figures and icons.
   - Types: `Figure`
 - **lens.ts** (27 lines): The factors that put a part of the climber's plain numbers beside its totals (`src/game/shown.ts`), for the climber as it stands where it is: one answer kept until its stats change.
   - Exports: `lens`, `hpShown`, `dmgShown`, `hpText`, `dmgText`
-- **matArt.ts** (67 lines): How each material looks: one of ten shapes (`mat_<shape>` in sprites.ts) in its own tint, as the Upgrades design drew them.
+- **matArt.ts** (83 lines): How each material looks: one of ten shapes (`mat_<shape>` in sprites.ts) in its own tint, as the Upgrades design drew them.
   - Exports: `MAT_ART`, `matArt`, `MAT_IDS`
   - Types: `MatArt`
 - **moonCast.ts** (77 lines): The Blood Moon's gear tiers as a cast of a piece's colours (Moonlit to Moonsworn), written once and used two ways: as a CSS filter on the Upgrades window's painted pieces, and baked into the climber's pixel art (the room, the panel's portrait, the scenes), so a piece looks the same wherever it shows.
@@ -548,9 +548,11 @@ Preact components and the pixel art of figures and icons.
 - **pixel.ts** (188 lines): Turns low-resolution pixel art into smoother, double-resolution art: rasterise the layers, upscale with the Scale2x rule, add rim shading and a dark outline, then emit compact SVG path data per colour.
   - Exports: `refine`, `fromRows`, `rimLight`, `plainLayers`
   - Types: `Layers`, `Cell`, `Grid`, `Refined`, `Rim`
+- **potionArt.ts** (8 lines): The sprite of each recipe's bottle, for the alchemist's page and the panel's working potions.
+  - Exports: `POTION_ICON`
 - **replay.ts** (46 lines): Restarting CSS animations by taking an attribute off and putting it back at the end of the same frame.
   - Exports: `useReplay`
-- **sprites.ts** (257 lines): Icons and effect sprites as pixel art (`ART`), every enemy's parts (`FOE_PARTS`), and the art a sprite is drawn from (`spriteArt`). Plain data, read by the canvas renderer and by the `Sprite` component (Sprite.tsx).
+- **sprites.ts** (263 lines): Icons and effect sprites as pixel art (`ART`), every enemy's parts (`FOE_PARTS`), and the art a sprite is drawn from (`spriteArt`). Plain data, read by the canvas renderer and by the `Sprite` component (Sprite.tsx).
   - Exports: `FOE_PARTS`, `ART`, `spriteArt`, `iconOf`
 - **stage.ts** (189 lines): Screen layout. The game is laid out in "design pixels": the smallest layout it is drawn for is MIN_W x MIN_H. A larger window is not simply magnified.
   - Exports: `MIN_W`, `MIN_H`, `MAX_H`, `HUD_H`, `ROOM_W`, `ROOM_H`, `ROOM_CHROME`, `TOWER_W`, `TOWER_H`, `TOWER_SIDE`, `TOWER_GAP`, `PORTRAIT_W`, `PORTRAIT_MAX_W`, `PORTRAIT_ROOM_ZOOM`, `PORTRAIT_ROOM_ZOOM_MAX`, `PORTRAIT_STAGE_H`, `PORTRAIT_FULL_H`, `SIDE_MAX_H`, `SIDE_H`, `DOCK_W`, `DOCK_H`, `DOCK_SIDE_W`, `isPortrait`, `PORTRAIT_MAX_SCALE`, `isSideways`, `computeLayout`

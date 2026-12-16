@@ -6,12 +6,12 @@
 import { shownAmount } from '../game/sim';
 import { lens } from './lens';
 import { AwayNotice } from './AwayNotice';
+import { POTION_ICON } from './potionArt';
 import { CLASSES, MEND_KILL, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, weightOf, xpToNext } from '../game/data';
 import { hero, hitHere, potionShare, potionWords, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
 import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats, StatId } from '../game/types';
-import type { PotionId } from '../game/data';
 import { useRef } from 'preact/hooks';
 import { BONUS_STATS } from '../game/types';
 import { changeCount, game, useFrame, heroStatsNow, saveShown, tipProps } from '../store';
@@ -43,7 +43,6 @@ function HeroHeader() {
   );
 }
 
-const POTION_ICON: Record<PotionId, string> = { vigor: 'potionVigor', fury: 'potionFury', shell: 'potionShell', sun: 'potionSun', void: 'potionVoid', plenty: 'potionPlenty', sage: 'potionSage', gilt: 'potionGilt', seeker: 'potionSeeker' };
 
 /**
  * The alchemist's potions working now, each with the minutes it has left (docs/specs/alchemy.md). Its own small part

@@ -2019,6 +2019,7 @@ button.alc-c-pot:hover { background: #201d40; }
 .alc-chip.short { border-color: #6a2a30; }
 .alc-chip.dim { padding: 2px 8px; }
 .alc-chip.plus { border-color: var(--r-uncommon); background: #1c1e26; }
+.alc-chip.dim.rar-epic, .alc-chip.dim.rar-legendary { border-style: dashed; border-color: var(--r); color: var(--r); }
 button.alc-addb { min-width: 28px; justify-content: center; padding: 2px 6px; border-style: dashed; border-color: var(--r-uncommon); background: none; color: var(--r-uncommon); font-family: var(--body); font-weight: 700; cursor: pointer; }
 .alc-c-still b { font-size: 20px; }
 .alc-ghost { flex: 1; border-top: 2px dashed #2a2550; }
@@ -2072,6 +2073,7 @@ button.alc-addb { min-width: 28px; justify-content: center; padding: 2px 6px; bo
 .alc-matin { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .alc-mat.on { background: color-mix(in srgb, var(--r) 30%, #0c0a1c); outline: 2px solid var(--amber); outline-offset: 1px; }
 .alc-mat:disabled { cursor: default; }
+.alc-mat.hid { display: grid; place-items: center; box-sizing: border-box; border-style: dashed; color: var(--r); font-size: 18px; cursor: default; opacity: .75; }
 .alc-mat:disabled .alc-matin { opacity: .4; }
 .alc-mat .alc-tick { position: absolute; top: 0; right: 3px; }
 .alc-mat.new::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; background: var(--amber); }
@@ -2369,6 +2371,8 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .alc-col-mats { order: -1; }
 .portrait .alc-scroll, .portrait .alc-towers { overflow: visible; }
 .portrait .alc-mat { width: 58px; min-height: 56px; font-size: 16px; }
+/* A tower's eight boxes are two rows of four on an upright phone: its materials, then what is rarer. */
+.portrait:not(.side) .alc-boxes { display: grid; grid-template-columns: repeat(4, 58px); }
 .portrait .alc-twname { font-size: 12px; }
 .portrait .alc-legend { font-size: 14px; }
 .portrait .alc-go { flex-wrap: wrap; position: sticky; bottom: -28px; z-index: 1; margin: 0 -12px -10px; padding: 8px 12px 36px; background: #171430; }

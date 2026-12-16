@@ -1327,6 +1327,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`potionPowers`), so nine potions cannot stack one effect. A new addition
   is a row in `ADDITIONS` and its dial; size it well under a potion and
   measure it (`ISSUES.md` has the figures).
+  The alchemist's finds (the owner's go, 2026-12-16; alchemy.md A23 to A25):
+  each first-set tower has a rare, an epic and a legendary find made for the
+  alchemist alone (`FINDS` in `data/gear.ts`; no gear takes them, the rift
+  does not crave them, the Gear page's bag leaves them out). They come with
+  the time climbed in their tower (`tickFinds`, the one owner: a wait drawn
+  round `FIND_*_HOURS` on the alchemy's own luck, never past twice it,
+  counted at what the time earns, so away through `payAbsence`), and only in
+  the game itself (`g.away` set): never in a forecast, for the bot or in a
+  sample, so no climb's dice and no pin move. A rare is a stronger addition
+  at one a brew, an epic teaches the recipe it is the `key` of, a legendary
+  gives something for good (`BOONS`; ask `hasBoon`, `bottleSeconds`,
+  `stills`, `brewSeconds`, `potionShare`, `knowPrice`, never the constants).
+  A find is "?" on the page until held once (`findSeen`). A new find is a
+  row in `FINDS`, its name and art, and what it teaches.
   It opens with the first clear (`alchemyOpen`). Knowledge is condensed from
   experience and gold priced from an ordinary kill at the climber's frontier
   (`frontierKill`, `knowPrice`), so it follows what the climber earns and an

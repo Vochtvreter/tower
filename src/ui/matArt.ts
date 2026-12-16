@@ -3,7 +3,7 @@
  * its own tint, as the Upgrades design drew them.
  */
 
-import { MAT_NAME, TWINS } from '../game/data';
+import { FINDS, MAT_NAME, TWINS } from '../game/data';
 
 export interface MatArt {
   /** The sprite drawn for it. */
@@ -48,6 +48,22 @@ export const MAT_ART: Record<string, MatArt> = {
   whaleoil: art('vial', 'hue-rotate(-75deg) saturate(1.4)'),
   myrrh: art('seal', 'hue-rotate(25deg) saturate(1.3) brightness(1.15)'),
   prism: art('prism'),
+  // The alchemist's finds: a rare, an epic and a legendary one a tower.
+  gravedust: art('shell', 'grayscale(1) brightness(1.5)'),
+  bellheart: art('glyph', 'hue-rotate(200deg) saturate(1.6) brightness(1.2)'),
+  firstflame: art('prism', 'hue-rotate(150deg) saturate(3) brightness(1.2)'),
+  kingvenom: art('vial', 'hue-rotate(150deg) saturate(1.8)'),
+  queenegg: art('pearl', 'hue-rotate(60deg) saturate(.6) brightness(1.5)'),
+  worldfang: art('fang', 'sepia(1) hue-rotate(-40deg) saturate(5) brightness(1.1)'),
+  ambergris: art('seal', 'hue-rotate(15deg) saturate(.7) brightness(1.3)'),
+  sirenscale: art('shell', 'hue-rotate(160deg) saturate(2) brightness(1.2)'),
+  abysspearl: art('pearl', 'hue-rotate(-90deg) saturate(3) brightness(.9)'),
+  sunresin: art('vial', 'hue-rotate(-110deg) saturate(2) brightness(1.2)'),
+  pharaohseal: art('seal', 'hue-rotate(230deg) saturate(1.6) brightness(1.2)'),
+  suntear: art('prism', 'sepia(1) hue-rotate(-25deg) saturate(6)'),
+  stardust: art('prism', 'grayscale(1) brightness(1.5)'),
+  voidheart: art('pearl', 'hue-rotate(60deg) saturate(2.5) brightness(.8)'),
+  eclipseshard: art('glyph', 'sepia(1) hue-rotate(-50deg) saturate(7) brightness(.9)'),
 };
 /**
  * The Blood Moon's twins (docs/specs/blood-moon.md, B10): the pale material's shape, stained red by the moon. The
@@ -63,5 +79,5 @@ export function matArt(mat: string): MatArt {
   return MAT_ART[mat] ?? art('pearl');
 }
 
-/** Materials in the order the game lists them. */
-export const MAT_IDS = Object.keys(MAT_NAME);
+/** The gear's materials in the order the game lists them (the alchemist's finds are its own page's). */
+export const MAT_IDS = Object.keys(MAT_NAME).filter((id) => !FINDS[id]);

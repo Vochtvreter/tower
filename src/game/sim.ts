@@ -12,7 +12,8 @@ import { hero } from './character';
 import { cleaveEvery } from './stats';
 import { pactPowers } from './pentagram';
 import { chestWords, openChest } from './chest';
-import { alchemyBusy, tickAlchemy, tickPotions } from './alchemy';
+import { earnRate } from './away';
+import { alchemyBusy, tickAlchemy, tickFinds, tickPotions } from './alchemy';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, enterTower, onwardTower, seeClear, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy, wearOff } from './combat';
 import { fireSkills, landEchoes } from './moves';
@@ -178,6 +179,9 @@ export function step(g: Game, dt: number) {
     run.time += dt;
     // The potions working run on while the climber climbs (never at the gate).
     if (hero(g).alchemy) tickPotions(hero(g), dt);
+    // The alchemist's finds come with the time climbed in their tower, at what the time earns (away, less): in the
+    // game itself only (`g.away` is set there alone), so a forecast, the bot and a time away's sample never find one.
+    if (g.away !== undefined) tickFinds(hero(g), run.towerId, dt * earnRate(g));
     const stats = statsAt(g);
     let regen = stats.regen;
     // Unbroken: a knight below half health pulls himself back together.

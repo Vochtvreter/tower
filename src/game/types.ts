@@ -150,6 +150,12 @@ export interface Alchemy {
   /** What the last research found (recipe ids; empty when it found nothing), until the next starts. */
   found?: string[];
   /** Every material ever put into research. Missing on a save from before the journal: see `repairAlchemy`. */
+  /** The lasting gifts of the legendary finds researched (find ids, `BOONS`). */
+  boons?: string[];
+  /** The finds this climber has ever held (shown as "?" until then). */
+  seen?: string[];
+  /** The finds' own luck and clocks: game seconds of climbing in its tower until each next one, and how many were found. */
+  finds?: { seed: number; due: Record<string, number>; n: number; last?: string };
   studied?: string[];
   /** The researches done, newest first (`JOURNAL_KEPT` at most): what was studied, the recipes and the additions it found. */
   journal?: { mats: string[]; found: string[]; adds: string[] }[];
