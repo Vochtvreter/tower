@@ -48,7 +48,7 @@ import type { TowerRule } from './data';
 import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
 import { rand, spread } from './random';
 import { ranked, skillNumbers, uses } from './skills';
-import { boonOf, hero, moonRisen } from './character';
+import { boonOf, deedsOf, hero, moonRisen } from './character';
 import { potionPowers } from './alchemy';
 import { earn, keep } from './away';
 import { dropMaterials, dropsOf } from './gear';
@@ -146,6 +146,9 @@ function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false,
   const plain = raw * heft * (1 - blockShare(armorOf(e) * (1 - edge.sunder), raw)) * guardOf(c, e) * shellOf(e);
   const dmg = Math.max(1, Math.round(plain * (stats.dmgScale ?? 1)));
   if (edge.sear > 0) e.sear = Math.max(e.sear ?? 0, edge.sear);
+  // The hardest hit, for the end screen.
+  const deeds = deedsOf(c);
+  if (dmg > deeds.hit) deeds.hit = dmg;
   return { dmg, crit, plain };
 }
 

@@ -1204,6 +1204,18 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   with no pact, with no stone over tier III and with an empty board. Rerun
   it after changing `final.blood.*`, the stones, the pacts or set two's
   pacing. Meditation's boss goal is the first boss's only.
+- The end screen (`src/ui/EndScreen.tsx`, figures in `src/endStats.ts`; the owner's ask, 2026-12-16: stats, time,
+  power, "fun stuff to look at", easy to move behind whatever the latest content is) closes the game as it stands:
+  it shows when the boss of `LAST_SUMMIT` (the last entry of `SUMMITS`) falls, after that act's ending scene
+  (`MoonWane` today), and again from the Towers screen's card. `endingDue` and the card ask `LAST_SUMMIT`, never a
+  summit by name, so a new set's summit takes the screen with it: its ending scene only has to show `EndScreen` when
+  it is done. The road is the time between each stage's first clear (`roadOf`, in `roadOrder`: each set's towers,
+  then its summit), from `c.deeds.at`, written by `noteReached`; the counters are the climber's deeds (`deedsOf` in
+  `character.ts`: climbs, falls, kills, bosses, gold, chests, the hardest hit, what felled it), counted in
+  `finishRun`, `strike`, `openChest` and, at the sample's rates with no luck drawn, `payAbsence`. Nothing in a fight
+  reads them. They count from when they were first kept (`since`), and the screen says so: a clear from before is
+  part of one leg, "Before the record". A new counter is a field on `Deeds`, its repair in `repairDeeds` and a row
+  in `counters`.
 - The alchemist (`docs/specs/alchemy.md`, the owner's answer to the late
   piles of experience and gold): every rule in `src/game/alchemy.ts`, numbers
   in `data/alchemy.ts` (family 'alchemy'), the page `src/ui/UpgradesAlchemy.tsx`.
