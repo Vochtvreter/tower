@@ -30,13 +30,25 @@ door, 7.7 million at the summit, 11 million at the end (Spellwright 4.4
 million, Hunter 2.8 million). Knowledge takes experience but its gold is
 the brake, so the pile grows. One seed a class.
 
-## The Hunt runs 9 to 14% over its pins on main (2026-12-16)
+## The Unsealed's new phases: what was not measured (2026-12-16)
 
-`node scripts/pacing.cjs --only hunt --seeds 1` on main at db82222 (the hunts are the pins' own four seeds): hunt
-hours Knight 28.6 against a pin of 25.9 (+10.4%), Spellwright 26.8 against 23.5 (+13.7%), Hunter 22.2 against 20.3
-(+9.4%). All inside the ±15% band, all on the same side, and the Spellwright is 1.3 points from breaking. Not
-measured: which step of the retune moved it (the pins held at each step). The next change that slows the Hunt at
-all will break a pin; the cause should be found before then.
+The phases were refitted so a keystone helps and does not unlock (`docs/specs/final-boss.md`, F16 and its log).
+Fitted on one seed a class (a save every two hours of the bot's Hunt, attempts off) and held by the hunt pins
+(Knight +5.4%, Spellwright +0.3%, Hunter -6.9%). Not measured or still open:
+
+- The bot now wins a keystone short: the Knight and the Spellwright about two hours before Stillness, the Hunter
+  before it too. The Hunt's page stays until the tree is whole, but a player may never buy the last keystone
+  before the Blood Moon. If the owner wants every keystone held at the win, raise the Echo's `tough` and lower the
+  others', against the pins.
+- Fresh from the Needle a usual attempt takes 6 to 10% of its health, and the Knight stands at 11 to 13% from
+  hour 2 to hour 6, until Unshaken: the Toll without it is still the flattest stretch.
+- A climber with no keystones at all, late in the Hunt (a player who never buys one), was measured by
+  `final.cjs --ladder` on one seed only: 58% at 20 h for the Spellwright.
+- `npm run balance`, set one's and set two's pins were not rerun: nothing before the summit reads the phases, and
+  the golden fingerprints (69) match main.
+- The Unsealed Reborn for a climber short of a keystone now meets the softer keyless rules too (half the damage
+  bites, slow pressure). The bot holds all five there, where attempts are equal to main's to the digit; a climber
+  a keystone short was not measured.
 
 ## The fights' scales: climbers off the bot's journey fight differently, and nothing measures it
 

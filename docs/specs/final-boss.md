@@ -146,23 +146,24 @@ Its name is the owner's (Q3). This spec calls it **the thing beneath**.
 
 ### How hard
 
-- **F16 (Must)** **The fight is a ladder** (the owner, 2026-12-10): each
-  keystone carries a climber about one phase further, so a loss names the
-  phase that ended it and the keystone that answers it. Measured with the
-  bot (`node scripts/final.cjs --ladder 0.1,3,10,20`: a climber that many
-  hours into the hunt, given the first k keystones):
-  - **No keystone**: never wins, at any point of the grind, and a climber
-    fresh from the Needle takes a few percent to a fifth of its health.
-  - **The first k keystones**: most attempts end in phase k + 1.
-  - **All five**: wins nearly always from a few hours into the hunt on;
-    fresh from the Needle, seldom (the enrage clock is the last check).
-  - A phase's pressure is sized in shares of the climber's health or the
-    boss's, grows with every blow it strikes there, and is met by no
-    shield, ward or healing, only by its keystone; a later phase without
-    its keystone lets a small share of the climber's damage bite
-    (`guard`). A climber far stronger than the grind makes can still force
-    a phase: that is allowed, and rare.
-  - Both classes within about ten points of each other at each rung.
+- **F16 (Must)** **The fight is a ladder, and every rung is higher than the
+  last** (the owner, 2026-12-10, and again 2026-12-16: one phase was a wall
+  and the next fell by itself; each phase must be harder than the one
+  before, with no wall early and no automatic win after it). A keystone
+  helps; it does not unlock:
+  - Without its keystone a later phase lets half the climber's damage bite
+    (`guard`), and its pressure grows with every blow the boss strikes
+    there, slowly enough that a climber gets further into the phase with
+    every hour of the Hunt and stops dead nowhere.
+  - Each phase is tougher and hits harder than the one before, keystone or
+    not (`tough`, `blow` in `FINAL_PHASES`; the Unsealed Reborn does not
+    read them).
+  - Measured on a save from every two hours of the bot's Hunt
+    (`node scripts/final.cjs --ladder`, and the progress log's table): the
+    share of its health a usual attempt takes rises through the whole
+    Hunt, each keystone is worth a clear step, and the wins come at about
+    the hours the Hunt is pinned at. A strong climber may win a keystone
+    short: that is allowed.
 - **F17 (Must)** Every number of the boss and its phases is a dial (family
   `'final'`), and the dials page shows them.
 
@@ -428,3 +429,30 @@ expect all of them. Instead:
   (Knight; was 24.3 / 23.3 / 25.4) and 24.7 / 22.7 / 23.4 h
   (Spellwright; was 22.9 / 21.8 / 22.6); her phase 4 now comes 4 to 5
   hours after phase 3 (was under an hour). Median wait 11 to 12 minutes.
+- 2026-12-16: **a keystone helps, it does not unlock** (F16 rewritten; the
+  owner, on the idle audit: one phase was a wall and the next fell by
+  itself). Measured on main first (`final.cjs --ladder`): a usual attempt
+  took 20 to 29% with no keystone, 22% with one, 40% with two, 60 to 73%
+  with three, 76 to 89% with four, and won always with five; the wall was
+  the `guard` (6 to 12% of the damage biting), and with every guard and
+  pressure off the boss fell at hours 4 to 8 of the Hunt. Now: `guard` is
+  0.5 for the four later phases; each phase has `tough` (its health counts
+  that many times: 1.3, 2.3, 3.3, 4.2, 5) and `blow` (1, 1.1, 1.2, 1.3,
+  1.4), which the Unsealed Reborn does not read; the keyless pressures are
+  small (`TOLL_SHOCK` 0.0045 from 0.012, `FINAL_MEND` 0.00003 from 0.001,
+  `FINAL_WEIGH` 0.02 from 0.08) and Venom's and the Echo's grow by
+  `FINAL_PRESS` (a tenth of the first blow's) a blow where they doubled,
+  tripled and so on; with the keystone both are as they were. Fitted on a
+  save from every two hours of the bot's Hunt, seed 1, attempts off, 24
+  attempts each. Usual share of its health at hours 0, 4, 8, 12, 16, 20,
+  24: Knight 7, 11, 27, 54, 75, 92, 100% (38% of attempts won at 24 h with
+  four keystones, all at 26 h with five); Spellwright 10, 27, 46, 55, 82,
+  100, 100% (21% won at 20 h, 92% at 24 h); Hunter 6, 14, 41, 62, 85, 100,
+  100% (46% won at 18 h). Without the newest keystone a climber still gets
+  into the phase: Knight 48% at 12 h without Clean Blood (was stopped at
+  the door), 52% at 16 h without Rending Light, 83% at 20 h without
+  Unweighed. `pacing.cjs --only hunt`: all 39 pins hold, hunt hours Knight
+  27.3 (pin 25.9, +5.4%; main +10.4%), Spellwright 23.6 (+0.3%; main
+  +13.7%), Hunter 18.9 (-6.9%; main +9.4%). Golden: 69 fingerprints match
+  main; attempts on the Unsealed Reborn from three late saves equal main's
+  to the digit. The bot now wins a keystone short (`ISSUES.md`).
