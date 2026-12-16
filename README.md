@@ -246,7 +246,13 @@ you shop.
   towers' materials into research, and every recipe made only of them is
   found. Besides the five that strengthen the climber, three strengthen
   what the climb brings: more material drops, more gold, more experience.
-  Potions wait on a shelf; drink one, or keep a recipe up and the
+  Research has a tab of its own, with every material marked as researched
+  or not and a journal of what each research found. What only a tower's
+  chests hold can be researched too: it is then an addition, set on a
+  potion so that every brew takes one more and the bottle has a second,
+  small effect (lasts longer, a little health, crit chance, skill haste or
+  gold).
+  Potions wait on a shelf; drink one, or switch a recipe's Auto-drink on and the
   next is drunk when one runs out, away too. Every brew masters its recipe a
   little, and each mastery makes its potions stronger. It is where
   experience and gold go once levels and training run out.

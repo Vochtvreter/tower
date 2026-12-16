@@ -128,6 +128,30 @@ own).
 
 ## The alchemist: what is left (docs/specs/alchemy.md)
 
+- Rarer drops are not built. The owner picked find times (2026-12-16,
+  "Scarce": uncommon 15 minutes, rare 2 hours, epic 12 hours, legendary 3
+  days of farming the right tower, never shown on the alchemist's page) and
+  the rarity table has all five (`KIND_RARITY`), but today's drops keep
+  their rates: a chest find (uncommon) comes every 3 to 15 minutes in its
+  tower, a tower's rare (1 in 32 to 70 kills) and a boss's drop far sooner
+  than 2 and 12 hours, and nothing is legendary. Rares and boss drops pay
+  gear capstones and tiers, so slowing them moves every pacing pin. Open
+  with the owner: which drops become rare, epic and legendary for the
+  alchemist (new materials, or the existing ones), and what researching
+  them gives. The Research tab shows only what can be researched now
+  (commons and chest finds).
+- Additions are sized by a first guess and measured only with forecasts
+  (alchemy.md's progress log, 13 saves, 100 climbs): each a quarter to a
+  half of a potion in its field, Myrrh's (skill haste) too noisy to call.
+  The bot uses none, so no pin counts them; a player with all five working
+  climbs a few percent faster than the bot. Antivenom gives health where
+  the mockup said "5% less damage taken". Supply is no limit (the bot ends
+  the game holding 60 to 266 of each chest find; a brew takes one).
+- The blood towers' chest finds (the twins) are not additions and cannot
+  be researched.
+- The Research tab's journal starts empty on a save from before it; the
+  materials of known recipes are counted as researched, others studied
+  before then are not known.
 - Meditation does not weigh brewing or drinking a potion: they are not
   upgrades (nothing permanent), but a "keep Fury up" row could still help.
 - The bot brews only from what nothing else wants, so set one's pacing does

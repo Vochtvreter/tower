@@ -12,7 +12,7 @@ import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
 import { fits, grindStones, put, putBetter, putWay, isStepUp, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, bind, dropRoll, keepRoll, reroll, seePacts, recut, setStone, stoneById, takeOut, undoGrind } from '../game/sim';
-import { brew, condense, condensable, drink, research, setKeep } from '../game/sim';
+import { brew, condense, condensable, drink, research, setAddition, setKeep } from '../game/sim';
 import { POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
 import { heroStats, ruleHere, shownPower } from '../game/sim';
@@ -231,6 +231,14 @@ export function alchemyKeep(id: PotionId, on: boolean) {
     if (!game.save.classId) return;
     setKeep(hero(game), id, on);
     noteAlchemy(on ? 'keep' : 'unkeep', { id });
+  });
+}
+
+/** Set, or with null take off, the chest find every next brew of a recipe gets. */
+export function alchemyAddition(id: PotionId, mat: string | null) {
+  act(() => {
+    if (!game.save.classId) return;
+    if (setAddition(hero(game), id, mat)) noteAlchemy(mat ? 'addition' : 'unaddition', { id, ...(mat ? { mat } : {}) });
   });
 }
 

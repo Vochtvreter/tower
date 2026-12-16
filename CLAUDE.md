@@ -1263,6 +1263,41 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - The alchemist (`docs/specs/alchemy.md`, the owner's answer to the late
   piles of experience and gold): every rule in `src/game/alchemy.ts`, numbers
   in `data/alchemy.ts` (family 'alchemy'), the page `src/ui/UpgradesAlchemy.tsx`.
+  The page is "the lane" (the owner's pick, 2026-12-16, after a UI expert's
+  review: lay it out along a bottle's path, not by kind of thing). Two tabs.
+  Potions: a line a potion read left to right (what a brew takes, Brew, the
+  still, the shelf, in use, Auto-drink) under the stations as headings
+  (knowledge with its price on the Make button, the still, the shelf, in
+  use); what a brew takes is always on show, and what is short is red with
+  what is held and the tower it comes from; a pressed potion opens mastery,
+  Brew ×5, Drink one and its addition; the still's head opens its queue and
+  upgrades; a recipe not found keeps its place, dashed, and leads to
+  Research. Research is a tab of its own (the owner: "so that we can see
+  which things we researched and which we have not"): recipes and additions
+  found and unknown, the materials tower by tower (each tower's name over
+  all its researchable drops, the owner's layout), each in a box of its
+  rarity's colour with a tick once researched and a dot while never, and a
+  journal of what each research found (`studied`, `journal` on the alchemy,
+  `JOURNAL_KEPT`). A new thing a potion goes through is a column of the
+  lane; a new thing to learn is a list in Research. The words on the page
+  are Make (condense) and Auto-drink (keep up); the code keeps its names.
+  Rarity is a table (`Rarity`, `KIND_RARITY`, `rarityOf` in `data/gear.ts`:
+  commons common, a chest's find uncommon, a tower's rare rare, a boss's
+  drop epic, nothing legendary yet), its colours grey, silver, gold, purple
+  and red (`--r-<rarity>`, `.rar-<rarity>` in the stylesheet; the owner's
+  call): a new kind of drop is an entry in `KIND_RARITY`, and anything that
+  shows a drop's rarity asks `rarityOf`. How long a find takes is never
+  shown on the alchemist's page (the owner's call).
+  Additions (the owner's call, 2026-12-16: chest finds keep a use after the
+  alchemist's upgrades): what a first-set tower's chests alone hold can be
+  researched (`ADDITIONS` in `data/alchemy.ts`, keyed by the material), and
+  is then set on a recipe (`setAddition`, one a recipe): every next brew
+  takes `ADD_COST` of it more and its bottle carries a second, small effect
+  while it works (`infused`, `plusActive`, `uncork`; Sealing Wax makes the
+  bottle last longer instead). The same addition in two potions counts once
+  (`potionPowers`), so nine potions cannot stack one effect. A new addition
+  is a row in `ADDITIONS` and its dial; size it well under a potion and
+  measure it (`ISSUES.md` has the figures).
   It opens with the first clear (`alchemyOpen`). Knowledge is condensed from
   experience and gold priced from an ordinary kill at the climber's frontier
   (`frontierKill`, `knowPrice`), so it follows what the climber earns and an

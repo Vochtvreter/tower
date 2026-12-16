@@ -90,6 +90,24 @@ for (const [blood, pale] of [['bloodspire', 'crooked'], ['bloodfangs', 'fangs'],
   TOWER_MATS[blood] = Object.fromEntries(Object.entries(TOWER_MATS[pale]).map(([kind, mat]) => [kind, TWINS[mat]])) as Record<MatKind, string>;
 }
 
+/**
+ * How rare a material is (the owner's call, 2026-12-16: every drop wears its rarity, and more kinds can be added):
+ * a tower's commons, what only its chests hold, its rare, its boss's drop. `legendary` has no material yet. A new
+ * kind of drop is an entry in `KIND_RARITY`; the UI's colours are keyed by `Rarity`.
+ */
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+export const KIND_RARITY: Record<MatKind, Rarity> = { offense: 'common', defense: 'common', swift: 'common', arcane: 'common', chest: 'uncommon', rare: 'rare', boss: 'epic' };
+let RARITY_OF: Record<string, Rarity> | null = null;
+/** A material's rarity, from its place in its tower (`TOWER_MATS`); common for anything unknown. */
+export function rarityOf(mat: string): Rarity {
+  if (!RARITY_OF) {
+    RARITY_OF = {};
+    for (const mats of Object.values(TOWER_MATS)) for (const [kind, m] of Object.entries(mats)) RARITY_OF[m] = KIND_RARITY[kind as MatKind];
+  }
+  return RARITY_OF[mat] ?? 'common';
+}
+
 export const MAT_NAME: Record<string, string> = {
   iron: 'Iron', hide: 'Hide', gel: 'Gloom Gel', wick: 'Ghost Wick', lantern: 'Wraith Lantern', glyph: 'Bell Glyph',
   fang: 'Fang', granite: 'Granite Chip', sinew: 'Sinew', heartstone: 'Heartstone', broodsilk: 'Brood Silk',

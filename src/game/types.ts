@@ -144,13 +144,25 @@ export interface Alchemy {
   research?: { mats: string[]; left: number };
   /** What the last research found (recipe ids; empty when it found nothing), until the next starts. */
   found?: string[];
+  /** Every material ever put into research. Missing on a save from before the journal: see `repairAlchemy`. */
+  studied?: string[];
+  /** The researches done, newest first (`JOURNAL_KEPT` at most): what was studied, the recipes and the additions it found. */
+  journal?: { mats: string[]; found: string[]; adds: string[] }[];
+  /** Additions known (chest materials researched, `ADDITIONS`). */
+  adds?: string[];
+  /** The addition set on a recipe: every brew of it takes that chest material too. */
+  plus?: Record<string, string>;
+  /** Bottles on the shelf that carry an addition, by recipe and addition (they are counted in `shelf` too). */
+  infused?: Record<string, Record<string, number>>;
+  /** Game seconds of climbing each working addition has left, by recipe and addition. */
+  plusActive?: Record<string, Record<string, number>>;
   /** The alchemist's upgrades, bought with what chests hold (`buyUpgrade`): levels of bellows, and stills beyond the first. */
   bellows?: number;
   stills?: number;
   /** Brews made of each recipe (its mastery). */
   brewed: Record<string, number>;
   /** The still: brews paid for and waiting, in order; the first is brewing, with `left` game seconds to go. */
-  still: { id: string; left: number }[];
+  still: { id: string; left: number; plus?: string }[];
   /** Bumped when a potion starts or ends or a mastery is reached, so `heroStats` notices. */
   rev: number;
 }

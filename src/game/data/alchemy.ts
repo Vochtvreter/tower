@@ -12,7 +12,8 @@ import type { ScalarDial } from './dials';
  * chance of a common drop (`drops`), the gold of kills and floors (`gold`), the experience gained (`xp`), the
  * chance a kill under the Blood Moon drops a stone of power (`stones`).
  */
-export type PotionGives = 'health' | 'armor' | 'power' | 'speed' | 'skills' | 'drops' | 'gold' | 'xp' | 'stones';
+/** What a potion, or an addition to one, strengthens. `crit` (a share of a hit's chance, 0.05 = five points) and `haste` (skills come sooner) come only from additions. */
+export type PotionGives = 'health' | 'armor' | 'power' | 'speed' | 'skills' | 'drops' | 'gold' | 'xp' | 'stones' | 'crit' | 'haste';
 
 /** What the recipe book calls a drink (the owner's words): only its name, each works the same way. */
 export type PotionKind = 'potion' | 'tincture' | 'elixir';
@@ -119,6 +120,36 @@ export let MASTERY_FIRST = 4;
 export let MASTERY_STEP = 0.1;
 export let MASTERY_MAX = 10;
 
+/**
+ * Additions (the owner's call, 2026-12-16: chest finds keep a use once the alchemist's upgrades are bought): what a
+ * first-set tower's chests alone hold can be researched, and is then added to any brew for `ADD_COST` of it more.
+ * The bottle carries a second, small effect while it works. Sized well under a potion: a potion's own share is 6
+ * to 15%.
+ */
+export let ADD_COST = 1;
+/** Sealing Wax: the bottle lasts this share longer. */
+export let ADD_LASTS = 0.5;
+export let ADD_HEALTH = 0.05;
+export let ADD_CRIT = 0.05;
+export let ADD_HASTE = 0.05;
+export let ADD_GOLD = 0.1;
+/** What an addition does: `lasts` lengthens the bottle, anything else is a share of that power while the bottle works. */
+export interface AdditionDef {
+  gives: PotionGives | 'lasts';
+  size: () => number;
+}
+/** The additions, by the chest material that makes them (the first set's five: `TOWER_MATS[tower].chest`). */
+export const ADDITIONS: Record<string, AdditionDef> = {
+  wax: { gives: 'lasts', size: () => ADD_LASTS },
+  antivenom: { gives: 'health', size: () => ADD_HEALTH },
+  whaleoil: { gives: 'crit', size: () => ADD_CRIT },
+  myrrh: { gives: 'haste', size: () => ADD_HASTE },
+  prism: { gives: 'gold', size: () => ADD_GOLD },
+};
+export const ADDITION_IDS = Object.keys(ADDITIONS);
+/** Researches kept in the alchemist's journal. */
+export const JOURNAL_KEPT = 24;
+
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
 export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   KNOW_KILLS: { family: 'alchemy', get: () => KNOW_KILLS, set: (v) => (KNOW_KILLS = v) },
@@ -138,4 +169,10 @@ export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   BREW_QUEUE: { family: 'alchemy', get: () => BREW_QUEUE, set: (v) => (BREW_QUEUE = v) },
   BREW_SPEED: { family: 'alchemy', get: () => BREW_SPEED, set: (v) => (BREW_SPEED = v) },
   BREW_STILLS: { family: 'alchemy', get: () => BREW_STILLS, set: (v) => (BREW_STILLS = v) },
+  ADD_COST: { family: 'alchemy', get: () => ADD_COST, set: (v) => (ADD_COST = v) },
+  ADD_LASTS: { family: 'alchemy', get: () => ADD_LASTS, set: (v) => (ADD_LASTS = v) },
+  ADD_HEALTH: { family: 'alchemy', get: () => ADD_HEALTH, set: (v) => (ADD_HEALTH = v) },
+  ADD_CRIT: { family: 'alchemy', get: () => ADD_CRIT, set: (v) => (ADD_CRIT = v) },
+  ADD_HASTE: { family: 'alchemy', get: () => ADD_HASTE, set: (v) => (ADD_HASTE = v) },
+  ADD_GOLD: { family: 'alchemy', get: () => ADD_GOLD, set: (v) => (ADD_GOLD = v) },
 };
