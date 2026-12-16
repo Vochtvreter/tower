@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { payAbsence } from './absence';
-import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_TOWER_HOURS, SET_ONE_ORDER, GEAR_LINES, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
+import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_GRACE_MINUTES, AWAY_SHARE, AWAY_TOWER_HOURS, SET_ONE_ORDER, GEAR_LINES, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
 import { PIECES } from './types';
 import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, noteReached, rareDraws, rareEvery, rateAfter, step } from './sim';
 import { placeAt, simulate } from './forecast';
@@ -32,12 +32,16 @@ function play(g: Game, seconds: number) {
 }
 
 describe('time away (docs/specs/idle.md)', () => {
-  it('keeps earnings full for the full window, then falls evenly to nothing at the cap', () => {
+  it('earns as play does through the grace, then a share for the full window, then falls evenly to nothing at the cap', () => {
     const c = fresh().save;
     const h = 3600;
+    expect(AWAY_SHARE).toBeGreaterThan(0);
+    expect(AWAY_SHARE).toBeLessThan(1);
     expect(rateAfter(c, 0)).toBe(1);
-    expect(rateAfter(c, AWAY_FULL_HOURS * h)).toBe(1);
-    expect(rateAfter(c, ((AWAY_FULL_HOURS + AWAY_CAP_HOURS) / 2) * h)).toBeCloseTo(0.5);
+    expect(rateAfter(c, AWAY_GRACE_MINUTES * 60)).toBe(1);
+    expect(rateAfter(c, AWAY_GRACE_MINUTES * 60 + 1)).toBe(AWAY_SHARE);
+    expect(rateAfter(c, AWAY_FULL_HOURS * h)).toBe(AWAY_SHARE);
+    expect(rateAfter(c, ((AWAY_FULL_HOURS + AWAY_CAP_HOURS) / 2) * h)).toBeCloseTo(AWAY_SHARE / 2);
     expect(rateAfter(c, AWAY_CAP_HOURS * h)).toBe(0);
     expect(rateAfter(c, 100 * h)).toBe(0);
   });
@@ -49,10 +53,10 @@ describe('time away (docs/specs/idle.md)', () => {
     expect(earnRate(g)).toBe(0);
   });
 
-  it('changes nothing inside the full window: the same climbs, step for step', () => {
+  it('changes nothing inside the grace: the same climbs, step for step', () => {
     const a = fresh();
     const b = fresh();
-    b.away = AWAY_FULL_HOURS * 3600 - 1;
+    b.away = AWAY_GRACE_MINUTES * 60 - 1;
     play(a, 1200);
     play(b, 1200);
     expect(b.save).toEqual(a.save);
@@ -69,14 +73,14 @@ describe('time away (docs/specs/idle.md)', () => {
     expect(away.runs).toBeGreaterThan(1);
   });
 
-  it('halfway through the fade brings about half', () => {
+  it('inside the full window, past the grace, brings about the share', () => {
     const present = play(fresh(), 1800);
     const g = fresh();
-    g.away = ((AWAY_FULL_HOURS + AWAY_CAP_HOURS) / 2) * 3600;
-    const half = play(g, 1800);
+    g.away = AWAY_FULL_HOURS * 3600 - 1;
+    const part = play(g, 1800);
     for (const k of ['xp', 'gold', 'mats'] as const) {
-      expect(half[k]).toBeGreaterThan(present[k] * 0.3);
-      expect(half[k]).toBeLessThan(present[k] * 0.7);
+      expect(part[k]).toBeGreaterThan(present[k] * AWAY_SHARE * 0.6);
+      expect(part[k]).toBeLessThan(present[k] * AWAY_SHARE * 1.4);
     }
   });
 });
@@ -88,10 +92,14 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     const save = fresh().save;
     const full = AWAY_FULL_HOURS * h;
     const cap = AWAY_CAP_HOURS * h;
-    expect(earningSeconds(save, 0, full)).toBe(full);
-    // The fading part is worth half its length.
-    expect(earningSeconds(save, 0, cap)).toBeCloseTo(full + (cap - full) / 2);
-    expect(earningSeconds(save, 0, 100 * h)).toBeCloseTo(full + (cap - full) / 2);
+    const grace = AWAY_GRACE_MINUTES * 60;
+    expect(earningSeconds(save, 0, grace)).toBe(grace);
+    // Past the grace a second is worth the share.
+    expect(earningSeconds(save, 0, full)).toBeCloseTo(grace + AWAY_SHARE * (full - grace));
+    // The fading part is worth half its length, at the share.
+    const whole = grace + AWAY_SHARE * (full - grace + (cap - full) / 2);
+    expect(earningSeconds(save, 0, cap)).toBeCloseTo(whole);
+    expect(earningSeconds(save, 0, 100 * h)).toBeCloseTo(whole);
     expect(earningSeconds(save, cap, 100 * h)).toBe(0);
     // In pieces it adds up to the whole.
     expect(earningSeconds(save, 0, 1.5 * h) + earningSeconds(save, 1.5 * h, 2.7 * h) + earningSeconds(save, 2.7 * h, 9 * h)).toBeCloseTo(earningSeconds(save, 0, 9 * h));
@@ -105,7 +113,7 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     const after = awayWindow(save);
     expect(after.full - before.full).toBe(2 * AWAY_TOWER_HOURS * h);
     expect(after.cap - before.cap).toBe(2 * AWAY_TOWER_HOURS * h);
-    expect(rateAfter(save, before.cap)).toBe(1);
+    expect(rateAfter(save, before.cap)).toBe(AWAY_SHARE);
   });
 
   it('pays an absence about what the same time away with the game open earns, and no more past the cap', () => {
@@ -114,18 +122,20 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     // A climber that has never set out is paid nothing.
     expect(payAbsence(closed, 0, h)).toBeNull();
     closed.save.runCount = 1;
-    // An hour away with the game running, at the full rate.
+    // An hour with the game running and the player there, at the full rate.
     open.away = 1;
     const played = play(open, h);
-    const paid = payAbsence(closed, 0, h)!;
-    expect(paid.earning).toBe(h);
+    // The same hour away is paid the grace in full and the rest at the share.
+    const got = payAbsence(closed, 0, h)!;
+    expect(got.earning).toBeCloseTo(AWAY_GRACE_MINUTES * 60 + AWAY_SHARE * (h - AWAY_GRACE_MINUTES * 60));
+    const paid = { ...got, xp: got.xp * (h / got.earning), gold: got.gold * (h / got.earning) };
     expect(paid.xp).toBeGreaterThan(played.xp * 0.6);
     expect(paid.xp).toBeLessThan(played.xp * 1.6);
     expect(paid.gold).toBeGreaterThan(played.gold * 0.6);
     expect(paid.gold).toBeLessThan(played.gold * 1.6);
     expect(paid.climbs).toBeGreaterThan(0);
-    expect(hero(closed).xp).toBe(paid.xp);
-    expect(Object.values(hero(closed).mats).reduce((a, b) => a + b, 0)).toBe(Object.values(paid.mats).reduce((a, b) => a + b, 0));
+    expect(hero(closed).xp).toBe(got.xp);
+    expect(Object.values(hero(closed).mats).reduce((a, b) => a + b, 0)).toBe(Object.values(got.mats).reduce((a, b) => a + b, 0));
     // No climb is counted as played, but the floors its climbs reach are the climber's (below).
     expect(closed.save.runCount).toBe(1);
     // A day gone is worth the window and no more.
@@ -133,7 +143,7 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     day.save.runCount = 1;
     const long = payAbsence(day, 0, 24 * h)!;
     expect(long.earning).toBeCloseTo(earningSeconds(day.save, 0, AWAY_CAP_HOURS * h));
-    expect(long.xp).toBeLessThan(paid.xp * (long.earning / h) * 1.01 + 1);
+    expect(long.xp).toBeLessThan(got.xp * (long.earning / got.earning) * 1.01 + 1);
     // Past the cap there is nothing, but the rift's places still rest.
     const late = fresh();
     late.save.runCount = 1;
@@ -276,10 +286,12 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     const liveSoul = (p.soul ?? 0) - before.soul;
     resetTuning();
     expect(liveStones).toBeGreaterThan(5);
-    expect(paid.stones ?? 0).toBeGreaterThan(liveStones * 0.5);
-    expect(paid.stones ?? 0).toBeLessThan(liveStones * 2);
-    expect(soul).toBeGreaterThan(liveSoul * 0.5);
-    expect(soul).toBeLessThan(liveSoul * 2);
+    // The hour away is paid for its earning seconds (the grace, then the share); the open tab played it in full.
+    const worth = h / paid.earning;
+    expect((paid.stones ?? 0) * worth).toBeGreaterThan(liveStones * 0.5);
+    expect((paid.stones ?? 0) * worth).toBeLessThan(liveStones * 2);
+    expect(soul * worth).toBeGreaterThan(liveSoul * 0.5);
+    expect(soul * worth).toBeLessThan(liveSoul * 2);
   });
 
   it('pays rares kill by kill with the pity counter running on (rareDraws)', () => {

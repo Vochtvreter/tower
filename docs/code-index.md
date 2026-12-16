@@ -181,7 +181,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **alchemy.ts** (513 lines): The alchemist (docs/specs/alchemy.md): experience and gold condensed into knowledge, knowledge and a first-set tower's materials brewed into potions from the recipes research has found (each condensing and each brew takes time) kept on a shelf, and a potion drunk strengthening the climber for a while of climbing.
   - Exports: `alchemyOf`, `newAlchemy`, `alchemyOpen`, `recipeOpen`, `knownRecipes`, `researchMats`, `discoveries`, `researchSeconds`, `researchProblem`, `research`, `tickResearch`, `frontierKill`, `knowPrice`, `condenseSeconds`, `condensing`, `condenseLeft`, `condensable`, `condenseProblem`, `condense`, `tickCondense`, `tickAlchemy`, `alchemyMade`, `alchemyBusy`, `brewCost`, `brewSeconds`, `brewing`, `stills`, `upgradeMax`, `upgradeLevel`, `upgradeCost`, `upgradeProblem`, `buyUpgrade`, `stock`, `stillLeft`, `brewProblem`, `brew`, `tickBrews`, `masteryBrews`, `masteryOf`, `potionShare`, `drinkProblem`, `drink`, `setKeep`, `potionCover`, `tickPotions`, `NO_POTIONS`, `potionPowers`, `potionWords`, `repairAlchemy`
   - Types: `AlchemyUpgrade`, `PotionPowers`
-- **away.ts** (65 lines): Time away (docs/specs/idle.md): a climber left alone earns in full for a while, then less, then nothing, and keeps climbing. `earnRate` is the one rule, and every earning (experience, gold, drops) goes through it.
+- **away.ts** (76 lines): Time away (docs/specs/idle.md): a climber left alone earns in full for a while, then less, then nothing, and keeps climbing. `earnRate` is the one rule, and every earning (experience, gold, drops) goes through it.
   - Exports: `awayWindow`, `rateAfter`, `earningSeconds`, `earnRate`, `earn`, `keep`
 - **bot.ts** (739 lines): The balance bot: plays a climber by its own rules of thumb (points by `ORDER`, skills by `BOT_SKILLS`, gear by `shop`, the rift by `feedRift`) for the balance and progression checks, and after the last tower hunts the tainted, buys the Hunt's perks by `BOT_PERKS` and tries the final boss (`autohunt`).
   - Exports: `overrideBotOrder`, `overrideBotSkills`, `overrideBotBoons`, `BOT_SKILLS`, `botGaps`, `shop`, `botFeedsRift`, `newRiftTally`, `feedRift`, `manage`, `FARM_SECONDS`, `goBackFor`, `wayBack`, `autoplay`, `BOT_PERKS`, `autofinal`, `autohunt`
@@ -280,8 +280,8 @@ The game's content and tuning numbers, one module a kind (classes and stats, ski
 - **alchemy.ts** (141 lines): The alchemist's numbers (docs/specs/alchemy.md): what condensing experience and gold into knowledge costs, the potions brewed from knowledge and a first-set tower's materials, how long one lasts, how many are kept, how brewing masters a recipe, and how a warp in the past multiplies its drops.
   - Exports: `POTIONS`, `POTION_IDS`, `KNOW_KILLS`, `KNOW_GOLD_KILLS`, `POTION_SECONDS`, `POTION_SHELF`, `BREW_SECONDS`, `BREW_QUEUE`, `BREW_SPEED`, `BREW_STILLS`, `CONDENSE_SECONDS`, `RESEARCH_BATCH`, `RESEARCH_SLOTS`, `RESEARCH_SECONDS`, `KNOW_SHELF`, `REAGENT_MULT`, `MASTERY_FIRST`, `MASTERY_STEP`, `MASTERY_MAX`, `ALCHEMY_DIALS`
   - Types: `PotionGives`, `PotionKind`, `PotionDef`, `PotionId`
-- **away.ts** (23 lines): Time away (docs/specs/idle.md): how long a climber left alone keeps earning in full, when its earnings reach nothing, and how short an absence does not count. The rule that uses them is `away.ts` one level up.
-  - Exports: `AWAY_FULL_HOURS`, `AWAY_CAP_HOURS`, `AWAY_TOWER_HOURS`, `AWAY_GRACE_MINUTES`, `AWAY_DIALS`
+- **away.ts** (31 lines): Time away (docs/specs/idle.md): how long a climber left alone keeps earning in full, when its earnings reach nothing, and how short an absence does not count. The rule that uses them is `away.ts` one level up.
+  - Exports: `AWAY_FULL_HOURS`, `AWAY_CAP_HOURS`, `AWAY_TOWER_HOURS`, `AWAY_GRACE_MINUTES`, `AWAY_SHARE`, `AWAY_DIALS`
 - **chests.ts** (83 lines): The treasure chests' numbers (docs/specs/chests.md): the loot table a room's chest is rolled on, as a monster's drops are, what its rare bonus can be, and what the alchemist's own upgrades take of the materials only chests hold (`TOWER_MATS[tower].chest`).
   - Exports: `CHEST_GOLD`, `CHEST_COMMON_KILLS`, `CHEST_ONLY`, `CHEST_ONLY_DRY`, `CHEST_STONE_KILLS`, `CHEST_BONUS`, `CHEST_JACKPOT`, `CHEST_TABLE`, `CHEST_BONUSES`, `BELLOWS_STEP`, `BELLOWS_CHEST`, `BELLOWS_GOLD`, `STILLS`, `CHEST_DIALS`
   - Types: `ChestGives`, `ChestBonus`
@@ -435,7 +435,7 @@ Preact components and the pixel art of figures and icons.
 
 - **App.tsx** (122 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
   - Exports: `App`
-- **AwayNotice.tsx** (147 lines): The notice on coming back after a long absence (docs/specs/idle.md, A6): how long the player was away and what the climber earned meanwhile, and that earnings fade after the full window. It does not block play.
+- **AwayNotice.tsx** (145 lines): The notice on coming back after a long absence (docs/specs/idle.md, A6): how long the player was away and what the climber earned meanwhile, and that earnings fade after the full window. It does not block play.
   - Exports: `awayTime`, `AwayNotice`
 - **BloodMoon.tsx** (65 lines): The scene after a climber's first win over the final boss (docs/specs/final-boss.md, F22): its power pours into the moon, the moon turns red and the climber is thrown off the summit; then the words that the Blood Moon has begun.
   - Exports: `BloodMoon`
