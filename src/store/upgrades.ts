@@ -11,7 +11,7 @@ import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
-import { arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
+import { setFills, isStepUp, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
 import { brew, condense, condensable, drink, research, setKeep } from '../game/sim';
 import { POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
@@ -291,6 +291,7 @@ export function pentaSet(place: number, id: number) {
     u.place = place;
     u.stone = null;
   });
+  fixDone();
 }
 
 /** Show the Pentagram page's stones or its pacts; the pacts shown, every demon that answered has been seen (the tab's dot). */
@@ -300,6 +301,8 @@ export function pentaTab(tab: PentaTab) {
     if (!u) return;
     u.pentaTab = tab;
     u.arm = null;
+    u.fix = null;
+    u.line = null;
     const p = game.save.classId ? hero(game).penta : undefined;
     if (tab === 'pacts' && p) seePacts(p);
   });
@@ -324,6 +327,7 @@ export function pentaPick(id: number) {
     if (!u || !p) return;
     u.arm = null;
     u.line = null;
+    u.fix = null;
     if (u.stone === id) u.stone = null;
     else {
       u.stone = id;
@@ -337,6 +341,7 @@ export function pentaTap(place: number, aim: boolean) {
   viewUpgrades((u) => {
     u.arm = null;
     u.line = null;
+    u.fix = null;
     // The board is the pouch's filter: a place tapped shows only what fits it, and the place tapped again shows the whole pouch.
     const again = !aim && u.stone == null && u.place === place && !!u.find;
     if (u.place !== place) u.cols = [];
@@ -344,6 +349,83 @@ export function pentaTap(place: number, aim: boolean) {
     u.place = place;
     if (!aim) u.stone = null;
   });
+}
+
+/** Pick a dark line on the board: the card lists every way to light it (`lineFixes`). The same line again lets it go. */
+export function pentaFix(line: number | null) {
+  viewUpgrades((u) => {
+    u.arm = null;
+    u.stone = null;
+    delete u.carve;
+    u.fix = line === null || u.fix === line ? null : line;
+    u.line = u.fix;
+    if (u.fix != null) u.pentaTab = 'stones';
+  });
+}
+
+/** A fix was done: the line's card stays while it is still dark (a recut that missed), and goes once it is lit. */
+function fixDone() {
+  const u = ui.upgrades;
+  const p = game.save.classId ? hero(game).penta : undefined;
+  if (!u || !p || u.fix == null || !settle(p).lit[u.fix]) return;
+  viewUpgrades((v) => {
+    v.fix = null;
+    v.line = null;
+  });
+}
+
+/** Grind spare stones as they drop, or stop (the pouch's switch). */
+export function pentaAuto(on: boolean) {
+  onPenta('auto', (p) => setAuto(p, on), { on: on ? 1 : 0 }, on ? 'Spare stones are ground as they drop' : 'Every stone found is kept');
+}
+
+/** Where each stone in the pouch would light more lines by a Set, as far as worked out for the board as it stands. */
+let marks: { p: Penta; rev: number; lights: Map<number, number>; todo: number[] } | null = null;
+/** The milliseconds of a drawn frame the pouch's marks may take. */
+const MARKS_SLICE_MS = 3;
+
+/**
+ * The place where each pouch stone would light more lines (`lightsAt`; -1 for none), for the pouch's marks. Weighing
+ * a stone is a search, so it is done a few a frame (`stepMarks`) and a stone not weighed yet is missing from the map.
+ */
+export function pentaLights(p: Penta): ReadonlyMap<number, number> {
+  if (!marks || marks.p !== p || marks.rev !== p.rev) {
+    const todo = pouchOf(p).filter((s) => !s.junk && !isStepUp(p, s)).sort((a, b) => b.tier - a.tier || a.id - b.id);
+    marks = { p, rev: p.rev, lights: new Map(), todo: todo.map((s) => s.id) };
+  }
+  return marks.lights;
+}
+
+/** A frame's share of weighing the pouch's stones, while the Pentagram's stones are shown. Called by the game loop. */
+export function stepMarks() {
+  const u = ui.upgrades;
+  if (!marks?.todo.length || !u || u.page !== 'pentagram' || u.pentaTab !== 'stones') return;
+  const p = game.save.classId ? hero(game).penta : undefined;
+  if (p !== marks.p || p.rev !== marks.rev) return;
+  const until = performance.now() + MARKS_SLICE_MS;
+  do marks.lights.set(marks.todo[0], lightsAt(p, marks.todo.shift()!));
+  while (marks.todo.length && performance.now() < until);
+  notifySoon();
+}
+
+/** The Pentagram's newest stone the player has been told of, for the climber played (`watchStones`). */
+let toldStones: { p: Penta; next: number } | null = null;
+
+/**
+ * Say so when a climb finds a stone (nothing did: a stone dropped unseen, the idle audit, 2026-12-16), and whether
+ * it is a step up. Called by the game loop; stones from time away are the away notice's to tell.
+ */
+export function watchStones(quiet: boolean) {
+  const p = game.save.classId ? hero(game).penta : undefined;
+  if (!p) return void (toldStones = null);
+  if (toldStones?.p !== p || quiet) return void (toldStones = { p, next: p.next });
+  if (p.next === toldStones.next) return;
+  const found = p.stones.filter((s) => s.id >= toldStones!.next && !p.board.includes(s.id));
+  toldStones.next = p.next;
+  const s = found.sort((a, b) => b.tier - a.tier)[0];
+  if (!s) return;
+  const up = isStepUp(p, s);
+  toast(`${found.length > 1 ? `${found.length} stones found: ` : 'Stone found: '}${STONES[s.kind].name} ${['', 'I', 'II', 'III', 'IV', 'V'][s.tier]}${up ? ', better than what is set' : ''}`, 'good', up ? 4200 : 2600);
 }
 
 /** Show the whole pouch again (`on` false), or narrow it by a shard colour the stones must have (a colour pressed again is let go). */
@@ -381,14 +463,35 @@ export function pentaGraftAll() {
   viewUpgrades((u) => (u.stone = null));
 }
 
+/** Every sure step up at once: the best stone into each empty place (free), then the grafts the dust pays for. */
+export function pentaStepUps() {
+  onPenta('steps-up', (p) => setFills(p) + graftStepUps(p), {}, (n) => (n === 1 ? '1 step up done' : `${n} steps up done`));
+  viewUpgrades((u) => (u.stone = null));
+}
+
+/** Put down whatever is picked on the Pentagram page (a stone, a line, the pouch's filter): a phone's card closes. */
+export function pentaClose() {
+  viewUpgrades((u) => {
+    u.arm = null;
+    u.stone = null;
+    u.fix = null;
+    u.line = null;
+    u.find = false;
+    u.cols = [];
+    delete u.carve;
+  });
+}
+
 /** Carve a shard to a colour with a Moon Chisel (a chest's bonus). */
 export function pentaCarve(id: number, shard: number, colour: number) {
   onPenta('carve', (p) => carve(p, id, shard, colour), { id, shard, colour }, 'Shard carved');
   viewUpgrades((u) => delete u.carve);
+  fixDone();
 }
 
 export function pentaRecut(id: number, shard: number) {
   onPenta('recut', (p) => recut(p, id, shard), { id, shard });
+  fixDone();
 }
 
 export function pentaTransmute(id: number) {

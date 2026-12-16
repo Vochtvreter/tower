@@ -1381,10 +1381,11 @@ section): the board is pixel art on a canvas (`src/render/pentagram.ts`),
 with the stone card, the pouch's shelves and filter, the junk box and "what
 it gives". Not built from the design, or not checked:
 
-- On a phone the design has the stone card as a sheet at the bottom with the
-  board staying in view. The page is still one column (board, what it gives,
-  card, pouch), so setting a stone from the pouch means scrolling between
-  them.
+- On a phone the stone card is a sheet at the foot of the page while
+  something is picked (2026-12-16), as the design has it, but the board does
+  not stay in view under it: a phone's page is about as tall as the board
+  alone, so the sheet covers most of it. The card says what a Set would do
+  to the lines in words.
 - The design's tier plates move at tiers IV and V (wisps, a glint); the
   page's are still. Its "Best for" tags and its Now / If set table are not
   there: one line of words says what a Set would do.

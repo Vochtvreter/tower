@@ -1171,7 +1171,19 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`arranging`, `stepVision` in `store/upgrades.ts`) and pays the soul when
   it lands (`keepVision`, `visionCost`), and the page's Vision tab shows it
   to lay or let go (`takeVision`); it only ever sets stones, and a crossing
-  keeps its kind. The bot uses `botPenta`, never the UI. The page
+  keeps its kind. The bot uses `botPenta`, never the UI. The page answers
+  what a player comes for (the owner's ask, 2026-12-16): a stone in the
+  pouch wears what it is to the board (a sure step up, `emptyFills` and
+  `stepUps`; a Set that lights more lines, `lightsAt`, a search a stone,
+  so the store weighs a few a frame, `pentaLights`, `stepMarks`; or spare,
+  `isSpare`); a dark line is a button whose card lists every way to light
+  it (`lineFixes`: a new way to light a line is a row there); the pouch's
+  Auto-grind (`p.auto`, `setAuto`) grinds a spare stone as it drops, in
+  `findStone`, on the same luck; soul, dust and chisels stand in the
+  board's header with the one next thing to do (`NextStep`); a stone found
+  in a climb is said in a toast (`watchStones`); and on a phone the card
+  is a sheet at the foot of the page while something is picked
+  (`.pg-cardwrap`), so a new card goes inside it. The page
   (`src/ui/UpgradesPentagram.tsx`) follows the owner's design page: the
   board is pixel art on one small canvas (`src/render/pentagram.ts`, 240
   art pixels square, 20 frames a second and only while the page is open),

@@ -77,6 +77,8 @@ export interface UpgradesView {
   seeking?: number;
   /** The line a shard under the pointer (or in focus) faces, drawn stronger on the board; missing for none. */
   line?: number | null;
+  /** The dark line picked on the board, whose ways to be lit the card lists (`lineFixes`); missing for none. */
+  fix?: number | null;
   /** The pouch shows only the stones that fit the place picked (set by a tap on a place, cleared by its ×), and of those only the ones with a shard of each of these colours. */
   find?: boolean;
   cols?: number[];

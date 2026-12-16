@@ -10,6 +10,9 @@ import { BIG_STONES, COLOURS, DEMONS, LINES, PACTS, PLACES, POUCH_CAP, PRISM, SE
 import type { PactId, StoneKind } from '../game/data';
 import {
   afterSet,
+  emptyFills,
+  isSpare,
+  lineFixes,
   answered,
   bestPlaceFor,
   bindCost,
@@ -53,12 +56,13 @@ import {
   transmuteCost,
   transmuteProblem,
 } from '../game/sim';
+import type { LineFixes } from '../game/sim';
 import type { Pact, Penta, Stone } from '../game/types';
 import { addPainter, reducedMotion } from '../render/loop';
 import { PENTA_ART, PRISM_INK, SHARD_HI, SHARD_INK, SHARD_LO, STONE_GLYPH, STONE_INK, TIER_METAL, boardMood, boardPainter, placeBox, stoneArt } from '../render/pentagram';
 import type { BoardView } from '../render/pentagram';
 import { Sprite } from './Sprite';
-import { game, pentaCarve, pentaBind, pentaTab, pentaFind, pentaGraft, pentaGraftAll, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaKeepRoll, pentaDropRoll, pentaSet, pentaTakeOut, pentaTap, pentaTransmute, pentaUndo, pentaVision, pentaTakeVision, pentaDropVision, pressTwice, tipProps, ui, viewUpgrades } from '../store';
+import { game, pentaCarve, pentaBind, pentaTab, pentaFind, pentaFix, pentaAuto, pentaLights, pentaStepUps, pentaClose, pentaGraft, pentaGrind, pentaJunk, pentaJunkSpare, pentaPick, pentaRecut, pentaReroll, pentaKeepRoll, pentaDropRoll, pentaSet, pentaTakeOut, pentaTap, pentaTransmute, pentaUndo, pentaVision, pentaTakeVision, pentaDropVision, pressTwice, tipProps, ui, viewUpgrades } from '../store';
 import type { UpgradesView } from '../store';
 import { fmt } from './common';
 import { PathMark } from './PathMark';
@@ -365,6 +369,44 @@ function BoardCanvas({ view }: { view: BoardView }) {
   return <canvas ref={ref} class="pg-canvas" width={PENTA_ART} height={PENTA_ART} aria-hidden="true" />;
 }
 
+/**
+ * A button along every dark line that a stone meets: a tap asks how to light it (`LineCard`). It covers the stretch
+ * between the two places, so the places' own buttons stay free.
+ */
+function DarkLines({ p, fix }: { p: Penta; fix: number | null }) {
+  const { lit } = settle(p);
+  return (
+    <>
+      {LINES.map(([a, b], line) => {
+        if (lit[line] || (p.board[a] == null && p.board[b] == null)) return null;
+        const [A, B] = [placeBox(a), placeBox(b)];
+        const [dx, dy] = [B.x - A.x, B.y - A.y];
+        const len = Math.hypot(dx, dy);
+        const [from, to] = [A.r / len, 1 - B.r / len];
+        const mid = (from + to) / 2;
+        // The ring's lines are drawn as arcs between the points: the button sits on the arc, not on its chord.
+        const ring = !!PLACES[a].kind && !!PLACES[b].kind && Math.abs(a - b) % 3 === 1;
+        const [cx, cy] = [A.x + dx * mid, A.y + dy * mid];
+        const out = ring ? Math.hypot(A.x - 0.5, A.y - 0.5) / Math.hypot(cx - 0.5, cy - 0.5) : 1;
+        const [x, y] = [0.5 + (cx - 0.5) * out, 0.5 + (cy - 0.5) * out];
+        return (
+          <button
+            type="button"
+            key={line}
+            class={`pg-linehit ${fix === line ? 'on' : ''}`}
+            style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${(to - from) * len * (ring ? 70 : 100)}%`, transform: `translate(-50%, -50%) rotate(${Math.atan2(dy, dx)}rad)` }}
+            data-track="penta-line"
+            aria-pressed={fix === line}
+            aria-label={`A dark line, ${lineName(p, line).replace(/^the /, '')}: how to light it`}
+            onClick={() => pentaFix(line)}
+            {...tipProps('A dark line', 'Tap to see every way to light it.')}
+          />
+        );
+      })}
+    </>
+  );
+}
+
 /** The board: the canvas, and over each place a button for taps, tips and the keyboard. */
 function Board({ p, u, picked, target }: { p: Penta; u: UpgradesView; picked: Stone | undefined; target: number }) {
   const lit = litCount(p);
@@ -372,6 +414,7 @@ function Board({ p, u, picked, target }: { p: Penta; u: UpgradesView; picked: St
     <div class="pg-board">
       <BoardCanvas view={boardView(p, u, picked, target)} />
       <span class={`pg-mood ${lit >= LINES.length ? 'awake' : ''}`}>{boardMood(lit)}</span>
+      {!picked && <DarkLines p={p} fix={u.fix ?? null} />}
       {PLACES.map((place, i) => {
         const s = stoneById(p, p.board[i]);
         const can = picked && fits(i, picked.kind);
@@ -417,6 +460,51 @@ function LinesBar({ p }: { p: Penta }) {
       {p.bound && lit < LINES.length && <span class="pg-asleep">pact asleep</span>}
     </span>
   );
+}
+
+/** What the page spends, always in view: soul power, dust and the Moon Chisels held. */
+function Purse({ p }: { p: Penta }) {
+  const chisels = p.chisels ?? 0;
+  return (
+    <span class="pg-purse">
+      <span class="pg-coin soul" tabIndex={0} {...tipProps('Soul power', 'From every kill in the blood towers: more in the later ones, twice from a boss. It rerolls pacts and pays for visions.')}>
+        <b>{fmt(p.soul ?? 0)}</b> soul
+      </span>
+      <Dust p={p} />
+      {chisels > 0 && (
+        <span class="pg-coin" tabIndex={0} {...tipProps('Moon Chisels', 'A rare find in the chests of the blood towers. One carves a shard of a stone on the board to the colour you pick.')}>
+          <Sprite name="chisel" size={16} /> <b>{chisels}</b>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** How many sure steps up wait in the pouch: a stone for an empty place, or a graft over its own kind at a lower tier. */
+function stepsUp(p: Penta): { place: number; id: number }[] {
+  return [...emptyFills(p), ...stepUps(p)];
+}
+
+/** The one thing most worth doing on the page now, as a line that does it: the steps up waiting, else a dark line to light. */
+function NextStep({ p, u }: { p: Penta; u: UpgradesView }) {
+  const ups = stepsUp(p);
+  if (ups.length)
+    return (
+      <button type="button" class="pg-next" data-track="penta-next-up" onClick={() => (u.stone === ups[0].id ? undefined : pentaPick(ups[0].id))}>
+        <i class="pg-mark up" aria-hidden="true" />
+        {ups.length === 1 ? 'A stone in the pouch is a step up' : `${ups.length} stones in the pouch are steps up`}
+      </button>
+    );
+  const { lit } = settle(p);
+  const dark = LINES.map((_, i) => i).filter((i) => !lit[i] && LINES[i].every((place) => p.board[place] != null));
+  if (dark.length)
+    return (
+      <button type="button" class="pg-next" data-track="penta-next-line" onClick={() => pentaFix(u.fix != null && dark.includes(u.fix) ? dark[(dark.indexOf(u.fix) + 1) % dark.length] : dark[0])}>
+        <i class="pg-mark light" aria-hidden="true" />
+        {dark.length === 1 ? 'A line is dark between two stones: see how to light it' : `${dark.length} lines are dark between stones: see how to light one`}
+      </button>
+    );
+  return null;
 }
 
 const SMALL_STATS = [
@@ -622,9 +710,6 @@ function PlaceCard({ p, place }: { p: Penta; place: number }) {
           </div>
         </div>
         {kind && <span class="fs15 dim">{STAT[kind].what}</span>}
-        <div class="row pg-acts">
-          <Dust p={p} />
-        </div>
       </div>
     );
   const lines = PLACE_LINES[place].filter((line) => settle(p).lit[line]).length;
@@ -636,7 +721,7 @@ function PlaceCard({ p, place }: { p: Penta; place: number }) {
       <Shards p={p} s={s} place={place} />
       <Chisel p={p} s={s} />
       <div class="row pg-acts">
-        <Dust p={p} />
+        <span class="pg-sp" />
         <button type="button" class="upg-btn small" data-track="penta-out" onClick={() => pentaTakeOut(place)}>
           Take out
         </button>
@@ -710,7 +795,7 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
           (risky ? (armed ? ' Press again to set it.' : ' The first press asks, the second sets it.') : ''),
       )}
     >
-      {armed ? `Set? ${now} → ${after}` : 'Set'}
+      {armed ? `Set? ${now} → ${after}` : after === now ? 'Set' : `Set · ${now} → ${after}`}
     </button>
   );
   const graftBtn = there && (
@@ -733,7 +818,7 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
     </button>
   );
   return (
-    <div class="upg-card pg-card">
+    <div class="upg-card pg-card pg-pouchcard">
       <CardHead s={s} where="In the pouch" />
       <StatBox s={s} value={value} lines={lines} label={graftFirst ? ' · if grafted' : ' · if set'} extra={there && !swap ? <Delta d={(value - was) * (s.kind === 'keen' ? 1 : 100)} unit="%" /> : null}>
         <span class={`pg-note ${risky ? 'warn' : ''}`}>
@@ -746,7 +831,7 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
       <span class="pg-h">Shards · tap a glowing place to aim it elsewhere</span>
       <Shards p={p} s={s} place={null} />
       <div class="row pg-acts">
-        <Dust p={p} />
+        <span class="pg-sp" />
         {graftFirst ? [graftBtn, setBtn] : [setBtn, graftBtn]}
         <PathMark up={{ kind: 'graft', place: where, id: s.id }} small />
         <button
@@ -768,6 +853,125 @@ function PouchCard({ p, s, where }: { p: Penta; s: Stone; where: number }) {
           Junk
         </button>
       </div>
+    </div>
+  );
+}
+
+/** The fixes of the line picked, kept while the board stands as it did: working them out is a few searches. */
+let fixesKept: { p: Penta; rev: number; line: number; fixes: LineFixes | null } | null = null;
+function fixesOf(p: Penta, line: number): LineFixes | null {
+  if (!fixesKept || fixesKept.p !== p || fixesKept.rev !== p.rev || fixesKept.line !== line) fixesKept = { p, rev: p.rev, line, fixes: lineFixes(p, line) };
+  return fixesKept.fixes;
+}
+
+/** "the top point", "the Keen crossing": a place in a sentence. */
+const placeWords = (p: Penta, place: number) => (PLACES[place].kind ? `the ${POINT_NAME[place]} point` : `the ${placeName(p, place)}`);
+
+/**
+ * A dark line picked on the board: the colours its two stones show it, and every way to light it as a row with its
+ * button, the surest first: a stone from the pouch, a carving, a recut with its chances.
+ */
+function LineCard({ p, line }: { p: Penta; line: number }) {
+  const fx = fixesOf(p, line);
+  const done = (
+    <div class="row pg-acts">
+      <span class="pg-sp" />
+      <button type="button" class="upg-btn small" data-track="penta-line-done" onClick={() => pentaFix(null)}>
+        Done
+      </button>
+    </div>
+  );
+  if (!fx)
+    return (
+      <div class="upg-card pg-card pg-linecard">
+        <b class="pg-ltitle good">The line is lit</b>
+        {done}
+      </div>
+    );
+  const now = litCount(p);
+  const shardWords = (c: number | null) => (c === null ? 'nothing' : shardName(c).toLowerCase());
+  const row = (key: string, gem: preact.ComponentChildren, words: preact.ComponentChildren, button: preact.ComponentChildren) => (
+    <div key={key} class="pg-fixrow">
+      <span class="pg-fixgem">{gem}</span>
+      <span class="pg-fixwords">{words}</span>
+      {button}
+    </div>
+  );
+  // A carving is sure and loses nothing: it comes after the stones that are no step down, before those that are.
+  const carveRow =
+    fx.carve &&
+    row(
+            'carve',
+            <ShardGem c={fx.carve.colour} />,
+            <>
+              Carve the shard of {placeWords(p, fx.carve.place)} {shardName(fx.carve.colour).toLowerCase()}
+              <span class="dim"> · sure</span>
+            </>,
+            <button type="button" class="upg-btn small" data-track="penta-line-carve" onClick={() => pentaCarve(fx.carve!.id, fx.carve!.shard, fx.carve!.colour)} {...tipProps('Carve', 'Spends one Moon Chisel. For good.')}>
+              <Sprite name="chisel" size={16} /> Carve
+            </button>,
+          );
+  return (
+    <div class="upg-card pg-card pg-linecard">
+      <span class="pg-h">A dark line</span>
+      <b class="pg-ltitle">
+        {placeWords(p, fx.ends[0]).replace(/^the /, '')} to {placeWords(p, fx.ends[1]).replace(/^the /, '')}
+      </b>
+      {fx.empty >= 0 ? (
+        <span class="fs16 dim">It ends at {placeWords(p, fx.empty)}, which holds no stone.</span>
+      ) : (
+        <span class="pg-faces">
+          <ShardGem c={fx.faces[0]!} /> {shardWords(fx.faces[0])} meets <ShardGem c={fx.faces[1]!} /> {shardWords(fx.faces[1])}
+          <span class="dim"> · it lights where the two match</span>
+        </span>
+      )}
+      <div class="pg-fixes">
+        {[false, true].map((low) => [
+          low && carveRow,
+          ...fx.sets.map((f) => {
+          const s = stoneById(p, f.id)!;
+          const there = stoneById(p, p.board[f.place]);
+          const lower = !!there && s.tier < there.tier;
+          if (lower !== low) return null;
+          return row(
+            `set${f.place}:${f.id}`,
+            <StoneImg s={s} size={30} />,
+            <>
+              Set the {STONES[s.kind].name} {TIER[s.tier]} on {placeWords(p, f.place)}
+              <span class={lower ? 'amber' : 'dim'}>
+                {' '}
+                · {now} → {f.lit} lines{lower ? ` · a tier lower than the ${TIER[there.tier]} there` : there && s.tier > there.tier ? ' · a tier higher' : ''}
+              </span>
+            </>,
+            <button type="button" class={`upg-btn small ${lower ? '' : 'amber'}`} data-track="penta-line-set" onClick={() => pentaSet(f.place, f.id)}>
+              Set
+            </button>,
+          );
+          }),
+        ])}
+        {fx.empty >= 0 && fx.sets.length === 0 && <span class="fs16 dim">Nothing in the pouch fits there yet.</span>}
+        {fx.recuts.map((f) => {
+          const s = stoneById(p, f.id)!;
+          const why = recutProblem(p, f.id, f.shard);
+          return row(
+            `recut${f.place}`,
+            <ShardGem c={s.shards[f.shard]} />,
+            <>
+              Recut the {shardName(s.shards[f.shard]).toLowerCase()} shard of {placeWords(p, f.place)}
+              <span class="dim">
+                {' '}
+                · lights more {oneIn(f.more)}
+                {f.fewer > 0 ? ` · darkens a line ${oneIn(f.fewer)}` : ''}
+              </span>
+            </>,
+            <button type="button" class={`upg-btn small ${why ? 'off' : ''}`} data-track="penta-line-recut" {...guarded(why, () => pentaRecut(f.id, f.shard))} {...tipProps('Recut', both('Its colour comes out anew, at random; it may come out the same.', why))}>
+              Recut {fmt(f.cost)}
+              <i class="pg-dusticon" aria-hidden="true" />
+            </button>,
+          );
+        })}
+      </div>
+      {done}
     </div>
   );
 }
@@ -800,30 +1004,47 @@ function Pouch({ p, u, picked, place }: { p: Penta; u: UpgradesView; picked: Sto
   const held = pouchOf(p);
   const spare = spareStones(p).length;
   const lit = litCount(p);
-  const ups = stepUps(p).length;
+  const ups = stepsUp(p);
+  const upIds = new Set(ups.map((x) => x.id));
   const upCost = stepUpCost(p);
+  const fills = emptyFills(p).length;
+  const lights = pentaLights(p);
+  /** What a stone in the pouch is to the board: a sure step up, a stone whose Set would light a line, or spare. */
+  const markOf = (s: Stone): 'up' | 'light' | 'spare' | '' => (upIds.has(s.id) ? 'up' : (lights.get(s.id) ?? -1) >= 0 ? 'light' : isSpare(p, s) ? 'spare' : '');
+  const rank = { up: 0, light: 1, '': 2, spare: 3 };
   const find = !!u.find;
   const cols = u.cols ?? [];
-  const order = (a: Stone, b: Stone) => b.tier - a.tier || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.id - b.id;
+  const order = (a: Stone, b: Stone) => b.tier - a.tier || rank[markOf(a)] - rank[markOf(b)] || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.id - b.id;
   const kept = held.filter((s) => !s.junk);
   const keep = kept.filter((s) => !find || passes(s, place, cols) || s.id === picked?.id).sort(order);
   const junk = held.filter((s) => s.junk).sort(order);
   const dust = junk.reduce((n, s) => n + grindOf(s.tier), 0);
   const near = find ? neighbourColours(p, place) : [];
   const full = held.length >= POUCH_CAP - 6;
-  const cell = (s: Stone, inJunk: boolean) => (
-    <button
-      type="button"
-      key={s.id}
-      class={`pg-cell ${picked?.id === s.id ? 'on' : ''}`}
-      aria-pressed={picked?.id === s.id}
-      data-track={inJunk ? 'penta-unjunk' : 'penta-stone'}
-      onClick={() => (inJunk ? pentaJunk(s.id, false) : pentaPick(s.id))}
-      {...tipProps(`${STONES[s.kind].name} ${TIER[s.tier]}`, inJunk ? 'In the junk box. Tap to take it back.' : stoneText(s.kind, stoneValue(s.kind, s.tier)) + ' at full burn.')}
-    >
-      <StoneImg s={s} />
-    </button>
-  );
+  const MARK_WORDS = { up: ' A step up: better than what is set.', light: ' Set over its own kind, it lights more lines.', spare: ' Spare: no step up anywhere it fits.', '': '' };
+  const cell = (s: Stone, inJunk: boolean) => {
+    const mark = inJunk ? '' : markOf(s);
+    return (
+      <button
+        type="button"
+        key={s.id}
+        class={`pg-cell ${picked?.id === s.id ? 'on' : ''} ${mark}`}
+        aria-pressed={picked?.id === s.id}
+        data-track={inJunk ? 'penta-unjunk' : 'penta-stone'}
+        onClick={() => {
+          if (inJunk) return pentaJunk(s.id, false);
+          pentaPick(s.id);
+          // A stone that lights a line is aimed at the place where it does.
+          const at = lights.get(s.id) ?? -1;
+          if (mark === 'light' && at >= 0 && picked?.id !== s.id) viewUpgrades((v) => (v.place = at));
+        }}
+        {...tipProps(`${STONES[s.kind].name} ${TIER[s.tier]}`, inJunk ? 'In the junk box. Tap to take it back.' : stoneText(s.kind, stoneValue(s.kind, s.tier)) + ' at full burn.' + MARK_WORDS[mark])}
+      >
+        <StoneImg s={s} />
+        {(mark === 'up' || mark === 'light') && <i class={`pg-mark ${mark}`} aria-hidden="true" />}
+      </button>
+    );
+  };
   const shelves = Array.from({ length: STONE_TIERS }, (_, k) => STONE_TIERS - k)
     .map((t) => ({ t, stones: keep.filter((s) => s.tier === t) }))
     .filter((g) => g.stones.length);
@@ -838,21 +1059,38 @@ function Pouch({ p, u, picked, place }: { p: Penta; u: UpgradesView; picked: Sto
             Junk the spare · {spare}
           </button>
         )}
-        {ups > 0 && (
+        {ups.length > 0 && (
           <button
             type="button"
-            class={`upg-btn small ${upCost.payable ? 'amber' : 'off'}`}
-            data-track="penta-graft-all"
-            {...guarded(upCost.payable ? null : `Not enough dust: the first takes more than the ${fmt(p.dust)} held.`, pentaGraftAll)}
+            class={`upg-btn small ${fills + upCost.payable ? 'amber' : 'off'}`}
+            data-track="penta-steps-up"
+            {...guarded(fills + upCost.payable ? null : `Not enough dust: the first graft takes more than the ${fmt(p.dust)} held.`, pentaStepUps)}
             {...tipProps(
-              upCost.payable < ups ? `Graft ${upCost.payable} of ${ups}` : `Graft ${ups}`,
-              `Grafts each stone onto the place of its own kind it betters, keeping that place's shards: the lines stay lit.` +
-                (upCost.payable < ups ? ` The dust held pays for ${upCost.payable} of the ${ups} (${fmt(upCost.dust)} dust for all).` : ''),
+              'Every step up',
+              (fills ? `Sets the best stone in ${fills === 1 ? 'the empty place' : `each of the ${fills} empty places`}, free. ` : '') +
+                (ups.length > fills ? `Grafts each stone onto the place of its own kind it betters, keeping that place's shards, so the lines stay lit${upCost.payable < ups.length - fills ? `: the dust held pays for ${upCost.payable} of the ${ups.length - fills} (${fmt(upCost.dust)} dust for all)` : ''}.` : ''),
             )}
           >
-            Graft {upCost.payable < ups ? `${upCost.payable}/${ups}` : ups} · {fmt(upCost.payable ? upCost.payableDust : upCost.dust)}
+            <i class="pg-mark up" aria-hidden="true" /> Steps up {fills + upCost.payable < ups.length ? `${fills + upCost.payable}/${ups.length}` : ups.length}
+            {upCost.payableDust > 0 && (
+              <>
+                {' '}
+                · {fmt(upCost.payableDust)}
+                <i class="pg-dusticon" aria-hidden="true" />
+              </>
+            )}
           </button>
         )}
+        <button
+          type="button"
+          class={`upg-btn small pg-auto ${p.auto ? 'on' : ''}`}
+          aria-pressed={!!p.auto}
+          data-track="penta-auto"
+          onClick={() => pentaAuto(!p.auto)}
+          {...tipProps('Grind spare as it drops', `${p.auto ? 'On' : 'Off'}. With it on, a stone found that is no step up anywhere it fits goes straight to dust and never reaches the pouch${lit < LINES.length ? ' (a stone with a prismatic shard is kept while a line is dark)' : ''}. The stones already here are left alone.`)}
+        >
+          Auto-grind
+        </button>
         <span class={`pg-cap ${full ? 'full' : ''}`} role="img" aria-label={`Pouch: ${held.length} of ${POUCH_CAP} places used`}>
           <i>
             <b style={{ transform: `scaleX(${Math.min(1, held.length / POUCH_CAP)})` }} />
@@ -1189,7 +1427,9 @@ export function PentagramPage({ u }: { u: UpgradesView }) {
             The Pentagram
           </span>
           <LinesBar p={p} />
+          <Purse p={p} />
         </div>
+        <NextStep p={p} u={u} />
         <div class="pg-boardwrap">
           <Board p={p} u={u} picked={picked} target={target} />
         </div>
@@ -1210,7 +1450,13 @@ export function PentagramPage({ u }: { u: UpgradesView }) {
           <Vision p={p} u={u} />
         ) : (
           <>
-            {picked ? <PouchCard p={p} s={picked} where={target} /> : <PlaceCard p={p} place={place} />}
+            {/* On a phone the card is a sheet at the foot of the page, there only while something is picked. */}
+            <div class={`pg-cardwrap ${picked || u.fix != null || u.find ? 'open' : ''}`}>
+              <button type="button" class="pg-close" aria-label="Close" data-track="penta-close" onClick={pentaClose}>
+                ×
+              </button>
+              {picked ? <PouchCard p={p} s={picked} where={target} /> : u.fix != null ? <LineCard p={p} line={u.fix} /> : <PlaceCard p={p} place={place} />}
+            </div>
             <Pouch p={p} u={u} picked={picked} place={target} />
           </>
         )}
