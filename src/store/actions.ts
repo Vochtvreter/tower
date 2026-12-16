@@ -96,7 +96,8 @@ export function pickClass(classId: ClassId) {
       chooseClass(game, classId);
       enterTower(game);
       ui.progressTower = null;
-      jumpCamera('tower');
+      // A phone's map has no room for the gate's card: its first screen is the room, with the start button and how the game goes.
+      jumpCamera(ui.layout.portrait && game.save.runCount === 0 ? 'room' : 'tower');
       const speed = ui.speeds[classId];
       if (speed && !speedProblem(hero(game), speed)) game.save.speed = speed;
     }

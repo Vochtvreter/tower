@@ -358,3 +358,24 @@ export function clearOpened(towerId: string): string {
   }
   return finalOpen(game) ? `${FINAL_BOSS.name} waits at the summit.` : 'Every floor is yours.';
 }
+
+/** How the game goes, in three lines, once: before a climber's first climb (the map's gate card, and the room's gate on a phone). */
+export function How() {
+  const c = hero(game);
+  return (
+    <ul class="how">
+      <li>
+        <Sprite name={c.classId} size={24} />
+        <span>{c.name} climbs and fights alone.</span>
+      </li>
+      <li>
+        <Sprite name="power" size={24} />
+        <span>You shape the build: stats, skills and gear.</span>
+      </li>
+      <li>
+        <Sprite name="grave" size={24} />
+        <span>Falling is part of it. You keep everything and climb again stronger.</span>
+      </li>
+    </ul>
+  );
+}
