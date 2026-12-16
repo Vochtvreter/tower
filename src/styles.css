@@ -2172,9 +2172,21 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .tower-view .gate-card { left: 8px; right: 8px; top: auto; bottom: 46px; width: auto; max-height: none; padding: 6px; z-index: 4; }
 .portrait .tower-view .gate-card > :not(.climb-btn) { display: none; }
 .portrait .tower-view .gate-card > .climb-btn { align-self: stretch; }
-.portrait .legend-wrap { left: 8px; right: 8px; top: 78px; bottom: auto; height: auto; padding: 0; flex-direction: column; align-items: flex-end; gap: 6px; }
-.portrait .legend { flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; padding: 6px 8px; background: rgba(11, 10, 20, .85); }
-.portrait .legend-toggle { height: 40px; order: -1; }
+/* The map key lies along the ground under the tower, as on the wide layout, and is closed until asked for: over the
+   tower's top it hid the boss's room (the idle audit, and the owner: "too cluttered"). Open, it takes the toggle's words. */
+.portrait .legend-wrap { left: 8px; right: 8px; padding: 0; gap: 8px; }
+.portrait .legend { flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; font-size: 15px; line-height: 19px; white-space: nowrap; }
+.portrait .legend-toggle { height: 38px; min-width: 54px; justify-content: center; margin-left: 0; }
+.portrait .legend + .legend-toggle span { display: none; }
+/* The key and the tower's rule do not both fit the ground: the open key takes its place. */
+.portrait .legend-wrap:has(.legend) .rule-tag { display: none; }
+/* The moon stands in the open sky right of the roof: at the left it lay under the floor numbers. */
+.portrait .moon { left: auto; right: 12px; top: 96px; }
+/* Before the first climb the room's gate says how the game goes, in place of its one line. */
+.gate-news .how { display: none; }
+.portrait .gate-news .how { display: flex; gap: 3px; }
+.portrait .gate-news .how li { font-size: 15px; gap: 8px; }
+.portrait .gate-news .how ~ .feed-line { display: none; }
 /* The panel: what is pressed most comes first (the forecast and Upgrades, the welcome and clear cards), then the climber and the chart. */
 .portrait .panel { padding: 10px 10px 16px; gap: 8px; }
 .portrait .panel > .build-bar { order: -2; }
