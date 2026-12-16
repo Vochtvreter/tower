@@ -863,7 +863,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   width alone a 669x951 folding phone was 634 tall and its menus took half
   the screen), the stage `PORTRAIT_STAGE_H` tall with the room at
   `PORTRAIT_ROOM_ZOOM` (half size; both grow with a wider column, up to
-  `PORTRAIT_ROOM_ZOOM_MAX`) and the panel scrolling under it. Menus there
+  `PORTRAIT_ROOM_ZOOM_MAX`) and the panel scrolling under it. A new game
+  there opens on the room, with the start button and how the game goes
+  (`pickClass`), and the map key is closed until asked for and lies along
+  the ground, in place of the tower's rule tag while open: nothing may
+  stand over the tower (the owner: "too cluttered"). Menus there
   stay short (the owner's call): the Upgrades window's header, page icons
   and forecast are three rows, about a quarter of a phone's height, and a
   page's tabs share one row; measure before adding a row to them. Its styles are all under `.portrait` in
