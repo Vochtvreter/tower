@@ -1374,21 +1374,25 @@ with it as CLAUDE.md asks; the Blood Spire's rooms were measured with a one-off 
 Chrome's task time over 20 s under a 4x throttle). `frame-steps.cjs` and `neighbours.cjs` look for the same
 button. Fix: give a loaded save a running warp too, or bench at 1x when there is none.
 
-## The Pentagram page after the owner's design: what is left (2026-12-13)
+## The Pentagram page: what is left (2026-12-16)
 
-The page was rebuilt after the design page ("The Blood Moon", the Pentagram
-section): the board is pixel art on a canvas (`src/render/pentagram.ts`),
-with the stone card, the pouch's shelves and filter, the junk box and "what
-it gives". Not built from the design, or not checked:
+The page is "the board is the page" (the owner's pick of a UI expert's
+design, 2026-12-16; CLAUDE.md has its rules). Not built, or not checked:
 
-- On a phone the stone card is a sheet at the foot of the page while
-  something is picked (2026-12-16), as the design has it, but the board does
-  not stay in view under it: a phone's page is about as tall as the board
-  alone, so the sheet covers most of it. The card says what a Set would do
-  to the lines in words.
+- Transmuting a stone (`transmute`) and carving or recutting a shard of any
+  stone picked have no button any more (the owner: no shard choices, no
+  "reroll kind"). Recut and Carve are reached from a dark line's panel only;
+  `transmute` is a rule with no way to it on the page.
+- The vision is offered only with all ten places full and a line dark (the
+  design's rule). With every line lit and higher tiers in the pouch, "Set
+  all" does the work and the vision cannot be asked for.
+- A phone's page in a short browser window (390x664) leaves the board about
+  210 design pixels a side so that the sheet never covers it.
+- The design's hover preview is a row of a dark line's list under the
+  pointer; on a touch screen a row's Set acts at once, with no preview.
 - The design's tier plates move at tiers IV and V (wisps, a glint); the
-  page's are still. Its "Best for" tags and its Now / If set table are not
-  there: one line of words says what a Set would do.
+  page has no tier plates now: a tier is a numeral on a stone's cell and in
+  its name.
 - Cost: with the page open (the climb waits at the gate) the board repaints
   20 times a second. On a cloud machine with no GPU, under a 4x CPU
   throttle at 1420x800, the page held 60 frames a second with about 420 ms

@@ -11,7 +11,7 @@ import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
-import { setFills, isStepUp, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, bind, dropRoll, keepRoll, reroll, seePacts, graft, graftStepUps, grindJunk, junkSpare, recut, setJunk, setStone, stoneById, takeOut, transmute, undoGrind } from '../game/sim';
+import { fits, grindStones, put, putBetter, putWay, isStepUp, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, bind, dropRoll, keepRoll, reroll, seePacts, recut, setStone, stoneById, takeOut, undoGrind } from '../game/sim';
 import { brew, condense, condensable, drink, research, setKeep } from '../game/sim';
 import { POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
@@ -115,7 +115,7 @@ export function upgradesBack() {
   const u = ui.upgrades;
   if (!u) return;
   if (u.arm) viewUpgrades((v) => (v.arm = null));
-  else if (u.page === 'pentagram' && u.stone != null) viewUpgrades((v) => (v.stone = null));
+  else if (u.page === 'pentagram' && (u.stone != null || u.fix != null || u.find || u.bulk || u.pentaTab !== 'stones')) pentaClose();
   else closeUpgrades();
 }
 
@@ -290,11 +290,50 @@ export function pentaSet(place: number, id: number) {
   viewUpgrades((u) => {
     u.place = place;
     u.stone = null;
+    u.see = null;
   });
   fixDone();
 }
 
-/** Show the Pentagram page's stones or its pacts; the pacts shown, every demon that answered has been seen (the tab's dot). */
+/**
+ * Put a stone from the pouch into a place: the page's one Set button. The game picks the way (`putWay`: a Set, or a
+ * graft where that leaves the board worth more), and the panel goes back to what there is to do.
+ */
+export function pentaPut(place: number, id: number) {
+  const p = game.save.classId ? hero(game).penta : undefined;
+  const way = p && putWay(p, place, id);
+  onPenta(way?.graft ? 'graft' : 'set', (q) => put(q, place, id), { place, id });
+  pentaClose();
+}
+
+/** Show every better stone put in at once on the board (`on`), to be done (`pentaPutAll`) or left. */
+export function pentaBulk(on: boolean) {
+  pentaClose();
+  if (on) viewUpgrades((u) => (u.bulk = true));
+}
+
+/** Put in every better stone (`putBetter`): the empty places, the sure steps up, then the Sets that light more lines. */
+export function pentaPutAll() {
+  onPenta('put-all', (p) => putBetter(p, pentaLights(p)), {}, (n) => (n === 1 ? '1 stone set' : `${n} stones set`));
+  pentaClose();
+}
+
+/** Grind these stones of the pouch to dust at once; the pouch's Undo brings them back while the dust is unspent. */
+export function pentaGrindThese(ids: number[]) {
+  onPenta('grind', (p) => grindStones(p, ids), { n: ids.length }, (dust) => `Ground to ${dust} dust`);
+  viewUpgrades((u) => {
+    if (u.stone != null && ids.includes(u.stone)) u.stone = null;
+  });
+}
+
+/** Show a Set of a dark line's list on the board while the pointer is over it (null: no longer). */
+export function pentaSee(see: { place: number; id: number } | null) {
+  const now = ui.upgrades?.see ?? null;
+  if (now?.place === see?.place && now?.id === see?.id) return;
+  viewUpgrades((u) => (u.see = see));
+}
+
+/** Give the Pentagram page's panel to the stones, the pacts or the vision; the pacts shown, every demon that answered has been seen (the eye's mark). */
 export function pentaTab(tab: PentaTab) {
   act(() => {
     const u = ui.upgrades;
@@ -303,6 +342,10 @@ export function pentaTab(tab: PentaTab) {
     u.arm = null;
     u.fix = null;
     u.line = null;
+    u.stone = null;
+    u.find = false;
+    u.bulk = false;
+    u.see = null;
     const p = game.save.classId ? hero(game).penta : undefined;
     if (tab === 'pacts' && p) seePacts(p);
   });
@@ -319,8 +362,8 @@ export function showPentagram() {
   });
 }
 
-/** Pick a stone in the pouch (or put it down): its target is where it is best put (`bestPlaceFor`), until a place is tapped. */
-export function pentaPick(id: number) {
+/** Pick a stone in the pouch (or put it down): its target is `place` (where the page found it better), else where it is best put (`bestPlaceFor`), until a place is tapped. */
+export function pentaPick(id: number, place?: number) {
   act(() => {
     const u = ui.upgrades;
     const p = game.save.classId ? hero(game).penta : undefined;
@@ -328,10 +371,16 @@ export function pentaPick(id: number) {
     u.arm = null;
     u.line = null;
     u.fix = null;
+    u.see = null;
+    u.bulk = false;
+    u.pentaTab = 'stones';
     if (u.stone === id) u.stone = null;
     else {
+      const s = stoneById(p, id);
       u.stone = id;
-      u.place = bestPlaceFor(p, id);
+      u.place = place !== undefined && s && fits(place, s.kind) ? place : bestPlaceFor(p, id);
+      // The place picked is now the stone's aim: once the stone is put down or set, the panel is free again.
+      u.find = false;
     }
   });
 }
@@ -342,12 +391,15 @@ export function pentaTap(place: number, aim: boolean) {
     u.arm = null;
     u.line = null;
     u.fix = null;
-    // The board is the pouch's filter: a place tapped shows only what fits it, and the place tapped again shows the whole pouch.
-    const again = !aim && u.stone == null && u.place === place && !!u.find;
-    if (u.place !== place) u.cols = [];
-    u.find = !again;
+    u.see = null;
+    u.bulk = false;
+    u.pentaTab = 'stones';
+    // A place tapped is shown on the panel, and the place tapped again lets it go.
+    const again = u.stone == null && u.place === place && !!u.find;
     u.place = place;
-    if (!aim) u.stone = null;
+    if (aim) return;
+    u.find = !again;
+    u.stone = null;
   });
 }
 
@@ -357,6 +409,9 @@ export function pentaFix(line: number | null) {
     u.arm = null;
     u.stone = null;
     delete u.carve;
+    u.see = null;
+    u.bulk = false;
+    u.find = false;
     u.fix = line === null || u.fix === line ? null : line;
     u.line = u.fix;
     if (u.fix != null) u.pentaTab = 'stones';
@@ -371,6 +426,7 @@ function fixDone() {
   viewUpgrades((v) => {
     v.fix = null;
     v.line = null;
+    v.see = null;
   });
 }
 
@@ -399,7 +455,7 @@ export function pentaLights(p: Penta): ReadonlyMap<number, number> {
 /** A frame's share of weighing the pouch's stones, while the Pentagram's stones are shown. Called by the game loop. */
 export function stepMarks() {
   const u = ui.upgrades;
-  if (!marks?.todo.length || !u || u.page !== 'pentagram' || u.pentaTab !== 'stones') return;
+  if (!marks?.todo.length || !u || u.page !== 'pentagram') return;
   const p = game.save.classId ? hero(game).penta : undefined;
   if (p !== marks.p || p.rev !== marks.rev) return;
   const until = performance.now() + MARKS_SLICE_MS;
@@ -428,48 +484,12 @@ export function watchStones(quiet: boolean) {
   toast(`${found.length > 1 ? `${found.length} stones found: ` : 'Stone found: '}${STONES[s.kind].name} ${['', 'I', 'II', 'III', 'IV', 'V'][s.tier]}${up ? ', better than what is set' : ''}`, 'good', up ? 4200 : 2600);
 }
 
-/** Show the whole pouch again (`on` false), or narrow it by a shard colour the stones must have (a colour pressed again is let go). */
-export function pentaFind(on: boolean, colour?: number) {
-  viewUpgrades((u) => {
-    u.find = on;
-    if (!on) u.cols = [];
-    else if (colour !== undefined) u.cols = (u.cols ?? []).includes(colour) ? (u.cols ?? []).filter((c) => c !== colour) : [...(u.cols ?? []), colour];
-  });
-}
-
-/** Send every stone in the pouch that is no step up anywhere it fits to the junk box. */
-export function pentaJunkSpare() {
-  onPenta('junk-spare', (p) => junkSpare(p), {}, (n) => `${n} to the junk box`);
-}
-
 export function pentaTakeOut(place: number) {
   onPenta('out', (p) => takeOut(p, place), { place });
+  pentaClose();
 }
 
-/** Graft a stone from the pouch onto a place: it takes the place and the colours of the stone there, which is used up. */
-export function pentaGraft(place: number, id: number) {
-  const p = game.save.classId ? hero(game).penta : undefined;
-  const s = p && stoneById(p, id);
-  onPenta('graft', (q) => graft(q, place, id), { place, id }, s ? `${STONES[s.kind].name} grafted` : undefined);
-  viewUpgrades((u) => {
-    u.place = place;
-    u.stone = null;
-  });
-}
-
-/** Graft every surely better stone onto the place of its own kind it betters (`stepUps`), while the dust lasts. */
-export function pentaGraftAll() {
-  onPenta('graft-all', (p) => graftStepUps(p), {}, (n) => (n === 1 ? '1 stone grafted' : `${n} stones grafted`));
-  viewUpgrades((u) => (u.stone = null));
-}
-
-/** Every sure step up at once: the best stone into each empty place (free), then the grafts the dust pays for. */
-export function pentaStepUps() {
-  onPenta('steps-up', (p) => setFills(p) + graftStepUps(p), {}, (n) => (n === 1 ? '1 step up done' : `${n} steps up done`));
-  viewUpgrades((u) => (u.stone = null));
-}
-
-/** Put down whatever is picked on the Pentagram page (a stone, a line, the pouch's filter): a phone's card closes. */
+/** Put down whatever is picked on the Pentagram page (a stone, a place, a line, the pacts, a preview): the panel says what there is to do again, and a phone's sheet closes. */
 export function pentaClose() {
   viewUpgrades((u) => {
     u.arm = null;
@@ -477,7 +497,9 @@ export function pentaClose() {
     u.fix = null;
     u.line = null;
     u.find = false;
-    u.cols = [];
+    u.bulk = false;
+    u.see = null;
+    u.pentaTab = 'stones';
     delete u.carve;
   });
 }
@@ -492,22 +514,6 @@ export function pentaCarve(id: number, shard: number, colour: number) {
 export function pentaRecut(id: number, shard: number) {
   onPenta('recut', (p) => recut(p, id, shard), { id, shard });
   fixDone();
-}
-
-export function pentaTransmute(id: number) {
-  onPenta('transmute', (p) => transmute(p, id), { id });
-}
-
-export function pentaJunk(id: number, on: boolean) {
-  act(() => {
-    const p = game.save.classId ? hero(game).penta : undefined;
-    if (p) setJunk(p, id, on);
-    if (on && ui.upgrades?.stone === id) ui.upgrades.stone = null;
-  });
-}
-
-export function pentaGrind() {
-  onPenta('grind', (p) => grindJunk(p), {}, (dust) => `Ground to ${dust} dust`);
 }
 
 export function pentaUndo() {
@@ -529,6 +535,12 @@ export function pentaVision() {
     dropVision(p);
     seeking = { p, search: arranging(structuredClone(p)), from: performance.now() };
     u.seeking = 0;
+    u.stone = null;
+    u.fix = null;
+    u.line = null;
+    u.find = false;
+    u.bulk = false;
+    u.pentaTab = 'vision';
   });
 }
 
@@ -570,14 +582,13 @@ export function stepVision() {
 /** Lay the vision's arrangement on the board. */
 export function pentaTakeVision() {
   onPenta('vision-take', (p) => takeVision(p), {}, 'The board is laid as the vision showed');
-  viewUpgrades((u) => {
-    u.stone = null;
-  });
+  pentaClose();
 }
 
 /** Let the vision go. */
 export function pentaDropVision() {
   onPenta('vision-drop', (p) => dropVision(p));
+  pentaClose();
 }
 
 /** Bind a demon's pact (it takes the place of the one bound). */

@@ -1169,21 +1169,29 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `arrange` searches the stones held for the arrangement worth the most
   (`worthOf`), the store runs it a little each drawn frame on a copy
   (`arranging`, `stepVision` in `store/upgrades.ts`) and pays the soul when
-  it lands (`keepVision`, `visionCost`), and the page's Vision tab shows it
-  to lay or let go (`takeVision`); it only ever sets stones, and a crossing
-  keeps its kind. The bot uses `botPenta`, never the UI. The page answers
-  what a player comes for (the owner's ask, 2026-12-16): a stone in the
-  pouch wears what it is to the board (a sure step up, `emptyFills` and
-  `stepUps`; a Set that lights more lines, `lightsAt`, a search a stone,
-  so the store weighs a few a frame, `pentaLights`, `stepMarks`; or spare,
-  `isSpare`); a dark line is a button whose card lists every way to light
-  it (`lineFixes`: a new way to light a line is a row there); the pouch's
-  Auto-grind (`p.auto`, `setAuto`) grinds a spare stone as it drops, in
-  `findStone`, on the same luck; soul, dust and chisels stand in the
-  board's header with the one next thing to do (`NextStep`); a stone found
-  in a climb is said in a toast (`watchStones`); and on a phone the card
-  is a sheet at the foot of the page while something is picked
-  (`.pg-cardwrap`), so a new card goes inside it. The page
+  it lands (`keepVision`, `visionCost`), and the page's panel shows it on the
+  board to lay or let go (`takeVision`); it only ever sets stones, and a crossing
+  keeps its kind. The bot uses `botPenta`, never the UI. The page is "the board is the page"
+  (the owner's pick of a UI expert's design, 2026-12-16; the owner: the Pentagram is a "click to upgrade" feature,
+  nobody wants to weigh shards): no tabs. The board with what it gives, one panel for whatever is picked, and the
+  pouch. What is tapped is the thing itself: a place, a dark line (a mark at its middle, whose panel lists every way
+  to light it, `lineFixes`: a new way to light a line is a row there), the eye in the middle (the pacts), a stone of
+  the pouch. Every change is shown on the board before it is made (`previewOf`: the board drawn from a copy, lines
+  gained and lost and the places that change marked over it, the figures it moves in the readout and in the panel's
+  lines, `moves`): a new action that changes the board gets a preview there. A stone has one mark, "better" (`betterOf`:
+  the best stone for an empty place, `emptyFills`; a sure step up, `stepUps`; or a Set that lights more lines,
+  `lightsAt`, a search a stone, so the store weighs a few a frame, `pentaLights`, `stepMarks`), and one button, Set:
+  the game picks the way in (`putWay`, `put`: a Set, or a graft over its own kind where the board is worth more with
+  the old shards kept), and "Set all" does every better stone at once (`putBetter`). Hovering a stone says what it
+  does and what it is to the board (a tip); its panel says only what setting it would change. Never bring a choice of
+  shards, a graft button or transmuting back to the page; recutting and carving live in a dark line's panel. Stones
+  that are no better anywhere and light no line are the pouch's spare group, ground at one press with one undo
+  (`grindStones`, `undoGrind`), and its switch (`p.auto`, `setAuto`) grinds such stones as they drop, in `findStone`,
+  on the same luck (never one that would light a line). With nothing picked the panel lists what there is to do
+  (`IdleCard`), only "Set all" loud. A stone found in a climb is said in a toast (`watchStones`). On a phone the
+  board stays put at the top with the readout beside it, sized from the page's height (`--pgb`), the pouch scrolls
+  under it and the panel is a sheet at the foot that never covers the board (`.pg-cardwrap`), so a new panel goes
+  inside it. The page
   (`src/ui/UpgradesPentagram.tsx`) follows the owner's design page: the
   board is pixel art on one small canvas (`src/render/pentagram.ts`, 240
   art pixels square, 20 frames a second and only while the page is open),

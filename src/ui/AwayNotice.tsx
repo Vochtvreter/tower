@@ -124,7 +124,7 @@ export function AwayNotice() {
       )}
       {(a.stones ?? 0) > 0 && (
         <div class="away-trophies">
-          <span {...tipProps('Stones', `Found for the Pentagram while you were away. The pouch holds ${POUCH_CAP}: with it full, a stone in the junk box or a spare one is ground to dust to make room for a better one, else the one found.${hero(game).penta?.auto ? ' Spare stones are ground as they drop (the pouch\'s Auto-grind).' : ''}`)}>
+          <span {...tipProps('Stones', `Found for the Pentagram while you were away. The pouch holds ${POUCH_CAP}: with it full, a spare stone is ground to dust to make room for a better one, else the one found.${hero(game).penta?.auto ? ' Spare stones are ground as they drop (the pouch\'s switch).' : ''}`)}>
             {a.stones === 1 ? '1 stone' : `${fmt(a.stones!)} stones`} for the Pentagram
             {(a.ground ?? 0) > 0 && ` (${a.ground === 1 ? '1 spare stone' : `${fmt(a.ground!)} spare stones`} ground to dust${hero(game).penta?.auto ? '' : ': the pouch was full'})`}
           </span>

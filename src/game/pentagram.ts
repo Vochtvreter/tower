@@ -724,9 +724,15 @@ export function findStone(p: Penta, tier: number): { stone: Stone | null; ground
   const stone = cutStone(p, kinds[Math.floor(randOf(p) * kinds.length)], tier);
   p.rev++;
   // The player's switch (`setAuto`): a stone that is spare as it drops is ground on the spot, the pouch full or not.
+  // A stone whose Set would light a line is kept too (`lightsAt`: one stone's search, only with the switch on).
   if (p.auto && isSpare(p, stone)) {
-    p.dust += grindOf(tier);
-    return { stone: null, ground: true };
+    p.stones.push(stone);
+    const lights = lightsAt(p, stone.id) >= 0;
+    p.stones.pop();
+    if (!lights) {
+      p.dust += grindOf(tier);
+      return { stone: null, ground: true };
+    }
   }
   if (pouchOf(p).length < POUCH_CAP) {
     p.stones.push(stone);
@@ -831,6 +837,8 @@ export function undoGrind(p: Penta): boolean {
   const dust = back.reduce((n, s) => n + grindOf(s.tier), 0);
   if (p.dust < dust) return false;
   p.dust -= dust;
+  // Back in the pouch proper: the page has no junk box to take them out of.
+  for (const s of back) delete s.junk;
   p.stones.push(...back);
   delete p.ground;
   changed(p);
@@ -1207,6 +1215,58 @@ export function junkSpare(p: Penta): number {
   for (const s of spare) s.junk = true;
   if (spare.length) changed(p);
   return spare.length;
+}
+
+/**
+ * The better way to put a stone from the pouch into a place, and the board after it (a copy): a Set (free, the stone
+ * comes with its own shards and what sat there goes back to the pouch), or, where a graft is allowed and paid for,
+ * the graft when the board is worth more with the old stone's shards kept (`boardWorth`). The page shows one button
+ * and the game picks the way (the owner's call, 2026-12-16: nobody wants to weigh shards). Null when it cannot go there.
+ */
+export function putWay(p: Penta, place: number, id: number): { graft: boolean; cost: number; after: Penta } | null {
+  if (placeOf(p, id) >= 0 || setProblem(p, place, id)) return null;
+  const set = structuredClone(p);
+  setStone(set, place, id);
+  // A graft uses the old stone up: over another kind that is a stat given away for good, so such a stone is only ever set.
+  if (graftProblem(p, place, id) || stoneById(p, p.board[place])?.kind !== stoneById(p, id)?.kind) return { graft: false, cost: 0, after: set };
+  const grafted = structuredClone(p);
+  graft(grafted, place, id);
+  if (boardWorth(grafted).worth > boardWorth(set).worth + 1e-9) return { graft: true, cost: graftCost(stoneById(p, id)!), after: grafted };
+  return { graft: false, cost: 0, after: set };
+}
+
+/** Put a stone from the pouch into a place the better way (`putWay`). */
+export function put(p: Penta, place: number, id: number): boolean {
+  const way = putWay(p, place, id);
+  if (!way) return false;
+  return way.graft ? graft(p, place, id) : setStone(p, place, id);
+}
+
+/**
+ * Every better stone put in at one press: the best stone into each empty place, each sure step up the better way
+ * (`putWay`; a graft the dust cannot pay becomes a Set when the board is still worth more), then each Set the page
+ * found to light more lines (`lights`: a stone's id and its place, from `lightsAt`), checked again as the board
+ * changes. Returns how many stones went in.
+ */
+export function putBetter(p: Penta, lights: Iterable<readonly [number, number]> = []): number {
+  let n = setFills(p);
+  for (const { place, id } of stepUps(p)) {
+    const way = putWay(p, place, id);
+    if (!way || boardWorth(way.after).worth <= boardWorth(p).worth + 1e-9) continue;
+    if (way.graft ? graft(p, place, id) : setStone(p, place, id)) n++;
+  }
+  for (const [id, place] of lights) {
+    if (place < 0 || placeOf(p, id) >= 0 || setProblem(p, place, id)) continue;
+    if (litAfterSet(p, place, id) > litCount(p) && setStone(p, place, id)) n++;
+  }
+  return n;
+}
+
+/** Grind these stones of the pouch to dust at once (through the junk box, so the one undo covers them). Returns the dust. */
+export function grindStones(p: Penta, ids: number[]): number {
+  let any = false;
+  for (const id of ids) any = setJunk(p, id, true) || any;
+  return any ? grindJunk(p) : 0;
 }
 
 /* ------------------------------------------------------------------ */

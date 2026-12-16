@@ -61,7 +61,7 @@ import {
 import { EMPTY_BOARD_SINCE, migrateSave } from './save';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed, tickPact } from './combat';
-import { carve, emptyFills, isSpare, lightsAt, lineFixes, setAuto, setFills, bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, afterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
+import { carve, put, putWay, putBetter, grindStones, emptyFills, isSpare, lightsAt, lineFixes, setAuto, setFills, bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, afterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, Penta, Stone } from './types';
 
 /** A climber before or after the win; after it, with a stone in every place unless `empty` (the board as the win gives it). */
@@ -424,6 +424,62 @@ describe('the Pentagram', () => {
     const c = { penta: { ...structuredClone(a), auto: 'yes' as unknown as boolean } } as Parameters<typeof repairPenta>[0];
     repairPenta(c);
     expect(c.penta!.auto).toBeUndefined();
+  });
+
+  it('puts a stone in the better way: a graft where its own shards would darken the board, a Set where they would not', () => {
+    const p = fullPenta(9);
+    allLit(p);
+    const old = stoneById(p, p.board[0])!;
+    // A higher tier with shards that match nothing: set, it would darken its four lines; grafted, all stay lit.
+    const clash: Stone = { id: p.next++, kind: old.kind, tier: old.tier + 1, shards: [1, 2, 3, 4] };
+    p.stones.push(clash);
+    p.dust = 0;
+    // No dust: a Set is the only way.
+    expect(putWay(p, 0, clash.id)).toMatchObject({ graft: false, cost: 0 });
+    p.dust = 100;
+    const way = putWay(p, 0, clash.id)!;
+    expect(way).toMatchObject({ graft: true, cost: graftCost(clash) });
+    expect(litCount(way.after)).toBe(LINES.length);
+    // The copy is a copy: nothing moved on the board yet.
+    expect(p.board[0]).toBe(old.id);
+    expect(put(p, 0, clash.id)).toBe(true);
+    expect(p.board[0]).toBe(clash.id);
+    expect(litCount(p)).toBe(LINES.length);
+    expect(p.dust).toBe(100 - graftCost(clash));
+    // The same colours at a higher tier: the free Set is as good, so it is the way, and the old stone is kept.
+    const same: Stone = { id: p.next++, kind: old.kind, tier: clash.tier + 1, shards: [0, 0, 0, 0] };
+    p.stones.push(same);
+    expect(putWay(p, 0, same.id)).toMatchObject({ graft: false, cost: 0 });
+    expect(put(p, 0, same.id)).toBe(true);
+    expect(pouchOf(p)).toContain(clash);
+    // A stone on the board, or one that does not fit, has no way.
+    expect(putWay(p, 1, same.id)).toBeNull();
+  });
+
+  it('puts every better stone in at one press, and grinds a handful with one undo', () => {
+    const p = newPenta(3);
+    const add = (kind: Stone['kind'], tier: number, shards = [0, 0, 0, 0]) => {
+      const s: Stone = { id: p.next++, kind, tier, shards };
+      p.stones.push(s);
+      return s;
+    };
+    add('hour', 1);
+    add('heart', 1);
+    expect(putBetter(p)).toBe(2);
+    const up = add('hour', 2, [1, 2, 3, 4]);
+    p.dust = 100;
+    expect(putBetter(p)).toBe(1);
+    expect(p.board[0]).toBe(up.id);
+    expect(putBetter(p)).toBe(0);
+    const spare = [add('hour', 1), add('hour', 1)];
+    const dust = p.dust;
+    expect(grindStones(p, spare.map((x) => x.id))).toBe(2 * grindOf(1));
+    expect(pouchOf(p)).not.toContain(spare[0]);
+    expect(undoGrind(p)).toBe(true);
+    expect(p.dust).toBe(dust);
+    expect(pouchOf(p).length).toBe(2);
+    expect(pouchOf(p).some((x) => x.junk)).toBe(false);
+    expect(grindStones(p, [])).toBe(0);
   });
 
   it('fills every empty place with the best stone that fits it', () => {
