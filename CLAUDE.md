@@ -126,7 +126,9 @@ move its lasting rules into this file and `README.md`.
   wall and none falling by itself (the owner's rule, 2026-12-16: a keystone
   helps, it does not unlock; each phase is tougher than the last, `tough`
   and `blow` in `FINAL_PHASES`, and the pressures without a keystone grow
-  slowly: never make one a hard stop again). Rerun it after changing the boss's dials
+  slowly: never make one a hard stop again; the Echo's `guard` is a fifth so
+  the win waits for Stillness, which set two's pins need: after changing
+  when the boss falls, run the whole `npm run pacing`, not `--only hunt`). Rerun it after changing the boss's dials
   (`FINAL_*`, `TOLL_*`, `final.boss.*`, `final.phase.*`), the perks or the
   gear's top.
 - `node scripts/hunt.cjs` plays the grind from the Needle's fall to the

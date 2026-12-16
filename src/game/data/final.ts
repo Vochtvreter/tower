@@ -98,6 +98,9 @@ export let FINAL_ECHO = 0.02;
  * Share of the climber's damage that bites in a later phase without its keystone: half (the owner's call,
  * 2026-12-16: a keystone helps, it does not unlock; at a tenth each phase was a wall, and the one after it fell
  * by itself). A row of the phases' table may have its own (`final.phase.<id>.guard`).
+ * The Echo's is a fifth: at a half the bot won a keystone short, two to three hours sooner, and came to the Blood
+ * Moon with fewer trainings, which broke set two's pins (Spellwright Blood Spire +42%). A climber without Stillness
+ * still gets into the Echo, and further with every hour; the win waits for Stillness or a good deal more power.
  */
 const FINAL_GUARD = 0.5;
 
@@ -127,10 +130,10 @@ export interface FinalPhase {
 /** The five phases, first to last. Each lasts an even share of the boss's health. */
 export const FINAL_PHASES: FinalPhase[] = [
   { id: 'toll', name: 'The Toll', tower: 'crooked', text: 'Slow, heavy blows. Each toll stuns you and shakes you harder than the last, shield or no shield.', keystone: 'unshaken', guard: 1, tough: 1.3, blow: 1 },
-  { id: 'venom', name: 'Venom', tower: 'fangs', text: 'Every blow lays on poison, each stack stronger than the last, nothing heals or wards it off, and your blows bite half as deep.', keystone: 'clean', guard: FINAL_GUARD, tough: 2.3, blow: 1.1, rule: 'stacking' },
-  { id: 'tide', name: 'The Tide', tower: 'beacon', text: 'It mends faster with every blow it strikes unless it is seared, and your blows bite half as deep.', keystone: 'rending', guard: FINAL_GUARD, tough: 3.3, blow: 1.2, rule: 'mending' },
-  { id: 'weighing', name: 'The Weighing', tower: 'ziggurat', text: 'Your stats are tipped as in the Ziggurat, your blows bite half as deep, and each of its blows blunts them more.', keystone: 'unweighed', guard: FINAL_GUARD, tough: 4.2, blow: 1.3, rule: 'weighing' },
-  { id: 'echo', name: 'The Echo', tower: 'needle', text: 'Every blow sounds again, louder each time, and your blows bite half as deep.', keystone: 'stillness', guard: FINAL_GUARD, tough: 5, blow: 1.4 },
+  { id: 'venom', name: 'Venom', tower: 'fangs', text: 'Every blow lays on poison, each stack stronger than the last, nothing heals or wards it off, and your blows bite half as deep.', keystone: 'clean', guard: FINAL_GUARD, tough: 2.4, blow: 1.1, rule: 'stacking' },
+  { id: 'tide', name: 'The Tide', tower: 'beacon', text: 'It mends faster with every blow it strikes unless it is seared, and your blows bite half as deep.', keystone: 'rending', guard: FINAL_GUARD, tough: 3.5, blow: 1.2, rule: 'mending' },
+  { id: 'weighing', name: 'The Weighing', tower: 'ziggurat', text: 'Your stats are tipped as in the Ziggurat, your blows bite half as deep, and each of its blows blunts them more.', keystone: 'unweighed', guard: FINAL_GUARD, tough: 4.6, blow: 1.3, rule: 'weighing' },
+  { id: 'echo', name: 'The Echo', tower: 'needle', text: 'Every blow sounds again, louder each time, and your blows bite a fifth as deep.', keystone: 'stillness', guard: 0.2, tough: 5.7, blow: 1.4 },
 ];
 
 /** This module's single-number tuning constants, for `SCALAR_DIALS` (only the module that declares one can set it). */
