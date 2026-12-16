@@ -335,8 +335,10 @@ export const ui = {
     sort: MeditationSort;
     /** Which kind of row the answer's list shows. */
     show: 'all' | WeighKind;
-    /** The answer as a list, a path of the next steps, or a tree of the best first steps. */
-    view: 'list' | 'path' | 'tree';
+    /** The answer as the path of the next steps with everything else under it, or as a tree of the best first steps. */
+    view: 'path' | 'tree';
+    /** The alteration armed by a first press on the answer (its row's key, or the path's "buy every ready step"): the second press buys. */
+    armed: string | null;
     /** The step picked on the tree, said in full. */
     pick: number | null;
     /** The list also shows the rows with no significant impact (folded into one line otherwise). */

@@ -28,9 +28,12 @@ often to spend is worth more. Later, upgrades will make the window longer.
 
 ## Requirements
 
-- **A1 (Must)** Earnings are full while away for less than
-  `AWAY_FULL_HOURS` (2), fall evenly to nothing at `AWAY_CAP_HOURS` (4),
-  and are nothing past it. One rule, `earnRate(g)` in `src/game/away.ts`,
+- **A1 (Must)** Earnings are full through the grace (`AWAY_GRACE_MINUTES`,
+  10), then `AWAY_SHARE` (a half) of play's while away for less than
+  `AWAY_FULL_HOURS` (2), fall evenly from there to nothing at
+  `AWAY_CAP_HOURS` (4), and are nothing past it. *Until 2026-12-16 they
+  were full up to the full window; the owner had the share added: a night
+  away brought seven levels at once, and sleeping beat a warp.* One rule, `earnRate(g)` in `src/game/away.ts`,
   and every earning reads it: `gainXp`, a kill's gold, the chest, the
   climb's reward, `dropMaterials`.
 - **A2 (Must)** Past the cap the climber keeps climbing (owner): climbs,
@@ -208,3 +211,18 @@ A night and a day away now buy 1 to 3 levels in the Ziggurat, against 6 to
   An eight-hour absence at a Needle-door save takes about 0.9 s to pay,
   where eight climbs took 0.25 s; a stretch whose first eight climbs all
   clear plays no more.
+- 2026-12-16: the share (`AWAY_SHARE`, 0.5; the owner's pick of four options
+  on the idle audit: coming back to a pile of upgrades "defeats the purpose
+  of earning your climb" and takes power from the warp). After the grace a
+  climber alone earns half of play's, and the window fades that as before
+  (`rateAfter`, `earningSeconds`; the game closed is paid by the same
+  rule). The notice says the share on every return and the Handbook states
+  it. Nine hours away, from the audit's bot saves, with what came in spent
+  on levels (full / half / a third): Knight mid tower II 9 to 17 / 14 / 13,
+  Knight mid tower IV 21 to 27 / 24 / 23, Spellwright mid tower IV 22 to 29 /
+  26 / 25, Knight mid tower V 26 to 29 / 28 / 27, Knight at tower VIII's
+  door 43 to 46 / 45 / 44. What it costs on the calendar is in
+  `pacing.md`'s log. A visible tab with no input for ten minutes earns the
+  share too (A4): telling a watcher from a sleeper would let a tab left
+  open overnight earn in full. Not rerun: `npm run pacing` and `npm run
+  balance` (the bot is never away, so game-time pacing does not read it).

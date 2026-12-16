@@ -121,9 +121,12 @@ move its lasting rules into this file and `README.md`.
   Needle falls, with every gear rank, with the Hunt's whole tree, with the
   keystones alone and with each one left out (`--class`, `--seeds`,
   `--attempts`, `--set`). `--ladder 0.1,3,10,20` adds the share of its
-  health taken with the first k keystones at those hours of hunting: each
-  keystone should carry a climber about a phase and none should be
-  skippable. Rerun it after changing the boss's dials
+  health taken with the first k keystones at those hours of hunting: the
+  share should rise with every keystone and every hour, with no phase a
+  wall and none falling by itself (the owner's rule, 2026-12-16: a keystone
+  helps, it does not unlock; each phase is tougher than the last, `tough`
+  and `blow` in `FINAL_PHASES`, and the pressures without a keystone grow
+  slowly: never make one a hard stop again). Rerun it after changing the boss's dials
   (`FINAL_*`, `TOLL_*`, `final.boss.*`, `final.phase.*`), the perks or the
   gear's top.
 - `node scripts/hunt.cjs` plays the grind from the Needle's fall to the
@@ -530,9 +533,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`botFeedsRift`): what is spare could still have paid for a later band
   (`UP_PAY`), so the report measures it beside the plain journeys, and
   `scripts/calendar.cjs` counts the warps each kind of player gets.
-- Time away (`docs/specs/idle.md`): a climber left alone earns in full for
-  `AWAY_FULL_HOURS`, then less, and nothing from `AWAY_CAP_HOURS` on, and
-  keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every
+- Time away (`docs/specs/idle.md`): a climber left alone earns as play does
+  for `AWAY_GRACE_MINUTES`, then `AWAY_SHARE` of it (a half; the owner's
+  call, 2026-12-16: a night away is a step, never a pile of levels, and the
+  warp is the fast way to power: do not raise what time away pays without
+  asking) up to `AWAY_FULL_HOURS`, then less, and nothing from
+  `AWAY_CAP_HOURS` on, and keeps climbing. `earnRate(g)` in `src/game/away.ts` is the one rule; every
   earning goes through `earn` (experience, gold) or `keep` (drops), so a new
   kind of earning must too. The window is the climber's (`awayWindow(save)`
   reads the climber the save plays) and grows `AWAY_TOWER_HOURS` for each
@@ -616,11 +622,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   four stats and the goal's own boon, `searchIds`). The search generators only
   ask for climbs and never play one, so tests feed them made-up tallies;
   every want says why it is played (`Why`, and its `upgrade`), which is what
-  the screen puts into words. The answer is one list (point moves and
-  upgrades, each with impact, wait and value), sorted by the player (best
-  value, soonest, biggest; `ui.meditation.sort`) and narrowed by kind
-  (`show`); every row is weighed alone against the climber now, which is
-  what keeps any order honest. Impact is a percentage of the climber now,
+  the screen puts into words. The answer opens on the path (below) and
+  under it everything else as rows (point moves and upgrades, each with its
+  impact, wait and price), sorted by the player (best value, soonest,
+  biggest; `ui.meditation.sort`) and narrowed by kind (`show`); every such
+  row is weighed alone against the climber now, which is what keeps any
+  order honest. Impact is a percentage of the climber now,
   and a row surely under `SMALL` (5%) says "no significant impact" (owner's
   call, after rows judged on ten climbs showed upgrades losing floors):
   never show a gain as a figure it is not sure of, and never drop a real
@@ -638,14 +645,27 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the point. `src/meditating.ts` plays them on its own pool
   of forecast workers and keeps a log of every batch; the screen replays that
   log at a pace the eye can follow (`SHOW_SECONDS`), so what it shows is what
-  the search looked at, in order. The answer is a suggestion: "Show" opens
-  the Upgrades window on the upgrade, "Use" places the points (and opens the
-  Character page); it never buys or applies itself. The last answer is kept
+  the search looked at, in order. The answer is bought from (the owner's call,
+  2026-12-16, `docs/specs/meditation-path.md`, "Buying"): a row or the
+  path's next step the climber can pay for has Buy, and one button buys
+  every step of the path that is ready, in its order. A press buys exactly
+  what the row names, trainings included, all or nothing, through `purchase`
+  in `upgrades.ts` (the player's own actions; a test holds it equal to
+  `buyImagined`); an alteration takes two presses, as on the Skills page
+  (`ui.meditation.armed`); "Use" places the points in place. Nothing is ever
+  bought without a press, and meditating stays free. A bought row stays
+  where it stood; the other rows' prices and waits are worked out again
+  from what is held, and a gain weighed before the buy is marked "~". A
+  press on the rest of a row is "Show": it opens the Upgrades window on the
+  upgrade. The last answer is kept
   for the page's life (`kept`, not in the save) with the climber as it was,
   so meditating again shows it and what was bought since (`changedSince`).
-  The answer can also be shown as a path or a tree (`ui.meditation.view`,
-  `docs/specs/meditation-path.md`), weighed only when its tab is tapped and
-  only while the answer still fits the climber (`planProblem`): the path is
+  The path is part of the answer and the tree its other view
+  (`ui.meditation.view`, `docs/specs/meditation-path.md`): the path is
+  weighed as soon as the search ends, while the screen is still replaying
+  it, the tree only when its tab is tapped, and both only while the answer
+  still fits the climber (`planProblem`; with no path, the rows stand
+  alone): the path is
   the best step by value, then the best with it bought **and paid**
   (`buyImagined`, held equal to buying by a test) after waiting for it at
   the pace of the climber before (`earn`), up to `PATH_STEPS`; the tree grows
@@ -849,7 +869,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   width alone a 669x951 folding phone was 634 tall and its menus took half
   the screen), the stage `PORTRAIT_STAGE_H` tall with the room at
   `PORTRAIT_ROOM_ZOOM` (half size; both grow with a wider column, up to
-  `PORTRAIT_ROOM_ZOOM_MAX`) and the panel scrolling under it. Menus there
+  `PORTRAIT_ROOM_ZOOM_MAX`) and the panel scrolling under it. A new game
+  there opens on the room, with the start button and how the game goes
+  (`pickClass`), and the map key is closed until asked for and lies along
+  the ground, in place of the tower's rule tag while open: nothing may
+  stand over the tower (the owner: "too cluttered"). Menus there
   stay short (the owner's call): the Upgrades window's header, page icons
   and forecast are three rows, about a quarter of a phone's height, and a
   page's tabs share one row; measure before adding a row to them. Its styles are all under `.portrait` in

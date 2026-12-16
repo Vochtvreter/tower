@@ -456,7 +456,7 @@ that help reach it, ordered, each with how much it does. Their decisions:
   tap starts. Nothing else is set up (owner, later the same day: "it should
   look at our character as it is and keep all parameters into account"): no
   depth, nothing left out, nothing kept back. The last goal used is lit, and
-  "Last list" opens the kept answer.
+  "Last answer" opens the kept answer.
 - **Narrowing is on the answer**: chips for All, Points, Level, Skills, Gear
   and Tiers with how many rows each has.
 - **The tower is part of the answer, not the setup.** For XP and gold,

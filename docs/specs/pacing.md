@@ -838,3 +838,14 @@ with S2, not after it.
   grind from the Needle to the final boss (`scripts/hunt.cjs --seeds 3`):
   Knight 24.3 / 23.3 / 25.4 h, Spellwright 22.9 / 21.8 / 22.6 h (was 19.8
   / 21.9 / 22.9 and 20.9 / 20.6 / 21.3).
+- 2026-12-16: time away earns a half (`AWAY_SHARE`, `idle.md`), the owner's
+  call. Days to clear I / II / III / IV / V, `node scripts/calendar.cjs`
+  (2 seeds a class, rift fed), before and after, Knight then Spellwright:
+  marathon 0.0 / 0.2 / 0.4 / 1.0 / 1.6 to 1.8 and 1.1 to 1.2 for V; engaged
+  V at 2.1 to 3.3 and 1.5 to 2.5; casual 4.5 to 7.0 and 3.8 to 5.3; evening
+  7.0 to 10.5 and 5.5 to 9.0; sitdown 6.0 to 9.0 and 5.5 to 7.5. So a
+  player who is mostly away takes about half again as long over set one.
+  At a third (`AWAY_SHARE` 0.33) it was nearly twice as long (casual 8.5
+  and 7.0, evening 13 and 11.5). The "biggest return" column cannot judge
+  this: it reads 0.83 for nearly every player at every share, since the
+  first night clears most of the first tower's six floors.

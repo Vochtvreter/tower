@@ -1,8 +1,8 @@
 /**
  * Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers:
  * finds the tower, weighs everything there, logs every batch for the meditation screen to
- * replay, keeps the last answer, weighs a path or a tree of upgrades from it when asked,
- * and holds that screen's actions.
+ * replay, keeps the last answer, weighs the path from it as soon as it is found and the tree when
+ * asked, and holds that screen's actions, buying from the answer among them.
  */
 
 import ForecastWorker from './forecast.worker?worker';
@@ -11,9 +11,9 @@ import { FORECAST_BATCH, buildKey, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
 import { MEDITATION_SCALE, PATH_STEPS, TREE_WIDTH, emptyTree, finishTree, goalFigure, goalScore, incomeOf, meditationTowers, pathDone, rowsSoFar, searchBudget, searchPoints, searchTree, searchUpgrades, stepsOf, tryKey } from './game/optimize';
 import type { Goal, ListPlan, PlanResult, Points, SearchResult, SearchStep, TreeNode, TreeResult, UpgradeRow, Why } from './game/optimize';
-import { WEIGH_ALL, WEIGH_HUNT, applyBuild, seePacts, changedSince, costOf, hero, holdings, huntProblem, isAttempt, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
-import type { Income, Upgrade, WeighKind } from './game/sim';
-import type { Build, Character, Save } from './game/types';
+import { WEIGH_ALL, WEIGH_HUNT, applyBuild, seePacts, changedSince, costOf, imagine, purchase, purchaseProblem, hero, holdings, huntProblem, isAttempt, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
+import type { Cost, Income, Upgrade, WeighKind } from './game/sim';
+import type { Build, Character, Game, Save } from './game/types';
 import { TOWER_ORDER } from './game/data';
 import { act, closeUpgrades, doRetreat, game, notifySoon, openUpgrades, toast, ui, whenBackAtGate } from './store';
 import { atFrameEnd } from './drawnFrame';
@@ -597,7 +597,7 @@ export function stopMeditation(): void {
 export function planProblem(): string | null {
   const k = keptHere();
   if (!k) return 'Meditate first.';
-  if (k.config.goal === 'boss') return 'A path is weighed from what one climb brings, and what the Unsealed takes comes from hunts in several towers: use the list.';
+  if (k.config.goal === 'boss') return 'A path is weighed from what one climb brings, and what the Unsealed takes comes from hunts in several towers: the rows below are each weighed on their own.';
   if (!k.answer.income || !k.answer.rows.some((r) => r.better)) return 'Nothing here is surely worth buying, so there is no path to follow.';
   const since = sinceKept(k);
   if (since.bought.length || since.points) return 'The climber has changed since: meditate again.';
@@ -708,7 +708,8 @@ export function onPath(): OnPath | null {
   if (!k || !f) return null;
   const ids = stepsOf(f.tree, f.branch);
   const { done, off } = pathDone(f.tree, ids, k.save, hero(game));
-  return { ...f, steps: ids.map((i) => f.tree.nodes[i]), done, off };
+  // A path walked to its end is done, not left: what is bought after it is no step astray.
+  return { ...f, steps: ids.map((i) => f.tree.nodes[i]), done, off: off && done < ids.length };
 }
 
 /** The next upgrade on the path followed, for the Upgrades window to mark; none when it is done or left. */
@@ -809,7 +810,7 @@ export function openMeditation(): void {
     // Noted on the climber, so the gate stops pointing at it (ux T10: `meditationInvites`).
     const c = hero(game);
     if (!c.firsts?.includes(MEDITATED)) c.firsts = [...(c.firsts ?? []), MEDITATED];
-    ui.meditation = { screen: k && !stale(k) ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: last?.sort ?? 'value', show: 'all', view: k && followed(k) ? 'path' : 'list', pick: null };
+    ui.meditation = { screen: k && !stale(k) ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: last?.sort ?? 'value', show: 'all', view: 'path', pick: null, armed: null };
     ui.tip = null;
   });
 }
@@ -840,21 +841,26 @@ export function closesToAnswer(): boolean {
 }
 
 /** Close the eyes: meditate for a goal, on the climber as they are; then, if asked, weigh a path or tree on the answer. */
-export function beginMeditation(goal: Goal, then: 'list' | PlanKind = 'list'): void {
+export function beginMeditation(goal: Goal, then: PlanKind = 'path'): void {
   act(() => {
     const u = ui.meditation;
     if (!u) return;
     u.goal = goal;
     u.screen = 'run';
     u.show = 'all';
-    u.view = 'list';
+    u.view = 'path';
     u.pick = null;
+    u.armed = null;
     const ok = startMeditation({ goal }, () => {
       act(() => {
         if (ui.meditation) ui.meditation.screen = 'done';
       });
-      // Asked from a path or tree: weigh it again on the fresh answer.
-      if (then !== 'list' && meditation?.result) showMeditationView(then);
+      if (!meditation?.result) return;
+      // The path is part of the answer (the owner's pick, 2026-12-16: the answer opens on it): it is weighed at once,
+      // while the screen is still showing the search, and the screen waits for it only if it catches up first.
+      if (!planProblem() && ui.meditation) startPlanning('path', () => notifySoon());
+      // Asked from the tree: weigh it again on the fresh answer.
+      if (then === 'tree') showMeditationView('tree');
     });
     // It could not start (`meditationProblem`): the goals stay, and say why.
     if (!ok) u.screen = 'config';
@@ -881,6 +887,8 @@ export function wakeMeditation(): void {
     const u = ui.meditation;
     if (planning && !planning.done) {
       wakePlanning();
+      // Woken while the search was still being shown: the screen goes straight to the answer.
+      if (meditation) meditation.hurried = true;
       if (u) u.screen = meditation?.result ? 'done' : 'kept';
       return;
     }
@@ -894,15 +902,17 @@ export function wakeMeditation(): void {
  * weighed is weighed now (the climb waits on), if the answer still fits the
  * climber; one weighed already is shown as it is.
  */
-export function showMeditationView(view: 'list' | PlanKind): void {
+export function showMeditationView(view: PlanKind): void {
   act(() => {
     const u = ui.meditation;
     if (!u) return;
     u.view = view;
     u.pick = null;
-    if (view === 'list') return;
+    u.armed = null;
     const k = keptHere();
     if (!k || k[view] || (view === 'path' && k.follow) || planProblem()) return;
+    // The answer's own path is still being weighed: the tree waits for it (one pool of workers at a time).
+    if (planning && !planning.done) wakePlanning();
     const back = u.screen;
     u.screen = 'run';
     const ok = startPlanning(view, () =>
@@ -952,16 +962,105 @@ export function riseFromMeditation(): void {
 }
 
 /**
- * Place the points as the meditation found them, as the player asked (points
- * move freely, so it can be undone), and show them on the Upgrades window's
- * Character page, where it says what this changed.
+ * Place the points as the meditation found them, as the player asked (points move freely, so it can be undone),
+ * without getting up: the path ticks its step and the Character page shows them when it is next opened.
  */
-export function useMeditationPoints(): void {
+export function placeMeditationPoints(): void {
   const points = (meditation?.result ?? keptHere()?.answer)?.points;
   if (!points) return;
-  riseInto(() => {
-    openUpgrades('char');
-    act(() => void applyBuild(game, { points: { ...points.points } }));
+  act(() => {
+    if (ui.meditation) ui.meditation.armed = null;
+    if (!applyBuild(game, { points: { ...points.points } })) toast('The points could not be placed.');
+  });
+}
+
+/* ---- buying from the answer (the owner's call, 2026-12-16: a press buys; nothing is bought without one) ---- */
+
+/** Whether an upgrade can be bought from the answer now: what the climber holds pays all of it. */
+export function canBuy(up: Upgrade): boolean {
+  return purchaseProblem(game, up) === null;
+}
+
+/**
+ * Buy an upgrade from the answer, on the player's press, by the game's own rule (`purchase`: all of it, trainings
+ * included, or nothing). An alteration takes two presses, as on the Skills page: the first arms it under `key` (the
+ * row says what it will do and that it is for good), the second buys.
+ */
+export function buyFromMeditation(up: Upgrade, key: string): void {
+  act(() => {
+    const u = ui.meditation;
+    if (!u) return;
+    if (up.kind === 'alter' && u.armed !== key) {
+      u.armed = key;
+      return;
+    }
+    u.armed = null;
+    const why = purchase(game, up);
+    if (why) toast(why);
+  });
+}
+
+/** Put away the alteration armed on the answer. */
+export function disarmMeditation(): void {
+  if (ui.meditation?.armed) act(() => void (ui.meditation && (ui.meditation.armed = null)));
+}
+
+/** A step of the path followed that is still to do: what it costs with the steps before it bought, and whether it is ready. */
+export interface StepPlan {
+  /** Its price once every step before it is bought and paid; null for the point move, which is free. */
+  cost: Cost | null;
+  /** It, and every step before it, can be paid now, in order, from what the climber holds. */
+  ready: boolean;
+}
+
+/**
+ * The steps of the path not yet done, each with its price after the steps before it (a training is dearer after
+ * another) and whether what the climber holds pays for all of them up to it, in order: played on a copy of the
+ * save by the game's own buying. Nothing is ready off the path.
+ */
+export function stepPlans(on: OnPath): StepPlan[] {
+  const copy: Game = { save: JSON.parse(JSON.stringify({ ...game.save, climbs: [] })) as Save, run: null };
+  let ready = !on.off;
+  return on.steps.slice(on.done).map((n) => {
+    if (!n.up) return { cost: null, ready };
+    const cost = costOf(n.up, hero(copy));
+    // Past the first step that cannot be paid, the rest are priced as if it had been (imagined bought, unpaid).
+    if (ready && purchase(copy, n.up) !== null) ready = false;
+    if (!ready) imagine(copy.save, n.up);
+    return { cost, ready };
+  });
+}
+
+/** The key the "buy every ready step" button is armed under. */
+export const ALL_READY = 'all-ready';
+
+/**
+ * Buy every step of the path that is ready, in the path's order, on one press: the order each was weighed in, so
+ * the steps after stay true. With an alteration among them it takes a second press, as buying it alone does.
+ */
+export function buyReadySteps(): void {
+  act(() => {
+    const u = ui.meditation;
+    const on = onPath();
+    if (!u || !on) return;
+    const plans = stepPlans(on);
+    const steps = on.steps.slice(on.done).filter((_, i) => plans[i].ready);
+    if (steps.some((n) => n.up?.kind === 'alter') && u.armed !== ALL_READY) {
+      u.armed = ALL_READY;
+      return;
+    }
+    u.armed = null;
+    for (const n of steps) {
+      if (!n.up) {
+        if (n.points) applyBuild(game, { points: { ...n.points } });
+        continue;
+      }
+      const why = purchase(game, n.up);
+      if (why) {
+        toast(why);
+        return;
+      }
+    }
   });
 }
 

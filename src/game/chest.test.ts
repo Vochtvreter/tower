@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BELLOWS_STEP, CHEST_BONUS, CHEST_JACKPOT, CHEST_ONLY_DRY, CHEST_STONE_KILLS, COLOURS, STILLS, STONE_DROP, SUMMIT, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER } from './data';
 import {
   alchemyOf, beginClimb, bonusesAway, bonusesFor, brew, brewSeconds, buyUpgrade, carve, carveProblem, chestCommons, chestGoldAt, chestWords, chooseClass, dropStone, enterTower, fullPenta, giveBonus, hero, migrateSave,
-  newGame, newPenta, openChest, stills, tickBrews, upgradeCost, upgradeProblem,
+  newGame, newPenta, openChest, potionPowers, potionWords, stills, tickBrews, upgradeCost, upgradeProblem,
 } from './sim';
 import { CHEST_SINCE } from './save';
 import type { ChestLoot, Game } from './types';
@@ -233,6 +233,19 @@ describe('what the chest materials buy', () => {
     g.run!.stoneChance = 0;
     dropStone(g, g.run!, false, false, CHEST_STONE_KILLS);
     expect(g.run!.stoneChance).toBeCloseTo(STONE_DROP * CHEST_STONE_KILLS, 9);
+  });
+
+  it('a Seeker\'s Philter is a drink for drops, and speaks of stones only once there is a Pentagram', () => {
+    const g = climbing('needle');
+    const c = hero(g);
+    expect(potionPowers(c).drops).toBe(0);
+    Object.assign(alchemyOf(c), { active: { seeker: 600 }, rev: 99 });
+    expect(potionPowers(c).drops).toBeCloseTo(0.5, 9);
+    expect(potionPowers(c).stones).toBeCloseTo(0.5, 9);
+    expect(potionWords(c, 'seeker')).toBe('material drops');
+    c.penta = newPenta(1);
+    expect(potionWords(c, 'seeker')).toContain('stones');
+    expect(potionWords(c, 'plenty')).toBe('material drops');
   });
 });
 

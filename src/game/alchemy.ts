@@ -10,7 +10,7 @@ import {
   KNOW_SHELF, MAT_NAME, RESEARCH_BATCH, RESEARCH_SECONDS, RESEARCH_SLOTS, SET_ONE_ORDER, TOWER_MATS, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
   TOWERS, TOWER_ORDER, TOWER_TUNE, floorDepth, rewardSteps, tuningChanges,
 } from './data';
-import type { PotionGives, PotionId } from './data';
+import type { PotionDef, PotionGives, PotionId } from './data';
 import type { Alchemy, Character } from './types';
 
 /** A climber's alchemy, made the first time it is needed. */
@@ -436,9 +436,27 @@ export function potionPowers(c: Pick<Character, 'alchemy'>): PotionPowers {
   const kept = KEPT.get(a);
   if (kept && kept.rev === a.rev && kept.tuning === tuningChanges()) return kept.powers;
   const powers = { ...NO_POTIONS };
-  for (const id of POTION_IDS) if ((a.active[id] ?? 0) > 0) powers[POTIONS[id].gives] += potionShare(c, id);
+  for (const id of POTION_IDS) {
+    if (!((a.active[id] ?? 0) > 0)) continue;
+    const def: PotionDef = POTIONS[id];
+    powers[def.gives] += potionShare(c, id);
+    if (def.also) powers[def.also] += potionShare(c, id);
+  }
   KEPT.set(a, { rev: a.rev, tuning: tuningChanges(), powers });
   return powers;
+}
+
+const GIVES_WORDS: Record<PotionGives, string> = { health: 'health', armor: 'armor', power: 'power', speed: 'speed', skills: 'skill damage', drops: 'material drops', gold: 'gold', xp: 'experience', stones: 'stones from kills' };
+
+/**
+ * What a potion strengthens, in words for this climber, after its share ("+50% ..."). A drink for drops and stones
+ * says nothing of stones until the climber has a Pentagram to set them in (the owner's call: what does not exist
+ * yet is not mentioned).
+ */
+export function potionWords(c: Pick<Character, 'penta'>, id: PotionId): string {
+  const def: PotionDef = POTIONS[id];
+  if (def.gives === 'stones' && def.also) return c.penta ? `${GIVES_WORDS[def.also]}, stones from kills too` : GIVES_WORDS[def.also];
+  return def.also ? `${GIVES_WORDS[def.gives]} and ${GIVES_WORDS[def.also]}` : GIVES_WORDS[def.gives];
 }
 
 /** Put right a stored alchemy: whole numbers, known recipes only, nothing below zero. */

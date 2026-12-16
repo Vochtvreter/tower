@@ -6,6 +6,22 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## Buying from meditation: what is left (2026-12-16)
+
+Built: the answer opens on the path, with Buy on its next step, on every row under it and one button for
+every step that is ready (`docs/specs/meditation-path.md`, "Buying"). Not built or not checked:
+
+- The tree's cards still only have Show and Follow: a branch is bought from by following it.
+- After any buy the tree's tab is shut until the climber meditates again (the answer no longer fits the
+  climber, `planProblem`), where the path keeps counting.
+- With the path bought, "Weigh the next steps" on a save in the Ziggurat answered "nothing here is surely
+  worth buying" while a point move of +11% stood in the rows: the path does not start on a point move alone.
+- A tablet held upright shows the path and only the head of the rows under it; the rows need a scroll.
+- Checked in a cloud browser only (1420x800, 1920x1080, iPhone 13 both ways, 360x780, an iPad upright), on
+  two bot saves (a Spellwright in the Ziggurat, a Knight in the Fangs). Not checked: the boss goal, perks,
+  pacts and stones bought from a row (only the test buys them), a real phone, `scripts/frame-steps.cjs`
+  and the bench.
+
 ## Experience has nothing to buy for the last third of the game (idle audit, 2026-12-16)
 
 The bot's Knight reaches `MOON_LEVEL_CAP` at the Blood Needle's door (125
@@ -13,6 +29,26 @@ game hours) and plays 82 hours more: 1.3 million experience banked at the
 door, 7.7 million at the summit, 11 million at the end (Spellwright 4.4
 million, Hunter 2.8 million). Knowledge takes experience but its gold is
 the brake, so the pile grows. One seed a class.
+
+## The Unsealed's new phases: what was not measured (2026-12-16)
+
+The phases were refitted so a keystone helps and does not unlock (`docs/specs/final-boss.md`, F16 and its log).
+Fitted on one seed a class (a save every two hours of the bot's Hunt, attempts off) and held by the hunt pins
+(Knight +5.4%, Spellwright +0.3%, Hunter -6.9%). Not measured or still open:
+
+- The bot now wins a keystone short: the Knight and the Spellwright about two hours before Stillness, the Hunter
+  before it too. The Hunt's page stays until the tree is whole, but a player may never buy the last keystone
+  before the Blood Moon. If the owner wants every keystone held at the win, raise the Echo's `tough` and lower the
+  others', against the pins.
+- Fresh from the Needle a usual attempt takes 6 to 10% of its health, and the Knight stands at 11 to 13% from
+  hour 2 to hour 6, until Unshaken: the Toll without it is still the flattest stretch.
+- A climber with no keystones at all, late in the Hunt (a player who never buys one), was measured by
+  `final.cjs --ladder` on one seed only: 58% at 20 h for the Spellwright.
+- `npm run balance`, set one's and set two's pins were not rerun: nothing before the summit reads the phases, and
+  the golden fingerprints (69) match main.
+- The Unsealed Reborn for a climber short of a keystone now meets the softer keyless rules too (half the damage
+  bites, slow pressure). The bot holds all five there, where attempts are equal to main's to the digit; a climber
+  a keystone short was not measured.
 
 ## The fights' scales: climbers off the bot's journey fight differently, and nothing measures it
 

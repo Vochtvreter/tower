@@ -13,7 +13,7 @@ import { clock, compact } from '../common';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 import { chores } from '../chores';
-import { BossButton, OnwardSwitch, ClearNews, awayNews, ClimbButton, HuntRow, clearShown, resultLine, resultTitle } from '../gate';
+import { BossButton, How, OnwardSwitch, ClearNews, awayNews, ClimbButton, HuntRow, clearShown, resultLine, resultTitle } from '../gate';
 
 /** What the last climb brought and the first thing to do before the next; drawn with the page. */
 export function GateNews() {
@@ -66,6 +66,8 @@ export function GateNews() {
             <span class="pix12 amber">At the gate</span>
           </div>
           <div class="gate-news-title">{tower.name}</div>
+          {/* A phone opens a new game on the room, so how the game goes is said here too (shown only there: the stylesheet). */}
+          {game.save.runCount === 0 && <How />}
         </>
       )}
       {!news && (

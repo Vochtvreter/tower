@@ -24,7 +24,7 @@ import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
 import { moonIntro } from './moonWords';
 import { moonStain } from './scenery/install';
-import { BossButton, OnwardSwitch, ClimbButton, ClearNews, awayNews, clearShown, HuntRow, resultLine, resultTitle } from './gate';
+import { How, BossButton, OnwardSwitch, ClimbButton, ClearNews, awayNews, clearShown, HuntRow, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -612,7 +612,6 @@ function GateCard() {
   const run = game.run!;
   const tower = TOWERS[run.towerId];
   const r = run.result;
-  const c = hero(game);
   // After a clear, point at the tower that just opened (if the climber has not been there yet).
   const after = TOWER_ORDER[TOWER_ORDER.indexOf(tower.id) + 1];
   const nextTower = r?.outcome === 'cleared' && after && towerOpen(game, after) && hero(game).towers[after].best === 0 ? after : null;
@@ -633,20 +632,7 @@ function GateCard() {
             <span class="gate-title">{tower.name}</span>
             {/* How the game goes, once, before the first climb; after that the gate card has the last climb to show. */}
             {game.save.runCount === 0 ? (
-              <ul class="how">
-                <li>
-                  <Sprite name={c.classId} size={24} />
-                  <span>{c.name} climbs and fights alone.</span>
-                </li>
-                <li>
-                  <Sprite name="power" size={24} />
-                  <span>You shape the build: stats, skills and gear.</span>
-                </li>
-                <li>
-                  <Sprite name="grave" size={24} />
-                  <span>Falling is part of it. You keep everything and climb again stronger.</span>
-                </li>
-              </ul>
+              <How />
             ) : (
               <>
                 {/* A blood tower says what the moon brings, with every monster's move in the tip (QA systems 2.6). */}
@@ -686,7 +672,8 @@ function GateCard() {
 export function TowerView() {
   const run = game.run!;
   // The key explains the map on the first few climbs, then waits behind its button.
-  const legendOpen = ui.legendOpen ?? game.save.runCount < KEY_CLIMBS;
+  // On a phone the key would cover the tower it explains, so there it opens only when asked for.
+  const legendOpen = ui.legendOpen ?? (!ui.layout.portrait && game.save.runCount < KEY_CLIMBS);
   const tower = TOWERS[run.towerId];
   const progress = hero(game).towers[tower.id];
   const count = tower.floors.length;
@@ -788,7 +775,7 @@ export function TowerView() {
         )}
         <button type="button" class="legend-toggle" aria-expanded={legendOpen} aria-controls="map-key" onClick={() => toggleLegend(!legendOpen)}>
           <b>?</b>
-          {legendOpen ? 'Hide map key' : 'Map key'}
+          <span>{legendOpen ? 'Hide map key' : 'Map key'}</span>
         </button>
       </div>
     </div>
