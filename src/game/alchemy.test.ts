@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER, ADDITIONS, ADDITION_IDS, ADD_COST, ADD_LASTS, ADD_CRIT, ADD_GOLD, RESEARCH_BATCH, RESEARCH_SECONDS, SET_ONE_ORDER, TOWER_MATS, rarityOf } from './data';
-import { additionOf, additionWords, additionsWorking, infusedOf, knownAdditions, potionCover, setAddition, alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb } from './sim';
+import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER, ADDITIONS, ADDITION_IDS, ADD_COST, ADD_LASTS, ADD_CRIT, ADD_GOLD, RESEARCH_BATCH, RESEARCH_SECONDS, SET_ONE_ORDER, TOWER_MATS, rarityOf, FINDS, FIND_IDS, BOONS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FIND_RARE_HOURS, FIND_EPIC_HOURS, FIND_SPREAD, ADD_RARE_POWER, POTION_IDS } from './data';
+import { tickFinds, findSeen, hasBoon, bottleSeconds, boonWords, stills, potionShare, recipeOpen, researchMats, batchOf, additionOf, additionWords, additionsWorking, infusedOf, knownAdditions, potionCover, setAddition, alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb } from './sim';
 import { payAbsence } from './absence';
 import { gainXp } from './run';
 import type { Character, Game } from './types';
@@ -386,7 +386,7 @@ describe('additions', () => {
   }
 
   it('are what the first set’s chests alone hold, each with words', () => {
-    expect(ADDITION_IDS).toEqual(SET_ONE_ORDER.map((t) => TOWER_MATS[t].chest));
+    expect(ADDITION_IDS).toEqual([...SET_ONE_ORDER.map((t) => TOWER_MATS[t].chest), ...FIND_IDS.filter((m) => FINDS[m].rarity === 'rare')]);
     for (const m of ADDITION_IDS) expect(additionWords(m)).not.toBe('');
     expect(ADDITIONS.wax.gives).toBe('lasts');
   });
@@ -472,6 +472,135 @@ describe('additions', () => {
     setKeep(c, 'vigor', true);
     expect(c.alchemy!.active.vigor).toBeCloseTo(POTION_SECONDS * (1 + ADD_LASTS), 6);
     expect(potionCover(c, 'vigor')).toBeCloseTo(2 * POTION_SECONDS * (1 + ADD_LASTS), 6);
+  });
+});
+
+describe('the alchemist’s finds', () => {
+  const HOUR = 3600;
+
+  it('are three a first-set tower, a rare, an epic and a legendary, each with a use', () => {
+    for (const t of SET_ONE_ORDER) {
+      const here = FIND_IDS.filter((m) => FINDS[m].tower === t);
+      expect(here.map((m) => rarityOf(m))).toEqual(['rare', 'epic', 'legendary']);
+      expect(ADDITIONS[here[0]], here[0]).toBeDefined();
+      expect(POTION_IDS.some((id) => (POTIONS[id] as { key?: string }).key === here[1]), here[1]).toBe(true);
+      expect(boonWords(here[2]), here[2]).not.toBe('');
+      for (const m of here) expect(researchMats()).toContain(m);
+    }
+  });
+
+  it('come with the time climbed in their own tower, never later than twice the usual wait, on luck of their own', () => {
+    const g = alchemist();
+    const c = hero(g);
+    const seed = g.save.seed;
+    // Nothing before the wait can be over, nothing in another tower.
+    expect(tickFinds(c, 'fangs', 1000 * HOUR)?.gravedust).toBeUndefined();
+    expect(c.mats.gravedust ?? 0).toBe(0);
+    let n = 0;
+    let longest = 0;
+    let since = 0;
+    for (let i = 0; i < 4000; i++) {
+      since += 0.25;
+      const got = tickFinds(c, 'crooked', 0.25 * HOUR)?.gravedust ?? 0;
+      if (got) {
+        n += got;
+        longest = Math.max(longest, since);
+        since = 0;
+      }
+    }
+    expect(longest).toBeLessThanOrEqual(FIND_RARE_HOURS * (1 + FIND_SPREAD) + 0.25);
+    expect(longest).toBeLessThanOrEqual(2 * FIND_RARE_HOURS + 0.25);
+    expect(1000 / n).toBeGreaterThan(FIND_RARE_HOURS * 0.9);
+    expect(1000 / n).toBeLessThan(FIND_RARE_HOURS * 1.1);
+    expect(c.mats.gravedust).toBe(n);
+    // The climb's own luck is not drawn.
+    expect(g.save.seed).toBe(seed);
+  });
+
+  it('bring one epic and one legendary, and no more until it is researched, then never again', () => {
+    const g = alchemist();
+    const c = hero(g);
+    tickFinds(c, 'crooked', 1000 * HOUR);
+    expect(c.mats.bellheart).toBe(1);
+    expect(c.mats.firstflame).toBe(1);
+    expect(findSeen(c, 'bellheart')).toBe(true);
+    expect(findSeen(c, 'queenegg')).toBe(false);
+    expect(research(c, ['bellheart'])).toBe(true);
+    expect(c.mats.bellheart).toBe(0);
+    tickResearch(c, RESEARCH_SECONDS);
+    expect(recipeOpen(c, 'keen')).toBe(true);
+    expect(c.alchemy!.journal![0].found).toEqual(['keen']);
+    tickFinds(c, 'crooked', 1000 * HOUR);
+    expect(c.mats.bellheart).toBe(0);
+    expect(c.mats.firstflame).toBe(1);
+    expect(findSeen(c, 'bellheart')).toBe(true);
+  });
+
+  it('do not come in a forecast or for the bot: only the game itself finds them', () => {
+    const g = alchemist();
+    const c = hero(g);
+    enterTower(g, 'crooked');
+    beginClimb(g);
+    for (let i = 0; i < 2000; i++) step(g, 0.1);
+    expect(c.alchemy?.finds).toBeUndefined();
+  });
+
+  it('teach an epic find’s recipe by the find alone, never by its reagents', () => {
+    const mats = Object.keys(POTIONS.keen.mats);
+    expect(discoveries([], mats)).not.toContain('keen');
+    expect(discoveries([], ['bellheart'])).toEqual(['keen']);
+  });
+
+  it('take one of a find to research, and one rare a brew as an addition worth more than a chest find’s', () => {
+    const g = alchemist();
+    const c = hero(g);
+    expect(batchOf('kingvenom')).toBe(1);
+    expect(researchProblem(c, ['kingvenom'])).toMatch(/hold no/);
+    c.mats.kingvenom = 3;
+    expect(research(c, ['kingvenom'])).toBe(true);
+    tickResearch(c, RESEARCH_SECONDS);
+    expect(knownAdditions(c)).toContain('kingvenom');
+    known(c, 2);
+    setAddition(c, 'vigor', 'kingvenom');
+    made(c, 'vigor');
+    expect(c.mats.kingvenom).toBe(2 - ADD_COST);
+    setKeep(c, 'vigor', true);
+    tickPotions(c, 1);
+    expect(potionPowers(c).power).toBeCloseTo(ADD_RARE_POWER, 6);
+    expect(ADD_RARE_POWER).toBeGreaterThan(ADD_CRIT);
+  });
+
+  it('give something that lasts for a legendary find researched, each its own', () => {
+    const g = alchemist();
+    const c = hero(g);
+    const before = { stills: stills(c), bottle: bottleSeconds(c), brew: brewSeconds(c), share: potionShare(c, 'vigor'), price: knowPrice(c) };
+    for (const m of Object.keys(BOONS)) {
+      c.mats[m] = 1;
+      expect(research(c, [m]), m).toBe(true);
+      tickResearch(c, RESEARCH_SECONDS);
+    }
+    for (const kind of ['still', 'lasts', 'bellows', 'potency', 'thrift'] as const) expect(hasBoon(c, kind), kind).toBe(true);
+    expect(stills(c)).toBe(before.stills + 1);
+    expect(bottleSeconds(c)).toBeCloseTo(before.bottle * (1 + BOON_LASTS), 6);
+    expect(brewSeconds(c)).toBeLessThan(before.brew);
+    expect(potionShare(c, 'vigor')).toBeCloseTo(before.share * (1 + BOON_POTENCY), 6);
+    expect(knowPrice(c).gold).toBeLessThanOrEqual(Math.ceil(before.price.gold * (1 - BOON_THRIFT)) + 1);
+    // A save keeps them.
+    const fixed = migrateSave(JSON.parse(JSON.stringify(g.save)))!.chars.knight.alchemy!;
+    expect(fixed.boons).toEqual(Object.keys(BOONS));
+  });
+
+  it('come from time away at what the time earns, and the notice tells of them', () => {
+    const g = alchemist();
+    const c = hero(g);
+    enterTower(g, 'crooked');
+    const pay = payAbsence(g, 0, 6 * HOUR);
+    const got = c.mats.gravedust ?? 0;
+    expect(pay?.mats.gravedust ?? 0).toBe(got);
+    // Six hours away earn for fewer than six: never more finds than open play brings at the soonest.
+    expect(got).toBeLessThanOrEqual(Math.ceil(6 / (FIND_RARE_HOURS * (1 - FIND_SPREAD))));
+    expect(c.mats.bellheart ?? 0).toBe(0);
+    expect(FIND_EPIC_HOURS).toBeGreaterThan(6);
   });
 });
 

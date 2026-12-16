@@ -24,7 +24,7 @@ import { notify, notifySoon, redrawFrame, redrawMissed } from './redraw';
 import { crash, saveNow } from './saving';
 import { game, live, setTab, settings, ui } from './state';
 import { checkTip, toast, watchTouches } from './tips';
-import { stepMarks, stepVision, watchStones } from './upgrades';
+import { stepMarks, stepVision, watchFinds, watchStones } from './upgrades';
 import { startUsageWatch, watchUsage } from './usage';
 import { MAX_AWAY, startAwayWatch, watchAway, watching } from './away';
 
@@ -104,6 +104,7 @@ function advance() {
   settleUnderway();
   const gapPaid = watchAway();
   watchStones(!!gapPaid || !live());
+  watchFinds(!!gapPaid || !live());
   // The act's ending plays once the player is there to see the last blood tower's first clear (blood-moon.md, B22).
   const away = game.away ?? 0;
   if (live() && (away < PRESENT_SECONDS || (away < WATCHING_SECONDS && watching())) && endingDue()) playEnding();

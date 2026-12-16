@@ -7,10 +7,11 @@
 
 import {
   BAND_GOLD, BELLOWS_CHEST, BELLOWS_GOLD, BELLOWS_STEP, STILLS, BREW_QUEUE, BREW_SECONDS, BREW_SPEED, BREW_STILLS, CONDENSE_SECONDS, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
-  KNOW_SHELF, MAT_NAME, ADDITIONS, ADDITION_IDS, ADD_COST, JOURNAL_KEPT, RESEARCH_BATCH, RESEARCH_SECONDS, RESEARCH_SLOTS, SET_ONE_ORDER, TOWER_MATS, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
+  KNOW_SHELF, MAT_NAME, BOONS, BOON_BELLOWS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FINDS, FIND_BATCH, FIND_EPIC_HOURS, FIND_IDS, FIND_LEGEND_HOURS, FIND_RARE_HOURS, FIND_SPREAD, ADDITIONS, ADDITION_IDS, ADD_COST, JOURNAL_KEPT, RESEARCH_BATCH, RESEARCH_SECONDS, RESEARCH_SLOTS, SET_ONE_ORDER, TOWER_MATS, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
   TOWERS, TOWER_ORDER, TOWER_TUNE, floorDepth, rewardSteps, tuningChanges,
 } from './data';
-import type { PotionDef, PotionGives, PotionId } from './data';
+import type { BoonKind, PotionDef, PotionGives, PotionId } from './data';
+import { randOf } from './random';
 import type { Alchemy, Character } from './types';
 
 /** A climber's alchemy, made the first time it is needed. */
@@ -30,6 +31,78 @@ export function alchemyOpen(c: Pick<Character, 'towers'>): boolean {
   return !!c.towers[TOWER_ORDER[0]]?.cleared;
 }
 
+/** Whether the climber holds a legendary find's lasting gift. */
+export function hasBoon(c: { alchemy?: Alchemy }, kind: BoonKind): boolean {
+  return !!c.alchemy?.boons?.some((m) => BOONS[m] === kind);
+}
+
+/** Game seconds of climbing a plain bottle lasts for this climber. */
+export function bottleSeconds(c: { alchemy?: Alchemy }): number {
+  return POTION_SECONDS * (hasBoon(c, 'lasts') ? 1 + BOON_LASTS : 1);
+}
+
+/** What a legendary find's gift does, in words. */
+export function boonWords(mat: string): string {
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  switch (BOONS[mat]) {
+    case 'still': return 'one more still';
+    case 'lasts': return `bottles last ${pct(BOON_LASTS)} longer`;
+    case 'bellows': return `the still brews ${pct(BOON_BELLOWS)} faster`;
+    case 'potency': return `potions are ${pct(BOON_POTENCY)} stronger`;
+    case 'thrift': return `knowledge costs ${pct(BOON_THRIFT)} less`;
+    default: return '';
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* The alchemist's finds                                                */
+/* ------------------------------------------------------------------ */
+
+const FIND_HOURS = { rare: () => FIND_RARE_HOURS, epic: () => FIND_EPIC_HOURS, legendary: () => FIND_LEGEND_HOURS };
+
+/** Whether a find still comes: a rare always (brews use it up), an epic or a legendary until one is held or studied. */
+function findComes(c: Character, mat: string): boolean {
+  if (FINDS[mat].rarity === 'rare') return true;
+  return !((c.mats[mat] ?? 0) > 0) && !c.alchemy?.studied?.includes(mat);
+}
+
+/** Whether the climber has ever held a find (until then the page shows it as "?"). */
+export function findSeen(c: Pick<Character, 'alchemy' | 'mats'>, mat: string): boolean {
+  return (c.mats[mat] ?? 0) > 0 || !!c.alchemy?.seen?.includes(mat) || !!c.alchemy?.studied?.includes(mat);
+}
+
+/**
+ * The climber climbs `dt` earning seconds in a tower: each of that tower's finds comes after its own wait, drawn on
+ * the alchemy's own luck (so no climb's dice move with it) evenly round its average, never twice it. Returns what
+ * was found. Only the first set's towers hold finds, and only once the alchemist has come.
+ */
+export function tickFinds(c: Character, towerId: string, dt: number): Record<string, number> | null {
+  if (!(dt > 0) || !alchemyOpen(c)) return null;
+  let out: Record<string, number> | null = null;
+  for (const mat of FIND_IDS) {
+    if (FINDS[mat].tower !== towerId || !findComes(c, mat)) continue;
+    const a = alchemyOf(c);
+    const f = (a.finds ??= { seed: (Math.imul(c.level + 7, 0x9e3779b1) ^ Math.floor(c.gold)) >>> 0, due: {}, n: 0 });
+    const wait = () => FIND_HOURS[FINDS[mat].rarity]() * 3600 * (1 + FIND_SPREAD * (2 * randOf(f) - 1));
+    let due = (f.due[mat] ?? wait()) - dt;
+    while (due <= 0) {
+      c.mats[mat] = (c.mats[mat] ?? 0) + 1;
+      (out ??= {})[mat] = (out[mat] ?? 0) + 1;
+      if (!a.seen?.includes(mat)) (a.seen ??= []).push(mat);
+      f.n++;
+      f.last = mat;
+      if (!findComes(c, mat)) {
+        due = Infinity;
+        break;
+      }
+      due += wait();
+    }
+    if (due === Infinity) delete f.due[mat];
+    else f.due[mat] = due;
+  }
+  return out;
+}
+
 /** A recipe can be brewed once research has put it in the climber's book. */
 export function recipeOpen(c: Pick<Character, 'towers' | 'alchemy'>, id: PotionId): boolean {
   return alchemyOpen(c) && !!c.alchemy?.known?.includes(id);
@@ -41,13 +114,14 @@ export function knownRecipes(c: Pick<Character, 'alchemy'>): PotionId[] {
 }
 
 let REAGENTS: string[] | null = null;
-/** What research takes: every common of the first set's towers and what their chests alone hold, in tower order (a recipe is made of these only). */
+/** What research takes: every common of the first set's towers, what their chests alone hold and the alchemist's finds there, in tower order. */
 export function researchMats(): string[] {
   if (!REAGENTS) {
     const out: string[] = [];
     for (const t of SET_ONE_ORDER) for (const kind of ['offense', 'defense', 'swift', 'arcane', 'chest'] as const) {
       const m = TOWER_MATS[t]?.[kind];
       if (m && !out.includes(m)) out.push(m);
+      if (kind === 'chest') out.push(...FIND_IDS.filter((f) => FINDS[f].tower === t));
     }
     REAGENTS = out;
   }
@@ -56,7 +130,17 @@ export function researchMats(): string[] {
 
 /** The recipes not in `known` that are made only of `mats`: what researching them together discovers. */
 export function discoveries(known: readonly string[], mats: readonly string[]): PotionId[] {
-  return POTION_IDS.filter((id) => !known.includes(id) && Object.keys(POTIONS[id].mats).every((m) => mats.includes(m)));
+  return POTION_IDS.filter((id) => {
+    if (known.includes(id)) return false;
+    const key = (POTIONS[id] as PotionDef).key;
+    // A recipe an epic find teaches is found by the find alone, never by its reagents.
+    return key ? mats.includes(key) : Object.keys(POTIONS[id].mats).every((m) => mats.includes(m));
+  });
+}
+
+/** How many of a material one research takes: a batch, or one of a find. */
+export function batchOf(mat: string): number {
+  return FINDS[mat] ? FIND_BATCH : RESEARCH_BATCH;
 }
 
 /** Game seconds a research of `batches` batches takes. */
@@ -72,7 +156,7 @@ export function researchProblem(c: Character, mats: readonly string[]): string |
   if (set.length > RESEARCH_SLOTS) return `Research takes ${RESEARCH_SLOTS} batches at most.`;
   for (const m of set) {
     if (!researchMats().includes(m)) return `${MAT_NAME[m] ?? m} is no reagent: research takes the first towers' common materials.`;
-    if ((c.mats[m] ?? 0) < RESEARCH_BATCH) return `A batch is ${RESEARCH_BATCH} ${MAT_NAME[m] ?? m}.`;
+    if ((c.mats[m] ?? 0) < batchOf(m)) return FINDS[m] ? `You hold no ${MAT_NAME[m] ?? m}.` : `A batch is ${RESEARCH_BATCH} ${MAT_NAME[m] ?? m}.`;
   }
   return null;
 }
@@ -82,7 +166,7 @@ export function research(c: Character, mats: readonly string[]): boolean {
   if (researchProblem(c, mats)) return false;
   const set = [...new Set(mats)];
   const a = alchemyOf(c);
-  for (const m of set) c.mats[m] -= RESEARCH_BATCH;
+  for (const m of set) c.mats[m] -= batchOf(m);
   a.research = { mats: set, left: researchSeconds(set.length) };
   delete a.found;
   return true;
@@ -102,9 +186,15 @@ export function tickResearch(c: Character, dt: number) {
   // A chest material studied teaches its addition, whatever it was studied with.
   const adds = mats.filter((m) => ADDITIONS[m] && !a.adds?.includes(m));
   if (adds.length) (a.adds ??= []).push(...adds);
+  // A legendary find studied gives its lasting gift.
+  const boons = mats.filter((m) => BOONS[m] && !a.boons?.includes(m));
+  if (boons.length) {
+    (a.boons ??= []).push(...boons);
+    a.rev++;
+  }
   const studied = (a.studied ??= []);
   for (const m of mats) if (!studied.includes(m)) studied.push(m);
-  (a.journal ??= []).unshift({ mats: [...mats], found: [...found], adds });
+  (a.journal ??= []).unshift({ mats: [...mats], found: [...found], adds: [...adds, ...boons] });
   a.journal.length = Math.min(a.journal.length, JOURNAL_KEPT);
   delete a.research;
 }
@@ -127,9 +217,10 @@ export function frontierKill(c: Pick<Character, 'towers'>): { xp: number; gold: 
 }
 
 /** What condensing one knowledge costs now. */
-export function knowPrice(c: Pick<Character, 'towers'>): { xp: number; gold: number } {
+export function knowPrice(c: Pick<Character, 'towers'> & { alchemy?: Alchemy }): { xp: number; gold: number } {
   const kill = frontierKill(c);
-  return { xp: Math.max(1, Math.round(kill.xp * KNOW_KILLS)), gold: Math.max(1, Math.round(kill.gold * KNOW_GOLD_KILLS)) };
+  const share = hasBoon(c, 'thrift') ? 1 - BOON_THRIFT : 1;
+  return { xp: Math.max(1, Math.round(kill.xp * KNOW_KILLS * share)), gold: Math.max(1, Math.round(kill.gold * KNOW_GOLD_KILLS * share)) };
 }
 
 /** Game seconds condensing one knowledge takes. */
@@ -224,7 +315,7 @@ export function brewCost(id: PotionId): { know: number; mats: Record<string, num
 
 /** Game seconds one brew takes: the still's own time, shorter with each level of the climber's bellows (`BELLOWS_STEP`). */
 export function brewSeconds(c?: Pick<Character, 'alchemy'>): number {
-  return BREW_SECONDS / Math.max(0.01, BREW_SPEED * (1 + BELLOWS_STEP * (c?.alchemy?.bellows ?? 0)));
+  return BREW_SECONDS / Math.max(0.01, BREW_SPEED * (1 + BELLOWS_STEP * (c?.alchemy?.bellows ?? 0)) * (c && hasBoon(c, 'bellows') ? 1 + BOON_BELLOWS : 1));
 }
 
 /** Brews of a recipe waiting at the still (the one brewing included). */
@@ -235,7 +326,7 @@ export function brewing(c: Pick<Character, 'alchemy'>, id?: PotionId): number {
 
 /** How many brews are made at the same time (the first that many waiting). */
 export function stills(c?: Pick<Character, 'alchemy'>): number {
-  return Math.max(1, Math.floor(BREW_STILLS)) + (c?.alchemy?.stills ?? 0);
+  return Math.max(1, Math.floor(BREW_STILLS)) + (c?.alchemy?.stills ?? 0) + (c && hasBoon(c, 'still') ? 1 : 0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -425,7 +516,7 @@ export function masteryOf(c: Pick<Character, 'alchemy'>, id: PotionId): number {
 
 /** What a potion of a recipe adds at the climber's mastery: a share of what it gives. */
 export function potionShare(c: Pick<Character, 'alchemy'>, id: PotionId): number {
-  return POTIONS[id].share * (1 + MASTERY_STEP * masteryOf(c, id));
+  return POTIONS[id].share * (1 + MASTERY_STEP * masteryOf(c, id)) * (hasBoon(c, 'potency') ? 1 + BOON_POTENCY : 1);
 }
 
 export function drinkProblem(c: Character, id: PotionId): string | null {
@@ -448,6 +539,7 @@ export function drink(c: Character, id: PotionId): boolean {
  * any other addition works for the bottle's time.
  */
 function uncork(a: Alchemy, id: string): number {
+  const POTION_SECONDS = bottleSeconds({ alchemy: a });
   a.shelf[id]--;
   const t = a.infused?.[id];
   const set = a.plus?.[id];
@@ -476,7 +568,7 @@ export function potionCover(c: Pick<Character, 'alchemy'>, id: PotionId): number
   const a = c.alchemy;
   if (!a) return 0;
   const lasts = Object.entries(a.infused?.[id] ?? {}).reduce((s, [m, n]) => s + (ADDITIONS[m]?.gives === 'lasts' ? n * ADDITIONS[m].size() : 0), 0);
-  return (a.active[id] ?? 0) + (a.keep[id] ? ((a.shelf[id] ?? 0) + lasts) * POTION_SECONDS : 0);
+  return (a.active[id] ?? 0) + (a.keep[id] ? ((a.shelf[id] ?? 0) + lasts) * bottleSeconds(c) : 0);
 }
 
 /** The potions working now run on for `dt` seconds of climbing; one that runs out is followed by the next if kept up. */
@@ -610,7 +702,7 @@ export function repairAlchemy(c: Character) {
     for (const e of (raw.journal as unknown[]).slice(0, JOURNAL_KEPT)) {
       const r = e as { mats?: unknown; found?: unknown; adds?: unknown } | null;
       const mats = strings(r?.mats, isMat);
-      if (mats.length) journal.push({ mats, found: strings(r?.found, (m) => (POTION_IDS as readonly string[]).includes(m)), adds: strings(r?.adds, (m) => !!ADDITIONS[m]) });
+      if (mats.length) journal.push({ mats, found: strings(r?.found, (m) => (POTION_IDS as readonly string[]).includes(m)), adds: strings(r?.adds, (m) => !!ADDITIONS[m] || !!BOONS[m]) });
     }
   const plus: Record<string, string> = {};
   if (raw.plus && typeof raw.plus === 'object') for (const id of known) {
@@ -638,12 +730,25 @@ export function repairAlchemy(c: Character) {
   const infused = nested(raw.infused, (id) => shelf[id] ?? 0, true);
   const plusActive = nested(raw.plusActive, (id) => active[id] ?? 0, false);
   const some = (t: object) => Object.keys(t).length > 0;
+  const boons = strings(raw.boons, (m) => !!BOONS[m]);
+  for (const m of boons) if (!studied.includes(m)) studied.push(m);
+  const seen = strings(raw.seen, (m) => !!FINDS[m]);
+  let finds: Alchemy['finds'];
+  const rf = raw.finds as { seed?: unknown; due?: unknown; n?: unknown; last?: unknown } | undefined;
+  if (rf && typeof rf === 'object' && typeof rf.seed === 'number' && Number.isFinite(rf.seed)) {
+    const due: Record<string, number> = {};
+    if (rf.due && typeof rf.due === 'object') for (const m of FIND_IDS) {
+      const v = (rf.due as Record<string, unknown>)[m];
+      if (typeof v === 'number' && Number.isFinite(v)) due[m] = Math.min(v, FIND_HOURS[FINDS[m].rarity]() * 3600 * 2);
+    }
+    finds = { seed: rf.seed >>> 0, due, n: Math.floor(num(rf.n)), ...(typeof rf.last === 'string' && FINDS[rf.last] ? { last: rf.last } : {}) };
+  }
   const cond = Math.floor(num(raw.condensing));
   const condenseLeft = Math.min(condenseSeconds(), num(raw.condenseLeft) || condenseSeconds());
   const level = (v: unknown, max: number) => Math.min(max, Math.floor(num(v)));
   const bellows = level(raw.bellows, upgradeMax('bellows'));
   const more = level(raw.stills, upgradeMax('stills'));
-  c.alchemy = { ...(bellows > 0 ? { bellows } : {}), ...(more > 0 ? { stills: more } : {}), ...(cond > 0 ? { condensing: cond, condenseLeft } : {}), ...(researching ? { research: researching } : {}), ...(found ? { found } : {}), ...(studied.length ? { studied } : {}), ...(adds.length ? { adds } : {}), ...(journal.length ? { journal } : {}), ...(some(plus) ? { plus } : {}), ...(some(infused) ? { infused } : {}), ...(some(plusActive) ? { plusActive } : {}), known, know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf, active, keep, brewed: table(raw.brewed, true), still: still.slice(0, Math.max(BREW_QUEUE, 1)), rev: Math.floor(num(raw.rev)) };
+  c.alchemy = { ...(bellows > 0 ? { bellows } : {}), ...(more > 0 ? { stills: more } : {}), ...(cond > 0 ? { condensing: cond, condenseLeft } : {}), ...(researching ? { research: researching } : {}), ...(found ? { found } : {}), ...(studied.length ? { studied } : {}), ...(adds.length ? { adds } : {}), ...(journal.length ? { journal } : {}), ...(some(plus) ? { plus } : {}), ...(some(infused) ? { infused } : {}), ...(some(plusActive) ? { plusActive } : {}), ...(boons.length ? { boons } : {}), ...(seen.length ? { seen } : {}), ...(finds ? { finds } : {}), known, know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf, active, keep, brewed: table(raw.brewed, true), still: still.slice(0, Math.max(BREW_QUEUE, 1)), rev: Math.floor(num(raw.rev)) };
 }
 
 /** The recipes there were before the book: a save from then knows those whose tower it had reached. */

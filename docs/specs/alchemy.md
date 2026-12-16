@@ -152,6 +152,31 @@ sold a whole set's levels at its door.
   `data/gear.ts`): common, uncommon (chest finds), rare, epic (boss drops),
   legendary (none yet), shown grey, silver, gold, purple and red. How long a
   find takes is never shown on the alchemist's page.
+- **A23 (must).** The alchemist's finds (the owner's go, 2026-12-16: new
+  materials made for the alchemist, so no gear price or pacing pin moves).
+  Each first-set tower has a rare, an epic and a legendary find (`FINDS` in
+  `data/gear.ts`). They come with the time climbed in their own pale tower,
+  not kill by kill (`tickFinds`: each find waits its own time, drawn evenly
+  round `FIND_RARE_HOURS` 2, `FIND_EPIC_HOURS` 12, `FIND_LEGEND_HOURS` 72
+  by `FIND_SPREAD`, so never later than twice the usual wait; on the
+  alchemy's own luck; the time counts at what it earns, so time away brings
+  them at its rate, `payAbsence`). Only the game itself finds them (`g.away`
+  set): a forecast, the bot and a time away's sample never do. A rare keeps
+  coming; an epic or a legendary comes once and never again once held or
+  researched. Research takes one of a find (`batchOf`).
+- **A24 (must).** What they give. A rare is a stronger addition
+  (`ADD_RARE_*`: experience, power, armor, speed, skill damage), one of it a
+  brew. An epic teaches a recipe found no other way (`key` on the recipe:
+  crit, skill haste, health with armor, gold with experience, power with
+  skill damage; brewed from that tower's commons). A legendary gives
+  something that lasts (`BOONS`, `hasBoon`: one more still, bottles last
+  `BOON_LASTS` longer, the still brews `BOON_BELLOWS` faster, potions are
+  `BOON_POTENCY` stronger, knowledge costs `BOON_THRIFT` less).
+- **A25 (must).** On the page a find stands in its tower's row in its
+  rarity's colour, as "?" until the climber has held one; an epic's recipe
+  is listed unknown in Research and has no line among the potions until it
+  is found; Research lists what lasts. A find is told in a toast, and by the
+  away notice with the other materials. No find time is shown anywhere.
 
 ## Open questions
 
@@ -204,3 +229,20 @@ sold a whole set's levels at its door.
   right tower) and any new rare, epic or legendary material for the
   alchemist; both change the drop economy and wait for the owner's choice of
   which drops they are (ISSUES.md).
+- 2026-12-16, the alchemist's finds (A23 to A25) built on the owner's go:
+  fifteen finds, five stronger additions, five recipes, five lasting gifts,
+  the Research tab's boxes, the toast. Checked: the bot's golden
+  fingerprints all match (finds never come in a forecast or for the bot),
+  the test suite, the page pressed at the usual sizes with a save given
+  finds by hand. Measured with `simulate` on 7 of the idle audit's saves,
+  100 climbs each (project files, `alchemist-redesign/measure/
+  finds-effects.log`): King's Venom about a Fang Tonic (+8 to +12%
+  experience a minute), Sun Resin about a Sunfire Elixir (+4 to +6%),
+  Grave Dust +12% experience, Ambergris +5 to +10% depth, Stardust under 2%
+  (as the Starless Philter itself measures here); the new recipes: Keen +5
+  to +7% experience a minute, Quick +6 to +31% depth, Bulwark +12 to +20%
+  depth before the hunt, Fortune +20% experience and +15% gold, Eclipse +7
+  to +8% experience a minute. Find times, the game stepped 40 hours in the
+  Beacon: 20 rares (one about every 2 hours of climbing), the epic at hour
+  22. Not measured: the lasting gifts, a whole game with all of it working,
+  a find arriving in a browser (the wait is hours).

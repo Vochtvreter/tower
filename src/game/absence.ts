@@ -9,7 +9,7 @@
 import { POTION_IDS, TOWERS } from './data';
 import type { Character, Game, Save } from './types';
 import { merge, placeAt, simulate } from './forecast';
-import { bonusesAway, deedsOf, dropsOf, potionCover, alchemyBusy, tickAlchemy, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
+import { bonusesAway, deedsOf, dropsOf, potionCover, alchemyBusy, tickAlchemy, tickFinds, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -114,6 +114,8 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   // The potions run on through the stretch, the next drunk from the shelf as each runs out if kept up.
   tickPotions(c, to - from);
   const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, trophies: {}, climbs, played: [], towerId };
+  // The alchemist's finds come with the time the stretch earns for (given here; `pay.mats` only tells of them).
+  const finds = tickFinds(c, towerId, earning);
   const rooms = totalRooms(towerId);
   const rate = clearRate(sample.clears, sample.climbs, sample.each ?? [], rooms, climbs);
   // How far the climbs reach counts past the cap too: the climber keeps climbing (A2).
@@ -180,6 +182,7 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   hero(g).gold += pay.gold;
   deeds.gold += pay.gold;
   for (const [m, n] of Object.entries(pay.mats)) c.mats[m] = (c.mats[m] ?? 0) + n;
+  for (const [m, n] of Object.entries(finds ?? {})) pay.mats[m] = (pay.mats[m] ?? 0) + n;
   for (const [type, n] of Object.entries(pay.trophies)) c.trophies[type] = (c.trophies[type] ?? 0) + n;
   for (const [type, [kills, chance]] of Object.entries(sample.odds ?? {})) {
     const k = whole(g, kills * share);

@@ -13,7 +13,7 @@ import type { PactId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
 import { fits, grindStones, put, putBetter, putWay, isStepUp, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, bind, dropRoll, keepRoll, reroll, seePacts, recut, setStone, stoneById, takeOut, undoGrind } from '../game/sim';
 import { brew, condense, condensable, drink, research, setAddition, setKeep } from '../game/sim';
-import { POTIONS } from '../game/data';
+import { FINDS, MAT_NAME, POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
 import { heroStats, ruleHere, shownPower } from '../game/sim';
 import { boonOf, buyPerk, huntDone, huntShown, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
@@ -490,6 +490,23 @@ export function watchStones(quiet: boolean) {
   if (!s) return;
   const up = isStepUp(p, s);
   toast(`${found.length > 1 ? `${found.length} stones found: ` : 'Stone found: '}${STONES[s.kind].name} ${['', 'I', 'II', 'III', 'IV', 'V'][s.tier]}${up ? ', better than what is set' : ''}`, 'good', up ? 4200 : 2600);
+}
+
+/** How many finds the alchemist had made when the player was last told, for the climber played (`watchFinds`). */
+let toldFinds: { c: object; n: number } | null = null;
+
+/** Say so when a climb brings one of the alchemist's finds. Called by the game loop; time away's are the away notice's to tell. */
+export function watchFinds(quiet: boolean) {
+  const c = game.save.classId ? hero(game) : undefined;
+  const f = c?.alchemy?.finds;
+  if (!c || !f) return void (toldFinds = null);
+  if (toldFinds?.c !== c || quiet || f.n <= toldFinds.n) return void (toldFinds = { c, n: f.n });
+  toldFinds.n = f.n;
+  const m = f.last;
+  if (!m || !FINDS[m]) return;
+  const rarity = FINDS[m].rarity;
+  toast(`${rarity === 'rare' ? 'A rare find' : rarity === 'epic' ? 'An epic find' : 'A legendary find'} for the alchemist: ${MAT_NAME[m]}`, 'good', rarity === 'rare' ? 3200 : 6000);
+  notifySoon();
 }
 
 export function pentaTakeOut(place: number) {
