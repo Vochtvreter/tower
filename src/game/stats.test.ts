@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_CRIT, CLASSES, CRIT_OVER, ENRAGE_AFTER, GEAR_LINES, HASTE_CAP, HASTE_OVER, MAX_CRIT, FURY_GRACE, HIT_SIZE, LEVEL_CAP, POINT_SHARE, POINTS_PER_LEVEL, SKILLS, SWING_KNEE, TEMPO_POWER, blockShare, swingHead, swingOf, furyOf, realHealth, growthAt, growthNext, xpToNext } from './data';
+import { BASE_CRIT, CLASSES, CRIT_OVER, ENRAGE_AFTER, GEAR_LINES, HASTE_CAP, HASTE_OVER, MAX_CRIT, FURY_GRACE, HIT_SIZE, LEVEL_CAP, POINT_SHARE, POINTS_PER_LEVEL, SKILLS, SWING_KNEE, TEMPO_POWER, blockShare, swingHead, swingOf, furyOf, realHealth, realArmor, weightOf, growthAt, growthNext, xpToNext } from './data';
 import { pastCap } from './sim';
 import { allocate, beginClimb, chooseClass, enterTower, gearTotals, hero, heroStats, levelProblem, levelUp, levelsReady, newGame, skillCooldown, step, unspentPoints, xpEarned } from './sim';
 import { STAT_IDS } from './types';
@@ -58,7 +58,9 @@ describe('what each stat is for', () => {
     const total = (stat: (typeof STAT_IDS)[number]) => CLASSES.knight.base[stat] + grown[stat] + gear.stats[stat];
     // Health is that total on the fights' health scale (`realHealth`).
     expect(Math.abs(high.maxHp - realHealth(total('health'), 'knight'))).toBeLessThanOrEqual(1);
-    expect(Math.abs(high.armor - total('armor'))).toBeLessThanOrEqual(1);
+    // Armor's weight against a hit is that total; the armor the climber has is the total on armor's curve.
+    expect(high.armor).toBeCloseTo(realArmor(weightOf(high)), 1);
+    expect(Math.abs(weightOf(high) - total('armor'))).toBeLessThanOrEqual(1);
     for (const stat of STAT_IDS) expect(grown[stat], stat).toBeGreaterThan(0);
     expect(high.maxHp).toBeGreaterThan(low.maxHp);
     expect(high.power).toBeGreaterThan(low.power);

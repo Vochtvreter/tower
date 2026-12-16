@@ -42,6 +42,7 @@ import {
   MOON_MOVES,
   MEND_KILL,
 } from './data';
+import { weightOf } from './data';
 import type { MoonMove } from './data';
 import type { TowerRule } from './data';
 import type { Character, Dot, Enemy, Game, HeroStats, Run } from './types';
@@ -598,7 +599,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
   }
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
   const parried = uses(c, 'riposte') && big === 1 && rand(g) < n.riposteChance;
-  let armor = stats.armor;
+  let armor = weightOf(stats);
   if (uses(c, 'ironwill') && run.hp < stats.maxHp * n.ironwillBelow) armor *= 1 + ranked(stats.ranks, 'ironwill');
   const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
   // Fury: the longer the fight has lasted, the harder the enemy hits.
@@ -999,7 +1000,7 @@ function strikeHero(g: Game, run: Run, stats: HeroStats, e: Enemy, mult: number,
   if (run.phase === 'dead' || (run.safe ?? 0) > 0) return;
   const raw = Math.max(1, Math.round(e.power * mult * spread(g, HIT_SPREAD)));
   const heft = e.heft ?? HIT_SIZE;
-  let taken = Math.max(1, Math.round(raw * (1 - blockShare(stats.armor, (heft * raw) / (e.scale ?? e.power)))));
+  let taken = Math.max(1, Math.round(raw * (1 - blockShare(weightOf(stats), (heft * raw) / (e.scale ?? e.power)))));
   const absorbed = Math.min(Math.ceil(run.ward), taken);
   run.ward = Math.max(0, run.ward - absorbed);
   taken -= absorbed;

@@ -447,31 +447,30 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   Fangs, the Blood Ziggurat). The tables never fall: more plain
   power is always more power. Change a table or a tower's life only with
   the other, against `npm run pacing` (the fit's script, corrections and
-  samples are in the project files, `slowdown/fights-fit/`). Armor is still
-  on the plain scale. `REAL_DAMAGE` at 0 plays the plain damage.
-- Shown numbers (the owner's call, 2026-12-13: numbers were far too high): health
-  and damage are shown on a smaller scale than the fights are played on.
-  `src/game/shown.ts` is the one rule (`squash`, dials `SHOWN_POWER` and
-  `SHOWN_DIV`; at 1 and 1 the game shows its real numbers): a stat's total is
-  squashed from the level-1 anchor, and within a fight every health amount
-  (the climber's health, blows taken, heals, wards) is times one factor and
-  every damage amount (hits, burns, an enemy's health) times another
-  (`shownOf`), fixed by the climber's stats, so what is shown still adds up.
-  The simulation never reads it and nothing in a save changes. The UI asks
-  `src/ui/lens.ts` (`lens()`, `hpText`, `dmgText`) or `shownTotal` /
-  `shownPart`; a feed line with an amount says its unit (`pushLog`'s `unit`).
-  Since the fights' health scale, health needs no lens: `Shown.hp` is 1 and
-  `shownTotal('health')` is the health itself; only a part of the plain
-  health (a level's growth, a gear line's size) is still scaled, by
-  `Shown.part`, in `shownPart`. Damage needs none either since its scale:
-  `Shown.dmg` is 1 (a hit, a burn and a monster's health are shown as they
-  are), and the climber's plain power, or a part of it, is shown times its
-  `dmgScale` (`Shown.power`; `shownTotal('power', raw, dmgScale)`), so the
-  power shown times the swing's heft is about the hit. Armor is
-  the one stat still squashed.
-  Every new place that shows a health or damage amount must go through it;
-  shares and percentages need nothing. Experience, gold, materials and the
-  dials page are not scaled.
+  samples are in the project files, `slowdown/fights-fit/`). `REAL_DAMAGE`
+  at 0 plays the plain damage.
+- Numbers on screen are the fights' own (the owner's calls, 2026-12-13 and
+  2026-12-15: the numbers had been far too high; first a display scale made
+  them smaller on screen only, then the fights were shrunk for real,
+  `docs/specs/retune.md`, T5, and the display scale was taken out). Health,
+  hits, a monster's health and armor are shown as the fights count them:
+  never add a scale between a fight's number and the screen. Armor is small
+  for real in its own way (`REAL_ARMOR`, `realArmor` in `data/classes.ts`):
+  the armor a climber has is its plain total on a curve (half of it for a
+  new climber, a hundred or two late), and a hit is weighed against what
+  that armor weighs (`armorWeight` on the stats, the plain total; read it
+  with `weightOf(stats)`). So `blockShare` takes `weightOf(stats)`, never
+  `stats.armor`, and what multiplies armor (points, stones, potions, Iron
+  Will) multiplies its weight; no fight changed when armor went small (the
+  golden fingerprints matched). What is left of the old scale is
+  `src/game/shown.ts`: a part of a climber's plain total (a level's growth,
+  a gear line's size, plain power) is shown times the climber's own factor
+  for that stat (`shownPart`; `hpScale`, `dmgScale`, armor over its weight;
+  the UI asks `lens()` in `src/ui/lens.ts`), so it stands beside the total.
+  `hpText` and `dmgText` only write an amount whole and compact. Experience,
+  gold, materials and the dials page are as they are. Saves hold none of
+  these numbers (a climb underway is ended when the game opens), so the
+  fights' scales needed no migration.
 - Wisdom and luck (`BoonId`; `POINT_IDS` is the four stats and these two, and
   `c.points` and a `Build` hold all six) take points but do not fight:
   wisdom adds to experience gained (`gainXp`), luck to kill gold, the floor

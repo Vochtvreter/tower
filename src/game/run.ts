@@ -72,6 +72,7 @@ import {
   GORE_DROPLET,
   monsterName,
 } from './data';
+import { weightOf } from './data';
 import type { EnemyDef, TowerDef, TowerRule } from './data';
 import type { ActKind, Character, Enemy, FxKind, Game, HeroStats, LogLine, Outcome, Run, RunResult, Underway } from './types';
 import { pick, rand, spread } from './random';
@@ -137,7 +138,7 @@ let tipKept: { plain: HeroStats; weighed: HeroStats; tip: number; stats: HeroSta
 function tipped(plain: HeroStats, weighed: HeroStats, tip: number): HeroStats {
   if (tipKept && tipKept.plain === plain && tipKept.weighed === weighed && tipKept.tip === tip) return tipKept.stats;
   const mix = (a: number, b: number) => a + (b - a) * tip;
-  const stats: HeroStats = { ...plain, maxHp: Math.round(mix(plain.maxHp, weighed.maxHp)), armor: mix(plain.armor, weighed.armor), power: mix(plain.power, weighed.power), speed: mix(plain.speed, weighed.speed), tempo: mix(plain.tempo, weighed.tempo) };
+  const stats: HeroStats = { ...plain, maxHp: Math.round(mix(plain.maxHp, weighed.maxHp)), armor: mix(plain.armor, weighed.armor), armorWeight: mix(weightOf(plain), weightOf(weighed)), power: mix(plain.power, weighed.power), speed: mix(plain.speed, weighed.speed), tempo: mix(plain.tempo, weighed.tempo) };
   tipKept = { plain, weighed, tip, stats };
   return stats;
 }

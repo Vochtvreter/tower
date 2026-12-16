@@ -452,13 +452,24 @@ export function dmgScaleOf(corePower: number, coreSpeed: number, cls: ClassId): 
   return realPower(plain, cls) / plain;
 }
 /**
- * The scale health and damage are shown on (`shown.ts`; no fight reads these): what is shown is the plain number
- * over `SHOWN_DIV` for a level 1 climber, and grows from there by the power `SHOWN_POWER` of what the plain number
- * grows. At 2 and 0.45 a climber has about 90 health at level 1 and about 2,500 at the Blood Needle, where it had
- * 180 and 300,000. 1 and 1 show the plain numbers.
+ * Armor is small for real too (the last stage of the fights' scales, `docs/specs/retune.md`, T5e): the armor a
+ * climber has is its plain total on a curve, half of it for a new climber and growing from there by the power
+ * `ARMOR_CURVE` of what the plain total grows (at 0.45 a late climber has a hundred or two where the plain total was
+ * tens of thousands). A hit is weighed against the armor's weight (`armorWeight` on the stats: the plain total, which
+ * `blockShare` takes), so no fight changed with it: only the number a climber has did. 0 keeps the plain armor.
  */
-export let SHOWN_POWER = 0.45;
-export let SHOWN_DIV = 2;
+export let REAL_ARMOR = 1;
+export let ARMOR_CURVE = 0.45;
+export let ARMOR_DIV = 2;
+/** Where the curve meets the plain armor over `ARMOR_DIV`: about a new climber's. */
+const ARMOR_AT = 10;
+/** What a climber's armor weighs against a hit: `armorWeight` where the stats carry it, the armor itself otherwise. */
+export const weightOf = (s: { armor: number; armorWeight?: number }): number => s.armorWeight ?? s.armor;
+/** The armor a climber has for a plain total (its weight against a hit). */
+export function realArmor(weight: number): number {
+  if (!REAL_ARMOR || weight <= 0) return Math.max(0, weight);
+  return (ARMOR_AT / ARMOR_DIV) * Math.pow(weight / ARMOR_AT, ARMOR_CURVE);
+}
 /** The cap on cooldown haste. */
 export let HASTE_CAP = 0.6;
 /**
@@ -505,8 +516,9 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   HASTE_CAP: { family: 'stats', get: () => HASTE_CAP, set: (v) => (HASTE_CAP = v) },
   REAL_FIGHTS: { family: 'stats', get: () => REAL_FIGHTS, set: (v) => (REAL_FIGHTS = v) },
   REAL_DAMAGE: { family: 'stats', get: () => REAL_DAMAGE, set: (v) => (REAL_DAMAGE = v) },
-  SHOWN_POWER: { family: 'stats', get: () => SHOWN_POWER, set: (v) => (SHOWN_POWER = v) },
-  SHOWN_DIV: { family: 'stats', get: () => SHOWN_DIV, set: (v) => (SHOWN_DIV = v) },
+  REAL_ARMOR: { family: 'stats', get: () => REAL_ARMOR, set: (v) => (REAL_ARMOR = v) },
+  ARMOR_CURVE: { family: 'stats', get: () => ARMOR_CURVE, set: (v) => (ARMOR_CURVE = v) },
+  ARMOR_DIV: { family: 'stats', get: () => ARMOR_DIV, set: (v) => (ARMOR_DIV = v) },
   SWING_KNEE: { family: 'stats', get: () => SWING_KNEE, set: (v) => (SWING_KNEE = v) },
   SWING_CURVE: { family: 'stats', get: () => SWING_CURVE, set: (v) => (SWING_CURVE = v) },
   SWING_HEAD: { family: 'stats', get: () => SWING_HEAD, set: (v) => (SWING_HEAD = v) },

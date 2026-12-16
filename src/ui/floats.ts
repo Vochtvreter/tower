@@ -32,8 +32,6 @@ const GROUPS: readonly Group[] = ['foe', 'foeWord', 'loot', 'hero', 'heroWord'];
  * the last section).
  */
 export interface FloatPlace {
-  /** What numbers are multiplied by to be shown: the climber's damage over the enemy, its health over the climber (`shown.ts`). Plain when missing. */
-  scale?: { hp: number; dmg: number };
   pack?: boolean;
   portrait?: boolean;
   /** Which of the enemy's numbers float (Settings, `numbers`): all of them, its crits only, or none. Words, gold and the climber's numbers always do. */
@@ -348,12 +346,11 @@ function merge(f: Float, kind: string, text: string, now: number) {
  * would float over the enemy fades at once: nothing hangs over an empty spot.
  */
 export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: number, speed: number, leaving = false, place: FloatPlace = {}) {
-  const scale = place.scale ?? { hp: 1, dmg: 1 };
   // the words of one blow, on one line
   const items: { f: Fx; text: string; group: Group }[] = [];
   const blows = new Map<string, { f: Fx; text: string }>();
   for (const f of fresh) {
-    const text = f.kind === 'hurt' ? `-${f.text}` : f.kind === 'block' ? shownLine(f.text, scale.hp) : f.text;
+    const text = f.kind === 'hurt' ? `-${f.text}` : f.kind === 'block' ? shownLine(f.text) : f.text;
     const group = groupOf(f, text);
     if (group === 'foe' && (place.numbers === 'off' || (place.numbers === 'crits' && f.kind !== 'crit'))) continue;
     if (group === 'foeWord' && (PLATE_WORDS.has(text) || PHASE_NAMES.has(text))) continue;
@@ -398,8 +395,8 @@ export function addFloats(s: Floats, fresh: Fx[], e: Enemy | Dying | null, now: 
     }
     const over = group === 'loot' && place.dying ? place.dying : e;
     const [at0, top, align, overPlate, lo = EDGE] = anchor(group, over, f.kind, place);
-    // A number over the enemy is the climber's damage and one over the climber its health: each on the climber's scale.
-    const by = group === 'foe' ? scale.dmg : group === 'hero' ? scale.hp : 1;
+    // Numbers are shown as the fights count them (the fights' scales): nothing is put on a scale here any more.
+    const by = 1;
     const shown = scaledText(text, by);
     const left = fitLeft(at0, align, f.kind, shown, lo);
     s.list.push({

@@ -6,7 +6,7 @@
  */
 
 import { useLayoutEffect } from 'preact/hooks';
-import { BEHIND_PAY, ELITE_COMMONS, ELITE_GOLD, ELITE_POWER, ELITE_XP, ENEMIES, ENEMY_FURY, FURY_GRACE, FURY_MAX, MAT_NAME, MAX_CRIT, PACK_FROM, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_MATS, TOWER_RULES, VENOM_TIME, eliteHp, floorDepth, hitSize, ruleText, blockShare } from '../game/data';
+import { BEHIND_PAY, ELITE_COMMONS, ELITE_GOLD, ELITE_POWER, ELITE_XP, ENEMIES, ENEMY_FURY, FURY_GRACE, FURY_MAX, MAT_NAME, MAX_CRIT, PACK_FROM, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_MATS, TOWER_RULES, weightOf, VENOM_TIME, eliteHp, floorDepth, hitSize, ruleText, blockShare } from '../game/data';
 import { awayWindow, boonOf, droppersOf, hero, heroStats, huntShown, moonRisen, shownAmount, shownPart } from '../game/sim';
 import type { Character, HeroStats } from '../game/types';
 import { codexTowers, dropLines, dwellers, everyText, figuresAt, met, metCount, moonMoveOf, seen, traitsOf } from '../codex';
@@ -265,7 +265,7 @@ function statText(id: BookStat, raw: number, total = false): string {
   if (id === 'wisdom' || id === 'luck') return `+${Math.round(raw * 100)}%`;
   if (id === 'crit') return `${Math.round(raw)}%`;
   // A total of health or regen is what the fight counts; a part of one is a part of the climber's plain health.
-  const n = total && (id === 'health' || id === 'regen') ? raw * lens().hp : shownPart(id, raw, lens());
+  const n = total && (id === 'health' || id === 'regen') ? raw : shownPart(id, raw, lens());
   if (id === 'speed' || id === 'regen') return String(Math.round(n * 100) / 100);
   return fmt(Math.round(n));
 }
@@ -294,7 +294,7 @@ function ownLine(c: Character, s: HeroStats, id: BookStat): string | null {
   const floor = Math.max(1, c.towers[c.towerId]?.best ?? 1);
   if (id === 'armor' && tower) {
     const size = hitSize(floorDepth(tower, floor));
-    return `On floor ${floor} of ${tower.name} you block ${pct(blockShare(s.armor, size))} of a usual hit and ${pct(blockShare(s.armor, size * 2))} of one twice that size. Armor is weighed against the size of the hit: the bigger the blow, the smaller the share it stops, and hits grow with every floor.`;
+    return `On floor ${floor} of ${tower.name} you block ${pct(blockShare(weightOf(s), size))} of a usual hit and ${pct(blockShare(weightOf(s), size * 2))} of one twice that size. Armor is weighed against the size of the hit: the bigger the blow, the smaller the share it stops, and hits grow with every floor.`;
   }
   if (id === 'speed') return s.tempo >= 2 ? `Your skills come back ${s.tempo.toFixed(1)} times as fast for it.` : `Your skills come back ${Math.round((s.tempo - 1) * 100)}% faster for it.`;
   if (id === 'crit') return s.critOver > 0 ? `The chance stops at ${MAX_CRIT}%. What you have past it makes each crit ${Math.round(s.critOver * 100)}% of a hit bigger.` : `The chance stops at ${MAX_CRIT}%; crit past that makes each crit bigger.`;

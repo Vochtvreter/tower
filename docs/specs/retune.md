@@ -104,8 +104,16 @@ not hold these, so each step says what it moves:
     damage is counted from the plain hit. The lens follows: damage is
     shown as it is (`Shown.dmg` is 1) and plain power times the climber's
     `dmgScale`.
-  - **T5e. Armor, the lens removed, saves.** Not built: armor is the one
-    stat still on the plain scale and still squashed when shown.
+  - **T5e (must). Armor, the lens removed, saves.** Armor is small for
+    real (`REAL_ARMOR`, `realArmor`): the armor a climber has is its plain
+    total on the curve the lens showed it on (half for a new climber, by
+    the power 0.45 from there), and a hit is weighed against what the
+    armor weighs (`armorWeight`, the plain total; `weightOf`). Armor only
+    ever acts as a share against a hit's size, so this changes no fight:
+    unlike health and damage it needed no fit. The lens is gone
+    (`SHOWN_POWER`, `SHOWN_DIV`, `squash`, `shownTotal`): `shown.ts` only
+    puts a part of a plain total beside the climber's total. Saves hold
+    none of the fights' numbers, so nothing is migrated.
 - **T6 (should).** The Knight's Mending heals on a kill (`MEND_KILL`): done,
   at 12; the owner's 30 breaks the Beacon's pin.
 
@@ -303,3 +311,8 @@ samples are in the project files (`slowdown/fights-fit/`: `alsd.cjs`,
   builds off the bot's journey (a climber far ahead in levels and behind
   in gear, or the other way) fight differently than they did, and the
   pins cannot see it. Left: armor, the lens and saves (T5e).
+- 2026-12-16, fights, last stage (T5e): armor on its curve in the stats
+  and the lens removed. `scripts/golden.cjs`: all 69 fingerprints match
+  the game before (with the journeys' reported armor held equal, the one
+  thing in them that is meant to change), so the pins stand as measured
+  for stage 2.
