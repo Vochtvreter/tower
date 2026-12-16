@@ -9,7 +9,7 @@ import { MAT_NAME, POTIONS, STONES } from './data';
 import type { ChestBonus, PotionId } from './data';
 import type { Character, ChestLoot, Game, Run } from './types';
 import { rand } from './random';
-import { boonOf, hero } from './character';
+import { boonOf, deedsOf, hero } from './character';
 import { earn, keep } from './away';
 import { knownRecipes, potionPowers, stock } from './alchemy';
 import { dropWeight } from './gear';
@@ -70,6 +70,7 @@ export function openChest(g: Game, run: Run): ChestLoot {
   const c = hero(g);
   const towerId = run.towerId;
   const loot: ChestLoot = { gold: 0, mats: {} };
+  deedsOf(c).chests++;
   const give = (m: string, k: number) => {
     const n = keep(g, k);
     if (n <= 0) return;

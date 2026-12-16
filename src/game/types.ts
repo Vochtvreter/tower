@@ -99,6 +99,30 @@ export interface Character {
   alchemy?: Alchemy;
   /** Game seconds this climber has spent climbing, live and away, counted since it was first kept (the act's ending shows it, blood-moon.md B22). Missing until the first climb ends. */
   climbed?: number;
+  /** What this climber has done, for the end screen (`deedsOf` in character.ts): counted since it was first kept. Missing until the first. */
+  deeds?: Deeds;
+}
+
+/** A climber's deeds: the counters the end screen shows (`src/endStats.ts`). Plain data; nothing in a fight reads them. */
+export interface Deeds {
+  /** The game seconds this climber had climbed when its deeds were first kept (0 for one counted from its first climb). */
+  since: number;
+  /** Climbs ended, attempts on a final boss counted, live and away. */
+  climbs: number;
+  /** Climbs that ended with the climber felled. */
+  falls: number;
+  kills: number;
+  /** Tower bosses and final bosses felled. */
+  bosses: number;
+  /** Gold earned by climbing: kills, chests and floor rewards. */
+  gold: number;
+  chests: number;
+  /** The hardest hit dealt, as the fights count it. */
+  hit: number;
+  /** Falls by the name of the monster that struck last. */
+  fellTo: Record<string, number>;
+  /** Each stage's first clear, by stage id: the game seconds climbed by then (`climbed`) and the climber's level. */
+  at: Record<string, [climbed: number, level: number]>;
 }
 
 /** A climber's alchemy (`alchemy.ts`): plain data, by recipe id (`POTIONS`). */
