@@ -19,6 +19,8 @@ import {
   beginClimb,
   buyPerk,
   buyRank,
+  tradeRank,
+  upPays,
   enterTower,
   feedCraving,
   hero,
@@ -232,7 +234,8 @@ export function shop(g: Game): number {
     for (const line of lines) {
       const next = nextRank(c, line.id);
       if (next && kept.has(next.mat)) continue;
-      if (buyRank(g, line.id)) {
+      // Its own material first; else the merchant's trade when he is here and the bot would take it (`botTrades`).
+      if (buyRank(g, line.id) || (botTrades(c, line.id) && tradeRank(g, line.id))) {
         bought++;
         again = true;
         break;
@@ -245,13 +248,27 @@ export function shop(g: Game): number {
   return bought;
 }
 
+/**
+ * Whether the bot takes the merchant's trade for a line's next rank: a later tower's material for an earlier band
+ * always, an earlier tower's only where `upPays` says (a band's first rank of a line, or past the last band), as it
+ * paid before there was a merchant. He offers any rank; the bot does not farm an old tower to buy a new band.
+ */
+function botTrades(c: Character, lineId: string): boolean {
+  const next = nextRank(c, lineId);
+  const line = GEAR_LINES[c.classId].find((l) => l.id === lineId);
+  if (!next || !line) return false;
+  const pay = upPays(next.rank) ? 'all' : 'later';
+  return canPay(c, next.band, line.role, pay) >= next.n && (next.rares <= 0 || canPay(c, next.band, 'rare', pay) >= next.rares);
+}
+
 /** What a line's next rank waits on when nothing else stands in its way: its gold, its material (by id), or null. */
 function waitsOn(c: Character, lineId: string): string | null {
   const next = nextRank(c, lineId);
   const line = GEAR_LINES[c.classId].find((l) => l.id === lineId);
   if (!next || !line || next.band > bandsOpen(c) || next.rank > pieceCap(c, line.piece)) return null;
-  if (next.rares > 0 && canPay(c, next.band, 'rare', next.up) < next.rares) return null;
-  if (canPay(c, next.band, line.role, next.up) < next.n) return next.mat;
+  const pay = upPays(next.rank) ? 'all' : 'later';
+  if (next.rares > 0 && canPay(c, next.band, 'rare', pay) < next.rares) return null;
+  if (canPay(c, next.band, line.role, pay) < next.n) return next.mat;
   return c.gold < next.gold ? 'gold' : null;
 }
 

@@ -98,6 +98,8 @@ export interface Character {
    * the tower that clear opened (`onwardTower` in `run.ts`). Unset, it farms the tower it stands at.
    */
   onward?: boolean;
+  /** The merchant (`traderOf` in gear.ts): the trades left this visit and the game seconds until he is back. Missing: here, a whole visit. */
+  trader?: { left: number; away: number };
   /** The Pentagram (docs/specs/blood-moon.md, B16): given when the Blood Moon rises, kept for good (`pentagram.ts`). */
   penta?: Penta;
   /** The alchemist (docs/specs/alchemy.md): knowledge, the potions on the shelf and those working. Missing until first used. */

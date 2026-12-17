@@ -309,15 +309,44 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   line's last rank in each band (and every `ASCEND_BAND`th past the last
   band: `isCapstone`) also takes
   `CAP_RARES` of its band's rare (`rankCost`, `rankProblem`, `buyRank`). A
-  later tower's material or rare pays for an earlier band one for one, an
-  earlier tower's common or rare for a later band at `UP_PAY` to one, and
-  only for a line's first `UP_PAY_RANKS` ranks of a band or a rank past the
-  last band (`upPays`; boss drops only pay their own band or earlier;
-  `paidWith`). `UP_PAY` is dear on purpose: when it was cheap, a third of
-  the next band was bought while farming the boss before, the band ran out
-  well before its tower's top and nothing was left to buy there; and even
-  at ten to one a night farming the tower just cleared bought nearly all of
-  the next band (playtest round 3), hence `UP_PAY_RANKS`. Drops
+  rank takes its own tower's material and rare and nothing else (`Pay`,
+  `paidWith`, `canPay`; `payPlan` is the one rule for what a price takes and
+  `payMats` spends by it); a tier's boss drop and chest find may be a later
+  tower's (`'later'`), which the tier card shows by name. Other towers'
+  materials buy a rank only through the merchant (the owner's design,
+  2026-12-17, after a rank read "4/4" beside a material held at 0 and the
+  buy took another tower's unseen): `offerFor` is his trade for a line's
+  next rank (a later tower's material one for one, an earlier tower's common
+  or rare at `UP_PAY` to one, any rank of a band, and `TRADE_FEE` of the
+  rank's gold on top: one, so a traded rank costs its gold twice, about the
+  gold the farming he saves would have paid; the owner wanted it dear, and
+  set one's `BAND_GOLD` is 6% lower to give the bot's trades back, fitted
+  on the pins), `tradeProblem` says why it cannot be made and
+  `tradeRank` makes it. He makes `TRADE_VISIT` trades a visit and is then
+  away `TRADE_AWAY_MINUTES` of game time (`traderOf`, `tickTrader` in every
+  step and for the whole of a time away, never more than one visit's trades
+  on his return; `sendAway`). The player agrees to every trade, and the
+  page says what can be done and why in words (the owner, twice: a Trade
+  button and a row of icons did not): over a piece with a rank he could
+  trade for, `MerchantCard` says who he is in a sentence, his trades left
+  or when he is back; on the line's card `TradeBox` says what the rank is
+  short of, what he takes in its place and the gold, with the one Trade
+  button (the line's own Upgrade stays what it is); that opens his offer
+  (`TradeAsk`, a receipt: everything paid with what is held, the gold in
+  all, what is got; "Not now" or a tap beside it closes it and costs
+  nothing: no button sends him away). He has a face (`MerchantFace`)
+  wherever he speaks. Nothing else may trade (not ×N, not meditation's Buy,
+  which count a rank's own material only). While he is here, a rank he has a trade for
+  counts as ready in the marks (`readyTogether`). His visits are what keep
+  farming an old tower from buying the next band, so never let a trade be
+  made without one; the bot takes his trades as it paid before (`botTrades`:
+  an earlier tower's only for a band's first `UP_PAY_RANKS` ranks of a line
+  or past the last band, `upPays`), under his cooldown and fee, and with
+  both off it plays exactly as before him (checked on set one's pins).
+  `UP_PAY` is dear on purpose: when it was cheap, a third of the next band
+  was bought while farming the boss before, and even at ten to one a night
+  farming the tower just cleared bought nearly all of
+  the next band (playtest round 3). Drops
   are `dropMaterials` (`DROPS` says what each monster carries; the commons'
   rates are the `DROP_*` dials and each rare's rate and pity is
   `RARE_EVERY`), and materials are the climber's own (`c.mats`). Gold per

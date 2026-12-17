@@ -8,7 +8,7 @@ import type { LineDef, SkillId, TowerRule } from './data';
 import type { Character, Game, HeroStats, Piece, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled, wardGrowth } from './skills';
-import { buyRank, gearTotals, nextRank, rankProblem, tierProblem, tierUp } from './gear';
+import { buyRank, gearTotals, nextRank, rankProblem, tierProblem, tierUp, tradeProblem, tradeRank } from './gear';
 import { leastStat, pactPowers, stonePowers } from './pentagram';
 import { potionPowers } from './alchemy';
 import { hero, moonRisen } from './character';
@@ -222,7 +222,8 @@ export function pastCap(c: Character, line: LineDef): { what: 'crit' | 'haste'; 
 function readyTogether(g: Game): Record<Piece, number> {
   const c = hero(g);
   const out = Object.fromEntries(PIECES.map((p) => [p, 0])) as Record<Piece, number>;
-  const lines = GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id));
+  // A rank the merchant has a trade for counts while he is here (the owner: mark what he can buy), as far as his trades go.
+  const lines = GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id) || !tradeProblem(g, l.id));
   const pieces = PIECES.filter((p) => !tierProblem(g, p));
   if (lines.length + pieces.length === 0) return out;
   // Buying touches only the climber: a copy of it alone will do.
@@ -230,7 +231,7 @@ function readyTogether(g: Game): Record<Piece, number> {
   const copy: Game = { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(c) } } };
   const gold = (l: LineDef) => nextRank(c, l.id)?.gold ?? 0;
   for (const p of pieces) if (tierUp(copy, p)) out[p]++;
-  for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if (!rankProblem(copy, l.id) && buyRank(copy, l.id)) out[l.piece]++;
+  for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if ((!rankProblem(copy, l.id) && buyRank(copy, l.id)) || tradeRank(copy, l.id)) out[l.piece]++;
   return out;
 }
 

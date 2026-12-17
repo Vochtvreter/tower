@@ -6,6 +6,36 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## The merchant: what is not measured, and the hunt's pins (2026-12-17)
+
+Built: other towers' materials buy a gear rank only through the merchant's trade (CLAUDE.md, the gear
+paragraph). Open:
+
+- **Three pins are broken at the merchant's price (a traded rank costs its gold twice, `TRADE_FEE` 1).** The
+  whole `npm run pacing`, 2026-12-17: 69 of 72 hold. Set one: all 33 (its `BAND_GOLD` is 6% lower to give the
+  bot's trades back; at 3% lower the Knight's Needle was -13.4%). Set two: every hour and total holds; the
+  Knight's level at the Blood Fangs is 42 for 45 (band 5%). The hunt: Knight +19.5%, Spellwright +16.9%,
+  Hunter +7.8% against a band of 15%.
+- **The hunt sat at the edge of its pins on `main` before the merchant.** `--only hunt` on `main` 8b62d70:
+  +10.4%, +13.7%, +9.4%. With the merchant at fee 0.1: +14.0%, +17.8%, +8.5%; at 0.4: +14.2%, +17.4%, +9.6%;
+  fee 0 and unlimited trades each left the Spellwright at +15.8%. The three classes' hunt hours summed are
+  3.6% over `main`'s at fee 1 and 2.2% at 0.1: most of each class's move is which seed buys what when. The
+  bot trades every Ascended rank through him in the hunt (`upPays` past the last band), so his gold competes
+  with the perks' there. Not fitted: the drift on `main` is not looked into, and the pins were not recorded.
+- **How the price was picked.** The bot spends 97 to 105% of what a tower pays (the balance report), so any
+  fee is felt by it; a player who checks in holds far more. `--only one` by fee with `BAND_GOLD` as it was:
+  0.1 holds all 33; 0.3 and 0.4 break the Hunter's Fangs level; 0.5 the Hunter's total; 0.75 three pins;
+  1.0 eight. With set one's bands 6% cheaper, fee 1.0 holds all 33.
+- **A player who farms for him is not measured.** He offers any rank of a band, where an earlier tower's
+  material used to pay only a line's first; the bot keeps to the old ranks (`botTrades`). A player who
+  farms the tower before and trades every visit can buy 9 ranks an hour at ten for one, of bands of 35 to
+  70 ranks (112 in the Blood Needle's). `farmAhead` in the balance report does not model him.
+- A tier is still raised with a later tower's boss drop or chest find directly, shown by name on the tier
+  card, not through the merchant.
+- Checked in a cloud browser only (1420x800, iPhone 13 both ways, 360x780), on a bot's Knight at the
+  Beacon's door. Not checked: a tablet, a real phone, the merchant coming back while the page is open
+  (the loop's redraw for it is untested), time away bringing him back, a trade that takes a rare.
+
 ## Buying from meditation: what is left (2026-12-16)
 
 Built: the answer opens on the path, with Buy on its next step, on every row under it and one button for
