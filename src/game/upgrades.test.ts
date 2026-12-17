@@ -108,7 +108,7 @@ describe('upgrades as data', () => {
     const rank = costOf({ kind: 'rank', line: 'edge' }, c);
     expect(rank.gold).toBe(next.gold);
     expect(rank.mats[0]).toMatchObject({ mat: next.mat, n: next.n });
-    expect(costOf({ kind: 'tier', piece: 'armor' }, c).mats).toEqual([{ kind: 'boss', band: 1, mat: TOWER_MATS.crooked.boss, n: TIER_BOSS }, { kind: 'chest', band: 1, mat: TOWER_MATS.crooked.chest, n: TIER_CHEST }]);
+    expect(costOf({ kind: 'tier', piece: 'armor' }, c).mats).toEqual([{ kind: 'boss', band: 1, mat: TOWER_MATS.crooked.boss, n: TIER_BOSS, pay: 'later' }, { kind: 'chest', band: 1, mat: TOWER_MATS.crooked.chest, n: TIER_CHEST, pay: 'later' }]);
     // A skill rank with no points in hand includes its training; an alteration all of its points'.
     const skill = costOf({ kind: 'skill', skill: 'cleave' }, c);
     expect(skill.trains).toBe(1);
@@ -191,9 +191,9 @@ describe('upgrades as data', () => {
     for (const [up, buy] of cases) {
       const g = atGate();
       rich(g);
-      // A later tower's material stands in for the first band's, as when buying.
+      // A later tower's boss drop stands in for the first tier's, as when raising; a rank takes its own material.
       const c = hero(g);
-      c.mats[TOWER_MATS.crooked.offense] = 1;
+      c.mats[TOWER_MATS.crooked.boss] = 0;
       const bought = copy(g.save);
       buy({ save: bought, run: null });
       const paid = copy(g.save);

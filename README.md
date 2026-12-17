@@ -173,10 +173,12 @@ you shop.
   for ranks 1 to 5, the Fangs' for 6 to 10, and the longer towers have
   longer bands of smaller ranks (six in the Beacon, eight in the Ziggurat,
   ten in the Needle, so ranks 11 to 16, 17 to 24 and 25 to 34), with fifteen
-  smaller ranks past the last band. A band opens with its tower. A later
-  tower's material pays for an earlier band one for one; ten of an earlier
-  tower's stand in for one of a later, so what a tower leaves over is mostly
-  for the rift. Each line's last rank in a band (5, 10, 16, 24, 34, then
+  smaller ranks past the last band. A band opens with its tower, and a rank
+  takes its own tower's material. Short of it, the **merchant** trades other
+  towers' materials for it when he is here: a later tower's one for one, ten
+  of an earlier tower's for one, and a fee in gold. He shows his offer and
+  you accept it or turn him away; he makes three trades a visit and is then
+  gone for twenty minutes of climbing. Each line's last rank in a band (5, 10, 16, 24, 34, then
   every fifth) also takes one of that tower's rare materials.
 - **Tiers.** Each piece has a **tier**, which is its look: the sword goes
   from Plain to Tempered, Engraved, Jeweled, Drowned and Ascended, and the
