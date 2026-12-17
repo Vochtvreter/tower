@@ -521,15 +521,27 @@ export function payableFor(c: Pick<Character, 'mats'>, next: { rank: number; ban
   return Math.max(own, Math.min(canPay(c, next.band, kind, true), need));
 }
 
-/** Take `n` of band `k`'s material of a kind from what the climber carries, the band's own first, then what stands in for it (`paidWith`). */
-export function payMats(c: Pick<Character, 'mats'>, k: number, kind: MatKind, n: number, up = true): void {
+/**
+ * What paying `n` of band `k`'s material of a kind takes from what the climber carries, material by material: the
+ * band's own first, then what stands in for it (`paidWith`), each with how many of it go. The one rule for what a
+ * price takes: `payMats` spends it and the Gear page shows it, so a rank paid in another tower's material says so
+ * before it is bought (the owner's report, 2026-12-17: "4/4" beside a material held at 0 read as a bug).
+ */
+export function payPlan(c: Pick<Character, 'mats'>, k: number, kind: MatKind, n: number, up = true): [mat: string, taken: number][] {
+  const out: [string, number][] = [];
   let left = n;
   for (const [m, rate] of paidWith(k, kind, up)) {
     const take = Math.min(left, Math.floor((c.mats[m] ?? 0) / rate));
     if (take <= 0) continue;
-    c.mats[m] -= take * rate;
+    out.push([m, take * rate]);
     left -= take;
   }
+  return out;
+}
+
+/** Take `n` of band `k`'s material of a kind from what the climber carries, the band's own first, then what stands in for it (`payPlan`). */
+export function payMats(c: Pick<Character, 'mats'>, k: number, kind: MatKind, n: number, up = true): void {
+  for (const [m, taken] of payPlan(c, k, kind, n, up)) c.mats[m] -= taken;
 }
 
 /**

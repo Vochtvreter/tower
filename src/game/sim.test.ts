@@ -96,6 +96,7 @@ import {
   maxRank,
   nextRank,
   paidWith,
+  payPlan,
   prizes,
   rankCost,
   rareEvery,
@@ -657,6 +658,34 @@ describe('gear', () => {
     expect(bandsOpen(c)).toBe(2);
     expect(buyRank(g, 'edge')).toBe(true);
     expect(c.ranks.edge).toBe(bandTop(1) + 1);
+  });
+
+  it('says what a price takes before it is paid, and buying takes exactly that', () => {
+    // The owner's report (2026-12-17): a rank read "4/4" with none of its material held, and the buy took another
+    // tower's material unseen. The Gear page shows `payPlan`; this holds it equal to what buying spends.
+    const g = atGate();
+    const c = hero(g);
+    hero(g).gold = 1e9;
+    hero(g).towers.crooked.cleared = true;
+    c.ranks.edge = bandTop(1);
+    c.tiers.weapon = 1;
+    const next = nextRank(c, 'edge')!;
+    expect(next.mat).toBe('fang');
+    // None of its own material: the first tower's pays, `UP_PAY` to one, and the plan names it.
+    c.mats = { iron: next.n * UP_PAY + 7 };
+    expect(payPlan(c, next.band, 'offense', next.n, next.up)).toEqual([['iron', next.n * UP_PAY]]);
+    // Its own first, then a later tower's one for one, then an earlier one's.
+    c.mats = { fang: 1, pearl: 1, iron: next.n * UP_PAY };
+    const plan = payPlan(c, next.band, 'offense', next.n, next.up);
+    expect(plan).toEqual([['fang', 1], ['pearl', 1], ['iron', (next.n - 2) * UP_PAY]]);
+    const before = { ...c.mats };
+    expect(buyRank(g, 'edge')).toBe(true);
+    for (const [m, taken] of plan) expect(before[m] - c.mats[m]).toBe(taken);
+    // Nothing held that pays: nothing planned, and nothing bought.
+    c.mats = {};
+    const after = nextRank(c, 'edge')!;
+    expect(payPlan(c, after.band, 'offense', after.n, after.up)).toEqual([]);
+    expect(buyRank(g, 'edge')).toBe(false);
   });
 
   it('takes a later tower\'s material one for one and an earlier tower\'s at a worse rate, its own first', () => {

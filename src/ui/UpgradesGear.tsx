@@ -8,7 +8,7 @@ import { shownPart } from '../game/sim';
 import { lens } from './lens';
 import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, UP_PAY, monsterName, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
+import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, payPlan, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
 import type { Character, EffectId, Game, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
@@ -241,6 +241,51 @@ function raise(c: Character, piece: Piece) {
   });
 }
 
+/**
+ * One material of a price: what can be paid of it against what it takes. When other towers' materials pay part of
+ * it, the figure is the price's own material alone and each stand-in follows with what buying takes of it
+ * (`payPlan`, the rule buying spends by), so nothing is spent that the row did not show (the owner's report,
+ * 2026-12-17: "4/4" beside a material held at 0 read as a bug, and the buy took another tower's material unseen).
+ */
+function Price({ c, band, kind, mat, n, can, up = true }: { c: Character; band: number; kind: MatKind; mat: string; n: number; can: number; up?: boolean }) {
+  const plan = can >= n ? payPlan(c, band, kind, n, up) : [];
+  const own = plan.find(([m]) => m === mat)?.[1] ?? 0;
+  const others = plan.filter(([m]) => m !== mat);
+  if (!others.length)
+    return (
+      <>
+        <MatIcon mat={mat} size={24} />
+        <span class={can < n ? 'short' : ''}>
+          {fmt(can)}/{fmt(n)}
+        </span>
+      </>
+    );
+  return (
+    <>
+      <MatIcon mat={mat} size={24} />
+      <span class="dim">
+        {fmt(own)}/{fmt(n)}
+      </span>
+      {others.map(([m, taken]) => (
+        <span class="upg-stand" key={m} aria-label={`and ${fmt(taken)} ${MAT_NAME[m] ?? m}`}>
+          +<MatIcon mat={m} size={24} />
+          {fmt(taken)}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** The same in words, for the tip: ", 40 Granite in place of 4 Shell", or nothing when the price's own material pays it. */
+function standText(c: Character, band: number, kind: MatKind, mat: string, n: number, can: number, up: boolean): string {
+  if (can < n) return '';
+  const plan = payPlan(c, band, kind, n, up);
+  const others = plan.filter(([m]) => m !== mat);
+  if (!others.length) return '';
+  const own = plan.find(([m]) => m === mat)?.[1] ?? 0;
+  return `, and buying takes ${others.map(([m, t]) => `${fmt(t)} ${MAT_NAME[m] ?? m}`).join(' and ')} in place of ${fmt(n - own)} ${MAT_NAME[mat] ?? mat}`;
+}
+
 /** A line's cost: its material (what can be paid of it / what it takes), the rare a band's last rank takes, and gold. */
 function LineCost({ c, line }: { c: Character; line: LineDef }) {
   const next = nextRank(c, line.id);
@@ -249,20 +294,9 @@ function LineCost({ c, line }: { c: Character; line: LineDef }) {
   const can = payableFor(c, next, line.role, next.n);
   const rareCan = payableFor(c, next, 'rare', next.rares);
   return (
-    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You can pay ${fmt(can)}: later towers' materials count one for one${next.up ? `, earlier towers' ${UP_PAY} for one, for this rank only` : `; earlier towers' pay only a band's first rank of a line`}. It drops in ${TOWERS[matInfo(next.mat)?.towerId ?? '']?.name ?? 'a tower'}.${next.rares ? ` Rank ${next.rank} is the last of its band, which also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]} (a later tower's rare will do).` : ''}`)}>
-      <MatIcon mat={next.mat} size={24} />
-      {/* ⇄: what can be paid counts other towers' materials too (ux T3); the tip says how. */}
-      <span class={`${can < next.n ? 'short' : ''} ${can > (c.mats[next.mat] ?? 0) ? 'upg-swap' : ''}`}>
-        {fmt(can)}/{fmt(next.n)}
-      </span>
-      {next.rares > 0 && (
-        <>
-          <MatIcon mat={next.rare} size={24} />
-          <span class={rareCan < next.rares ? 'short' : ''}>
-            {fmt(rareCan)}/{fmt(next.rares)}
-          </span>
-        </>
-      )}
+    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You can pay ${fmt(can)}${standText(c, next.band, line.role, next.mat, next.n, can, next.up)}: later towers' materials count one for one${next.up ? `, earlier towers' ${UP_PAY} for one, for this rank only` : `; earlier towers' pay only a band's first rank of a line`}. It drops in ${TOWERS[matInfo(next.mat)?.towerId ?? '']?.name ?? 'a tower'}.${next.rares ? ` Rank ${next.rank} is the last of its band, which also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]} (a later tower's rare will do).` : ''}`)}>
+      <Price c={c} band={next.band} kind={line.role} mat={next.mat} n={next.n} can={can} up={next.up} />
+      {next.rares > 0 && <Price c={c} band={next.band} kind="rare" mat={next.rare} n={next.rares} can={rareCan} up={next.up} />}
       <CoinGlyph />
       <span class={hero(game).gold < next.gold ? 'short' : ''}>{fmt(next.gold)}</span>
     </span>
@@ -505,18 +539,12 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
           </span>
           {cost && (
             <span class="upg-cost" {...tipProps(MAT_NAME[cost.mat], `Dropped by the boss of ${TOWERS[TOWER_ORDER[next - 1]].name}, one each time it falls. A later tower's boss drop will do.`)}>
-              <MatIcon mat={cost.mat} size={24} />
-              <span class={canRaise < cost.n ? 'short' : ''}>
-                {fmt(canRaise)}/{fmt(cost.n)}
-              </span>
+              <Price c={c} band={next} kind="boss" mat={cost.mat} n={cost.n} can={canRaise} />
             </span>
           )}
           {chest && chest.n > 0 && (
             <span class="upg-cost" {...tipProps(MAT_NAME[chest.mat], `Found only in the treasure chests of ${TOWERS[TOWER_ORDER[next - 1]].name}, about one chest in two. A later tower's will do.`)}>
-              <MatIcon mat={chest.mat} size={24} />
-              <span class={canChest < chest.n ? 'short' : ''}>
-                {fmt(canChest)}/{fmt(chest.n)}
-              </span>
+              <Price c={c} band={next} kind="chest" mat={chest.mat} n={chest.n} can={canChest} />
             </span>
           )}
           {cost && <PathMark up={{ kind: 'tier', piece }} />}

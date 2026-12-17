@@ -313,7 +313,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   earlier tower's common or rare for a later band at `UP_PAY` to one, and
   only for a line's first `UP_PAY_RANKS` ranks of a band or a rank past the
   last band (`upPays`; boss drops only pay their own band or earlier;
-  `paidWith`). `UP_PAY` is dear on purpose: when it was cheap, a third of
+  `paidWith`; `payPlan` is the one rule for what a price takes, material by
+  material: buying spends by it and the Gear page shows it, so a rank paid in
+  another tower's material names that material and the amount before it is
+  bought, never "4/4" beside a material held at 0). `UP_PAY` is dear on purpose: when it was cheap, a third of
   the next band was bought while farming the boss before, the band ran out
   well before its tower's top and nothing was left to buy there; and even
   at ten to one a night farming the tower just cleared bought nearly all of

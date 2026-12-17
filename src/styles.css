@@ -519,6 +519,8 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-usesrow { flex-wrap: nowrap; }
 .upg-uses .fs19 { white-space: nowrap; }
 .upg-swap { text-decoration: underline dotted; text-underline-offset: 4px; }
+/* Another tower's material paying part of a price: its icon and what buying takes of it. */
+.upg-stand { display: inline-flex; align-items: center; gap: 4px; color: #e8c170; }
 .upg-matc.upg-later { opacity: .7; }
 /* ×N that would leave a line sharing its material short: a dashed mark, the tip says which. */
 .upg-btn.upg-max.warn { outline: 2px dashed #ffd27a; outline-offset: 2px; }
