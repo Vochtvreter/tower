@@ -6,6 +6,31 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## The merchant: what is not measured, and the hunt's pins (2026-12-17)
+
+Built: other towers' materials buy a gear rank only through the merchant's trade (CLAUDE.md, the gear
+paragraph). Open:
+
+- **The hunt sits at the edge of its pins on `main` already.** `node scripts/pacing.cjs --only hunt` on
+  `main` 8b62d70: hunt hours +10.4% (Knight), +13.7% (Spellwright), +9.4% (Hunter) against a band of 15%.
+  With the merchant (fee 0.1) the whole `npm run pacing` gives +14.0%, +17.8% and +8.5%: the three classes'
+  hours summed moved 2.2%, and the Spellwright's pin is broken by it (the other 71 hold). No fee or number
+  of trades tried brought her back inside (fee 0 and unlimited trades each gave +15.8%): what moved her is
+  mostly which seed buys what when. The drift on `main` came before the merchant and is not looked into.
+- **Set one's fee was picked on the pins.** With the merchant's limits off the bot's set-one figures equal
+  `main`'s exactly. Fee 0.25 put the Spellwright's Needle at +15.5% (band 10%; `main` is at +7.7%), fee 0.5
+  broke the Hunter's set total (-5.3%), fee 0.1 holds all 33. The three classes' Needle hours summed moved
+  1.7% at fee 0.25: luck, not a trend.
+- **A player who farms for him is not measured.** He offers any rank of a band, where an earlier tower's
+  material used to pay only a line's first; the bot keeps to the old ranks (`botTrades`). A player who
+  farms the tower before and trades every visit can buy 9 ranks an hour at ten for one, of bands of 35 to
+  70 ranks (112 in the Blood Needle's). `farmAhead` in the balance report does not model him.
+- A tier is still raised with a later tower's boss drop or chest find directly, shown by name on the tier
+  card, not through the merchant.
+- Checked in a cloud browser only (1420x800, iPhone 13 both ways, 360x780), on a bot's Knight at the
+  Beacon's door. Not checked: a tablet, a real phone, the merchant coming back while the page is open
+  (the loop's redraw for it is untested), time away bringing him back, a trade that takes a rare.
+
 ## Buying from meditation: what is left (2026-12-16)
 
 Built: the answer opens on the path, with Buy on its next step, on every row under it and one button for
