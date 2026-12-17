@@ -25,6 +25,7 @@ paragraph). Open:
   8 (the Knight's Needle -12%, the Spellwright's +14%). Up to 0.5 the moves are which seed buys what when,
   not a trend; from 0.75 the bot's gold is short in set one and the pace moves for real. A fee over 0.5
   needs the bot's gold given back (`BAND_GOLD`) or the pins recorded on the owner's say.
+  The hunt at fee 0.4 (`--only hunt`): +14.2%, +17.4%, +9.6%, as at 0.1. Set two was not rerun at 0.4.
 - **A player who farms for him is not measured.** He offers any rank of a band, where an earlier tower's
   material used to pay only a line's first; the bot keeps to the old ranks (`botTrades`). A player who
   farms the tower before and trades every visit can buy 9 ranks an hour at ten for one, of bands of 35 to
