@@ -260,12 +260,14 @@ function statValue(c: Character, s: HeroStats, id: BookStat): number {
   return s[id];
 }
 
-/** A stat or a part of one in words, health, armor, power and regen on the scale the screen shows them on (`shown.ts`). */
-function statText(id: BookStat, raw: number, total = false): string {
+/**
+ * A stat or a part of one in words. What `heroStats` gives for health, armor and regen is what the fights count, and
+ * so is the difference between two climbers' (a part): only plain power still needs the climber's factor (`shown.ts`).
+ */
+function statText(id: BookStat, raw: number): string {
   if (id === 'wisdom' || id === 'luck') return `+${Math.round(raw * 100)}%`;
   if (id === 'crit') return `${Math.round(raw)}%`;
-  // A total of health or regen is what the fight counts; a part of one is a part of the climber's plain health.
-  const n = total && (id === 'health' || id === 'regen') ? raw : shownPart(id, raw, lens());
+  const n = id === 'power' ? shownPart(id, raw, lens()) : raw;
   if (id === 'speed' || id === 'regen') return String(Math.round(n * 100) / 100);
   return fmt(Math.round(n));
 }
@@ -343,7 +345,7 @@ function Handbook({ v }: { v: CodexView }) {
               <button type="button" key={s} class={`cx-srow ${s === id ? 'on' : ''}`} aria-pressed={s === id} data-track={`codex-stat-${s}`} onClick={() => viewCodex((x) => (x.stat = s))}>
                 <Sprite name={s} size={20} />
                 <b>{STAT_INFO[s].name}</b>
-                <u>{statText(s, statValue(c, stats, s), true)}</u>
+                <u>{statText(s, statValue(c, stats, s))}</u>
                 <em>{STAT_INFO[s].hint.split('. ')[0].replace(/\.$/, '')}.</em>
               </button>
             ))}
@@ -357,7 +359,7 @@ function Handbook({ v }: { v: CodexView }) {
             {parts.length > 0 && (
               <div class="cx-box">
                 <div class="cx-lbl">
-                  Where your {statText(id, statValue(c, stats, id), true)} comes from
+                  Where your {statText(id, statValue(c, stats, id))} comes from
                 </div>
                 <div class="cx-from">
                   {parts.map((p) => (

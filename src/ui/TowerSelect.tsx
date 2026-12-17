@@ -243,6 +243,17 @@ export function FinalCard({ inPanel = false, summit = SUMMIT.id }: { inPanel?: b
                 Replay
               </button>
             )}
+            {/* Once the last boss has fallen: the record of the climb, and the act's ending to play again (blood-moon.md, B22). They stood on a card of their own, which lay over this one. */}
+            {summit === LAST_SUMMIT.id && progress?.cleared && (
+              <>
+                <button type="button" class="btn small" data-track="ending-record" onClick={() => playEnding(true, true)} {...tipProps('The record', 'The climb in figures: its time, its power and its deeds.')}>
+                  Record
+                </button>
+                <button type="button" class="btn small" data-track="ending-again" onClick={() => playEnding(true)} {...tipProps('The Blood Moon wanes', 'Watch the ending again. Every tower stays open, and everything you have earned is yours.')}>
+                  Ending
+                </button>
+              </>
+            )}
             <button type="button" class="btn primary small" data-track={blood ? 'attempt-reborn' : 'attempt-final'} onClick={() => attemptBoss(summit)} title={out ? 'Your current climb ends as a retreat.' : undefined}>
               {progress?.attempts ? 'Attempt again' : 'Attempt'}
             </button>
@@ -261,27 +272,6 @@ function behindTip(id: string) {
   // At its top floor; lower floors lie further under the climber's frontier and pay less (`payAt`).
   const top = payAt(pay, floorDepth(TOWERS[id], TOWERS[id].floors.length));
   return tipProps('Left behind', `You have cleared it, so at its top its kills and floor rewards pay ${pct(top.xp / TOWER_TUNE[id].xp)} of the experience and ${pct(top.gold / TOWER_TUNE[id].gold)} of the gold they did, and less the further you climb past it: the next tower pays better. Its materials, rares, boss drops and trophies drop as before.`);
-}
-
-/** Once the climber has beaten the Blood Moon's final boss: the act's end, and its ending to play again (blood-moon.md, B22). */
-function EndingCard() {
-  return (
-    <div class="final-card won ending-card">
-      <div class="row-between">
-        <span class="pix16b blood-word" tabIndex={0} {...tipProps('The Blood Moon wanes', 'The Eclipse has fallen at the top of the Blood Needle, and the red has drained from the moon, for now. Every tower stays open, and everything you have earned is still yours.')}>
-          The Blood Moon wanes
-        </span>
-        <span class="final-acts">
-          <button type="button" class="btn small" data-track="ending-record" onClick={() => playEnding(true, true)}>
-            Record
-          </button>
-          <button type="button" class="btn small" data-track="ending-again" onClick={() => playEnding(true)}>
-            Watch again
-          </button>
-        </span>
-      </div>
-    </div>
-  );
 }
 
 export function TowerSelect() {
@@ -336,7 +326,6 @@ export function TowerSelect() {
           {SUMMITS.filter((s) => towerOpen(game, s.id) && shown.includes(s.requires!)).map((s) => (
             <FinalCard key={s.id} summit={s.id} />
           ))}
-          {shown.includes(LAST_SUMMIT.requires!) && c.towers[LAST_SUMMIT.id]?.cleared && <EndingCard />}
 
           <div class="t-row">
             {shown.map((id) => {
