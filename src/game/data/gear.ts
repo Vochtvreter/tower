@@ -340,6 +340,15 @@ export let UP_PAY = 10;
  */
 export let UP_PAY_RANKS = 1;
 /**
+ * The merchant (the owner's design, 2026-12-17): other towers' materials pay for a rank only through him, a trade
+ * the player agrees to. He makes this many trades a visit, then leaves.
+ */
+export let TRADE_VISIT = 3;
+/** How long the merchant stays away once his trades are made or he is turned away, in minutes of game time. */
+export let TRADE_AWAY_MINUTES = 20;
+/** What a trade costs in gold, as a share of the rank's own gold price, paid on top of it. */
+export let TRADE_FEE = 0.25;
+/**
  * The rares a line's capstone takes: its last rank in a band (and every
  * `ASCEND_BAND`th rank past the last band) costs this many
  * of that band's rare on top of its material and gold.
@@ -404,6 +413,9 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
   MEND_KILL: { family: 'gear', get: () => MEND_KILL, set: (v) => (MEND_KILL = v) },
   UP_PAY_RANKS: { family: 'gear', get: () => UP_PAY_RANKS, set: (v) => (UP_PAY_RANKS = v) },
+  TRADE_VISIT: { family: 'gear', get: () => TRADE_VISIT, set: (v) => (TRADE_VISIT = v) },
+  TRADE_AWAY_MINUTES: { family: 'gear', get: () => TRADE_AWAY_MINUTES, set: (v) => (TRADE_AWAY_MINUTES = v) },
+  TRADE_FEE: { family: 'gear', get: () => TRADE_FEE, set: (v) => (TRADE_FEE = v) },
   CAP_RARES: { family: 'gear', get: () => CAP_RARES, set: (v) => (CAP_RARES = v) },
   TIER_BOSS: { family: 'gear', get: () => TIER_BOSS, set: (v) => (TIER_BOSS = v) },
   TIER_BONUS: { family: 'gear', get: () => TIER_BONUS, set: (v) => (TIER_BONUS = v) },

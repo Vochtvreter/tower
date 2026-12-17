@@ -9,7 +9,7 @@
 import { POTION_IDS, TOWERS } from './data';
 import type { Character, Game, Save } from './types';
 import { merge, placeAt, simulate } from './forecast';
-import { bonusesAway, deedsOf, dropsOf, potionCover, alchemyBusy, tickAlchemy, tickFinds, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
+import { bonusesAway, deedsOf, dropsOf, potionCover, alchemyBusy, tickAlchemy, tickFinds, tickPotions, tickTrader, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -87,6 +87,8 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
     return payClimbs(g, from, to);
   } finally {
     if (busy) tickAlchemy(busy, to - from);
+    // The merchant's time ran too; he comes back with one visit's trades however long it was.
+    if (g.save.classId && to > from) tickTrader(hero(g), to - from);
   }
 }
 

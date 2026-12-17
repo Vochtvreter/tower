@@ -14,6 +14,7 @@ import { pactPowers } from './pentagram';
 import { chestWords, openChest } from './chest';
 import { earnRate } from './away';
 import { alchemyBusy, tickAlchemy, tickFinds, tickPotions } from './alchemy';
+import { tickTrader } from './gear';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, enterTower, onwardTower, seeClear, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy, wearOff } from './combat';
 import { fireSkills, landEchoes } from './moves';
@@ -158,6 +159,8 @@ export function step(g: Game, dt: number) {
 
   // The alchemist condenses and brews on whatever the climber does, at the gate too.
   if (alchemyBusy(hero(g))) tickAlchemy(hero(g), dt);
+  // The merchant's time runs with the game's, wherever the climber is.
+  tickTrader(hero(g), dt);
 
   if (run.phase === 'gate') {
     if (!idleAtGate(g)) {
