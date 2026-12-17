@@ -13,14 +13,18 @@ paragraph). Open:
 
 - **The hunt sits at the edge of its pins on `main` already.** `node scripts/pacing.cjs --only hunt` on
   `main` 8b62d70: hunt hours +10.4% (Knight), +13.7% (Spellwright), +9.4% (Hunter) against a band of 15%.
-  With the merchant (fee 0.1) the whole `npm run pacing` gives +14.0%, +17.8% and +8.5%: the three classes'
+  With the merchant at fee 0.1 the whole `npm run pacing` gives +14.0%, +17.8% and +8.5%: the three classes'
   hours summed moved 2.2%, and the Spellwright's pin is broken by it (the other 71 hold). No fee or number
   of trades tried brought her back inside (fee 0 and unlimited trades each gave +15.8%): what moved her is
   mostly which seed buys what when. The drift on `main` came before the merchant and is not looked into.
-- **Set one's fee was picked on the pins.** With the merchant's limits off the bot's set-one figures equal
-  `main`'s exactly. Fee 0.25 put the Spellwright's Needle at +15.5% (band 10%; `main` is at +7.7%), fee 0.5
-  broke the Hunter's set total (-5.3%), fee 0.1 holds all 33. The three classes' Needle hours summed moved
-  1.7% at fee 0.25: luck, not a trend.
+- **The fee (0.4) breaks one of set one's pins.** The owner asked for a dearer fee (2026-12-17: players sit
+  on thousands of gold). With the merchant's limits off the bot's set-one figures equal `main`'s exactly.
+  `--only one` by fee: 0.1 holds all 33; 0.25 put the Spellwright's Needle at +15.5% (band 10%; `main` is at
+  +7.7%); 0.3 and 0.4 each break only the Hunter's level at the Fangs (13 for 12: one level is past its 5%
+  band) with every hour inside; 0.5 broke the Hunter's set total (-5.3%); 0.75 breaks 3 pins and 1.0 breaks
+  8 (the Knight's Needle -12%, the Spellwright's +14%). Up to 0.5 the moves are which seed buys what when,
+  not a trend; from 0.75 the bot's gold is short in set one and the pace moves for real. A fee over 0.5
+  needs the bot's gold given back (`BAND_GOLD`) or the pins recorded on the owner's say.
 - **A player who farms for him is not measured.** He offers any rank of a band, where an earlier tower's
   material used to pay only a line's first; the bot keeps to the old ranks (`botTrades`). A player who
   farms the tower before and trades every visit can buy 9 ranks an hour at ten for one, of bands of 35 to

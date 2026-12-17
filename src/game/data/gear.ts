@@ -347,7 +347,7 @@ export let TRADE_VISIT = 3;
 /** How long the merchant stays away once his trades are made or he is turned away, in minutes of game time. */
 export let TRADE_AWAY_MINUTES = 20;
 /** What a trade costs in gold, as a share of the rank's own gold price, paid on top of it. */
-export let TRADE_FEE = 0.1;
+export let TRADE_FEE = 0.4;
 /**
  * The rares a line's capstone takes: its last rank in a band (and every
  * `ASCEND_BAND`th rank past the last band) costs this many

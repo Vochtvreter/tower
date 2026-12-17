@@ -522,7 +522,20 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 /* Another tower's material paying part of a price: its icon and what buying takes of it. */
 .upg-stand { display: inline-flex; align-items: center; gap: 4px; color: #e8c170; }
 /* The merchant: his line on the Gear page, the Trade button, and his offer over the page (`TradeAsk`). */
-.upg-traderhere { color: #7fd6c2; }
+.upg-card.upg-merchant { flex: none; flex-direction: row; align-items: center; gap: 12px; padding: 8px 14px; opacity: .75; }
+.upg-card.upg-merchant.in { opacity: 1; box-shadow: 0 0 0 2px #7fd6c2; background: #14302e; }
+.upg-merchico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; background: #1d4a44; color: #c9f5ea; font-style: normal; font-size: 26px; line-height: 1; }
+.upg-merchant:not(.in) .upg-merchico { background: #262248; color: var(--soft); }
+.upg-tradesleft { align-items: flex-end; gap: 4px; }
+.upg-tradepip { width: 16px; height: 10px; background: #262248; }
+.upg-tradepip.on { background: #7fd6c2; }
+.upg-tradeline { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 5px 8px; background: var(--night); border: 1px dashed #3a3566; font-size: 17px; color: var(--soft); }
+.upg-tradeline.in { border: 1px solid #7fd6c2; color: var(--text); }
+.upg-tradetag { font-size: 15px; color: var(--soft); }
+.upg-tradeline.in .upg-tradetag { color: #7fd6c2; }
+.upg-tradeparts { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.upg-tradepart { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.upg-askarrow.small { font-size: 20px; }
 .upg-btn.trade { background: #1d4a44; color: #c9f5ea; box-shadow: 0 0 0 2px #7fd6c2; }
 .upg-ask { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: #08070fc7; }
 .upg-askcard { display: flex; flex-direction: column; gap: 10px; width: 560px; max-width: calc(100% - 24px); padding: 18px 20px; box-shadow: 0 0 0 2px #7fd6c2, 0 14px 40px #000; }

@@ -302,6 +302,71 @@ function offerWords(offer: { gives: [string, number][]; gets: [string, number][]
 }
 
 /**
+ * The merchant at a glance (the owner, 2026-12-17: the page did not say what a Trade button was): who he is in one
+ * line, his trades left this visit as pips, or when he is back. The rule in full is its tip.
+ */
+function MerchantStrip({ c, offers }: { c: Character; offers: number }) {
+  const t = traderOf(c);
+  const here = t.away <= 0;
+  const what = !here ? `Away · back in ${backIn(c)}` : offers > 0 ? `Here · ${offers === 1 ? '1 offer' : `${offers} offers`} below` : 'Here · nothing to trade for this piece';
+  return (
+    <div class={`upg-card upg-merchant ${here ? 'in' : ''}`} {...tipProps('The merchant', `When you are short of a rank's own material, he trades other towers' for it: a later tower's one for one, an earlier tower's ${UP_PAY} for one, and gold, ${Math.round(TRADE_FEE * 100)}% of the rank's price on top. He shows every offer first. ${TRADE_VISIT} trades a visit, then he is away ${TRADE_AWAY_MINUTES} minutes of climbing.`)}>
+      <i class="upg-merchico" aria-hidden="true">
+        ⇄
+      </i>
+      <span class="upg-col upg-min0 grow">
+        <b class="upg-pix13">Merchant</b>
+        <span class="fs16 clip">{what}</span>
+      </span>
+      {here && (
+        <span class="upg-col upg-tradesleft" aria-label={`${t.left} of ${TRADE_VISIT} trades left`}>
+          <span class="row upg-gap3">
+            {Array.from({ length: TRADE_VISIT }, (_, i) => (
+              <i key={i} class={`upg-tradepip ${i < t.left ? 'on' : ''}`} />
+            ))}
+          </span>
+          <span class="dim fs15">trades left</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** What his trade for a line's next rank takes and gives, on the line's own card: nothing has to be opened to read it. */
+function TradeLine({ c, line }: { c: Character; line: LineDef }) {
+  if (!rankProblem(game, line.id)) return null;
+  const offer = offerFor(c, line.id);
+  if (!offer) return null;
+  const here = traderOf(c).away <= 0;
+  return (
+    <div class={`upg-tradeline ${here ? 'in' : ''}`}>
+      <span class="upg-tradetag">{here ? 'Merchant offers' : `Merchant, in ${backIn(c)}`}</span>
+      <span class="upg-tradeparts">
+        {offer.gives.map(([m, n]) => (
+          <span class="upg-tradepart" key={m}>
+            <MatIcon mat={m} size={22} />
+            {fmt(n)}
+          </span>
+        ))}
+        <span class="upg-tradepart">
+          <CoinGlyph />
+          {fmt(offer.fee)}
+        </span>
+        <span class="upg-askarrow small" aria-hidden="true">
+          →
+        </span>
+        {offer.gets.map(([m, n]) => (
+          <span class="upg-tradepart" key={m}>
+            <MatIcon mat={m} size={22} />
+            {fmt(n)}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/**
  * The merchant's offer for a line's next rank, asked before anything is traded (the owner's design, 2026-12-17: the
  * player accepts every trade). Trade makes it and buys the rank; "Turn him away" sends him off for his whole time
  * away, as the owner has it; a tap beside the card only closes it, so a stray press costs nothing.
@@ -345,7 +410,7 @@ function TradeAsk({ c, u }: { c: Character; u: UpgradesView }) {
             ))}
             <span class="row upg-gap8 fs20">
               <CoinGlyph />
-              {fmt(offer.fee)} gold, his fee
+              {fmt(offer.fee)} gold
             </span>
           </span>
           <span class="upg-askarrow" aria-hidden="true">
@@ -518,7 +583,6 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const chest = cost ? tierChest(next) : null;
   // Only once the piece has nothing left to buy below its tier's top does the raise hold it back.
   const back = prog.full ? tierWaitsOn(c, piece) : null;
-  const trader = traderOf(c);
   return (
     <div class="upg-one">
       <section class="upg-card upg-flush">
@@ -567,13 +631,9 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
       </section>
       <div class="upg-col upg-gap10 upg-min0">
         {/* The materials this piece's next ranks take, each with its name in full (R2 ux T4: three in a row were cut to "The Starl…"); gold is in the window's header. */}
+        <MerchantStrip c={c} offers={lines.filter((l) => offerFor(c, l.id)).length} />
         <div class="upg-card upg-uses">
-          <span class="row">
-            <span class="upg-lbl soft">Its next ranks use</span>
-            <span class={`upg-lbl ml-auto ${trader.away > 0 ? 'soft' : 'upg-traderhere'}`} {...tipProps('The merchant', `Short of a rank's own material, he trades other towers' for it: a later tower's one for one, an earlier tower's ${UP_PAY} for one, and a fee of ${Math.round(TRADE_FEE * 100)}% of the rank's gold. ${TRADE_VISIT} trades a visit, then he is away ${TRADE_AWAY_MINUTES} minutes of climbing. ${trader.away > 0 ? `Back in ${backIn(c)}.` : `Here now: ${trader.left} ${trader.left === 1 ? 'trade' : 'trades'} left.`}`)}>
-              {trader.away > 0 ? `Merchant back in ${backIn(c)}` : `Merchant · ${trader.left} ${trader.left === 1 ? 'trade' : 'trades'}`}
-            </span>
-          </span>
+          <span class="upg-lbl soft">Its next ranks use</span>
           <div class="row upg-gap8 upg-usesrow">
             {mats.map((m) => {
               const info = matInfo(m);
@@ -594,7 +654,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   <span class="upg-col upg-min0">
                     {/* What can be paid leads, as the rows count it. Three lines on every chip, so the card keeps its height after a
                         buy (playtest Blood Moon round 2: the rows under it moved 18px when "after the raise" came or went). */}
-                    <span class="fs19 clip">{compact(held)}</span>
+                    <span class={`fs19 clip ${lines.some((l) => { const nr = nextRank(c, l.id); return !!nr && !opensLater(l) && ((nr.mat === m && held < nr.n) || (nr.rare === m && nr.rares > held)); }) ? 'short' : ''}`}>{compact(held)}</span>
                     {/* On its own line: beside the figure it was cut to "after the r…" (round 4, Nora). */}
                     <span class="dim fs15 clip">{MAT_NAME[m]}</span>
                     <span class="dim fs15 clip">{later ? 'after the raise' : info?.towerId === here ? 'from here' : towerOf(m)}</span>
@@ -697,6 +757,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   </span>
                 )}
               </div>
+              <TradeLine c={c} line={line} />
               {rare && <GoAsk towerId={rare} from={line.id} />}
             </section>
           );
