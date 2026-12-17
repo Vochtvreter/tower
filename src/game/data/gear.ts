@@ -285,9 +285,11 @@ export const BAND_GOLD: Record<ClassId, number[]> = {
   // Doubled since (the owner's call, 2026-12-13): sized from the bot, which never leaves, they ran short only for a
   // player at the game all day. One who checks in spends two to five times the game hours in a tower, so owned
   // every band and still held up to 2.7 times its gold (scripts/calendar.cjs --towers); doubled, that is 0.55.
-  knight: [16e3, 51.5e3, 44.6e3, 159e3, 307e3, 670e3, 1.11e6, 1.76e6, 1.8e6, 3.3e6],
-  spellwright: [18.4e3, 47.2e3, 58.4e3, 244e3, 411e3, 670e3, 1.11e6, 1.76e6, 1.95e6, 3.6e6],
-  hunter: [17.2e3, 49.3e3, 51.5e3, 201e3, 359e3, 670e3, 1.11e6, 1.76e6, 1.87e6, 3.45e6],
+  // Set one's bands are 6% under that since the merchant (2026-12-17): a traded rank costs its gold twice (`TRADE_FEE`),
+  // and the bot's trades took that much of what a tower pays; with it every pin of set one holds (ISSUES.md).
+  knight: [15040, 48410, 41924, 149460, 288580, 670e3, 1.11e6, 1.76e6, 1.8e6, 3.3e6],
+  spellwright: [17296, 44368, 54896, 229360, 386340, 670e3, 1.11e6, 1.76e6, 1.95e6, 3.6e6],
+  hunter: [16168, 46342, 48410, 188940, 337460, 670e3, 1.11e6, 1.76e6, 1.87e6, 3.45e6],
 };
 /**
  * What each class gathers of every common on the way up through its tower
@@ -346,8 +348,12 @@ export let UP_PAY_RANKS = 1;
 export let TRADE_VISIT = 3;
 /** How long the merchant stays away once his trades are made or he is turned away, in minutes of game time. */
 export let TRADE_AWAY_MINUTES = 20;
-/** What a trade costs in gold, as a share of the rank's own gold price, paid on top of it. */
-export let TRADE_FEE = 0.4;
+/**
+ * What a trade costs in gold, as a share of the rank's own gold price, paid on top of it. One: a traded rank costs its
+ * gold twice (the owner, 2026-12-17: dearer, players sit on thousands of gold). A band's gold is about what its tower
+ * pays in the time its materials take to gather, so the merchant asks the gold the farming he saves would have paid.
+ */
+export let TRADE_FEE = 1;
 /**
  * The rares a line's capstone takes: its last rank in a band (and every
  * `ASCEND_BAND`th rank past the last band) costs this many

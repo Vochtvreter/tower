@@ -317,16 +317,26 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   2026-12-17, after a rank read "4/4" beside a material held at 0 and the
   buy took another tower's unseen): `offerFor` is his trade for a line's
   next rank (a later tower's material one for one, an earlier tower's common
-  or rare at `UP_PAY` to one, any rank of a band, and a fee of `TRADE_FEE`
-  of the rank's gold), `tradeProblem` says why it cannot be made and
+  or rare at `UP_PAY` to one, any rank of a band, and `TRADE_FEE` of the
+  rank's gold on top: one, so a traded rank costs its gold twice, about the
+  gold the farming he saves would have paid; the owner wanted it dear, and
+  set one's `BAND_GOLD` is 6% lower to give the bot's trades back, fitted
+  on the pins), `tradeProblem` says why it cannot be made and
   `tradeRank` makes it. He makes `TRADE_VISIT` trades a visit and is then
   away `TRADE_AWAY_MINUTES` of game time (`traderOf`, `tickTrader` in every
   step and for the whole of a time away, never more than one visit's trades
-  on his return), as he is when turned away (`sendAway`). The player agrees
-  to every trade: the Gear page's Trade button opens his offer (`TradeAsk`:
-  what goes, what it stands in for, the fee; a tap beside it only closes
-  it), and nothing else may trade (not ×N, not meditation's Buy, which count
-  a rank's own material only). While he is here, a rank he has a trade for
+  on his return; `sendAway`). The player agrees to every trade, and the
+  page says what can be done and why in words (the owner, twice: a Trade
+  button and a row of icons did not): over a piece with a rank he could
+  trade for, `MerchantCard` says who he is in a sentence, his trades left
+  or when he is back; on the line's card `TradeBox` says what the rank is
+  short of, what he takes in its place and the gold, with the one Trade
+  button (the line's own Upgrade stays what it is); that opens his offer
+  (`TradeAsk`, a receipt: everything paid with what is held, the gold in
+  all, what is got; "Not now" or a tap beside it closes it and costs
+  nothing: no button sends him away). He has a face (`MerchantFace`)
+  wherever he speaks. Nothing else may trade (not ×N, not meditation's Buy,
+  which count a rank's own material only). While he is here, a rank he has a trade for
   counts as ready in the marks (`readyTogether`). His visits are what keep
   farming an old tower from buying the next band, so never let a trade be
   made without one; the bot takes his trades as it paid before (`botTrades`:

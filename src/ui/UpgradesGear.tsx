@@ -9,7 +9,7 @@ import { lens } from './lens';
 import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TRADE_AWAY_MINUTES, TRADE_FEE, TRADE_VISIT, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, UP_PAY, monsterName, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
 import type { Pay } from '../game/sim';
-import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, offerFor, payPlan, sendAway, tradeProblem, tradeRank, traderOf, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
+import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, offerFor, payPlan, tradeProblem, tradeRank, traderOf, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
 import type { Character, EffectId, Game, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
@@ -295,28 +295,37 @@ function LineCost({ c, line }: { c: Character; line: LineDef }) {
   );
 }
 
-/** What the merchant takes and what it stands in for, in words: "40 Granite for 4 Shell". */
-function offerWords(offer: { gives: [string, number][]; gets: [string, number][] }): string {
-  const list = (xs: [string, number][]) => xs.map(([m, n]) => `${fmt(n)} ${MAT_NAME[m] ?? m}`).join(' and ');
-  return `${list(offer.gives)} for ${list(offer.gets)}`;
+/** The merchant's face, pixel art on a 12 grid: the one picture that says "this is him" wherever he speaks. */
+const FACE = ['....hhhh....', '...hhhhhh...', '..hhHHHHhh..', '..hHssssHh..', '..hHesseHh..', '..hHssssHh..', '...HmmmmH...', '..ccHssHcc..', '.cccccccccc.', '.ccgccccgcc.', '.cccccccccc.', '.cc.cccc.cc.'];
+const FACE_INK: Record<string, string> = { h: '#2f8f7f', H: '#17524a', s: '#e0b088', e: '#1b1406', m: '#6a4426', c: '#7a5a2e', g: '#f2b53a' };
+function MerchantFace({ size }: { size: number }) {
+  return (
+    <svg class="upg-merchface" width={size} height={size} viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+      {FACE.flatMap((row, y) => [...row].map((k, x) => (FACE_INK[k] ? <rect key={`${x},${y}`} x={x} y={y} width="1" height="1" fill={FACE_INK[k]} /> : null)))}
+    </svg>
+  );
 }
 
+/** "3 Shell": what a rank is short of, in words. */
+const shortWords = (gets: [string, number][]) => gets.map(([m, n]) => `${fmt(n)} ${MAT_NAME[m] ?? m}`).join(' and ');
+
 /**
- * The merchant at a glance (the owner, 2026-12-17: the page did not say what a Trade button was): who he is in one
- * line, his trades left this visit as pips, or when he is back. The rule in full is its tip.
+ * Who the merchant is and what he does, in one sentence, over a piece that has a rank he could trade for (the owner,
+ * 2026-12-17, twice: the page must say at a glance what a trade is, what can be done and why). Away, it says when he
+ * is back. The rule in full is its tip. A piece with nothing short does not show him: nothing to explain.
  */
-function MerchantStrip({ c, offers }: { c: Character; offers: number }) {
+function MerchantCard({ c }: { c: Character }) {
   const t = traderOf(c);
   const here = t.away <= 0;
-  const what = !here ? `Away · back in ${backIn(c)}` : offers > 0 ? `Here · ${offers === 1 ? '1 offer' : `${offers} offers`} below` : 'Here · nothing to trade for this piece';
   return (
-    <div class={`upg-card upg-merchant ${here ? 'in' : ''}`} {...tipProps('The merchant', `When you are short of a rank's own material, he trades other towers' for it: a later tower's one for one, an earlier tower's ${UP_PAY} for one, and gold, ${Math.round(TRADE_FEE * 100)}% of the rank's price on top. He shows every offer first. ${TRADE_VISIT} trades a visit, then he is away ${TRADE_AWAY_MINUTES} minutes of climbing.`)}>
-      <i class="upg-merchico" aria-hidden="true">
-        ⇄
-      </i>
-      <span class="upg-col upg-min0 grow">
-        <b class="upg-pix13">Merchant</b>
-        <span class="fs16 clip">{what}</span>
+    <div class={`upg-card upg-merchant ${here ? 'in' : ''}`} {...tipProps('The merchant', `When a rank is short of its own material, he takes another tower's in its place: a later tower's one for one, an earlier tower's ${UP_PAY} for one. A traded rank costs ${tradeGoldWords()}. He shows every offer first. ${TRADE_VISIT} trades a visit, then he is away ${TRADE_AWAY_MINUTES} minutes of climbing.`)}>
+      <MerchantFace size={48} />
+      <span class="upg-col upg-min0 grow upg-gap3">
+        <span class="row upg-gap8">
+          <b class="upg-pix13">Merchant</b>
+          <span class={`fs16 ${here ? 'upg-teal' : 'dim'}`}>{here ? 'in camp' : `away · back in ${backIn(c)}`}</span>
+        </span>
+        <span class="fs16 soft">{here ? "Short of a material? He takes another tower's in its place, for gold." : `He trades other towers' materials for the ones you are short of. ${TRADE_VISIT} trades when he returns.`}</span>
       </span>
       {here && (
         <span class="upg-col upg-tradesleft" aria-label={`${t.left} of ${TRADE_VISIT} trades left`}>
@@ -325,51 +334,70 @@ function MerchantStrip({ c, offers }: { c: Character; offers: number }) {
               <i key={i} class={`upg-tradepip ${i < t.left ? 'on' : ''}`} />
             ))}
           </span>
-          <span class="dim fs15">trades left</span>
+          <span class="dim fs15 nowrap">
+            {t.left} {t.left === 1 ? 'trade' : 'trades'} left
+          </span>
         </span>
       )}
     </div>
   );
 }
 
-/** What his trade for a line's next rank takes and gives, on the line's own card: nothing has to be opened to read it. */
-function TradeLine({ c, line }: { c: Character; line: LineDef }) {
-  if (!rankProblem(game, line.id)) return null;
-  const offer = offerFor(c, line.id);
+/** What a traded rank's gold comes to, for the tips: "twice its gold". */
+function tradeGoldWords(): string {
+  return TRADE_FEE === 1 ? 'twice its gold' : `its gold and ${Math.round(TRADE_FEE * 100)}% more`;
+}
+
+/**
+ * The merchant's way to a line's next rank, on the line's own card, in words: what is short (the why), what he takes
+ * in its place and the gold (the what), and the one button that opens his offer. Away, it says when he is back. The
+ * line's own Upgrade button stays what it is, so a trade is never mistaken for an ordinary upgrade.
+ */
+function TradeBox({ c, line }: { c: Character; line: LineDef }) {
+  const problem = rankProblem(game, line.id);
+  const offer = problem ? offerFor(c, line.id) : null;
   if (!offer) return null;
   const here = traderOf(c).away <= 0;
+  const why = tradeProblem(game, line.id);
+  const poor = here && c.gold < offer.gold + offer.fee;
   return (
-    <div class={`upg-tradeline ${here ? 'in' : ''}`}>
-      <span class="upg-tradetag">{here ? 'Merchant offers' : `Merchant, in ${backIn(c)}`}</span>
-      <span class="upg-tradeparts">
-        {offer.gives.map(([m, n]) => (
-          <span class="upg-tradepart" key={m}>
-            <MatIcon mat={m} size={22} />
-            {fmt(n)}
+    <div class={`upg-tradebox ${here ? 'in' : ''}`}>
+      <MerchantFace size={36} />
+      <span class="upg-col upg-min0 grow upg-gap3">
+        <b class="fs17">{shortWords(offer.gets)} short</b>
+        {here ? (
+          <span class="upg-tradetakes fs16">
+            <span class="soft">He takes</span>
+            {offer.gives.map(([m, n]) => (
+              <span class="upg-tradepart" key={m}>
+                <MatIcon mat={m} size={22} />
+                {fmt(n)} {MAT_NAME[m] ?? m}
+              </span>
+            ))}
+            <span class="soft">and</span>
+            <span class={`upg-tradepart ${poor ? 'short' : ''}`}>
+              <CoinGlyph />
+              {fmt(offer.fee)} gold
+            </span>
+            <span class="soft">instead</span>
           </span>
-        ))}
-        <span class="upg-tradepart">
-          <CoinGlyph />
-          {fmt(offer.fee)}
-        </span>
-        <span class="upg-askarrow small" aria-hidden="true">
-          →
-        </span>
-        {offer.gets.map(([m, n]) => (
-          <span class="upg-tradepart" key={m}>
-            <MatIcon mat={m} size={22} />
-            {fmt(n)}
-          </span>
-        ))}
+        ) : (
+          <span class="fs16 dim">The merchant is back in {backIn(c)}.</span>
+        )}
       </span>
+      {here && (
+        <button type="button" class={`upg-btn ${why ? 'off' : 'trade'}`} disabled={!!why} data-track="rank-trade" onClick={() => viewUpgrades((v) => (v.trade = line.id))} {...tipProps(`Trade for ${line.name}`, why ?? 'Shows his offer. Nothing is traded until you accept.')}>
+          Trade
+        </button>
+      )}
     </div>
   );
 }
 
 /**
  * The merchant's offer for a line's next rank, asked before anything is traded (the owner's design, 2026-12-17: the
- * player accepts every trade). Trade makes it and buys the rank; "Turn him away" sends him off for his whole time
- * away, as the owner has it; a tap beside the card only closes it, so a stray press costs nothing.
+ * player accepts every trade). It reads as a receipt: why (what the rank is short of), everything paid, each with what
+ * is held, and what is got. "Not now" and a tap beside the card close it and cost nothing.
  */
 function TradeAsk({ c, u }: { c: Character; u: UpgradesView }) {
   const line = GEAR_LINES[c.classId].find((l) => l.id === u.trade);
@@ -378,7 +406,10 @@ function TradeAsk({ c, u }: { c: Character; u: UpgradesView }) {
   const why = tradeProblem(game, line.id);
   const left = traderOf(c).left;
   const close = () => viewUpgrades((v) => delete v.trade);
+  const rank = c.ranks[line.id] ?? 0;
+  const now = lineFigure(c, line, rank);
   const after = lineFigure(c, line, offer.rank);
+  const all = offer.gold + offer.fee;
   const trade = () =>
     act(() => {
       const v = ui.upgrades;
@@ -387,54 +418,66 @@ function TradeAsk({ c, u }: { c: Character; u: UpgradesView }) {
       delete v.peek[line.piece];
       delete v.trade;
     });
-  const away = () =>
-    act(() => {
-      sendAway(game);
-      if (ui.upgrades) delete ui.upgrades.trade;
-    });
   return (
     <div class="upg-ask" onClick={close}>
       <div class="upg-card upg-askcard" role="dialog" aria-label="The merchant's offer" onClick={(e) => e.stopPropagation()}>
-        <b class="upg-pix13">The merchant's offer</b>
-        <span class="dim fs17">
-          {line.name} rank {offer.rank} · trade {TRADE_VISIT - left + 1} of {TRADE_VISIT}
-        </span>
+        <div class="row upg-gap10">
+          <MerchantFace size={48} />
+          <span class="upg-col upg-gap3 grow upg-min0">
+            <b class="upg-pix13">The merchant's offer</b>
+            <span class="fs17 soft">
+              {line.name} rank {offer.rank} is {shortWords(offer.gets)} short. He takes other materials in their place.
+            </span>
+          </span>
+        </div>
         <div class="upg-askrow">
           <span class="upg-askside">
-            <span class="upg-lbl soft">You give</span>
+            <span class="upg-lbl soft">You pay</span>
             {offer.gives.map(([m, n]) => (
-              <span class="row upg-gap8 fs20" key={m}>
-                <MatIcon mat={m} size={30} />
-                {fmt(n)} {MAT_NAME[m] ?? m}
+              <span class="upg-askline fs19" key={m}>
+                <MatIcon mat={m} size={26} />
+                <b>{fmt(n)}</b> {MAT_NAME[m] ?? m}
+                <span class="dim fs15 ml-auto nowrap">have {fmt(c.mats[m] ?? 0)}</span>
               </span>
             ))}
-            <span class="row upg-gap8 fs20">
+            <span class="upg-askline fs19">
               <CoinGlyph />
-              {fmt(offer.fee)} gold
+              <b>{fmt(offer.fee)}</b> gold
+              <span class="dim fs15 ml-auto nowrap">the merchant</span>
+            </span>
+            <span class="upg-askline fs19">
+              <CoinGlyph />
+              <b>{fmt(offer.gold)}</b> gold
+              <span class="dim fs15 ml-auto nowrap">the upgrade</span>
+            </span>
+            <span class={`upg-askline upg-asksum fs19 ${c.gold < all ? 'short' : ''}`}>
+              <CoinGlyph />
+              <b>{fmt(all)}</b> gold in all
+              <span class="dim fs15 ml-auto nowrap">have {fmt(c.gold)}</span>
             </span>
           </span>
           <span class="upg-askarrow" aria-hidden="true">
             →
           </span>
-          <span class="upg-askside">
-            <span class="upg-lbl soft">In place of</span>
-            {offer.gets.map(([m, n]) => (
-              <span class="row upg-gap8 fs20" key={m}>
-                <MatIcon mat={m} size={30} />
-                {fmt(n)} {MAT_NAME[m] ?? m}
-              </span>
-            ))}
+          <span class="upg-askside get">
+            <span class="upg-lbl soft">You get</span>
+            <b class="fs19">
+              {line.name} rank {offer.rank}
+            </b>
+            <span class="fs19">
+              {now.value} → <b class="upg-teal">{after.value}</b> {after.label}
+            </span>
           </span>
         </div>
-        <span class={`fs17 ${c.gold < offer.gold + offer.fee ? 'short' : 'dim'}`}>
-          With the rank's own {fmt(offer.gold)} gold: {fmt(offer.gold + offer.fee)} gold in all.
+        <span class="fs15 dim">
+          Trade {TRADE_VISIT - left + 1} of {TRADE_VISIT} this visit{left <= 1 ? `: after it he is away ${TRADE_AWAY_MINUTES} min` : `. After ${TRADE_VISIT} he is away ${TRADE_AWAY_MINUTES} min`}.
         </span>
         <div class="row upg-gap10 upg-askbtns">
-          <button type="button" class="upg-btn" data-track="trade-reject" onClick={away} {...tipProps('Turn him away', `He leaves and is back in ${TRADE_AWAY_MINUTES} minutes with ${TRADE_VISIT} trades. Tap beside this card to only close it.`)}>
-            Turn him away
+          <button type="button" class="upg-btn" data-track="trade-reject" onClick={close}>
+            Not now
           </button>
-          <button type="button" class={`upg-btn ${why ? 'off' : 'amber'}`} disabled={!!why} data-track="trade-accept" onClick={trade} {...tipProps('Trade', why ?? `Trades ${offerWords(offer)} and buys the rank, for good.${left <= 1 ? ` His last trade this visit: he is then away ${TRADE_AWAY_MINUTES} minutes.` : ''}`)}>
-            Trade
+          <button type="button" class={`upg-btn ${why ? 'off' : 'amber'}`} disabled={!!why} data-track="trade-accept" onClick={trade} {...tipProps('Trade and upgrade', why ?? 'Pays what is listed and raises the rank, for good.')}>
+            Trade and upgrade
           </button>
         </div>
       </div>
@@ -444,8 +487,6 @@ function TradeAsk({ c, u }: { c: Character; u: UpgradesView }) {
 
 function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
   const problem = rankProblem(game, line.id);
-  const offer = problem ? offerFor(c, line.id) : null;
-  const tradeWhy = offer ? tradeProblem(game, line.id) : null;
   // Max shows only when more than one rank can be paid now (ux T7); it says how many, and what it leaves the lines
   // that share its material.
   const { n: many, to, starves } = problem ? { n: 0, to: 0, starves: [] } : affordableRanks(line);
@@ -467,16 +508,9 @@ function UpgradeButton({ c, line }: { c: Character; line: LineDef }) {
           ×2
         </span>
       )}
-      {offer ? (
-        // Short of its own material, and other towers' would pay: the merchant's trade, asked about first (`TradeAsk`).
-        <button type="button" class={`upg-btn ${tradeWhy ? 'off' : 'trade'}`} disabled={!!tradeWhy} data-track="rank-trade" onClick={() => viewUpgrades((v) => (v.trade = line.id))} {...tipProps(`Trade for ${line.name}`, tradeWhy ? `${problem} ${tradeWhy}` : `${problem} The merchant offers ${offerWords(offer)}, for ${fmt(offer.fee)} gold more. Shows his offer; nothing is traded until you accept.`)}>
-          Trade
-        </button>
-      ) : (
-        <button type="button" class={`upg-btn ${problem ? 'off' : 'amber'}`} disabled={!!problem} onClick={() => buyLine(c, line)} {...tipProps(`Upgrade ${line.name}`, `${problem ?? 'Raises it one rank, for good.'}${skip}`)}>
-          Upgrade
-        </button>
-      )}
+      <button type="button" class={`upg-btn ${problem ? 'off' : 'amber'}`} disabled={!!problem} onClick={() => buyLine(c, line)} {...tipProps(`Upgrade ${line.name}`, `${problem ?? 'Raises it one rank, for good.'}${skip}`)}>
+        Upgrade
+      </button>
     </>
   );
 }
@@ -631,7 +665,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
       </section>
       <div class="upg-col upg-gap10 upg-min0">
         {/* The materials this piece's next ranks take, each with its name in full (R2 ux T4: three in a row were cut to "The Starl…"); gold is in the window's header. */}
-        <MerchantStrip c={c} offers={lines.filter((l) => offerFor(c, l.id)).length} />
+        {lines.some((l) => rankProblem(game, l.id) && offerFor(c, l.id)) && <MerchantCard c={c} />}
         <div class="upg-card upg-uses">
           <span class="upg-lbl soft">Its next ranks use</span>
           <div class="row upg-gap8 upg-usesrow">
@@ -757,7 +791,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   </span>
                 )}
               </div>
-              <TradeLine c={c} line={line} />
+              <TradeBox c={c} line={line} />
               {rare && <GoAsk towerId={rare} from={line.id} />}
             </section>
           );

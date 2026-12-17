@@ -11,21 +11,21 @@ climb's luck moves a result by about ±0.8 rooms.
 Built: other towers' materials buy a gear rank only through the merchant's trade (CLAUDE.md, the gear
 paragraph). Open:
 
-- **The hunt sits at the edge of its pins on `main` already.** `node scripts/pacing.cjs --only hunt` on
-  `main` 8b62d70: hunt hours +10.4% (Knight), +13.7% (Spellwright), +9.4% (Hunter) against a band of 15%.
-  With the merchant at fee 0.1 the whole `npm run pacing` gives +14.0%, +17.8% and +8.5%: the three classes'
-  hours summed moved 2.2%, and the Spellwright's pin is broken by it (the other 71 hold). No fee or number
-  of trades tried brought her back inside (fee 0 and unlimited trades each gave +15.8%): what moved her is
-  mostly which seed buys what when. The drift on `main` came before the merchant and is not looked into.
-- **The fee (0.4) breaks one of set one's pins.** The owner asked for a dearer fee (2026-12-17: players sit
-  on thousands of gold). With the merchant's limits off the bot's set-one figures equal `main`'s exactly.
-  `--only one` by fee: 0.1 holds all 33; 0.25 put the Spellwright's Needle at +15.5% (band 10%; `main` is at
-  +7.7%); 0.3 and 0.4 each break only the Hunter's level at the Fangs (13 for 12: one level is past its 5%
-  band) with every hour inside; 0.5 broke the Hunter's set total (-5.3%); 0.75 breaks 3 pins and 1.0 breaks
-  8 (the Knight's Needle -12%, the Spellwright's +14%). Up to 0.5 the moves are which seed buys what when,
-  not a trend; from 0.75 the bot's gold is short in set one and the pace moves for real. A fee over 0.5
-  needs the bot's gold given back (`BAND_GOLD`) or the pins recorded on the owner's say.
-  The hunt at fee 0.4 (`--only hunt`): +14.2%, +17.4%, +9.6%, as at 0.1. Set two was not rerun at 0.4.
+- **Three pins are broken at the merchant's price (a traded rank costs its gold twice, `TRADE_FEE` 1).** The
+  whole `npm run pacing`, 2026-12-17: 69 of 72 hold. Set one: all 33 (its `BAND_GOLD` is 6% lower to give the
+  bot's trades back; at 3% lower the Knight's Needle was -13.4%). Set two: every hour and total holds; the
+  Knight's level at the Blood Fangs is 42 for 45 (band 5%). The hunt: Knight +19.5%, Spellwright +16.9%,
+  Hunter +7.8% against a band of 15%.
+- **The hunt sat at the edge of its pins on `main` before the merchant.** `--only hunt` on `main` 8b62d70:
+  +10.4%, +13.7%, +9.4%. With the merchant at fee 0.1: +14.0%, +17.8%, +8.5%; at 0.4: +14.2%, +17.4%, +9.6%;
+  fee 0 and unlimited trades each left the Spellwright at +15.8%. The three classes' hunt hours summed are
+  3.6% over `main`'s at fee 1 and 2.2% at 0.1: most of each class's move is which seed buys what when. The
+  bot trades every Ascended rank through him in the hunt (`upPays` past the last band), so his gold competes
+  with the perks' there. Not fitted: the drift on `main` is not looked into, and the pins were not recorded.
+- **How the price was picked.** The bot spends 97 to 105% of what a tower pays (the balance report), so any
+  fee is felt by it; a player who checks in holds far more. `--only one` by fee with `BAND_GOLD` as it was:
+  0.1 holds all 33; 0.3 and 0.4 break the Hunter's Fangs level; 0.5 the Hunter's total; 0.75 three pins;
+  1.0 eight. With set one's bands 6% cheaper, fee 1.0 holds all 33.
 - **A player who farms for him is not measured.** He offers any rank of a band, where an earlier tower's
   material used to pay only a line's first; the bot keeps to the old ranks (`botTrades`). A player who
   farms the tower before and trades every visit can buy 9 ranks an hour at ten for one, of bands of 35 to

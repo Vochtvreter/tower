@@ -522,29 +522,28 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 /* Another tower's material paying part of a price: its icon and what buying takes of it. */
 .upg-stand { display: inline-flex; align-items: center; gap: 4px; color: #e8c170; }
 /* The merchant: his line on the Gear page, the Trade button, and his offer over the page (`TradeAsk`). */
-.upg-card.upg-merchant { flex: none; flex-direction: row; align-items: center; gap: 12px; padding: 8px 14px; opacity: .75; }
-.upg-card.upg-merchant.in { opacity: 1; box-shadow: 0 0 0 2px #7fd6c2; background: #14302e; }
-.upg-merchico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; background: #1d4a44; color: #c9f5ea; font-style: normal; font-size: 26px; line-height: 1; }
-.upg-merchant:not(.in) .upg-merchico { background: #262248; color: var(--soft); }
+.upg-card.upg-merchant { flex: none; flex-direction: row; align-items: center; gap: 12px; padding: 8px 14px; }
+.upg-card.upg-merchant.in { box-shadow: 0 0 0 2px #7fd6c2; background: #14302e; }
+.upg-merchface { flex: none; image-rendering: pixelated; }
+.upg-merchant:not(.in) .upg-merchface, .upg-tradebox:not(.in) .upg-merchface { filter: grayscale(1); opacity: .8; }
+.upg-teal { color: #7fd6c2; }
 .upg-tradesleft { align-items: flex-end; gap: 4px; }
 .upg-tradepip { width: 16px; height: 10px; background: #262248; }
 .upg-tradepip.on { background: #7fd6c2; }
-.upg-tradeline { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 5px 8px; background: var(--night); border: 1px dashed #3a3566; font-size: 17px; color: var(--soft); }
-.upg-tradeline.in { border: 1px solid #7fd6c2; color: var(--text); }
-.upg-tradetag { font-size: 15px; color: var(--soft); }
-.upg-tradeline.in .upg-tradetag { color: #7fd6c2; }
-.upg-tradeparts { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.upg-tradebox { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: var(--night); border: 1px dashed #3a3566; }
+.upg-tradebox.in { border: 1px solid #7fd6c2; background: #10262a; }
+.upg-tradetakes { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 7px; }
 .upg-tradepart { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.upg-askarrow.small { font-size: 20px; }
-.upg-btn.trade { background: #1d4a44; color: #c9f5ea; box-shadow: 0 0 0 2px #7fd6c2; }
+.upg-btn.trade { background: #1d4a44; color: #c9f5ea; border-color: #7fd6c2; }
 .upg-ask { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: #08070fc7; }
-.upg-askcard { display: flex; flex-direction: column; gap: 10px; width: 560px; max-width: calc(100% - 24px); padding: 18px 20px; box-shadow: 0 0 0 2px #7fd6c2, 0 14px 40px #000; }
-.upg-askrow { display: flex; align-items: center; gap: 14px; padding: 6px 0; }
-.upg-askside { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
-.upg-askarrow { font-size: 28px; color: #7fd6c2; }
+.upg-askcard { display: flex; flex-direction: column; gap: 12px; width: 640px; max-width: calc(100% - 24px); padding: 18px 20px; box-shadow: 0 0 0 2px #7fd6c2, 0 14px 40px #000; }
+.upg-askrow { display: flex; align-items: stretch; gap: 14px; }
+.upg-askside { display: flex; flex-direction: column; gap: 7px; flex: 1.5; min-width: 0; padding: 10px 12px; background: var(--night); }
+.upg-askside.get { flex: 1; justify-content: center; }
+.upg-askline { display: flex; align-items: center; gap: 7px; }
+.upg-asksum { border-top: 2px solid var(--line); padding-top: 7px; }
+.upg-askarrow { align-self: center; font-size: 28px; color: #7fd6c2; }
 .upg-askbtns { justify-content: flex-end; }
-.upg-matc.upg-later { opacity: .7; }
-/* ×N that would leave a line sharing its material short: a dashed mark, the tip says which. */
 .upg-btn.upg-max.warn { outline: 2px dashed #ffd27a; outline-offset: 2px; }
 .upg-fc .up { color: #a5ec7c; } .upg-fc .down { color: #ff8087; }
 .upg-fc .upg-fc-at { display: block; }
@@ -2869,3 +2868,8 @@ button.cx-drop:not(:disabled) { cursor: pointer; } button.cx-drop:not(:disabled)
 .upg-btn.dock-back { margin-left: 0; color: var(--amber-hi); }
 .portrait .upg-head > .upg-btn.dock-back { order: 3; padding: 0 8px; min-height: 44px; }
 .portrait .cx-head > .upg-btn.dock-back { order: 0; min-height: 50px; }
+/* The merchant's offer on a phone held upright: what is paid over what is got, so no line wraps. */
+.portrait .upg-askrow { flex-direction: column; gap: 4px; }
+.portrait .upg-askarrow { transform: rotate(90deg); line-height: 1; }
+.portrait.side .upg-askrow { flex-direction: row; gap: 14px; }
+.portrait.side .upg-askarrow { transform: none; }
