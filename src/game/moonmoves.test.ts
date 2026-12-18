@@ -35,6 +35,34 @@ function as(g: Game, type: string): Enemy {
 }
 
 describe('moon moves', () => {
+  it.each([false, true])('keeps a lethal reflection terminal even on a killing crit (queued: %s)', (queued) => {
+    const g = fight(SET_TWO_ORDER[4]);
+    const r = g.run!;
+    const shard = as(g, 'glass');
+    shard.hp = r.hp = 1;
+    shard.power = 10000;
+    r.ward = 0;
+    r.lastStand = true;
+    r.queue = queued ? [structuredClone(shard)] : [];
+    delete r.pack;
+    heroDeals(g, r, statsAt(g), 1, null, true);
+    expect(r.lastHit?.enemyType).toBe('glass');
+    expect(r).toMatchObject({ phase: 'dead', hp: 0, kills: 1 });
+    expect(heroDeals(g, r, statsAt(g), 1, null, true)).toBe(0);
+  });
+
+  it('still clears a room when the reflection is absorbed', () => {
+    const g = fight(SET_TWO_ORDER[4]);
+    const r = g.run!;
+    as(g, 'glass').hp = 1;
+    r.ward = 10000;
+    r.queue = [];
+    delete r.pack;
+    heroDeals(g, r, statsAt(g), 1, null, true);
+    expect(r.hp).toBeGreaterThan(0);
+    expect(['walk', 'climb']).toContain(r.phase);
+  });
+
   it('belong to every monster and only the moon-touched use them', () => {
     for (const type of Object.keys(ENEMIES)) expect(MOON_MOVES[type as keyof typeof MOON_MOVES], type).toBeDefined();
     const pale = fight(SET_ONE_ORDER[0]);
