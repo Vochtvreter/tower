@@ -64,8 +64,8 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **graphics-refinement.css** (104 lines): every style in the game. Sections, in order:
 - **graphics-study.css** (130 lines): every style in the game. Sections, in order:
 - **graphics-study.tsx** (287 lines): A native, fixed-scene review of Tower's painted-material and pixel-character treatment.
-- **graphics.ts** (46 lines): Graphics selection changes presentation only, independently of saves.
-  - Exports: `graphicsModeOf`, `onGraphicsChange`, `graphicsMode`, `applyGraphicsMode`
+- **graphics.ts** (53 lines): Graphics selection changes presentation only, independently of saves.
+  - Exports: `graphicsModeOf`, `onGraphicsChange`, `graphicsMode`, `loadTowerSelectionGraphics`, `applyGraphicsMode`
   - Types: `GraphicsMode`
 - **main.tsx** (22 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
 - **meditating.ts** (1100 lines): Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers: finds the tower, weighs everything there, logs every batch for the meditation screen to replay, keeps the last answer, weighs the path from it as soon as it is found and the tree when asked, and holds that screen's actions, buying from the answer among them.
@@ -131,6 +131,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Types: `TabState`
 - **testSaves.ts** (19 lines): For tests: a save as it was written before progress became each climber's own (`OWN_SINCE`), to read back through `migrateSave`.
   - Exports: `sharedSave`
+- **tower-selection-refined.css** (15 lines): every style in the game. Sections, in order:
 - **tunes.ts** (381 lines): The music as data: a chord per bar, melodies on a 16-step grid, bass, arpeggio and drum patterns, and which tune fits the moment (`tuneFor`).
   - Exports: `STEPS`, `pitchClass`, `midi`, `frequency`, `chordTones`, `tuneSteps`, `stepSeconds`, `tuneFor`, `musicGain`, `moonTune`, `TUNES`
   - Types: `TuneId`, `MoonTuneId`, `Tune`, `Voice`, `NoteEvent`
@@ -507,7 +508,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `clockText`, `Glass`, `SpeedControl`
 - **Sprite.tsx** (41 lines): The `Sprite` component: a named piece of pixel art (sprites.ts) drawn as an SVG at any size.
   - Exports: `Sprite`
-- **TowerSelect.tsx** (389 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
+- **TowerSelect.tsx** (394 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
   - Exports: `FinalCard`, `TowerSelect`
 - **TowerView.tsx** (783 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
   - Exports: `roomCenter`, `TowerView`
@@ -637,6 +638,8 @@ The rooms' and the tower map's scenery, painted once at startup.
 - **pieces.ts** (861 lines): The common scenery pieces (walls, floors, ceilings, pillars, windows, doors, lights, ladders, the map's stonework, roofs, ground and moon), painted from a tower's materials; also the Crooked Spire's own pieces.
   - Exports: `setStoneRefinement`, `roomWall`, `roomWallDark`, `roomFloor`, `roomCeiling`, `pillarShaft`, `pillarEnd`, `spirePics`, `nightAt`, `windowPiece`, `doorPiece`, `sconcePiece`, `bannerPiece`, `rodPiece`, `ladderTile`, `hatchPiece`, `plankTile`, `mapWall`, `mapSolid`, `merlonTile`, `corbelTile`, `mapLadderTile`, `shingleTile`, `groundTile`, `moonPiece`, `brickOverlay`, `railTile`
   - Types: `SceneryTheme`
+- **selectorArt.ts** (424 lines): Authoring-only painters for the approved ordinary tower picker; the game loads their baked illustrations from tower-selection-refined.css.
+  - Exports: `SELECTOR_ART_SIZE`, `SELECTOR_THEMES`, `SPIRE_SELECTOR_LIGHTS`, `selectorTowerPic`, `selectorProgressPic`
 - **sets.ts** (1016 lines): How each tower dresses its rooms (`ROOM_SETS`): the pieces on the wall and the lights, per room kind, placed by RoomView.
   - Exports: `LIGHT_PICS`, `CHAIN`, `ROOM_SETS`, `EGGS_W`, `FLOOR_Y`, `shaftFloor`, `FLOAT_W`, `MOON_SETS`, `dressFor`
   - Types: `Prop`, `LightAt`, `RoomDress`, `MoonDress`, `LightKind`, `TowerSet`
@@ -646,6 +649,7 @@ The rooms' and the tower map's scenery, painted once at startup.
 Tests:
 
 - **scenery.test.ts**: scenery
+- **selectorArt.test.ts**: approved tower picker illustrations
 
 ## src/ui/scenery/towers/
 
@@ -843,6 +847,8 @@ Notes and audits.
 - **room-review-gallery.md**: Every-room approval gallery
 - **scaling-audit.md**: Scaling audit (2026-12-02)
 - **tower-mechanics.md**: A rule for each tower
+- **tower-selection-graphics.md**: Approved tower-selection graphics
+- **tower-selection-performance.md**: Approved tower selector: reproduction and performance
 - **tuning-suite.md**: Tuning suite: a plan
 - **ui-audit.md**: UI audit, December 2026
 - **usage-tracking.md**: Usage tracking

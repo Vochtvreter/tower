@@ -24,6 +24,13 @@ export function graphicsMode(): GraphicsMode {
   return selected;
 }
 
+/** Load the approved static tower illustrations when the picker is opened in Enhanced graphics. */
+export function loadTowerSelectionGraphics() {
+  if (selected === 'refined' && typeof document !== 'undefined') {
+    void import('./tower-selection-refined.css');
+  }
+}
+
 /** Reversible art selection: combat, clocks, equipment and save data are untouched. */
 export function applyGraphicsMode(mode: GraphicsMode) {
   const changed = selected !== mode;
