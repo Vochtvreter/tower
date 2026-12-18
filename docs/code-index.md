@@ -475,7 +475,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `Panel`
 - **PathMark.tsx** (61 lines): The mark the Upgrades window puts beside the next step of the path the player follows from meditation (docs/specs/meditation-path.md), and nothing when there is no path, it is done, or the climber left it.
   - Exports: `nextOnPathIs`, `PathMark`, `TrainMark`
-- **Progress.tsx** (504 lines): The progress chart: the last climbs of this class in a tower, plotted and listed, against the forecast.
+- **Progress.tsx** (500 lines): The progress chart: the last climbs of this class in a tower, plotted and listed, against the forecast.
   - Exports: `floorPos`, `ProgressView`
 - **RoomView.tsx** (134 lines): The room (zoomed-in) view: the framed scene with its scenery, enemies' boxes, plates, the canvas, the feed (at the gate, the gate's news and buttons) and the minimap.
   - Exports: `RoomView`
@@ -503,8 +503,8 @@ Preact components and the pixel art of figures and icons.
   - Exports: `pentaCalls`, `tierSource`, `tierOdds`, `PentaIcon`, `PentagramPage`
 - **UpgradesRift.tsx** (244 lines): The Upgrades window's Timewarp page (docs/specs/time-magic.md, R13): the rift's scene (the black hole and the hourglass on its altar) covers the page, and over its dark corner float the gauge and the warps, and the cravings to feed and the places that rest.
   - Exports: `riftScene`, `riftCalls`, `RiftPage`
-- **averages.ts** (36 lines): The progress chart's rolling average (Progress.tsx), kept apart from the chart so a test can feed it climbs: a tower whose first kept climbs the game closed under has no average yet, and must say so rather than draw NaN.
-  - Exports: `rollingAverages`, `brokenPath`
+- **averages.ts** (45 lines): The progress chart's rolling average (Progress.tsx), kept apart from the chart so a test can feed it climbs: a tower whose first kept climbs the game closed under has no average yet, and must say so rather than draw NaN.
+  - Exports: `perMinute`, `rollingAverages`, `brokenPath`
 - **chestArt.ts** (115 lines): The treasure room's chest as pixel art: shut, and thrown open and empty. Rows of palette keys on a 32 grid, used exactly as drawn (three design pixels to a pixel in the room, like the scenery).
   - Exports: `CHEST_ART`, `CHEST_BOX`, `CHEST_MOUTH`
 - **chores.ts** (52 lines): What is worth doing in the Upgrades window before the next climb (points, skill points, gear upgrades, and levels and training that can be paid for), for the gate card and the build bar.
