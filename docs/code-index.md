@@ -434,7 +434,7 @@ Each later tower's enemy rigs and attack effects.
 
 Preact components and the pixel art of figures and icons.
 
-- **App.tsx** (122 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
+- **App.tsx** (156 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
   - Exports: `App`
 - **AwayNotice.tsx** (145 lines): The notice on coming back after a long absence (docs/specs/idle.md, A6): how long the player was away and what the climber earned meanwhile, and that earnings fade after the full window. It does not block play.
   - Exports: `awayTime`, `AwayNotice`
