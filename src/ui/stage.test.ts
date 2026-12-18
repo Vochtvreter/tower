@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HUD_H, MAX_H, MIN_H, MIN_W, PORTRAIT_MAX_SCALE, PORTRAIT_MAX_W, SIDE_H, PORTRAIT_ROOM_ZOOM, PORTRAIT_STAGE_H,
+import { HUD_H, MAX_H, MIN_H, MIN_W, PORTRAIT_MAX_SCALE, PORTRAIT_MAX_W, SIDE_H, SIDE_MAX_W, PORTRAIT_ROOM_ZOOM, PORTRAIT_STAGE_H,
   PORTRAIT_FULL_H, PORTRAIT_W, ROOM_CHROME, ROOM_H, ROOM_W, TOWER_H, TOWER_GAP, TOWER_SIDE, TOWER_W, DOCK_H, DOCK_SIDE_W, DOCK_W, computeLayout, isPortrait, isSideways } from './stage';
 
 const WINDOWS: [number, number][] = [
@@ -197,6 +197,13 @@ describe('a phone on its side', () => {
     expect(l.panel).toBeGreaterThanOrEqual(400);
     // Its body text is bigger than the wide layout drew it there.
     expect(20 * l.scale).toBeGreaterThan(20 * Math.min(w / MIN_W, h / MIN_H) * 1.25);
+  });
+
+  it('letterboxes a strip far wider than a phone and does not stretch across it', () => {
+    const l = computeLayout(1920, 400);
+    expect(l.side).toBe(true);
+    expect(l.width).toBe(SIDE_MAX_W);
+    expect(l.width * l.scale).toBeLessThan(1920);
   });
 
   it('leaves windows of a laptop or a tablet on its side to the wide layout', () => {

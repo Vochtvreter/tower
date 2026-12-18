@@ -549,7 +549,10 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .upg-card.upg-tier.ready { border-color: var(--amber); }
 
 /* The material bag */
-.upg-bag { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px; }
+.upg-bag { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 14px; }
+.upg-bag > * { min-height: 0; }
+.upg-bag > aside { overflow: hidden auto; scrollbar-width: thin; }
+.upg-bag > aside .upg-seg { padding: 2px 6px; }
 .upg-bag .row, .upg-bag .row[role=group] { gap: 0; }
 .upg-search { padding: 5px 8px; background: var(--night); border: 2px solid var(--line); color: var(--text); font: inherit; font-size: 17px; outline-offset: 2px; }
 .upg-search::placeholder { color: #6f6a93; }
@@ -562,7 +565,7 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .upg-btn.upg-clear { margin-top: auto; align-self: flex-start; }
 .upg-btab { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
 .upg-btab [role=row] { min-height: 30px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) 90px minmax(0, 1fr) 80px; align-items: center; gap: 10px; padding: 4px 8px; border-bottom: 1px solid #221e40; font-size: 17px; }
-.upg-btab .upg-bhead { min-height: 0; padding-bottom: 6px; font-family: var(--pix); font-size: 9px; letter-spacing: 1px; color: #8f89b3; }
+.upg-btab .upg-bhead { position: sticky; top: 0; z-index: 1; background: #171430; min-height: 0; padding-bottom: 6px; font-family: var(--pix); font-size: 9px; letter-spacing: 1px; color: #8f89b3; }
 .upg-brow.lost { color: #6f6a93; }
 .upg-rarity { padding: 2px 4px; border: 1px solid; font-family: var(--pix); font-size: 8px; letter-spacing: 1px; }
 .upg-empty { padding: 8px 0; }
@@ -700,7 +703,8 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .stars { position: absolute; left: 0; top: 0; width: 2px; height: 2px; background: #f4efe1; box-shadow: 60px 150px #f4efe1, 34px 300px #c2bedb, 96px 420px #f4efe1, 150px 230px #c2bedb, 210px 130px #f4efe1, 250px 330px #c2bedb, 300px 180px #f4efe1, 330px 60px #c2bedb, 560px 40px #f4efe1, 600px 130px #c2bedb, 640px 250px #f4efe1, 590px 330px #c2bedb, 690px 60px #f4efe1, 840px 110px #c2bedb, 870px 250px #f4efe1, 810px 330px #c2bedb, 720px 300px #f4efe1, 30px 520px #c2bedb, 860px 400px #c2bedb, 1010px 60px #c2bedb, 1230px 130px #f4efe1, 1250px 300px #c2bedb, 960px 240px #f4efe1, 1100px 200px #c2bedb, 1340px 80px #f4efe1, 1420px 260px #c2bedb, 1510px 150px #f4efe1, 1600px 340px #c2bedb, 1680px 70px #f4efe1, 1150px 420px #c2bedb, 1380px 400px #f4efe1, 450px 90px #c2bedb, 940px 30px #f4efe1; }
 .stars.big { width: 4px; height: 4px; background: #ffe9a8; box-shadow: 104px 190px #ffe9a8, 270px 250px #f4efe1, 620px 80px #ffe9a8, 850px 190px #f4efe1, 50px 380px #f4efe1; }
 .twinkle { animation: twinkle 3s ease-in-out infinite; }
-.moon { position: absolute; left: 26px; top: 178px; width: 64px; height: 64px; image-rendering: pixelated; background: var(--sc-moon) 0 0 / 100% 100%; filter: drop-shadow(0 0 22px rgba(244, 239, 225, .4)); }
+/* Above the ruler's top floor: at 178 it stood on "F12" where the stage is at its smallest (a laptop, a tablet on its side). */
+.moon { position: absolute; left: 26px; top: 142px; width: 64px; height: 64px; image-rendering: pixelated; background: var(--sc-moon) 0 0 / 100% 100%; filter: drop-shadow(0 0 22px rgba(244, 239, 225, .4)); }
 .hills { position: absolute; left: 0; right: 0; bottom: 40px; background-repeat: repeat-x; }
 .hills.far { height: 140px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='140' shape-rendering='crispEdges'%3E%3Cpolygon fill='%23342c5a' transform='translate(0 -4)' points='0 140, 0 90, 40 90, 40 70, 80 70, 80 50, 130 50, 130 30, 170 30, 170 50, 210 50, 210 80, 270 80, 270 100, 340 100, 340 70, 380 70, 380 40, 430 40, 430 60, 480 60, 480 90, 560 90, 560 60, 610 60, 610 20, 660 20, 660 44, 700 44, 700 76, 770 76, 770 96, 830 96, 830 64, 870 64, 870 84, 900 84, 900 140'/%3E%3Cpolygon fill='%231c1740' points='0 140, 0 90, 40 90, 40 70, 80 70, 80 50, 130 50, 130 30, 170 30, 170 50, 210 50, 210 80, 270 80, 270 100, 340 100, 340 70, 380 70, 380 40, 430 40, 430 60, 480 60, 480 90, 560 90, 560 60, 610 60, 610 20, 660 20, 660 44, 700 44, 700 76, 770 76, 770 96, 830 96, 830 64, 870 64, 870 84, 900 84, 900 140'/%3E%3C/svg%3E"); }
 .hills.near { height: 60px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='60' shape-rendering='crispEdges'%3E%3Cpolygon fill='%232e274c' transform='translate(0 -4)' points='0 60, 0 30, 60 30, 60 16, 140 16, 140 36, 260 36, 260 20, 330 20, 330 40, 520 40, 520 24, 600 24, 600 8, 690 8, 690 28, 790 28, 790 14, 860 14, 860 34, 900 34, 900 60'/%3E%3Cpolygon fill='%23151130' points='0 60, 0 30, 60 30, 60 16, 140 16, 140 36, 260 36, 260 20, 330 20, 330 40, 520 40, 520 24, 600 24, 600 8, 690 8, 690 28, 790 28, 790 14, 860 14, 860 34, 900 34, 900 60'/%3E%3C/svg%3E"); }
@@ -1031,7 +1035,9 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .class-card.locked .pedestal-stage { background: linear-gradient(#2a0710, var(--night)); }
 .class-card.locked .hero-figure { filter: brightness(0) drop-shadow(0 0 6px #e8283c88); }
 .btn.locked-btn { background: var(--panel-2); color: #c86a72; box-shadow: none; cursor: default; }
-.style-tag { padding: 3px 8px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; font-size: 19px; color: var(--soft); white-space: nowrap; }
+/* A long class name leaves its style tag no room: the tag goes under it, at the right, and does not run past the card's edge. */
+.class-card .row-between.baseline { flex-wrap: wrap; gap: 4px 10px; }
+.style-tag { margin-left: auto; padding: 3px 8px; background: var(--well); box-shadow: inset 0 0 0 2px #262248; font-size: 19px; color: var(--soft); white-space: nowrap; }
 .class-note { position: relative; font-size: 20px; color: var(--muted); }
 .class-tag { font-size: 23px; color: var(--soft); line-height: 1.05; }
 .class-own { font-size: 19px; color: var(--amber); line-height: 1.05; }
@@ -1271,7 +1277,6 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .end-side p { margin: 0; font-size: 17px; line-height: 1.3; color: #9a94c4; }
 .end-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .end-btns .btn { min-height: 44px; flex: 1; white-space: nowrap; }
-.ending-card { width: 380px; }
 .final-acts { display: flex; align-items: center; gap: 6px; }
 .med-who { font-family: var(--pix); font-weight: 700; font-size: 18px; letter-spacing: 4px; color: var(--acc); text-shadow: var(--glow); text-transform: uppercase; }
 .med-soft { color: #dcd8f0; text-shadow: var(--shade); line-height: 1.15; margin: 0; }
@@ -2248,6 +2253,9 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .gate-bar { gap: 6px; }
 .portrait .gate-bar .climb-btn { flex: none; height: 52px; }
 .portrait .gate-bar-row { gap: 8px; }
+/* With the boss's and the hunt's buttons the row was wider than a phone and the hunt's went off the edge: all three are drawn tighter. */
+.portrait .gate-bar-row.tight .onward { padding: 0 8px; gap: 6px; font-size: 11px; }
+.portrait .gate-bar-row.tight .btn { padding: 0 7px; }
 .portrait .gate-bar-row .btn { height: 44px; padding: 0 10px; }
 /* The tower map: the tower alone, centred; the room's plate and gate bar are a tap away (Room). */
 .portrait .floor-plate { left: 12px; top: 8px; gap: 5px; }
@@ -2420,7 +2428,7 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-skrow { padding: 4px 6px 4px 0; }
 .portrait .upg-skpick { min-height: 54px; padding: 2px 8px; }
 .portrait .upg-two { grid-template-columns: minmax(0, 1fr); }
-.portrait .upg .row.upg-alts { flex-direction: column; }
+.portrait .upg .row.upg-alts { flex-direction: column; align-items: stretch; }
 /* Gear: the piece's lines first, its figure and looks under them. */
 /* a page's tabs share one row, each its icon over its name (the gear's four wrapped to two rows of 50) */
 .portrait .upg .row.upg-tabs { flex-wrap: nowrap; align-items: stretch; }
@@ -2435,7 +2443,8 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-usesrow { flex-wrap: wrap; }
 .portrait .upg-matc { flex: 1 1 40%; }
 .portrait .upg-card.upg-tier { flex-wrap: wrap; }
-.portrait .upg-bag { grid-template-columns: minmax(0, 1fr); }
+.portrait .upg-bag { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+.portrait .upg-bag > aside { overflow: visible; }
 /* Timewarp: the scene as a band at the top, what can be done under it. */
 .portrait .upg-main > .tw { position: relative; inset: auto; display: flex; flex-direction: column; gap: 10px; overflow: visible; background: none; }
 .portrait .tw-scene { position: relative; inset: auto; height: auto; aspect-ratio: 355 / 200; object-position: 50% 50%; }
@@ -2447,8 +2456,9 @@ button.hunt-go:hover i { opacity: 1; }
    are a column under it. The answer's rows take two lines: what and Show, then impact, wait and value. */
 .portrait .med-haze { background: linear-gradient(180deg, rgba(9, 8, 18, 0) 140px, rgba(9, 8, 18, .94) 250px); }
 .portrait .med-name { left: 14px; top: 14px; gap: 6px; }
-.portrait .med-choices { left: 10px; right: 10px; top: 236px; width: auto; transform: none; }
-.portrait .med-goal { height: 84px; padding: 0 12px; gap: 2px 12px; }
+/* A short upright window (a small phone with its browser's bars, a folding phone) scrolls the goals: the fourth was cut off. */
+.portrait .med-choices { left: 10px; right: 10px; top: 236px; width: auto; transform: none; max-height: calc(100% - 244px); overflow: hidden auto; scrollbar-width: thin; }
+.portrait .med-goal { flex: none; height: 84px; padding: 0 12px; gap: 2px 12px; }
 .portrait .med-goal b { font-size: 26px; }
 .portrait .med-goal small { white-space: normal; font-size: 17px; line-height: 1.05; }
 .portrait .med-veil.deep { background: linear-gradient(180deg, rgba(7, 6, 13, .35) 0, rgba(7, 6, 13, .9) 150px); }
@@ -2509,6 +2519,7 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .towers-ground, .portrait .towers-inner > .hills { display: none; }
 .portrait .towers-inner { position: relative; left: 0; top: 0; width: 100%; height: auto; padding: 70px 12px 24px; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px 12px; }
 .portrait .towers-inner > .title-block, .portrait .towers-inner > .final-card { grid-column: 1 / -1; position: relative; inset: auto; width: auto; }
+.portrait .final-card > .row-between { flex-wrap: wrap; gap: 6px 10px; }
 /* The set switch takes its own row under the title, clear of the corner buttons (Blood Moon round 1, Pia). */
 .portrait .towers-inner > .t-sets { grid-column: 1 / -1; position: relative; top: auto; left: auto; transform: none; justify-content: center; }
 .portrait .t-sets .btn { min-height: 54px; flex: 1 1 0; }
@@ -2611,7 +2622,7 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait.side .pg-cardwrap.open:not(.pact) .pg-card { max-height: none; border-width: 2px; }
 .portrait.side .upg-skills, .portrait.side .upg-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 /* The Timewarp on its side: as in the wide layout, the scene fills the page and the gauge and cravings float over its dark corner. */
-.portrait.side .upg-main { overflow: hidden; }
+.portrait.side .upg-main:has(> .tw) { overflow: hidden; }
 .portrait.side .upg-main > .tw { position: absolute; inset: 0; display: block; overflow: hidden; background: linear-gradient(90deg, #06050c 25%, #13102a 60%); }
 .portrait.side .tw-scene { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-position: 50% 100%; }
 .portrait.side .tw-panels { position: absolute; left: 14px; bottom: 12px; width: 400px; max-height: 64%; gap: 6px; }
@@ -2622,7 +2633,7 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait.side .upg-btn.tw-activate { min-height: 40px; padding: 4px 10px; }
 /* Meditation's goals stand on the right of the scene, as in the wide layout. */
 .portrait.side .med-haze { background: radial-gradient(ellipse 600px 560px at calc(100% - 250px) 50%, rgba(9, 8, 18, .94) 40%, rgba(9, 8, 18, .6) 62%, rgba(9, 8, 18, 0) 80%); }
-.portrait.side .med-choices { left: auto; right: 24px; top: 50%; transform: translateY(-50%); width: 460px; }
+.portrait.side .med-choices { left: auto; right: 24px; top: 50%; transform: translateY(-50%); width: 460px; max-height: calc(100% - 16px); }
 /* The Hunt held upright: the tree takes the column's whole width and its perk's card follows under it (its labels ran into each other at half width). */
 .portrait button.hunt-go { min-height: 44px; }
 .portrait:not(.side) .upg-main > .hunt { grid-template-columns: minmax(0, 1fr); gap: 10px; }
