@@ -8,6 +8,7 @@
 
 import { POTION_IDS, TOWERS, isSummit } from './data';
 import type { Character, Game, Save } from './types';
+import { climbedBefore } from './run';
 import { merge, placeAt, simulate } from './forecast';
 import { bonusesAway, deedsOf, dropsOf, potionCover, alchemyBusy, tickAlchemy, tickFinds, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
 
@@ -94,6 +95,7 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   // A climber who has never set out does not climb alone.
   if (!g.save.classId || !(to > from) || g.save.runCount === 0) return null;
   const c = hero(g);
+  if (!climbedBefore(c)) return null;
   // A suspended summit is still one manual fight. Only the return tower can be farmed.
   const towerId = g.run && isSummit(g.run.towerId) ? g.run.backTo ?? c.towerId : g.run?.towerId ?? c.towerId;
   if (isSummit(towerId) || !TOWERS[towerId] || !towerOpen(g, towerId)) return null;

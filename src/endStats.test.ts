@@ -111,6 +111,7 @@ describe('deeds', () => {
   it('begin where the climber stands when first kept, and count time away', () => {
     const g = fresh();
     g.save.runCount = 1;
+    noteReached(g, TOWER_ORDER[0], 1);
     hero(g).climbed = 5000;
     const pay = payAbsence(g, 0, 3600)!;
     const d = hero(g).deeds!;
