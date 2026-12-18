@@ -379,9 +379,9 @@ function usePresenter(m: Meditation | null): Shown {
         const e = m.log[p.upTo++];
         addClimbs(p.builds, e);
         p.climbs += e.tally.climbs;
-        // Stay on a build for a moment before moving to the next, unless far behind.
+        // Stay on a build for a moment before moving to the next, unless far behind or woken (the answer is wanted now).
         if (!p.current || e.key !== p.current.key) {
-          if (p.current && now - p.current.at < 650 && target - p.upTo < 40) {
+          if (p.current && !m.hurried && now - p.current.at < 650 && target - p.upTo < 40) {
             p.upTo--;
             p.climbs -= e.tally.climbs;
             undoClimbs(p.builds, e);
