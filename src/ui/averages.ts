@@ -3,6 +3,15 @@
  * tower whose first kept climbs the game closed under has no average yet, and must say so rather than draw NaN.
  */
 
+import { T_GATE } from '../game/data';
+import type { ClimbRecord } from '../game/types';
+
+/** Offline records already include the gate wait in the simulated cycle time. */
+export function perMinute(amount: number, record: Pick<ClimbRecord, 'time' | 'ended'>): number {
+  const seconds = record.ended === 'away' ? record.time : record.time + T_GATE;
+  return seconds > 0 ? (amount * 60) / seconds : 0;
+}
+
 /**
  * The average of the last `of` values that count, at each of the `count` last places: null where none counts yet,
  * and the last average carried on over a stretch where none counts (playtest round 3: `mean([])` drew NaN).
