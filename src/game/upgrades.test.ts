@@ -546,6 +546,21 @@ describe("gear at a cap and past the moon's jump (playtest Blood Moon round 3)",
     return g;
   }
 
+  it('safely revisits an answer after buying the last rank of a line', () => {
+    const g = late();
+    const c = hero(g);
+    noteReached(g, SUMMIT.id, 1, true);
+    c.ranks.edge = maxRank() - 1;
+    const up = { kind: 'rank', line: 'edge' } as const;
+    const before = structuredClone(c);
+    expect(purchase(g, up)).toBeNull();
+    expect(boughtSince(up, before, c)).toBe(true);
+    expect(nextRank(c, 'edge')).toBeNull();
+    expect(costOf(up, c)).toMatchObject({ gold: 0, mats: [] });
+    expect(purchase(g, up)).toBe('Bought already.');
+    expect(c.ranks.edge).toBe(maxRank());
+  });
+
   it('still counts and weighs a rank of a line whose stat stands past its cap: it adds crit damage now', () => {
     const g = late();
     const c = hero(g);

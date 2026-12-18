@@ -1078,8 +1078,8 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
 
   /** A row of everything else: the path's columns, with no step number. */
   const restRow = (r: ListRow) => {
-    const cost = r.up ? costOf(r.up, c) : null;
     const moved = !!r.up && !r.bought && !!k && overtaken(r.up, k.then, c);
+    const cost = r.up && !r.bought && !moved ? costOf(r.up, c) : null;
     const pay = !!r.up && !r.bought && !moved && canBuy(r.up);
     // Weighed, a row's wait is the search's (the boss's counts hunts across towers); after a buy it is worked out again from what is held now.
     const wait = r.bought ? 0 : pay ? 0 : stale && cost && answer.income ? waitFor(cost, have, answer.income) : r.wait !== null && r.wait <= 0 && !pay && r.up ? null : r.wait;
