@@ -346,6 +346,7 @@ export const ui = {
   } | null,
   /** What stops the game until the player deals with it, if anything. */
   notice: loaded.notice as Notice | null,
+  saveWarning: null as string | null,
 };
 
 /** The game moves on and saves only in the playing tab, and only while nothing stops it. */

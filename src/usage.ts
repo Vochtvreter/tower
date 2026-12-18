@@ -67,6 +67,7 @@ export type Send = (collector: Collector, body: string) => Promise<boolean>;
 
 interface State {
   on: boolean;
+  consent?: () => boolean;
   /** This browser's random id (`visitorId`): PostHog's `distinct_id`. */
   visitor: string;
   /** A random id for this page load, so one visit's events can be told from the next. */
@@ -161,8 +162,20 @@ function keep() {
   }
 }
 
+/** A suspended page can resume or leave before receiving a storage event. */
+function allowed(): boolean {
+  if (!state.on) return false;
+  if (!state.consent || state.consent()) return true;
+  state.on = false;
+  state.pending = [];
+  state.visitor = '';
+  state.tip = null;
+  state.dirty = false;
+  return false;
+}
+
 function record(kind: UsageKind, data?: UsageData, place = state.place) {
-  if (!state.on) return;
+  if (!allowed()) return;
   const e: UsageEvent = { at: state.now(), kind, place, ...(data ? { data } : {}) };
   state.log.push(e);
   state.dirty = true;
@@ -177,7 +190,8 @@ function record(kind: UsageKind, data?: UsageData, place = state.place) {
  * Start recording (once, at load). `context` is what the session starts with
  * (window size, how far the player is), so events can be grouped by it.
  */
-export function startUsage(opts: { on: boolean; place: string; context: UsageData; storage: UsageStorage | null; collector: Collector | null; build?: string; send?: Send; now?: () => number }) {
+export function startUsage(opts: { on: boolean; consent?: () => boolean; place: string; context: UsageData; storage: UsageStorage | null; collector: Collector | null; build?: string; send?: Send; now?: () => number }) {
+  state.consent = opts.consent;
   state.storage = opts.storage;
   state.collector = opts.collector;
   state.send = opts.send ?? sendBatch;
@@ -209,6 +223,8 @@ export function setUsageOn(on: boolean) {
   if (!on) {
     record('end', { why: 'off', ms: state.now() - state.placeSince });
     state.pending = [];
+    state.visitor = '';
+    state.tip = null;
     keep();
     // Switched off, the browser's id is forgotten; switched on again, it gets a new one.
     try {
@@ -336,6 +352,7 @@ async function sendBatch(collector: Collector, body: string): Promise<boolean> {
 export function flushUsage(force = false) {
   const now = state.now();
   if (!force && now - state.lastFlush < FLUSH_MS && state.pending.length < FLUSH_COUNT) return;
+  if (!allowed()) return;
   state.lastFlush = now;
   keep();
   const collector = state.collector;

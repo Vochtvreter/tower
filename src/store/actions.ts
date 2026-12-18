@@ -21,7 +21,7 @@ import { notify } from './redraw';
 import { act, saveNow } from './saving';
 import { SETTINGS_KEY, freshSave, game, live, settings, ui, underwayAtLoad } from './state';
 import { toast } from './tips';
-import { climbSetOff, followUsageSetting, noteClimb, noteFinal, noteRift } from './usage';
+import { climbSetOff, followUsageSetting, usageAllowed, noteClimb, noteFinal, noteRift } from './usage';
 import type { Screen } from './state';
 
 export function openSettings() {
@@ -48,12 +48,13 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
   }
   if (key === 'music' || key === 'musicVolume') setMusic(settings.music, settings.musicVolume);
   if (key === 'motion') drawGate.setRate(MOTION_FPS[settings.motion]);
-  if (key === 'usage') followUsageSetting();
+  if (key !== 'usage') settings.usage = usageAllowed();
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {
     /* storage unavailable: the setting holds until the page is closed */
   }
+  followUsageSetting();
   notify();
 }
 

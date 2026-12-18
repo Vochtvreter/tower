@@ -1,8 +1,8 @@
 // Scratch: how fast the game moves and how big its numbers are, stage by stage.
-import { chooseClass, hero, newGame, heroStats, migrateSave } from '/home/user/tower/src/game/sim';
-import { autoplay, autohunt } from '/home/user/tower/src/game/bot';
-import { SET_ONE_ORDER, SET_TWO_ORDER, TOWERS, xpToNext } from '/home/user/tower/src/game/data';
-import type { ClassId, Game } from '/home/user/tower/src/game/types';
+import { chooseClass, hero, newGame, heroStats, migrateSave } from '../src/game/sim';
+import { autoplay, autohunt } from '../src/game/bot';
+import { SET_ONE_ORDER, SET_TWO_ORDER, TOWERS, xpToNext } from '../src/game/data';
+import type { ClassId, Game } from '../src/game/types';
 
 export function measure(classId: ClassId, seed: number, from?: any) {
   const g: Game = from ? { save: migrateSave(JSON.parse(JSON.stringify(from)))!, run: null } : newGame(seed * 7919);

@@ -1,6 +1,6 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, isSummit, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START, xpWorth } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, isSummit, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER, canResumeRoom, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START, xpWorth } from './data';
 import type {
   Character,
   ClassId,
@@ -152,7 +152,7 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
   delete old.reforged;
   const counts = (raw: unknown, known: (id: string) => boolean) => Object.fromEntries(Object.entries(isObject(raw) ? raw : {}).filter(([id, n]) => known(id) && count(n, 0) > 0).map(([id, n]) => [id, count(n, 0)]));
   c.mats = counts(c.mats, (id) => !!MAT_NAME[id]);
-  c.dry = counts(c.dry, () => true);
+  c.dry = Object.fromEntries(Object.entries(isObject(c.dry) ? c.dry : {}).filter(([, n]) => typeof n === 'number' && Number.isFinite(n) && n > 0));
   // The Hunt: trophies of kinds this game knows, and each perk's rank within its top.
   c.trophies = counts(c.trophies, (id) => id in TROPHIES);
   const perks = (isObject(c.perks) ? c.perks : {}) as Record<string, unknown>;
@@ -454,8 +454,8 @@ export function migrateSave(raw: unknown): Save | null {
 function repairUnderway(raw: unknown): Underway | undefined {
   if (!isObject(raw)) return undefined;
   const u = raw as Partial<Underway>;
-  const nums = [u.n, u.floor, u.room, u.depth, u.beatenBefore, u.level, u.time, u.kills, u.xp, u.gold];
-  if (typeof u.towerId !== 'string' || !TOWERS[u.towerId] || !nums.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0)) return undefined;
+  const nums = [u.n, u.depth, u.beatenBefore, u.level, u.time, u.kills, u.xp, u.gold];
+  if (!canResumeRoom(u.towerId, u.floor, u.room) || !nums.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0)) return undefined;
   if (u.outcome !== 'fell' && u.outcome !== 'retreated' && u.outcome !== 'cleared') return undefined;
   const counts = (o: unknown) => Object.fromEntries(Object.entries(isObject(o) ? (o as Record<string, unknown>) : {}).map(([k, v]): [string, number] => [k, count(v, 0)]).filter(([, v]) => v > 0));
   const hit = isObject(u.lastHit) && typeof u.lastHit.enemy === 'string' ? { enemy: u.lastHit.enemy, enemyType: String(u.lastHit.enemyType ?? ''), damage: count(u.lastHit.damage, 0), blocked: count(u.lastHit.blocked, 0) } : null;

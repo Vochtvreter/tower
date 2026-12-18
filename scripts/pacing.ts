@@ -76,4 +76,4 @@ export function pace(job: PaceJob): PaceFigures {
   }
 }
 
-export { CLASS_IDS } from '../src/game/data';
+export { CLASS_IDS, SET_ONE_ORDER, SET_TWO_ORDER } from '../src/game/data';

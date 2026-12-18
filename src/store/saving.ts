@@ -7,25 +7,50 @@
 import { underwayOf } from '../game/sim';
 import type { Save } from '../game/types';
 import { SAVE_KEY, backUp } from '../persist';
-import { notify } from './redraw';
+import { notify, notifySoon } from './redraw';
 import { noteBuys } from './usage';
 import { STAMP_KEY, game, live, presence, setTab, storage, ui } from './state';
 
+/** Include the live climb even when the browser will not accept another write. */
+function snapshot(): string {
+  const c = game.save.classId ? game.save.chars[game.save.classId] : null;
+  const underway = c ? underwayOf(game, ui.climbStart?.level ?? c.level) : undefined;
+  return JSON.stringify(underway ? { ...game.save, underway } : game.save);
+}
+
+function warn(message: string | null) {
+  if (ui.saveWarning === message) return;
+  ui.saveWarning = message;
+  notifySoon();
+}
+
 export function saveNow() {
   if (!live()) return;
+  const store = storage();
+  const failed = 'Progress is not saving. Use Copy save in Settings before leaving.';
+  if (!store) return warn(failed);
   try {
-    // The climb underway goes beside it, so that closing the game does not lose it (`settleUnderway`).
-    const c = game.save.classId ? game.save.chars[game.save.classId] : null;
-    const underway = c ? underwayOf(game, ui.climbStart?.level ?? c.level) : undefined;
-    storage()?.setItem(SAVE_KEY, JSON.stringify(underway ? { ...game.save, underway } : game.save));
-    storage()?.setItem(STAMP_KEY, JSON.stringify({ savedAt: Date.now(), seenAt: presence.seenAt }));
+    store.setItem(SAVE_KEY, snapshot());
   } catch {
-    /* storage unavailable: the game still runs, it just will not persist */
+    return warn(failed);
+  }
+  try {
+    store.setItem(STAMP_KEY, JSON.stringify({ savedAt: Date.now(), seenAt: presence.seenAt }));
+    warn(null);
+  } catch {
+    // A previous timestamp would pay again for time this snapshot already played.
+    try {
+      store.removeItem(STAMP_KEY);
+    } catch {
+      /* Storage access was revoked. */
+    }
+    warn('Progress saved. Time away may be inaccurate until storage recovers.');
   }
 }
 
-/** The save as stored, for copying out: what a reload would bring back. Falls back to the save in play. */
+/** Copy the current game while playing. After a crash prefer the last persisted snapshot. */
 export function storedSaveText(): string {
+  if (live()) return snapshot();
   try {
     const raw = storage()?.getItem(SAVE_KEY);
     if (raw) return raw;
@@ -47,8 +72,7 @@ export function startOverFromBroken() {
 export function replaceSave(save: Save): boolean {
   const store = storage();
   if (!store || !live()) return false;
-  saveNow();
-  if (!backUp(store, storedSaveText(), Date.now())) return false;
+  if (!backUp(store, snapshot(), Date.now())) return false;
   try {
     store.setItem(SAVE_KEY, JSON.stringify(save));
   } catch {

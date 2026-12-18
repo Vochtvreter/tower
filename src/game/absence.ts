@@ -6,10 +6,12 @@
  * drops the stretch's climbs would bring, as a tab left open would.
  */
 
-import { POTION_IDS, TOWERS } from './data';
+import { TOWERS, isSummit } from './data';
+import type { Tally } from './forecast';
 import type { Character, Game, Save } from './types';
+import { climbedBefore } from './run';
 import { merge, placeAt, simulate } from './forecast';
-import { bonusesAway, deedsOf, dropsOf, potionCover, alchemyBusy, tickAlchemy, tickFinds, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
+import { bonusesAway, deedsOf, dropsOf, potionPowers, stills, alchemyBusy, tickAlchemy, tickFinds, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -80,39 +82,32 @@ function binomial(g: Game, n: number, p: number): number {
  * Null when no climber was climbing (none chosen, or one that never set out).
  */
 export function payAbsence(g: Game, from: number, to: number): AbsencePay | null {
-  // The alchemist condenses and brews through all of it, climbing or not (alchemy.md, A16, A17): after the potions
-  // below, which drink from the shelf as it stood.
-  const busy = g.save.classId && to > from && alchemyBusy(hero(g)) ? hero(g) : null;
-  try {
-    return payClimbs(g, from, to);
-  } finally {
-    if (busy) tickAlchemy(busy, to - from);
-  }
+  const pay = payClimbs(g, from, to);
+  // Work at the gate continues even before the first climb.
+  if (!pay && g.save.classId && to > from && alchemyBusy(hero(g))) tickAlchemy(hero(g), to - from);
+  return pay;
 }
 
 function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   // A climber who has never set out does not climb alone.
   if (!g.save.classId || !(to > from) || g.save.runCount === 0) return null;
   const c = hero(g);
-  const towerId = g.run?.towerId ?? hero(g).towerId;
-  if (!TOWERS[towerId] || !towerOpen(g, towerId)) return null;
+  if (!climbedBefore(c)) return null;
+  // A suspended summit is still one manual fight. Only the return tower can be farmed.
+  const towerId = g.run && isSummit(g.run.towerId) ? g.run.backTo ?? c.towerId : g.run?.towerId ?? c.towerId;
+  if (isSummit(towerId) || !TOWERS[towerId] || !towerOpen(g, towerId)) return null;
   restRift(c, to - from);
   // The climber climbs through all of it (the act's ending counts it, blood-moon.md B22).
   c.climbed = (c.climbed ?? 0) + (to - from);
   // Before any clear is credited: the window grows with the towers cleared, and this stretch began before.
   const earning = earningSeconds(g.save, from, to);
   let sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
-  // The potions working cover only part of a long stretch: the rest is paid at what climbs without them bring
-  // (alchemy.md, A7). Progress comes from the first climbs, which have them, as an open tab's would.
-  const cover = potionShareOf(c, to - from);
-  const bare = cover < 1 ? simulate(withoutPotions(g.save), { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount }) : null;
   const climbs = Math.round(((to - from) * sample.climbs) / sample.elapsed);
   // A long stretch plays more of its climbs, so that how far they reach and how often they clear is the stretch's
   // (not when every one cleared: nothing more to learn, and it keeps a farm's return quick).
   const more = Math.min(climbs, SAMPLE_MAX) - SAMPLE_CLIMBS;
   if (more > 0 && sample.clears < sample.climbs) sample = merge(sample, simulate(g.save, { towerId, climbs: more, from: g.save.runCount + SAMPLE_CLIMBS }));
-  // The potions run on through the stretch, the next drunk from the shelf as each runs out if kept up.
-  tickPotions(c, to - from);
+  const rewards = rewardIntervals(g, from, to, sample);
   const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, trophies: {}, climbs, played: [], towerId };
   // The alchemist's finds come with the time the stretch earns for (given here; `pay.mats` only tells of them).
   const finds = tickFinds(c, towerId, earning);
@@ -156,18 +151,17 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   const won = Math.round(sample.clears * per);
   deeds.climbs += climbs;
   deeds.kills += Math.round((sample.kills ?? 0) * per);
+  deeds.chests += Math.round((sample.chests ?? 0) * per);
   deeds.bosses += won;
   deeds.falls += Math.max(0, climbs - won);
   if (earning <= 0) return pay;
-  const blend = (a: number, b: number | undefined) => (bare && b !== undefined ? a * cover + ((b * sample.elapsed) / bare.elapsed) * (1 - cover) : a);
-  pay.xp = Math.round(blend(sample.xp[0], bare?.xp[0]) * share);
-  pay.gold = Math.round(blend(sample.gold[0], bare?.gold[0]) * share);
-  for (const [m, n] of Object.entries(sample.mats)) {
-    // Rares are paid from the kills below, the boss's drop from its kills.
+  const weighted = (read: (t: Tally) => number) => rewards.reduce((sum, { tally, seconds }) => sum + read(tally) * seconds / tally.elapsed, 0);
+  pay.xp = Math.round(weighted(t => t.xp[0]));
+  pay.gold = Math.round(weighted(t => t.gold[0]));
+  for (const m of new Set(rewards.flatMap(r => Object.keys(r.tally.mats)))) {
     const kind = matInfo(m)?.kind;
     if (kind === 'rare' || kind === 'boss') continue;
-    // The commons too came faster while a potion of plenty worked: the uncovered part is paid at the bare rate.
-    const k = whole(g, blend(n, bare?.mats[m] ?? 0) * share);
+    const k = whole(g, weighted(t => t.mats[m] ?? 0));
     if (k > 0) pay.mats[m] = k;
   }
   // A hunt's trophies, as a hunt left open would bring them (a live kill keeps its trophy at the away rate, `keep`).
@@ -207,20 +201,54 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   return pay;
 }
 
-/** The share of a stretch of `seconds` the potions working now cover, on average over those working (1 with none). */
-function potionShareOf(c: Character, seconds: number): number {
-  const ids = POTION_IDS.filter((id) => (c.alchemy?.active[id] ?? 0) > 0);
-  if (!ids.length || seconds <= 0) return 1;
-  return ids.reduce((sum, id) => sum + Math.min(1, potionCover(c, id) / seconds), 0) / ids.length;
+/** Sample the current effects at a steady rate. The outer clock handles their expiration. */
+function steadyEffects(save: Save, c: Character): Save {
+  const a = structuredClone(c.alchemy!);
+  for (const id in a.active) a.active[id] = Number.MAX_SAFE_INTEGER;
+  for (const on of Object.values(a.plusActive ?? {})) {
+    for (const mat in on) on[mat] = Number.MAX_SAFE_INTEGER;
+  }
+  a.still = [];
+  delete a.research;
+  return { ...save, chars: { ...save.chars, [c.classId]: { ...c, alchemy: a } } };
 }
 
-/** A copy of the save whose climber has no potion working. */
-function withoutPotions(save: Save): Save {
-  const copy: Save = { ...save, chars: { ...save.chars } };
-  const id = save.classId!;
-  const c = save.chars[id]!;
-  copy.chars[id] = { ...c, alchemy: c.alchemy ? { ...c.alchemy, active: {}, keep: {}, rev: c.alchemy.rev + 1 } : undefined };
-  return copy;
+/** Advance through changes of effect, weighting each by the earnings window before any new clear.
+ * The common case without potions reuses the ordinary sample. No simulation runs for unpaid intervals.
+ */
+function rewardIntervals(g: Game, from: number, to: number, sample: Tally) {
+  const c = hero(g);
+  const a = c.alchemy;
+  if (!a || !Object.keys(a.active).length) {
+    if (alchemyBusy(c)) tickAlchemy(c, to - from);
+    return [{ tally: sample, seconds: earningSeconds(g.save, from, to) }];
+  }
+  const intervals = new Map<string, { tally: Tally; seconds: number }>();
+  let elapsed = 0;
+  while (elapsed < to - from) {
+    const timers = [
+      ...Object.values(a.active),
+      ...Object.values(a.plusActive ?? {}).flatMap(on => Object.values(on)),
+      ...a.still.slice(0, stills(c)).map(b => b.left),
+      a.research?.left ?? 0,
+    ];
+    const dt = Math.min(to - from - elapsed, ...timers.filter(t => t > 0));
+    const seconds = earningSeconds(g.save, from + elapsed, from + elapsed + dt);
+    if (seconds > 0) {
+      const key = JSON.stringify([potionPowers(c), a.boons]);
+      const known = intervals.get(key);
+      if (known) known.seconds += seconds;
+      else {
+        const tally = simulate(steadyEffects(g.save, c), { towerId: sample.towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
+        intervals.set(key, { tally, seconds });
+      }
+    }
+    // A brew finishing exactly at expiry can supply the next bottle.
+    if (alchemyBusy(c)) tickAlchemy(c, dt);
+    tickPotions(c, dt);
+    elapsed += dt;
+  }
+  return [...intervals.values()];
 }
 
 /**

@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { brokenPath, rollingAverages } from './averages';
+import { T_GATE } from '../game/data';
+import { perMinute, brokenPath, rollingAverages } from './averages';
 
 describe('the chart rolling average', () => {
+  it('uses the same cycle length for live and offline rewards', () => {
+    const live = perMinute(90, { time: 60 - T_GATE });
+    expect(live).toBe(90);
+    expect(perMinute(90, { time: 60, ended: 'away' })).toBe(live);
+    expect(perMinute(0, { time: 0, ended: 'away' })).toBe(0);
+  });
+
   it('has no average, not NaN, while every climb so far was closed', () => {
     const avg = rollingAverages([3, 4, 5, 6], [false, false, true, true], 4, 10);
     expect(avg).toEqual([null, null, 5, 5.5]);

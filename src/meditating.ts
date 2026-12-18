@@ -11,7 +11,7 @@ import { FORECAST_BATCH, buildKey, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
 import { MEDITATION_SCALE, PATH_STEPS, TREE_WIDTH, emptyTree, finishTree, goalFigure, goalScore, incomeOf, meditationTowers, pathDone, rowsSoFar, searchBudget, searchPoints, searchTree, searchUpgrades, stepsOf, tryKey } from './game/optimize';
 import type { Goal, ListPlan, PlanResult, Points, SearchResult, SearchStep, TreeNode, TreeResult, UpgradeRow, Why } from './game/optimize';
-import { WEIGH_ALL, WEIGH_HUNT, applyBuild, seePacts, changedSince, costOf, imagine, purchase, purchaseProblem, hero, holdings, huntProblem, isAttempt, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
+import { WEIGH_ALL, WEIGH_HUNT, applyBuild, seePacts, changedSince, nextRank, costOf, imagine, purchase, purchaseProblem, hero, holdings, huntProblem, isAttempt, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
 import type { Cost, Income, Upgrade, WeighKind } from './game/sim';
 import type { Build, Character, Game, Save } from './game/types';
 import { TOWER_ORDER } from './game/data';
@@ -1023,6 +1023,10 @@ export function stepPlans(on: OnPath): StepPlan[] {
   let ready = !on.off;
   return on.steps.slice(on.done).map((n) => {
     if (!n.up) return { cost: null, ready };
+    if (n.up.kind === 'rank' && !nextRank(hero(copy), n.up.line)) {
+      ready = false;
+      return { cost: null, ready };
+    }
     const cost = costOf(n.up, hero(copy));
     // Past the first step that cannot be paid, the rest are priced as if it had been (imagined bought, unpaid).
     if (ready && purchase(copy, n.up) !== null) ready = false;

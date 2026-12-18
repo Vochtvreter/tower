@@ -610,6 +610,7 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .crash-fallback { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; font-size: 22px; }
 .crash-fallback h1 { margin: 0; font-family: var(--pix); font-size: 20px; color: var(--amber); }
 .crash-fallback p { margin: 0; color: var(--soft); }
+.save-warning { position: absolute; z-index: 59; bottom: 10px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 8px 12px; background: #35171c; color: #ffe8c9; border: 2px solid currentColor; pointer-events: none; text-align: center; }
 .notice-back { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(7, 6, 13, .88); }
 .notice { width: 600px; padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(180deg, #211e3b, var(--panel) 120px); box-shadow: 0 0 0 4px var(--amber), 0 0 0 8px var(--ink), 0 24px 60px rgba(0, 0, 0, .6); }
 .notice h1 { font-size: 20px; letter-spacing: 2px; color: var(--amber); }

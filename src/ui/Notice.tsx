@@ -79,7 +79,7 @@ function Card({ title, children, actions }: { title: string; children: Component
 /** Whatever stops the game until the player deals with it (see `Notice` in the store), over everything else. */
 export function NoticeLayer() {
   const n = ui.notice;
-  if (!n) return null;
+  if (!n) return ui.saveWarning && !ui.settingsOpen ? <div class="save-warning" role="alert">{ui.saveWarning}</div> : null;
   const reload = (
     <button type="button" class="btn small primary" onClick={() => location.reload()} ref={focusOnce}>
       Reload
@@ -132,7 +132,7 @@ export function NoticeLayer() {
   }
   return (
     <Card title="Something went wrong" actions={<>{reload}<CopyButton label="Copy save" text={storedSaveText} /></>}>
-      <p>The game hit an error and has stopped. Your progress is kept up to the last save, a few seconds ago. Reload to carry on.</p>
+      <p>The game has stopped. Reload to return to the last successful save.</p>
       <p class="muted notice-error">{n.message}</p>
     </Card>
   );

@@ -108,9 +108,22 @@ describe('deeds', () => {
     expect(c.deeds!.at[TOWER_ORDER[0]]).toEqual([1234, 7]);
   });
 
+  it('counts simulated chest visits alongside the materials they bring back', () => {
+    const g = fresh(11);
+    const c = hero(g);
+    c.level = 15;
+    noteReached(g, c.towerId, 1, true);
+    g.save.runCount = 1;
+    c.deeds!.chests = 7;
+    const pay = payAbsence(g, 0, 3600)!;
+    expect(pay.mats.wax).toBeGreaterThan(0);
+    expect(c.deeds!.chests).toBeGreaterThan(7);
+  });
+
   it('begin where the climber stands when first kept, and count time away', () => {
     const g = fresh();
     g.save.runCount = 1;
+    noteReached(g, TOWER_ORDER[0], 1);
     hero(g).climbed = 5000;
     const pay = payAbsence(g, 0, 3600)!;
     const d = hero(g).deeds!;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER, ADDITIONS, ADDITION_IDS, ADD_COST, ADD_LASTS, ADD_CRIT, ADD_GOLD, RESEARCH_BATCH, RESEARCH_SECONDS, SET_ONE_ORDER, TOWER_MATS, rarityOf, FINDS, FIND_IDS, BOONS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FIND_RARE_HOURS, FIND_EPIC_HOURS, FIND_SPREAD, ADD_RARE_POWER, POTION_IDS } from './data';
-import { tickFinds, findSeen, hasBoon, bottleSeconds, boonWords, stills, potionShare, recipeOpen, researchMats, batchOf, additionOf, additionWords, additionsWorking, infusedOf, knownAdditions, potionCover, setAddition, alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb } from './sim';
+import { tickAlchemy, tickFinds, findSeen, hasBoon, bottleSeconds, boonWords, stills, potionShare, recipeOpen, researchMats, batchOf, additionOf, additionWords, additionsWorking, infusedOf, knownAdditions, potionCover, setAddition, alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb } from './sim';
 import { payAbsence } from './absence';
 import { gainXp } from './run';
 import type { Character, Game } from './types';
@@ -304,6 +304,27 @@ describe('the alchemist', () => {
     expect(save.chars.knight.alchemy!.brewed.vigor).toBe(1);
   });
 
+  it.each([5, 150, 200])('uses only bottles ready by the refill time (brew finishes at %s)', (left) => {
+    const g = alchemist();
+    g.save.runCount = 1;
+    enterTower(g);
+    const c = hero(g);
+    const a = alchemyOf(c);
+    a.active.fury = 150;
+    a.keep.fury = true;
+    a.still = [{ id: 'fury', left }];
+    const live = structuredClone(c);
+    for (let t = 0; t < 300; t++) {
+      tickAlchemy(live, 1);
+      tickPotions(live, 1);
+    }
+    // Beyond the earning window, treasure chests cannot add unrelated bottles.
+    payAbsence(g, 86400, 86400 + 300);
+    expect(a.active).toEqual(live.alchemy!.active);
+    expect(a.shelf).toEqual(live.alchemy!.shelf);
+    expect(a.brewed).toEqual(live.alchemy!.brewed);
+  });
+
   it('pays time away with the potions for the share of it they cover, and spends them', () => {
     const g = alchemist(9);
     const c = hero(g);
@@ -373,6 +394,22 @@ describe('research and what it remembers', () => {
 });
 
 describe('additions', () => {
+  it('expires additions on bottles opened during a long tick', () => {
+    const c = hero(alchemist());
+    const a = alchemyOf(c);
+    a.keep.fury = true;
+    a.active.fury = 10;
+    a.shelf.fury = 2;
+    a.infused = { fury: { antivenom: 1 } };
+    const live = structuredClone(c);
+    const duration = bottleSeconds(c) + 20;
+    tickPotions(c, duration);
+    for (let i = 0; i < duration; i++) tickPotions(live, 1);
+    expect(a.active).toEqual(live.alchemy!.active);
+    expect(a.plusActive).toEqual(live.alchemy!.plusActive);
+    expect(potionPowers(c)).toEqual(potionPowers(live));
+  });
+
   /** An alchemist who has researched every chest find and holds plenty of each. */
   function adept(): Game {
     const g = alchemist();

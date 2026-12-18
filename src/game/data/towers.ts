@@ -379,6 +379,13 @@ export const TOWER_ORDER: string[] = TOWER_LIST.map((t) => t.id);
 /** Everything a climber keeps progress in (`c.towers`) and the account record counts (`save.cleared`): the towers, then the summits. */
 export const STAGES: string[] = [...TOWER_ORDER, ...SUMMITS.map((s) => s.id)];
 
+/** Only ordinary climbs can resume. Saved indices must identify a room in the current tower data. */
+export function canResumeRoom(towerId?: string, floor?: number, room?: number): boolean {
+  if (typeof towerId !== 'string' || !TOWER_ORDER.includes(towerId)) return false;
+  if (floor === undefined || room === undefined || !Number.isInteger(floor) || !Number.isInteger(room)) return false;
+  return !!TOWERS[towerId].floors[floor]?.rooms[room];
+}
+
 /** Which set a tower is in, from 0 (`TOWER_SETS`); a summit stands with the set it closes. */
 export function setOf(towerId: string): number {
   const id = SUMMITS.find((s) => s.id === towerId)?.requires ?? towerId;

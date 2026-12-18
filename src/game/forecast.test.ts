@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CROOKED_SPIRE, GEAR_LINES, SET_ONE_ORDER, STONES, SUMMIT } from './data';
 import { buildKey, changed, compareOver, differs, forecast, merge, placeAt, simulate, summarize } from './forecast';
-import { beginClimb, bind, chooseClass, enterTower, fullPenta, graft, hero, newGame, noteReached, pouchOf, recut, setStone, step, takeOut } from './sim';
+import { alchemyOf, drink, setHunt, stock, tickPotions, beginClimb, bind, chooseClass, enterTower, fullPenta, graft, hero, newGame, noteReached, pouchOf, recut, setStone, step, takeOut } from './sim';
 import type { Build, ClassId, Game } from './types';
 
 const ROOMS = CROOKED_SPIRE.floors.reduce((n, f) => n + f.rooms.length, 0);
@@ -258,6 +258,35 @@ describe('placeAt', () => {
 });
 
 describe('buildKey', () => {
+  it('distinguishes tower pay, hunts, perks, moon state and potion effects', () => {
+    const g = atGate();
+    const c = hero(g);
+    const key = () => buildKey(c, 'crooked');
+    const before = key();
+    noteReached(g, 'crooked', 1, true);
+    const farm = key();
+    expect(farm).not.toBe(before);
+    expect(setHunt(g, 'crooked', true)).toBe(true);
+    const hunt = key();
+    expect(hunt).not.toBe(farm);
+    c.perks = { eye: 1 };
+    expect(key()).not.toBe(hunt);
+    setHunt(g, 'crooked', false);
+    expect(key()).toBe(farm);
+    stock(c, 'gilt');
+    drink(c, 'gilt');
+    const gilt = key();
+    expect(gilt).not.toBe(farm);
+    tickPotions(c, 0.01);
+    expect(key()).toBe(gilt);
+    tickPotions(c, 31);
+    expect(key()).not.toBe(gilt);
+    tickPotions(c, alchemyOf(c).active.gilt);
+    expect(key()).toBe(farm);
+    noteReached(g, SUMMIT.id, 1, true);
+    expect(key()).not.toBe(farm);
+  });
+
   it('changes with the build and not with experience', () => {
     const g = atGate();
     const c = hero(g);

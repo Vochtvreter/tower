@@ -4,7 +4,7 @@
  */
 
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { T_GATE, TOWERS, TOWER_ORDER } from '../game/data';
+import { TOWERS, TOWER_ORDER } from '../game/data';
 import type { Forecast } from '../game/forecast';
 import { climbsOf, floorsBeaten, hero, isAttempt } from '../game/sim';
 import type { ClimbRecord } from '../game/types';
@@ -12,7 +12,7 @@ import { forecastForBuild, forecastsAvailable } from '../forecasting';
 import { act, changeCount, game, saveShown, tipProps, ui } from '../store';
 import type { ProgressMetric } from '../store';
 import { Keep } from './Hold';
-import { brokenPath, rollingAverages } from './averages';
+import { brokenPath, perMinute, rollingAverages } from './averages';
 import { clock, fmt } from './common';
 import { reachText } from './ForecastView';
 import { FinalCard } from './TowerSelect';
@@ -53,13 +53,9 @@ function floorText(towerId: string, pos: number): string {
  * Gold or XP a minute of game time (a minute at 1x), counting the wait at the gate, as forecasts and meditation do
  * (R2-B9: one clock). A climb made during a warp is not counted four times richer, nor one made at 1x poorer.
  */
-function perMinute(amount: number, time: number): number {
-  return amount / ((time + T_GATE) / 60);
-}
-
 function valueOf(metric: ProgressMetric, r: ClimbRecord): number {
-  if (metric === 'gold') return perMinute(r.gold, r.time);
-  if (metric === 'xp') return perMinute(r.xp, r.time);
+  if (metric === 'gold') return perMinute(r.gold, r);
+  if (metric === 'xp') return perMinute(r.xp, r);
   return floorPos(r.towerId, r.depth);
 }
 

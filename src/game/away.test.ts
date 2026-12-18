@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { payAbsence } from './absence';
-import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_GRACE_MINUTES, AWAY_SHARE, AWAY_TOWER_HOURS, SET_ONE_ORDER, GEAR_LINES, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
+import { SUMMITS, STAGES, AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_GRACE_MINUTES, AWAY_SHARE, AWAY_TOWER_HOURS, SET_ONE_ORDER, GEAR_LINES, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
 import { PIECES } from './types';
-import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, noteReached, rareDraws, rareEvery, rateAfter, step } from './sim';
+import { alchemyOf, idleAtGate, retreat, attemptFinal, awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, noteReached, rareDraws, rareEvery, rateAfter, step } from './sim';
 import { placeAt, simulate } from './forecast';
 import type { ClassId, Game } from './types';
 import { applyTuning, resetTuning } from './tuning';
@@ -105,6 +105,21 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(earningSeconds(save, 0, 1.5 * h) + earningSeconds(save, 1.5 * h, 2.7 * h) + earningSeconds(save, 2.7 * h, 9 * h)).toBeCloseTo(earningSeconds(save, 0, 9 * h));
   });
 
+  it.each([0, 900])('keeps already earned rewards after the cap with overlapping potions (from %s)', (from) => {
+    const g = fresh();
+    g.save.runCount = 1;
+    const c = hero(g);
+    c.level = 15;
+    noteReached(g, c.towerId, 1, true);
+    alchemyOf(c).active = { sage: h, gilt: 2 * h };
+    const short = payAbsence(structuredClone(g), from, from + 7 * h)!;
+    const long = payAbsence(structuredClone(g), from, from + 7 * 24 * h)!;
+    expect(long.earning).toBe(short.earning);
+    expect(long.xp).toBe(short.xp);
+    expect(long.gold).toBe(short.gold);
+    expect(long.climbs).toBeGreaterThan(short.climbs);
+  }, 20000);
+
   it('lengthens the window an hour for each tower cleared', () => {
     const save = fresh().save;
     const before = awayWindow(save);
@@ -116,12 +131,29 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     expect(rateAfter(save, before.cap)).toBe(AWAY_SHARE);
   });
 
+  it('waits for the first climb of each character separately', () => {
+    const g = fresh();
+    beginClimb(g);
+    retreat(g);
+    chooseClass(g, 'spellwright');
+    enterTower(g);
+    expect(idleAtGate(g)).toBe(true);
+    const before = structuredClone(hero(g));
+    expect(payAbsence(g, 0, h)).toBeNull();
+    expect(hero(g)).toEqual(before);
+    expect(idleAtGate(g)).toBe(true);
+    beginClimb(g);
+    retreat(g);
+    expect(payAbsence(g, 0, h)?.climbs).toBeGreaterThan(0);
+  });
+
   it('pays an absence about what the same time away with the game open earns, and no more past the cap', () => {
     const open = fresh();
     const closed = fresh();
     // A climber that has never set out is paid nothing.
     expect(payAbsence(closed, 0, h)).toBeNull();
     closed.save.runCount = 1;
+    noteReached(closed, SET_ONE_ORDER[0], 1);
     // An hour with the game running and the player there, at the full rate.
     open.away = 1;
     const played = play(open, h);
@@ -141,20 +173,42 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     // A day gone is worth the window and no more.
     const day = fresh();
     day.save.runCount = 1;
+    noteReached(day, SET_ONE_ORDER[0], 1);
     const long = payAbsence(day, 0, 24 * h)!;
     expect(long.earning).toBeCloseTo(earningSeconds(day.save, 0, AWAY_CAP_HOURS * h));
     expect(long.xp).toBeLessThan(got.xp * (long.earning / got.earning) * 1.01 + 1);
     // Past the cap there is nothing, but the rift's places still rest.
     const late = fresh();
     late.save.runCount = 1;
+    noteReached(late, SET_ONE_ORDER[0], 1);
     hero(late).rift.resting = [5000];
     const none = payAbsence(late, AWAY_CAP_HOURS * h, AWAY_CAP_HOURS * h + 6000)!;
     expect(none).toMatchObject({ xp: 0, gold: 0, mats: {} });
     expect(hero(late).rift.resting).toEqual([]);
   });
 
+  it.each(SUMMITS)('farms the return tower during a suspended $id attempt', ({ id }) => {
+    const g = fresh();
+    for (const stage of STAGES) {
+      if (stage === id) break;
+      noteReached(g, stage, 1, true);
+    }
+    const home = hero(g).towerId;
+    g.save.runCount = 1;
+    expect(attemptFinal(g, id)).toBe(true);
+    const attempt = structuredClone(hero(g).towers[id]);
+    for (const phase of ['intro', 'fight'] as const) {
+      g.run!.phase = phase;
+      const pay = payAbsence(g, 0, h);
+      expect(pay?.towerId).toBe(home);
+      expect(hero(g).towers[id]).toEqual(attempt);
+      expect(g.run).toMatchObject({ phase, towerId: id });
+    }
+  });
+
   it('credits the deepest of the first climbs the stretch holds, never more than the sample', () => {
     const g = fresh();
+    noteReached(g, SET_ONE_ORDER[0], 1);
     g.save.runCount = 1;
     const sample = simulate(g.save, { towerId: SET_ONE_ORDER[0], climbs: 32, from: 1 });
     const paid = payAbsence(g, 0, 2 * h)!;
@@ -168,15 +222,17 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     // A stretch too short for a climb reaches nothing.
     const short = fresh();
     short.save.runCount = 1;
+    noteReached(short, SET_ONE_ORDER[0], 1);
     const none = payAbsence(short, 0, 5)!;
     expect(none.climbs).toBe(0);
     expect(none.reached).toBeUndefined();
     expect(none.played).toEqual([]);
-    expect(hero(short).towers[SET_ONE_ORDER[0]].best).toBe(0);
+    expect(hero(short).towers[SET_ONE_ORDER[0]].best).toBe(1);
   });
 
   it('clears a tower its climbs clear, as a live clear does, and the gate shows it', () => {
     const g = fresh();
+    noteReached(g, SET_ONE_ORDER[0], 1);
     g.save.runCount = 1;
     hero(g).level = 40;
     const paid = payAbsence(g, 0, 3 * h)!;
@@ -200,6 +256,7 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
       // Level 15 with no gear: levels alone carry a climber less far since health and damage are small for real
       // (retune.md, T5: 13 after health, 15 after damage).
       hero(g).level = 15;
+      noteReached(g, SET_ONE_ORDER[0], 1);
       g.save.runCount = 1 + 40 * k;
       const paid = payAbsence(g, 0, 2.1 * h)!;
       expect(paid.climbs).toBeGreaterThan(30);
@@ -219,6 +276,7 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
       const g = fresh('knight', 300 + k);
       // Two levels more than before the fights' damage scale, for the same reason.
       hero(g).level = 11 + (k % 3);
+      noteReached(g, SET_ONE_ORDER[0], 1);
       g.save.runCount = 1 + 40 * k;
       const paid = payAbsence(g, 0, (0.5 + (k % 4) * 0.5) * h)!;
       const n = paid.mats.glyph ?? 0;
@@ -236,6 +294,7 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
       hero(g).level = 80;
       hero(g).points = { health: 30, armor: 15, power: 19, speed: 15, wisdom: 0, luck: 0 };
       enterTower(g, SET_ONE_ORDER[0]);
+      noteReached(g, SET_ONE_ORDER[0], 1);
       if (hunt) hero(g).hunt = { [SET_ONE_ORDER[0]]: true };
       g.save.runCount = 1;
       return g;

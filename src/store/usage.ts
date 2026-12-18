@@ -16,7 +16,8 @@ import type { Character, RunResult, Save } from '../game/types';
 import { PIECES, POINT_IDS } from '../game/types';
 import { POSTHOG, clickTarget, currentPlace, flushUsage, leaveUsage, notePlace, noteUsage, setUsageOn, startUsage, usageLogText } from '../usage';
 import type { ClickNode, Collector, UsageData } from '../usage';
-import { game, settings, storage, ui } from './state';
+import { notifySoon } from './redraw';
+import { SETTINGS_KEY, game, settings, storage, ui } from './state';
 import type { ClimbSetOff } from './state';
 
 /** The commit the page was built from (`vite.config.ts`), sent with every event: tuning changes from build to build. */
@@ -66,10 +67,34 @@ export function collectorFor(search: string, hostname: string, built: boolean): 
   return built && !local ? POSTHOG : null;
 }
 
+/** A stored opt-out wins even if this tab has not yet handled the change. */
+export function usageAllowed(): boolean {
+  if (!settings.usage) return false;
+  try {
+    return JSON.parse(storage()?.getItem(SETTINGS_KEY) ?? '{}')?.usage !== false;
+  } catch {
+    return false;
+  }
+}
+
+function syncOptOut() {
+  if (settings.usage && !usageAllowed()) {
+    settings.usage = false;
+    setUsageOn(false);
+    notifySoon();
+  }
+}
+
 /** Start recording, follow the page's clicks and its leaving. Called once, by `startLoop`. */
 export function startUsageWatch() {
+  syncOptOut();
+  window.addEventListener('storage', (event) => {
+    if (event.key === SETTINGS_KEY || event.key === null) syncOptOut();
+  });
+  window.addEventListener('pageshow', syncOptOut);
   startUsage({
     on: settings.usage,
+    consent: usageAllowed,
     place: placeOf(ui, document.hidden),
     storage: storage(),
     collector: collectorFor(location.search, location.hostname, import.meta.env.PROD),
