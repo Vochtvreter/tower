@@ -8,7 +8,7 @@
 
 import type { RefObject } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import type { Save } from '../game/types';
+import type { Character, Save } from '../game/types';
 import { game } from './state';
 
 /** The page: redrawn whenever anything but the climb's own motion changes (`useGame`, on the root). */
@@ -35,13 +35,38 @@ export function changeCount(): number {
   return changes;
 }
 
+/** Countdown fractions and the RNG for the next find are private to the simulation. */
+function shownCharacter(c: Character) {
+  const timers = (times: Record<string, number>) => Object.fromEntries(Object.entries(times).map(([id, t]) => [id, Math.ceil(t)]));
+  const a = c.alchemy;
+  const r = c.rift;
+  return {
+    ...c,
+    rift: { ...r, resting: r.resting.map(Math.ceil), running: r.running === null ? null : Math.ceil(r.running) },
+    alchemy: a && {
+      ...a,
+      finds: a.finds?.n ?? 0,
+      active: timers(a.active),
+      plusActive: Object.entries(a.plusActive ?? {}).map(([id, times]) => [id, timers(times)]),
+      still: a.still.map(b => ({ ...b, left: Math.ceil(b.left) })),
+      condenseLeft: a.condenseLeft && Math.ceil(a.condenseLeft),
+      research: a.research && { ...a.research, left: Math.ceil(a.research.left) },
+    },
+  };
+}
+
 /**
  * The save as text, for telling whether anything a held part of the page
  * shows has changed. The seed is left out: it is the luck's state, moves on
  * every hit of a fight, and nothing on screen shows it.
  */
 export function saveShown(): string {
-  if (!saveText || saveText.draw !== draws || saveText.save !== game.save) saveText = { draw: draws, save: game.save, text: JSON.stringify({ ...game.save, seed: 0, climbs: lastClimb(game.save) }) };
+  const save = game.save;
+  if (!saveText || saveText.draw !== draws || saveText.save !== save) {
+    const id = save.classId;
+    const chars = id ? { ...save.chars, [id]: shownCharacter(save.chars[id]) } : save.chars;
+    saveText = { draw: draws, save, text: JSON.stringify({ ...save, chars, seed: 0, climbs: lastClimb(save) }) };
+  }
   return saveText.text;
 }
 
