@@ -23,6 +23,7 @@ const FOLDERS = [
   ['src/game', 'The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `run` → `combat` → `moves` → `actions` → `sim`, checked by `src/architecture.test.ts`); `data.ts` (the tables in `data/`, passed on) and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, the public face, and tables and types straight from `data.ts` and `types.ts`.'],
   ['src/game/data', 'The game\'s content and tuning numbers, one module a kind (classes and stats, skills, gear, enemies, tower rules, towers). They import only each other and `types.ts`; `data.ts` passes them all on, so the rest of the game imports from `./data` and never from here. Each module keeps the setters of its own single-number dials (`CLASS_DIALS` and the rest), as only it can assign them.'],
   ['src/dials', 'The dials page (`dials.html`, or `?dials` on the game\'s address): every tuning dial with what it is for, and the figures they make. Not part of the game.'],
+  ['src/assets/refinement', 'Runtime WebP wall materials for Enhanced graphics. The native pixel characters and scenery pieces remain separate.'],
   ['src/render', 'The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact here.'],
   ['src/render/towers', 'Each later tower\'s enemy rigs and attack effects.'],
   ['src/ui', 'Preact components and the pixel art of figures and icons.'],
@@ -36,6 +37,7 @@ const FOLDERS = [
   ['src/ui/upgrades', 'The Upgrades window\'s pixel art, read by `gearArt.ts`: each class\'s big climber in every look, every piece at every look, and the nav icons. The scripts that paint them are not in the repository yet (see `ISSUES.md`).'],
   ['src/ui/upgrades/loops', 'A recorded loop of each skill (and each alteration that changes its move) in the climb, shown on the Upgrades window\'s Skills page.'],
   ['scripts', 'Tools run from the command line.'],
+  ['scripts/baselines/partial-v1', 'Prior renderer and scenery source snapshots used by the graphics workload benchmarks. Not imported by the game.'],
   ['scripts/meditation-art', 'Python (Pillow) painters for the meditation scene\'s art.'],
   ['scripts/upgrades-art', 'Makers of the Upgrades window\'s art: the Demon Hunter\'s climber, pieces and nav icons from his Lantern-lit parts (`make.sh`), and every class\'s skill loops, recorded from the game (`loops.cjs`).'],
   ['scripts/rift-art', 'Python (Pillow) painters for the timewarp rift\'s pixel art: `timewarp.py` and `altar.py` paint the scene the game shows (into `src/ui/timewarp/`); the others are the earlier designs on the spec\'s canvas.'],
@@ -75,14 +77,15 @@ const JOBS = [
 ];
 
 const SOURCE = /\.(tsx?|cjs|py|sh)$/;
-const SKIP_DIRS = new Set(['node_modules', 'dist', '.git']);
+const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '__pycache__']);
+const SKIP_PATHS = new Set(['docs/room-review-stills']);
 
 function walk(dir) {
   const abs = path.join(ROOT, dir);
   if (!fs.existsSync(abs)) return [];
   return fs.readdirSync(abs, { withFileTypes: true }).flatMap((e) => {
     const rel = path.posix.join(dir, e.name);
-    if (e.isDirectory()) return SKIP_DIRS.has(e.name) ? [] : walk(rel);
+    if (e.isDirectory()) return SKIP_DIRS.has(e.name) || SKIP_PATHS.has(rel) ? [] : walk(rel);
     return [rel];
   });
 }

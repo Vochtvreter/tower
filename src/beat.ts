@@ -104,7 +104,7 @@ function animations(): Animation[] {
   return known;
 }
 /** Attributes a style can start an animation on. */
-const STATE_ATTRIBUTES = ['class', 'aria-pressed', 'aria-current', 'aria-expanded', 'aria-selected', 'disabled', 'open', 'hidden'];
+const STATE_ATTRIBUTES = ['class', 'data-graphics', 'aria-pressed', 'aria-current', 'aria-expanded', 'aria-selected', 'disabled', 'open', 'hidden'];
 /** Events after which `:hover`, `:active` or `:focus` may start a transition, and a resize a media query's. */
 const STIRS = ['pointerover', 'pointerout', 'pointerdown', 'pointerup', 'focusin', 'focusout', 'animationstart', 'transitionrun'];
 

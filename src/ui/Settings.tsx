@@ -1,6 +1,7 @@
 /** The settings window and the buttons that open it. */
 
 import { useLayoutEffect, useState } from 'preact/hooks';
+import { applyGraphicsMode, graphicsModeOf } from '../graphics';
 import { parseSave } from '../persist';
 import type { Settings } from '../settings';
 import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, saveNow, setSetting, settings, storedSaveText, tipProps, ui, usageLogText } from '../store';
@@ -22,10 +23,12 @@ interface ChoiceProps<K extends keyof Settings> {
   hint: string;
   /** Each choice, with a tip of its own where its label needs one. */
   options: { value: Settings[K]; label: string; tip?: string }[];
+  /** What else a pick does beyond storing it (Graphics redraws the art). */
+  then?: (value: Settings[K]) => void;
 }
 
 /** One setting: what it is, and a row of buttons to pick its value. */
-function Choice<K extends keyof Settings>({ id, title, hint, options }: ChoiceProps<K>) {
+function Choice<K extends keyof Settings>({ id, title, hint, options, then }: ChoiceProps<K>) {
   return (
     <div class="setting">
       {/* What it does is in the tip: seven switches fit one screen without their paragraphs (docs/ui-audit.md, B5). */}
@@ -34,7 +37,10 @@ function Choice<K extends keyof Settings>({ id, title, hint, options }: ChoicePr
       </div>
       <div class="seg" role="group" aria-labelledby={`setting-${id}`}>
         {options.map((option) => (
-          <button type="button" key={option.label} class={settings[id] === option.value ? 'on' : ''} aria-pressed={settings[id] === option.value} onClick={() => setSetting(id, option.value)} {...(option.tip ? tipProps(option.label, option.tip) : {})}>
+          <button type="button" key={option.label} class={settings[id] === option.value ? 'on' : ''} aria-pressed={settings[id] === option.value} onClick={() => {
+            setSetting(id, option.value);
+            then?.(option.value);
+          }} {...(option.tip ? tipProps(option.label, option.tip) : {})}>
             {option.label}
           </button>
         ))}
@@ -203,7 +209,7 @@ export function SettingsButton({ label }: { label?: boolean }) {
         ? tipProps('Settings', `${CLASSES[joined].name} has joined: Settings › Change class.`)
         : label
           ? {}
-          : tipProps('Settings', 'Sound, music, the view a climb starts in, motion, usage data, and copying or loading your progress.'))}
+          : tipProps('Settings', 'Graphics, sound, music, the view a climb starts in, motion, usage data, and copying or loading your progress.'))}
     >
       {joined && <i class="upg-dot" aria-hidden="true" />}
       <Sprite name="cog" size={label ? 16 : 20} />
@@ -235,6 +241,16 @@ export function SettingsWindow() {
         {/* A climber who has joined puts the Climber row first, where its marked Change class is seen (playtest Blood Moon
             round 2: on a phone it sat under the fold and the cog's dot led nowhere). */}
         {newClassWaiting(game.save) && <Climber />}
+        <Choice
+          id="graphics"
+          title="Graphics"
+          hint="Enhanced: painted walls in every tower and polished pixel figures. Classic: the original pixel art. Only the look changes; switch at any time."
+          options={[
+            { value: 'enhanced', label: 'Enhanced' },
+            { value: 'classic', label: 'Classic' },
+          ]}
+          then={(value) => applyGraphicsMode(graphicsModeOf(value))}
+        />
         <Choice
           id="sound"
           title="Sound effects"

@@ -5,8 +5,8 @@
 
 import { playAll, REST } from './anim';
 import type { Clip, Pivot, Pose } from './anim';
-import { artBox, baked, cellFor, chilled, edgeBitmap, glowBitmap, gridOf, PAD, trimmed } from './bitmaps';
-import type { Tone } from './bitmaps';
+import { artBox, bakedRegion, cellFor, chilled, edgeBitmap, glowBitmap, gridOf, PAD, trimmed } from './bitmaps';
+import type { ArtBox, BakedRegion, Tone } from './bitmaps';
 import type { FoeStatus } from './effects';
 import { moonArt } from '../ui/lantern';
 
@@ -539,24 +539,70 @@ function partsAtRest(l: FoeLook, now: number): boolean {
 /** Room round a held figure's box in its baked image, as a share of its size: its outline, glows and parts past the box. */
 const HELD_MARGIN = 0.3;
 
+/**
+ * The rest pose's actual painted rectangle, inside the old padded square.
+ * Parts have no local transforms in this pose, so their trimmed images and
+ * cached glow/outline extents give exact conservative bounds without reading
+ * pixels back from the GPU. Keep the old image's subpixel phase when cropping.
+ */
+function heldBox(l: FoeLook, px: number, tone: Tone, edge: string | null): ArtBox {
+  const m = l.size * HELD_MARGIN;
+  const side = Math.ceil((l.size + 2 * m) * px);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const include = (x: number, y: number, w: number, h: number) => {
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h);
+  };
+  for (const part of l.rig.parts) {
+    const art = l.moon ? moonArt(part.art) : part.art;
+    const box = artBox(art);
+    if (!box.w) continue;
+    const grid = gridOf(art);
+    const k = l.size / grid;
+    const cell = cellFor(art, l.size * px);
+    if (edge) {
+      const imagePx = cell * grid / l.size;
+      const offsets = edgeOffsets(imagePx, imagePx);
+      const outline = edgeBitmap(art, cell, edge, offsets, ELITE_ALPHA, edge === MOON_EDGE ? { color: MOON_RIM, offsets: rimOffsets(imagePx, imagePx) } : undefined);
+      if (outline) include(outline.x * k, outline.y * k, outline.img.width / cell * k, outline.img.height / cell * k);
+    } else {
+      const x = box.x * k, y = box.y * k, w = box.w * k, h = box.h * k;
+      include(x, y, w, h);
+      const radius = part.glow?.radius ?? 0;
+      if (part.glow && radius > 0.1) {
+        const perImagePx = k / cell;
+        const sigma = Math.max(1, Math.round(radius / perImagePx));
+        const color = l.chilled ? chilled(part.glow.color) : part.glow.color;
+        const margin = glowBitmap(art, cell, tone, '#ffffff', color, sigma).margin * perImagePx;
+        include(x - margin, y - margin, w + 2 * margin, h + 2 * margin);
+      }
+    }
+  }
+  if (!Number.isFinite(x0)) return { x: 0, y: 0, w: 1, h: 1 };
+  const x = Math.max(0, Math.floor((x0 + m) * px));
+  const y = Math.max(0, Math.floor((y0 + m) * px));
+  const right = Math.min(side, Math.ceil((x1 + m) * px));
+  const bottom = Math.min(side, Math.ceil((y1 + m) * px));
+  return { x, y, w: Math.max(1, right - x), h: Math.max(1, bottom - y) };
+}
+
 /** A figure held still with its parts at rest, drawn from an image of its outline and one of its body, each painted once a size, look and sharpness. */
 function drawHeld(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, tone: Tone, edge: string | null, tint: Tint) {
   const alpha = Math.min(1, tint.o);
   if (alpha <= 0) return;
   const m = l.size * HELD_MARGIN;
-  const side = Math.ceil((l.size + 2 * m) * px);
   const key = `held:${l.type}${l.moon ? ':moon' : ''}:${l.size}:${px.toFixed(3)}`;
   const rest: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
   // its parts at rest, without the moves of the whole figure (drawn as transforms of the images)
   const still: FoeLook = { ...l, actAt: null, hurtAt: null, windupAt: null, dyingAt: null };
-  const paint = (paintEdge: string | null, paintTone: Tone) => (b: CanvasRenderingContext2D) => {
-    b.setTransform(px, 0, 0, px, m * px, m * px);
+  const paint = (paintEdge: string | null, paintTone: Tone) => (b: CanvasRenderingContext2D, box: ArtBox) => {
+    b.setTransform(px, 0, 0, px, m * px - box.x, m * px - box.y);
     drawBody(b, still, now, px, true, paintTone, rest, paintEdge, 'parts');
   };
-  const at = (img: CanvasImageSource) => g.drawImage(img, -m, -m, side / px, side / px);
+  const at = ({ img, x, y }: BakedRegion) => g.drawImage(img, -m + x / px, -m + y / px, img.width / px, img.height / px);
   g.globalAlpha = alpha;
-  if (edge) at(baked(`${key}:edge:${edge}`, side, side, paint(edge, 'plain')));
-  const body = baked(`${key}:${tone}`, side, side, paint(null, tone));
+  if (edge) at(bakedRegion(`${key}:edge:${edge}`, () => heldBox(l, px, 'plain', edge), paint(edge, 'plain')));
+  const body = bakedRegion(`${key}:${tone}`, () => heldBox(l, px, tone, null), paint(null, tone));
   at(body);
   // a flash brightens the body as drawPart does, by adding it again
   let extra = tint.b - 1;

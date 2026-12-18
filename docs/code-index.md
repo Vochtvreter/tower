@@ -61,7 +61,13 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **frameRate.ts** (84 lines): How often the page draws: 60 frames a second, or 30 when the player picks light motion in Settings, whatever the screen's refresh rate.
   - Exports: `MOTION_FPS`, `DEFAULT_MOTION`, `DRAIN_MS`, `frameGate`, `drawGate`
   - Types: `Motion`, `FrameGate`
-- **main.tsx** (18 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
+- **graphics-refinement.css** (104 lines): every style in the game. Sections, in order:
+- **graphics-study.css** (130 lines): every style in the game. Sections, in order:
+- **graphics-study.tsx** (287 lines): A native, fixed-scene review of Tower's painted-material and pixel-character treatment.
+- **graphics.ts** (44 lines): Graphics selection changes presentation only, independently of saves.
+  - Exports: `graphicsModeOf`, `onGraphicsChange`, `graphicsMode`, `applyGraphicsMode`
+  - Types: `GraphicsMode`
+- **main.tsx** (22 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
 - **meditating.ts** (1100 lines): Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers: finds the tower, weighs everything there, logs every batch for the meditation screen to replay, keeps the last answer, weighs the path from it as soon as it is found and the tree when asked, and holds that screen's actions, buying from the answer among them.
   - Exports: `meditation`, `kept`, `planning`, `SHOW_SECONDS`, `addClimbs`, `bestSoFar`, `meditationSeconds`, `noteShown`, `wakeEarly`, `stopMeditation`, `planProblem`, `planSeconds`, `followed`, `onPath`, `nextOnPath`, `sinceKept`, `keptHere`, `MEDITATED`, `meditationInvites`, `meditationWaits`, `meditateFromUpgrades`, `openMeditation`, `showMeditationChoices`, `leaveMeditation`, `closesToAnswer`, `beginMeditation`, `sortMeditation`, `showMeditationKind`, `wakeMeditation`, `showMeditationView`, `planAgain`, `pickTreeNode`, `followBranch`, `riseFromMeditation`, `placeMeditationPoints`, `canBuy`, `buyFromMeditation`, `disarmMeditation`, `stepPlans`, `ALL_READY`, `buyReadySteps`, `showUpgrade`
   - Types: `MeditationConfig`, `Tried`, `TowerFigure`, `Answer`, `Logged`, `Meditation`, `Kept`, `PlanKind`, `Planning`, `OnPath`, `StepPlan`
@@ -73,9 +79,17 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **persist.ts** (99 lines): Reading the save from storage: reads it, backs up one that cannot be read or is from a game that is gone, and leaves one from a newer version alone.
   - Exports: `SAVE_KEY`, `BACKUP_PREFIX`, `parseSave`, `readSave`, `backupKeys`, `backUp`
   - Types: `SaveStorage`, `ReadResult`
-- **settings.ts** (79 lines): Browser preferences (sound, music, the view to watch a climb in, how often the page draws, usage data), kept apart from the save, and which view follows a climb.
+- **room-materials.css** (119 lines): every style in the game. Sections, in order:
+- **room-review-data.ts** (121 lines): Every playable room in the approval gallery, read directly from the game. A repeated room name still gets its own approval: identity is its place, floor and walking-order index, never just its label or a shared wall asset.
+  - Exports: `ROOM_REVIEW_BASELINE`, `ROOM_REVIEW_SCHEMA`, `REVIEW_PLACES`, `ROOM_REVIEWS`, `ROOM_REVIEW_BY_ID`, `ROOM_REVIEW_COUNTS`
+  - Types: `RoomReview`, `ReviewPlace`
+- **room-review.css** (203 lines): every style in the game. Sections, in order:
+- **room-review.tsx** (222 lines): Per-room design approval; isolated from every gameplay save and progress key.
+- **room-scene.css** (9 lines): every style in the game. Sections, in order:
+- **room-scene.tsx** (151 lines): A frozen, native room for the review gallery. No running save or game loop.
+- **settings.ts** (85 lines): Browser preferences (sound, music, the view to watch a climb in, how often the page draws, usage data), kept apart from the save, and which view follows a climb.
   - Exports: `DEFAULT_SETTINGS`, `readSettings`, `viewAfter`
-  - Types: `View`, `Settings`, `DamageNumbers`, `FaceoffPlays`
+  - Types: `View`, `Settings`, `Graphics`, `DamageNumbers`, `FaceoffPlays`
 - **sound.ts** (532 lines): Sound effects synthesized with Web Audio: a recipe of tones and noise for every `Sfx`.
   - Exports: `RECIPES`, `render`, `setSoundEnabled`, `play`, `initSound`
 - **soundEvents.ts** (234 lines): Names the sounds to play (`Sfx`) by comparing the run with how it looked a frame ago.
@@ -346,6 +360,11 @@ Tests:
 
 - **sheet.test.ts**: the dials page
 
+## src/assets/refinement/
+
+Runtime WebP wall materials for Enhanced graphics. The native pixel characters and scenery pieces remain separate.
+
+
 ## src/render/
 
 The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact here.
@@ -353,16 +372,16 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **anim.ts** (265 lines): Keyframe animation as data, for figures drawn on a canvas.
   - Exports: `clip`, `still`, `NONE`, `REST`, `ease`, `progress`, `poseAt`, `play`, `playAll`
   - Types: `Ease`, `Key`, `Pivot`, `Clip`, `ClipOptions`, `Pose`
-- **bitmaps.ts** (362 lines): Sprites as images for the canvas: text art painted once per sharpness and tone (frost, gray, venom, elite outline, glows) and cached.
-  - Exports: `PAD`, `chilled`, `toned`, `artBox`, `baked`, `bitmap`, `trimmed`, `edgeBitmap`, `glowBitmap`, `gridOf`, `cellFor`
-  - Types: `Bitmap`, `Tone`, `ArtBox`
+- **bitmaps.ts** (396 lines): Sprites as images for the canvas: text art painted once per sharpness and tone (frost, gray, venom, elite outline, glows) and cached.
+  - Exports: `PAD`, `chilled`, `toned`, `clearBitmapCache`, `artBox`, `baked`, `bakedRegion`, `bitmap`, `trimmed`, `edgeBitmap`, `glowBitmap`, `gridOf`, `cellFor`
+  - Types: `Bitmap`, `Tone`, `ArtBox`, `BakedRegion`
 - **effects.ts** (847 lines): Every effect on the room's canvas: each skill's move (`moveFx`), what a first-tower enemy's attack does to the climber (`foeFx`), auras, status, elite embers, motes and floating numbers.
   - Exports: `moveFx`, `foeFx`, `bulwarkAura`, `wardAura`, `foeStatusFx`, `eliteEmbers`, `eliteRoar`, `motes`, `chestFx`, `chestGold`, `chestLoot`, `FLOAT_POP`, `floatFx`, `FLOAT_PEAK`, `floatWidth`, `floatSize`, `floatReach`, `floatRise`
   - Types: `MoveFxParams`, `FoeStatus`, `FoeFxParams`
 - **faceoff.ts** (584 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10, level B): the Needle's summit under the pale moon, the climber walking in as it looks now, the glass cracking, the Unsealed rising, and the split frame with both close up; and the scene after a first win on the same summit (F22): the thing's power pours into the moon, the moon turns red and the pulse throws the climber off, and the scene follows the fall down the Needle's flank into black (the owner's design page); and the act's ending, after the Blood Needle's first clear (blood-moon.md, B22): the red drains from the moon.
   - Exports: `FACE_W`, `FACE_H`, `FACE_BEATS`, `beatAt`, `paintFaceoff`, `MOON_END`, `paintMoonrise`, `WANE_END`, `paintMoonwane`
   - Types: `FaceBeat`, `FaceCanvasState`, `FaceCast`
-- **figure.ts** (610 lines): Enemies drawn on a canvas from loose parts: the `FoeRig` shape (the layers the CSS enemies had), playing a rig's clips and drawing it.
+- **figure.ts** (656 lines): Enemies drawn on a canvas from loose parts: the `FoeRig` shape (the layers the CSS enemies had), playing a rig's clips and drawing it.
   - Exports: `since`, `run`, `newLook`, `apply`, `drawPart`, `drawEdge`, `edgeBase`, `drawBits`, `EDGE_OFFSETS`, `attackLeftmost`, `attackShift`, `drawFoe`
   - Types: `Slot`, `RigPart`, `Bits`, `FoeRig`, `FoeLook`, `Tint`, `EdgeBase`, `Pivot`
 - **flags.ts** (61 lines): Switches for measuring what the game costs to draw, read once from the page's address.
@@ -411,6 +430,7 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 Tests:
 
 - **anim.test.ts**: easing; clips; CSS timing features; canvas rigs; lunges
+- **bitmaps.test.ts**: cropped pose bitmaps
 - **effects.test.ts**: canvas effects; the chest; climber rigs
 - **moonFx.test.ts**: moon move effects
 - **moonPose.test.ts**: moon move poses
@@ -481,7 +501,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `RoomView`
 - **SceneLayer.tsx** (20 lines): Holds the room's scene for the canvas to paint; enemies (FoeFigure) join it.
   - Exports: `SceneContext`, `SceneLayer`
-- **Settings.tsx** (302 lines): The settings window and the buttons that open it.
+- **Settings.tsx** (318 lines): The settings window and the buttons that open it.
   - Exports: `SettingsButton`, `SettingsWindow`
 - **SpeedControl.tsx** (96 lines): The top bar's speed control (docs/specs/time-magic.md, R11): 1x is always free, 2x and 4x open only while a warp runs.
   - Exports: `clockText`, `Glass`, `SpeedControl`
@@ -529,8 +549,8 @@ Preact components and the pixel art of figures and icons.
   - Exports: `goldWaits`, `goldTipProps`
 - **huntArt.ts** (53 lines): How the Hunt's perks are drawn: each perk's icon and its place in the tree on the Hunt page.
   - Exports: `PERK_ICON`, `PERK_PLACE`, `phaseIcon`
-- **lantern.ts** (1610 lines): The Lantern-lit figures: climbers and the first two towers' monsters as rows of palette keys, split into the parts their rigs move, and the climbers' parts in each look of their gear.
-  - Exports: `LOOKS`, `lookPart`, `lookGlow`, `climberLook`, `MONSTER_PARTS`, `moonArt`, `LANTERN`, `lanternLook`
+- **lantern.ts** (1687 lines): The Lantern-lit figures: climbers and the first two towers' monsters as rows of palette keys, split into the parts their rigs move, and the climbers' parts in each look of their gear.
+  - Exports: `LOOKS`, `lookPart`, `lookGlow`, `climberLook`, `MONSTER_PARTS`, `moonArt`, `LANTERN`, `knightRefinement`, `lanternLook`
   - Types: `LanternArt`
 - **lanternKit.ts** (70 lines): What every Lantern-lit figure is made of: the palette, the colours that glow, the rims of light and the `Figure` shape.
   - Exports: `PALETTE`, `GLOW`, `WARM`, `COLD`, `GREEN`
@@ -552,8 +572,8 @@ Preact components and the pixel art of figures and icons.
   - Exports: `POTION_ICON`
 - **replay.ts** (46 lines): Restarting CSS animations by taking an attribute off and putting it back at the end of the same frame.
   - Exports: `useReplay`
-- **sprites.ts** (263 lines): Icons and effect sprites as pixel art (`ART`), every enemy's parts (`FOE_PARTS`), and the art a sprite is drawn from (`spriteArt`). Plain data, read by the canvas renderer and by the `Sprite` component (Sprite.tsx).
-  - Exports: `FOE_PARTS`, `ART`, `spriteArt`, `iconOf`
+- **sprites.ts** (272 lines): Icons and effect sprites as pixel art (`ART`), every enemy's parts (`FOE_PARTS`), and the art a sprite is drawn from (`spriteArt`). Plain data, read by the canvas renderer and by the `Sprite` component (Sprite.tsx).
+  - Exports: `FOE_PARTS`, `ART`, `setSpriteRefinement`, `spriteArt`, `iconOf`
 - **stage.ts** (191 lines): Screen layout. The game is laid out in "design pixels": the smallest layout it is drawn for is MIN_W x MIN_H. A larger window is not simply magnified.
   - Exports: `MIN_W`, `MIN_H`, `MAX_H`, `HUD_H`, `ROOM_W`, `ROOM_H`, `ROOM_CHROME`, `TOWER_W`, `TOWER_H`, `TOWER_SIDE`, `TOWER_GAP`, `PORTRAIT_W`, `PORTRAIT_MAX_W`, `PORTRAIT_ROOM_ZOOM`, `PORTRAIT_ROOM_ZOOM_MAX`, `PORTRAIT_STAGE_H`, `PORTRAIT_FULL_H`, `SIDE_MAX_H`, `SIDE_H`, `SIDE_MAX_W`, `DOCK_W`, `DOCK_H`, `DOCK_SIDE_W`, `isPortrait`, `PORTRAIT_MAX_SCALE`, `isSideways`, `computeLayout`
   - Types: `Layout`
@@ -607,15 +627,15 @@ Each later tower's monsters as Lantern-lit figures.
 
 The rooms' and the tower map's scenery, painted once at startup.
 
-- **install.ts** (208 lines): Paints the scenery once at startup and hands it to the stylesheet as `--sc-<name>` image variables per theme.
+- **install.ts** (272 lines): Paints the scenery once at startup and hands it to the stylesheet as `--sc-<name>` image variables per theme.
   - Exports: `sceneryPics`, `sceneryCss`, `moonStain`, `moonPic`, `moonPics`, `moonSceneryCss`, `installMoonScenery`, `installScenery`
 - **moonTowers.ts** (284 lines): The blood towers on the Towers screen (the owner's design page "The Blood Moon", the map): what the moon did to each tower's silhouette, painted once as one still picture a tower and laid over its pale shape.
   - Exports: `MOON_TOWER_SCALE`, `MOON_TOWERS`, `moonTowerPic`
 - **paint.ts** (268 lines): Painting the scenery's pixel art: a small canvas of colours, a seeded random source, and the masonry every tower is built from. Nothing here touches the page; `install.ts` turns finished pictures into images for the stylesheet.
   - Exports: `pic`, `put`, `get`, `rect`, `mirror`, `fromRows`, `rng`, `mix`, `shiftRamp`, `shadeStone`, `masonry`, `line`, `paintEach`, `edgeOf`, `alpha`
   - Types: `Pic`, `Ramp`, `Masonry`, `StoneBox`
-- **pieces.ts** (755 lines): The common scenery pieces (walls, floors, ceilings, pillars, windows, doors, lights, ladders, the map's stonework, roofs, ground and moon), painted from a tower's materials; also the Crooked Spire's own pieces.
-  - Exports: `roomWall`, `roomWallDark`, `roomFloor`, `roomCeiling`, `pillarShaft`, `pillarEnd`, `spirePics`, `nightAt`, `windowPiece`, `doorPiece`, `sconcePiece`, `bannerPiece`, `rodPiece`, `ladderTile`, `hatchPiece`, `plankTile`, `mapWall`, `mapSolid`, `merlonTile`, `corbelTile`, `mapLadderTile`, `shingleTile`, `groundTile`, `moonPiece`, `brickOverlay`, `railTile`
+- **pieces.ts** (861 lines): The common scenery pieces (walls, floors, ceilings, pillars, windows, doors, lights, ladders, the map's stonework, roofs, ground and moon), painted from a tower's materials; also the Crooked Spire's own pieces.
+  - Exports: `setStoneRefinement`, `roomWall`, `roomWallDark`, `roomFloor`, `roomCeiling`, `pillarShaft`, `pillarEnd`, `spirePics`, `nightAt`, `windowPiece`, `doorPiece`, `sconcePiece`, `bannerPiece`, `rodPiece`, `ladderTile`, `hatchPiece`, `plankTile`, `mapWall`, `mapSolid`, `merlonTile`, `corbelTile`, `mapLadderTile`, `shingleTile`, `groundTile`, `moonPiece`, `brickOverlay`, `railTile`
   - Types: `SceneryTheme`
 - **sets.ts** (1016 lines): How each tower dresses its rooms (`ROOM_SETS`): the pieces on the wall and the lights, per room kind, placed by RoomView.
   - Exports: `LIGHT_PICS`, `CHAIN`, `ROOM_SETS`, `EGGS_W`, `FLOOR_Y`, `shaftFloor`, `FLOAT_W`, `MOON_SETS`, `dressFor`
@@ -686,6 +706,7 @@ Tools run from the command line.
 - **_m_new_spellwright_6.ts** (49 lines): Scratch: how fast the game moves and how big its numbers are, stage by stage.
   - Exports: `measure`
 - **balance.cjs** (140 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
+- **bench-held-regions.cjs** (147 lines): Browser-free comparison of native held-monster rendering before and after the cropped bitmap cache. Counts submitted image pixels, not browser FPS.
 - **bench.cjs** (275 lines): Plays the built game in a real browser and measures how hard it works.
 - **blood.cjs** (33 lines): The Blood Moon's five towers measured with the balance bot (docs/specs/blood-moon.md, B4): it plays a climber through the first five towers and the final boss, then through the blood towers, and prints each one's game hours, level and gold.
 - **blood.ts** (45 lines): The Blood Moon's towers measured, for scripts/blood.cjs: the balance bot clears the first five towers, hunts until the final boss falls (`autohunt`), and then climbs the five blood towers (`autoplay`), and this reports each blood tower's game hours, level, gold and how far it got, against the targets in docs/specs/blood-moon.md (B4: each set about 1.5x as long as the one before).
@@ -699,7 +720,7 @@ Tools run from the command line.
   - Exports: `PLAYERS`, `playCalendar`
   - Types: `Player`, `TowerLeg`, `CalendarResult`, `CalendarOptions`
 - **check-live.cjs** (93 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen. `notrack` keeps the check out of the usage data (docs/usage-tracking.md).
-- **code-index.cjs** (280 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (283 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **deaths.cjs** (39 lines): Where climbs end in a tower: the balance bot plays each class up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
 - **deaths.ts** (51 lines): Where a class's climbs end in a tower, for scripts/deaths.cjs: the balance bot plays up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
   - Exports: `deaths`
@@ -725,6 +746,10 @@ Tools run from the command line.
 - **pacing.ts** (79 lines): The pacing pins' measuring side, for scripts/pacing.cjs: the balance bot plays the first set, the hunt to the final boss and the blood towers, and each is reduced to the few figures the pins hold (hours and levels).
   - Exports: `pace`, `CLASS_IDS`
   - Types: `PaceJob`, `PaceFigures`
+- **package-room-overview.py** (52 lines): Lay out exact source-rendered still pairs; no art retouching or grading.
+- **package-room-review-pdf.py** (335 lines): Package native source-rendered room stills into a room-by-room approval PDF.
+- **room-still-runtime.ts** (17 lines): Source exports for the CPU still compositor; no browser, save or simulation.
+  - Exports: `ROOM_REVIEWS`, `REVIEW_PLACES`, `ROOM_REVIEW_BASELINE`, `SCENERY`, `sceneryPics`, `moonPics`, `moonPic`, `moonStain`, `setStoneRefinement`, `dressFor`, `ROOM_SETS`, `MOON_SETS`, `LIGHT_PICS`, `shaftFloor`, `setSpriteRefinement`, `clearBitmapCache`, `drawPart`, `drawFoe`, `newLook`, `drawHero`, `HERO_RIGS`, `newHeroLook`, `FOE_RIGS`, `foeLook`, `drawFx`, `motes`, `moonRoomFx`, `floorEnemyPool`, `finalOf`
 - **stones.cjs** (25 lines): The Pentagram's stone farm measured with the balance bot: stones a game hour in each blood tower for a climber that has cleared them all, each tower's odds of a tier, and the stones and hours to a board of the top tier (docs/specs/blood-moon.md, B16).
 - **stones.ts** (103 lines): The Pentagram's stone farm measured, for scripts/stones.cjs: the balance bot climbs the five blood towers from a save at the win, then farms each of them for a few game hours, counting the stones found (kills, elites, bosses and chests, as the game drops them).
   - Exports: `stonesToBoard`, `stoneReport`, `fillReport`
@@ -733,6 +758,20 @@ Tools run from the command line.
   - Exports: `listDials`, `play`, `CLASS_IDS`, `TOWER_ORDER`, `journeySeed`
   - Types: `TuneSet`, `Lens`, `LegFigures`, `JourneyFigures`, `FightTally`, `PlayJob`
 - **usage-report.cjs** (152 lines): Reads usage logs (Settings > Usage data > Copy log, saved as files; see docs/usage-tracking.md) and reports how the UI is used: where players spend their time, how they move between places, what they click, the clicks that do nothing, quick returns and repeated clicks (signs of getting lost), and the tips they stop to read.
+
+## scripts/baselines/partial-v1/
+
+Prior renderer and scenery source snapshots used by the graphics workload benchmarks. Not imported by the game.
+
+- **README.md**: Renderer baseline
+- **bitmaps.ts** (369 lines): Sprites as images for the canvas: text art painted once per sharpness and tone (frost, gray, venom, elite outline, glows) and cached.
+  - Exports: `PAD`, `chilled`, `toned`, `clearBitmapCache`, `artBox`, `baked`, `bitmap`, `trimmed`, `edgeBitmap`, `glowBitmap`, `gridOf`, `cellFor`
+  - Types: `Bitmap`, `Tone`, `ArtBox`
+- **figure.ts** (610 lines): Enemies drawn on a canvas from loose parts: the `FoeRig` shape (the layers the CSS enemies had), playing a rig's clips and drawing it.
+  - Exports: `since`, `run`, `newLook`, `apply`, `drawPart`, `drawEdge`, `edgeBase`, `drawBits`, `EDGE_OFFSETS`, `attackLeftmost`, `attackShift`, `drawFoe`
+  - Types: `Slot`, `RigPart`, `Bits`, `FoeRig`, `FoeLook`, `Tint`, `EdgeBase`, `Pivot`
+- **scenery-install.ts** (225 lines): Paints the scenery once at startup and hands it to the stylesheet as `--sc-<name>` image variables per theme.
+  - Exports: `sceneryPics`, `sceneryCss`, `moonStain`, `moonPic`, `moonPics`, `moonSceneryCss`, `installMoonScenery`, `installScenery`
 
 ## scripts/meditation-art/
 
@@ -791,12 +830,17 @@ The Crooked Spire's painted wall, floor and banner, for the terrace.
 
 Notes and audits.
 
+- **ALL_ROOMS_REVIEW.md**: Tower: all rooms, before and after
 - **drop-economy.md**: Drop economy: materials, drops and upgrade costs
 - **graphics-performance.md**: Graphics performance: what the game costs the tabs next to it
+- **held-regions-performance.md**: Cropped cached monster poses
 - **material-rework.md**: Material rework: does it work, and is it better?
 - **meditation-goals.md**: Meditation goals: what time is for
 - **meditation-planner.md**: Meditation as a planner: designs for "what to buy next"
 - **refactoring.md**: Refactoring plan
+- **room-graphics-performance.md**: All-room graphics: quick performance check
+- **room-review-coverage.md**: All-room graphics approval coverage
+- **room-review-gallery.md**: Every-room approval gallery
 - **scaling-audit.md**: Scaling audit (2026-12-02)
 - **tower-mechanics.md**: A rule for each tower
 - **tuning-suite.md**: Tuning suite: a plan

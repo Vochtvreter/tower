@@ -1,0 +1,49 @@
+{
+  "baseline": "8074fd0eee9581d0fa94dd1bc2123e3df749ab11",
+  "outputEquality": "exact RGBA-derived CSS match for original, refined and Moon rules",
+  "caveat": "PNG compression is replaced by a pixel hash; timings are not browser startup or FPS.",
+  "before": {
+    "ordinary": {
+      "canvasAllocations": 194,
+      "contextRequests": 194,
+      "pngEncodes": 194,
+      "encodedPixels": 147549,
+      "imageDataAllocations": 194,
+      "parseCalls": 150199
+    },
+    "ordinaryAndMoon": {
+      "canvasAllocations": 612,
+      "contextRequests": 612,
+      "pngEncodes": 612,
+      "encodedPixels": 487403,
+      "imageDataAllocations": 612,
+      "parseCalls": 456878
+    },
+    "medianGenerationAndPackingMs": {
+      "ordinary": 14.62,
+      "moon": 45.92
+    }
+  },
+  "after": {
+    "ordinary": {
+      "canvasAllocations": 1,
+      "contextRequests": 1,
+      "pngEncodes": 174,
+      "encodedPixels": 141490,
+      "imageDataAllocations": 174,
+      "parseCalls": 14953
+    },
+    "ordinaryAndMoon": {
+      "canvasAllocations": 2,
+      "contextRequests": 2,
+      "pngEncodes": 552,
+      "encodedPixels": 469226,
+      "imageDataAllocations": 552,
+      "parseCalls": 46944
+    },
+    "medianGenerationAndPackingMs": {
+      "ordinary": 18.27,
+      "moon": 40.63
+    }
+  }
+}

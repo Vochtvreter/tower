@@ -33,10 +33,15 @@ export interface Settings {
   faceoff: FaceoffPlays;
   /** Which of the enemy's numbers float up in the room: every hit, its crits only, or none (words, gold and the climber's numbers always do). */
   numbers: DamageNumbers;
+  /** How the game is drawn: the enhanced art (painted walls, polished sprites) or the classic pixel art. Changes nothing in play. */
+  graphics: Graphics;
   /** Record how the UI is used (src/usage.ts): kept in this browser, and sent if the build names a collector. */
   usage: boolean;
 }
 
+
+/** The two looks of the game (src/graphics.ts). */
+export type Graphics = 'enhanced' | 'classic';
 
 /** The enemy's numbers that float in the room (Blood Moon round 2, owner's call O4: the column is loud for some). */
 export type DamageNumbers = 'all' | 'crits' | 'off';
@@ -44,7 +49,7 @@ export type DamageNumbers = 'all' | 'crits' | 'off';
 /** How much of the face-off plays before an attempt on the final boss. */
 export type FaceoffPlays = 'always' | 'first' | 'never';
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room', motion: DEFAULT_MOTION, faceoff: 'first', numbers: 'all', usage: true };
+export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, musicVolume: 50, defaultView: 'room', motion: DEFAULT_MOTION, faceoff: 'first', numbers: 'all', graphics: 'enhanced', usage: true };
 
 /**
  * Read stored settings, falling back to the default for anything missing or odd.
@@ -61,6 +66,7 @@ export function readSettings(raw: unknown, optOut = false): Settings {
     motion: typeof got.motion === 'string' && got.motion in MOTION_FPS ? (got.motion as Motion) : DEFAULT_SETTINGS.motion,
     faceoff: got.faceoff === 'always' || got.faceoff === 'first' || got.faceoff === 'never' ? got.faceoff : DEFAULT_SETTINGS.faceoff,
     numbers: got.numbers === 'all' || got.numbers === 'crits' || got.numbers === 'off' ? got.numbers : DEFAULT_SETTINGS.numbers,
+    graphics: got.graphics === 'enhanced' || got.graphics === 'classic' ? got.graphics : DEFAULT_SETTINGS.graphics,
     usage: typeof got.usage === 'boolean' ? got.usage : DEFAULT_SETTINGS.usage && !optOut,
   };
 }

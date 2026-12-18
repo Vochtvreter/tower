@@ -4,7 +4,7 @@
  * read by the canvas renderer and by the `Sprite` component (Sprite.tsx).
  */
 
-import { LANTERN, MONSTER_PARTS, lanternLook } from './lantern';
+import { LANTERN, MONSTER_PARTS, knightRefinement, lanternLook } from './lantern';
 import { CHEST_ART } from './chestArt';
 import { refine } from './pixel';
 import type { Layers, Refined } from './pixel';
@@ -244,13 +244,22 @@ export const ART: Record<string, Art> = {
 };
 
 const cache = new Map<string, Refined>();
+let refinedGraphics = true;
+
+/** Switch the small Knight art pass without altering the original source art. */
+export function setSpriteRefinement(enabled: boolean) {
+  if (refinedGraphics === enabled) return;
+  refinedGraphics = enabled;
+  cache.clear();
+}
 
 /** A sprite's art as it is drawn: the final grid size and its colour layers. Also used for canvas images (render/bitmaps.ts). */
 export function spriteArt(name: string): Refined {
   let art = cache.get(name);
   if (!art) {
+    const polished = refinedGraphics ? knightRefinement(name) : undefined;
     const look = ART[name] ? undefined : lanternLook(name);
-    const src = ART[name] ?? (look && { ...look, plain: true }) ?? ART.skull;
+    const src = (polished && { ...polished, plain: true }) ?? ART[name] ?? (look && { ...look, plain: true }) ?? ART.skull;
     art = src.plain ? { size: src.size, layers: src.layers } : refine(src.size, src.layers, src.flat);
     cache.set(name, art);
   }

@@ -1,0 +1,204 @@
+{
+  "baseline": "2a633bc82074ed37cc3b327ba8e29fb82223e657",
+  "measuredAt": "2026-12-18T20:36:32.816Z",
+  "method": {
+    "imageDecode": "Skia CPU decode through @napi-rs/canvas; one warm-up, seven fresh Image decodes per unique asset hash; source bytes already in memory; median/min/max reported; identical before/after content shares one measurement",
+    "startup": "Native scenery installer with exact RGBA recording canvas, replacing PNG compression with pixel hashing; seven interleaved before/after runs",
+    "sourceComparison": "Byte comparison against approved Git revision for renderer, frame policy, shared CSS animation beat, room mounting, and scenery generators",
+    "transfer": "File bytes and intended CSS asset references; actual browser requests/cache behavior are not measured"
+  },
+  "limitations": [
+    "These measurements are not browser FPS, GPU time, frame stability, load time, battery consumption, or a device benchmark.",
+    "RGBA bytes are width × height × 4, not measured browser resident memory. GPU texture overhead, transient decoder memory, and caching policy can differ.",
+    "A scene references its own material. Browsers may retain previously visited materials; aggregate decoded totals are included to expose that potential cost.",
+    "Static CSS source audits do not prove compositor behavior. A real device trace is required to establish performance improvement or absence of frame regressions."
+  ],
+  "before": {
+    "totals": {
+      "assets": 1,
+      "compressedBytes": 50114,
+      "decodedRgbaBytesIfAllRetained": 6286992,
+      "largestSingleCompressedBytes": 50114,
+      "largestSingleDecodedRgbaBytes": 6286992
+    },
+    "materials": [
+      {
+        "file": "src/assets/refinement/spire-wall-hybrid.webp",
+        "bytes": 50114,
+        "width": 1731,
+        "height": 908,
+        "pixels": 1571748,
+        "rgbaBytes": 6286992,
+        "cpuDecodeMedianMs": 8.98,
+        "cpuDecodeMinMs": 8.12,
+        "cpuDecodeMaxMs": 9.81,
+        "sha256": "25be1bc5019ec10df256c163b86fc60bf738e2cf71d20f51ca62b6f949e8b8a9"
+      }
+    ],
+    "refinementCss": {
+      "files": [
+        "src/graphics-refinement.css"
+      ],
+      "sourceBytes": 4326,
+      "imageUrls": [
+        "./assets/refinement/spire-wall-hybrid.webp"
+      ],
+      "keyframes": 0,
+      "animations": [],
+      "filters": [],
+      "willChange": [],
+      "missingLocalImages": []
+    }
+  },
+  "after": {
+    "totals": {
+      "assets": 5,
+      "compressedBytes": 142224,
+      "decodedRgbaBytesIfAllRetained": 19592592,
+      "largestSingleCompressedBytes": 50114,
+      "largestSingleDecodedRgbaBytes": 6286992
+    },
+    "materials": [
+      {
+        "file": "src/assets/refinement/beacon-wall-hybrid.webp",
+        "bytes": 32432,
+        "width": 1260,
+        "height": 660,
+        "pixels": 831600,
+        "rgbaBytes": 3326400,
+        "cpuDecodeMedianMs": 5.53,
+        "cpuDecodeMinMs": 4.98,
+        "cpuDecodeMaxMs": 8.34,
+        "sha256": "38ac172ada5e663f8fd562fe58ad3c9df11d48351d422f04ab8aa3fbcf66c2fc"
+      },
+      {
+        "file": "src/assets/refinement/fangs-wall-hybrid.webp",
+        "bytes": 27830,
+        "width": 1260,
+        "height": 660,
+        "pixels": 831600,
+        "rgbaBytes": 3326400,
+        "cpuDecodeMedianMs": 4.87,
+        "cpuDecodeMinMs": 4.64,
+        "cpuDecodeMaxMs": 5.43,
+        "sha256": "9249bec3ac02fc568fe64f141c3ba433f2982bc0eedc6fefdfa4ca61a566c3ad"
+      },
+      {
+        "file": "src/assets/refinement/needle-wall-hybrid.webp",
+        "bytes": 13248,
+        "width": 1260,
+        "height": 660,
+        "pixels": 831600,
+        "rgbaBytes": 3326400,
+        "cpuDecodeMedianMs": 4.21,
+        "cpuDecodeMinMs": 3.4,
+        "cpuDecodeMaxMs": 5.64,
+        "sha256": "72db48f2aaa3fec839dec87ed184ae8b92490ecfbe8be7bfdfc6cc133173fab5"
+      },
+      {
+        "file": "src/assets/refinement/spire-wall-hybrid.webp",
+        "bytes": 50114,
+        "width": 1731,
+        "height": 908,
+        "pixels": 1571748,
+        "rgbaBytes": 6286992,
+        "cpuDecodeMedianMs": 8.98,
+        "cpuDecodeMinMs": 8.12,
+        "cpuDecodeMaxMs": 9.81,
+        "sha256": "25be1bc5019ec10df256c163b86fc60bf738e2cf71d20f51ca62b6f949e8b8a9"
+      },
+      {
+        "file": "src/assets/refinement/ziggurat-wall-hybrid.webp",
+        "bytes": 18600,
+        "width": 1260,
+        "height": 660,
+        "pixels": 831600,
+        "rgbaBytes": 3326400,
+        "cpuDecodeMedianMs": 4.93,
+        "cpuDecodeMinMs": 3.4,
+        "cpuDecodeMaxMs": 22.11,
+        "sha256": "f4deae25317bb2c934f4f9d4b66db2977eaa14242312c371228204222062e7f4"
+      }
+    ],
+    "refinementCss": {
+      "files": [
+        "src/graphics-refinement.css",
+        "src/room-materials.css"
+      ],
+      "sourceBytes": 11713,
+      "imageUrls": [
+        "./assets/refinement/spire-wall-hybrid.webp",
+        "./assets/refinement/fangs-wall-hybrid.webp",
+        "./assets/refinement/beacon-wall-hybrid.webp",
+        "./assets/refinement/ziggurat-wall-hybrid.webp",
+        "./assets/refinement/needle-wall-hybrid.webp"
+      ],
+      "keyframes": 0,
+      "animations": [],
+      "filters": [],
+      "willChange": [],
+      "missingLocalImages": []
+    }
+  },
+  "invariants": {
+    "rendererAndFramePolicy": {
+      "filesChecked": 36,
+      "allByteIdentical": true,
+      "changed": []
+    },
+    "sceneryGeneration": {
+      "filesChecked": 15,
+      "allByteIdentical": true,
+      "changed": []
+    }
+  },
+  "sceneryStartup": {
+    "baseline": "2a633bc82074ed37cc3b327ba8e29fb82223e657",
+    "outputEquality": "exact RGBA-derived CSS match for original, refined and Moon rules",
+    "caveat": "PNG compression is replaced by a pixel hash; timings are not browser startup or FPS.",
+    "before": {
+      "ordinary": {
+        "canvasAllocations": 1,
+        "contextRequests": 1,
+        "pngEncodes": 174,
+        "encodedPixels": 141490,
+        "imageDataAllocations": 174,
+        "parseCalls": 14953
+      },
+      "ordinaryAndMoon": {
+        "canvasAllocations": 2,
+        "contextRequests": 2,
+        "pngEncodes": 552,
+        "encodedPixels": 469226,
+        "imageDataAllocations": 552,
+        "parseCalls": 46944
+      },
+      "medianGenerationAndPackingMs": {
+        "ordinary": 16.39,
+        "moon": 35.35
+      }
+    },
+    "after": {
+      "ordinary": {
+        "canvasAllocations": 1,
+        "contextRequests": 1,
+        "pngEncodes": 174,
+        "encodedPixels": 141490,
+        "imageDataAllocations": 174,
+        "parseCalls": 14953
+      },
+      "ordinaryAndMoon": {
+        "canvasAllocations": 2,
+        "contextRequests": 2,
+        "pngEncodes": 552,
+        "encodedPixels": 469226,
+        "imageDataAllocations": 552,
+        "parseCalls": 46944
+      },
+      "medianGenerationAndPackingMs": {
+        "ordinary": 20.03,
+        "moon": 34.72
+      }
+    }
+  }
+}

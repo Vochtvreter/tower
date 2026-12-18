@@ -1587,6 +1587,83 @@ function build(): Record<string, LanternArt> {
 /** Every Lantern-lit sprite by name: the loose parts, and each figure put together for icons. */
 export const LANTERN: Record<string, LanternArt> = build();
 
+/** A few material pixels on the Knight's existing equipment, on the same 32px grid. */
+function knightDetailGrid(part: 'knightSword' | 'knightShield', look?: number): Grid {
+  const grid = look === undefined ? climberGrid(part) : lookGrid(part, look);
+  const palette = { ...PALETTE, ...KNIGHT_RAMPS, ...(look === undefined ? {} : PART_LOOKS[part].looks[look].palette) };
+  // Only repaint occupied cells: every gear silhouette, hand position and rig pivot stays exact.
+  const pixel = (x: number, y: number, key: string) => {
+    if (grid[y][x] !== null) grid[y][x] = palette[key];
+  };
+  if (part === 'knightSword') {
+    const iron = look === 0;
+    const brine = look === 4;
+    // A short diagonal reflection and a darker lower facet make the two-pixel blade read as steel.
+    // Rows 6 and 9 retain the gold fuller's marks in the later equipment looks.
+    pixel(25, 3, iron ? 'L' : 'W');
+    pixel(26, 4, iron ? '1' : brine ? 'T' : 'L');
+    pixel(26, 5, iron ? '1' : brine ? 'T' : 'v');
+    for (const y of [7, 8, 10]) pixel(26, y, iron ? '3' : brine ? 's' : 'i');
+    for (const y of [11, 12, 13]) pixel(26, y, iron ? '3' : brine ? 's' : 'm');
+    pixel(26, 14, iron ? '3' : brine ? 'S' : 'd');
+  } else if (look === 0 || look === 1) {
+    // The early shields remain wood: small iron fasteners and dark grain, with no gold upgrade.
+    pixel(4, 13, 'l');
+    pixel(10, 13, 'm');
+    pixel(4, 18, '7');
+    pixel(8, 22, '7');
+  } else {
+    // The existing warm outline becomes a bevel. Keep the crest, red band and jewel untouched.
+    for (const x of [3, 5, 6, 8]) pixel(x, 11, 'o');
+    pixel(4, 11, 'y');
+    pixel(12, 12, 'o');
+    pixel(12, 13, 'U');
+    pixel(11, 14, 'E');
+    pixel(11, 15, 'E');
+    pixel(11, 16, 'E');
+    pixel(3, 15, 'a');
+    pixel(4, 18, 'a');
+    pixel(5, 21, 'B');
+    pixel(6, 22, 'B');
+    // A pair of restrained rivets ties the enamel face to its metal rim.
+    pixel(3, 13, 'o');
+    pixel(11, 13, 'U');
+  }
+  return grid;
+}
+
+const knightDetailCache = new Map<string, LanternArt>();
+
+/**
+ * Optional equipment polish for the graphics comparison. Original LANTERN art is never changed.
+ * The caller chooses this lookup in refined mode and keeps its rendering caches separate by mode.
+ */
+export function knightRefinement(name: string): LanternArt | undefined {
+  const cached = knightDetailCache.get(name);
+  if (cached) return cached;
+  let art: LanternArt | undefined;
+  const part = /^(knightSword|knightShield)(?:@(\d)(?:m(\d))?)?$/.exec(name);
+  if (part) {
+    const look = part[2] === undefined ? undefined : +part[2];
+    const moon = part[3] === undefined ? 0 : +part[3];
+    if ((look !== undefined && look >= LOOKS) || moon > MOON_TIER_MAX) return undefined;
+    let grid = knightDetailGrid(part[1] as 'knightSword' | 'knightShield', look);
+    if (moon) grid = grid.map((row) => row.map((cell) => (cell === null ? null : castColour(cell, moon))));
+    art = toArt(CLIMBER_SIZE, grid);
+  } else {
+    const worn = /^knight@(\d)(\d)(\d)$/.exec(name);
+    if (name !== 'knight' && !worn) return undefined;
+    const gear: Record<Piece, number> | null = worn ? { weapon: +worn[1], offhand: +worn[2], armor: +worn[3] } : null;
+    const parts = CLIMBERS.knight.map((p) => {
+      const key = lookPart(p, gear);
+      return knightRefinement(key) ?? lanternLook(key)!;
+    });
+    art = { size: CLIMBER_SIZE, layers: parts.flatMap((p) => p.layers) };
+  }
+  knightDetailCache.set(name, art);
+  return art;
+}
+
 /**
  * A whole climber in its gear (`climberLook`), or one part in a moon tier (`lookPart`), put together the first time
  * it is asked for.
