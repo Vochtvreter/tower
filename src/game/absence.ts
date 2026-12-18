@@ -151,6 +151,7 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   const won = Math.round(sample.clears * per);
   deeds.climbs += climbs;
   deeds.kills += Math.round((sample.kills ?? 0) * per);
+  deeds.chests += Math.round((sample.chests ?? 0) * per);
   deeds.bosses += won;
   deeds.falls += Math.max(0, climbs - won);
   if (earning <= 0) return pay;
