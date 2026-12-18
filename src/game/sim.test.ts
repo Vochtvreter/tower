@@ -317,6 +317,22 @@ describe('a climb the game closed on', () => {
     expect(idleAtGate(back)).toBe(false);
   });
 
+  it('discards invalid room coordinates without losing the character or crashing the gate', () => {
+    const g = climbing();
+    const note = { ...underwayOf(g, 1)!, time: 0.25, depth: 0.125 };
+    for (const bad of [{ floor: 0.5 }, { room: 0.5 }, { floor: -1 }, { room: -1 }, { floor: 999 }, { room: 999 }]) {
+      const underway = { ...note, ...bad };
+      const save = migrateSave(structuredClone({ ...g.save, underway }))!;
+      expect(save.underway).toBeUndefined();
+      expect(save.classId).toBe(g.save.classId);
+      expect(resumeClimb(atGate(), underway)).toBe(false);
+    }
+    for (const bad of [{ floor: undefined }, { room: undefined }, { room: '0' }, { towerId: 'constructor' }]) {
+      expect(migrateSave({ ...g.save, underway: { ...note, ...bad } })!.underway).toBeUndefined();
+    }
+    expect(migrateSave({ ...g.save, underway: note })!.underway).toEqual(note);
+  });
+
   it('is not noted at the gate or on an attempt, and a note for another tower is left alone', () => {
     const g = atGate();
     expect(underwayOf(g, 1)).toBeUndefined();

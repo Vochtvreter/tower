@@ -32,6 +32,7 @@ import {
   ROOM_HEAL,
   TOWERS,
   TOWER_ORDER,
+  canResumeRoom,
   BEHIND_GOLD_STEP,
   BEHIND_PAY,
   BEHIND_XP_STEP,
@@ -722,9 +723,8 @@ export function underwayOf(g: Game, level: number): Underway | undefined {
  */
 export function resumeClimb(g: Game, note: Underway): boolean {
   const run = g.run;
-  const tower = TOWERS[note.towerId];
-  if (!run || run.phase !== 'gate' || run.towerId !== note.towerId || !tower || isAttempt(run)) return false;
-  if (!(note.floor >= 0 && note.floor < tower.floors.length && note.room >= 0 && note.room < tower.floors[note.floor].rooms.length)) return false;
+  if (!run || run.phase !== 'gate' || run.towerId !== note.towerId || isAttempt(run)) return false;
+  if (!canResumeRoom(note.towerId, note.floor, note.room)) return false;
   Object.assign(run, {
     floor: note.floor,
     room: note.room,
