@@ -36,7 +36,9 @@ export function applyGraphicsMode(mode: GraphicsMode) {
     installScenery();
   }
   setStoneRefinement(mode === 'refined');
-  setSpriteRefinement(mode === 'refined');
+  // The owner's call (2026-12-18): the Knight keeps his original sprite in both looks for now; the polished
+  // Knight (`knightRefinement`) stays in the code, off.
+  setSpriteRefinement(false);
   if (changed) {
     clearBitmapCache();
     for (const listener of listeners) listener();
