@@ -93,7 +93,7 @@ function healFrom(dmg: number, struck: number, plain: number): number {
 /** One hit of the climber's on the enemy in front. Returns the damage it did (0 with no enemy). `sure` makes it a crit (Heartseeker on an elite or a boss). */
 export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, label: string | null, sure = false, heft = 1): number {
   const e = run.enemy;
-  if (!e) return 0;
+  if (!e || run.phase === 'dead') return 0;
   const c = hero(g);
   const n = skillNumbers();
   const { dmg: struck, crit, plain } = strike(g, stats, e, mult, sure, heft);
@@ -115,6 +115,11 @@ export function heroDeals(g: Game, run: Run, stats: HeroStats, mult: number, lab
   pushFx(run, 'enemy', crit ? 'crit' : label ? 'big' : 'dmg', crit ? `${dmg}!` : `${dmg}`);
   // The figure before the name, so a line cut short in the feed keeps it (R2 ux T4).
   if (label) pushLog(run, `${label} ${dmg}${crit ? ' crit' : ''} · ${e.name}`, 'plain', false, 'dmg');
+  // A killing crit and its reflection can both land. Pay the kill, but never heal a fallen climber.
+  if (run.hp <= 0) {
+    if (e.hp <= 0) enemyDies(g, run, e);
+    return dmg;
+  }
   if (uses(c, 'siphon') && n.siphon > 0) healHero(g, run, stats, Math.max(1, Math.round(healFrom(dmg, struck, plain) * n.siphon * (stats.hpScale ?? 1))));
   // Blood Tithe: the hunter's hits heal, more on the moon-touched and the tainted.
   if (uses(c, 'tithe')) healHero(g, run, stats, Math.max(1, Math.round(healFrom(dmg, struck, plain) * (unholy(c, e) ? n.titheHoly : n.tithe) * (stats.hpScale ?? 1))));
@@ -432,7 +437,7 @@ function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy, plain = false
   gainSoul(g, run, e.boss);
   const pact = pactPowers(hero(g));
   // Hunger heals on a kill; Requiem quickens.
-  if (pact.hunger > 0) healHero(g, run, statsAt(g), Math.round(statsAt(g).maxHp * pact.hunger));
+  if (run.hp > 0 && pact.hunger > 0) healHero(g, run, statsAt(g), Math.round(statsAt(g).maxHp * pact.hunger));
   if (pact.requiem[0] > 0) run.requiem = pact.requiem[1];
   // Mending: a kill mends seconds' worth of regen at once.
   if (MEND_KILL > 0 && statsAt(g).regen > 0 && run.hp > 0) healHero(g, run, statsAt(g), statsAt(g).regen * MEND_KILL);
@@ -455,6 +460,7 @@ function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy, plain = false
     }
   }
 
+  if (run.phase === 'dead') return;
   // Burst: a moon-touched jelly stings as it dies (once the kill is paid, so a climber it fells keeps it).
   const bursts = move?.name === MOON_MOVES.jelly.name;
   // A pack member falling behind the one in front leaves the fight going on.
