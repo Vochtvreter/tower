@@ -272,8 +272,10 @@ export function costOf(up: Upgrade, c: Character): Cost {
       cost.xp = xpToNext(c.level);
       break;
     case 'rank': {
-      const line = lineOf(c.classId, up.line)!;
-      const next = nextRank(c, up.line)!;
+      const line = lineOf(c.classId, up.line);
+      const next = nextRank(c, up.line);
+      // A retained answer may include an upgrade that is already complete.
+      if (!line || !next) break;
       cost.gold = next.gold;
       cost.mats.push({ kind: line.role, band: next.band, mat: next.mat, n: next.n, up: next.up });
       if (next.rares > 0) cost.mats.push({ kind: 'rare', band: next.band, mat: next.rare, n: next.rares, up: next.up });
@@ -536,6 +538,7 @@ export function purchaseProblem(g: Game, up: Upgrade): string | null {
 
 /** A row that can no longer be bought because the climber has it: a level past the cap, an alteration learned, a pact bound. */
 function boughtAlready(up: Upgrade, c: Character): boolean {
+  if (up.kind === 'rank') return !nextRank(c, up.line);
   if (up.kind === 'level') return c.level >= levelCap(c);
   if (up.kind === 'alter') return c.skills.includes(up.skill);
   if (up.kind === 'pact') return c.penta?.bound === up.pact;
