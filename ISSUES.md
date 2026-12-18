@@ -36,6 +36,24 @@ paragraph). Open:
   Beacon's door. Not checked: a tablet, a real phone, the merchant coming back while the page is open
   (the loop's redraw for it is untested), time away bringing him back, a trade that takes a rare.
 
+## The UI sweep: what was seen and left (2026-12-17)
+
+Every screen was photographed at 48 window sizes from saves at six stages and read by a detector for clipped,
+cut-off and overlapping text (the scripts and the pictures are in the project files, `ui-sweep/`). Fixed in the same
+change: see its commit. Seen and not fixed, as each is a layout decision and not a slip:
+
+- A small window that is neither upright nor a phone on its side (a folding phone open on its side at 717x512, a
+  browser window of 800x600 or 500x500) gets the wide layout shrunk to fit: its text is 5 to 7 CSS pixels. Neither
+  the upright column nor the side layout fits there as they are (the side layout's panel would be 300 design pixels).
+- A phone on its side draws its text at 6 to 8 CSS pixels (known since the mobile pass), and at 400x300 the Hunt's
+  perk names and the progress tiles touch.
+- The Pentagram's readout on a phone gives a bound pact's words a column 70 design pixels wide: seven lines.
+- On a phone the away notice is under the fold: the gate card says the climbs made away, the notice needs a scroll.
+- On a screen wider than 2.1 to 1 the game is letterboxed on plain black.
+- Not checked: a real phone or tablet (Chromium's emulation only), Safari, a browser zoomed by its user or with a
+  minimum font size, the final boss's fight and face-off, a first clear's card, the Blood Moon's rising, pacts
+  offered, and the merchant's parts of the Gear page (being reworked).
+
 ## Buying from meditation: what is left (2026-12-16)
 
 Built: the answer opens on the path, with Buy on its next step, on every row under it and one button for

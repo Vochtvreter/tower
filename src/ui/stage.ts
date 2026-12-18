@@ -52,6 +52,8 @@ export const PORTRAIT_FULL_H = 860;
 export const SIDE_MAX_H = 500;
 /** Design height of a phone on its side: the portrait top bar and stage, so the room shows whole. */
 export const SIDE_H = 580;
+/** Widest the side layout gets, in design pixels: a wider window (a strip across a desktop) is letterboxed, as the wide layout is, not stretched. */
+export const SIDE_MAX_W = 1400;
 
 /** The dock (docs/specs/dock.md): a rail DOCK_W design pixels wide left of the wide layout, a bar DOCK_H tall under the upright one, a narrow rail beside a phone on its side. */
 export const DOCK_W = 76;
@@ -181,7 +183,7 @@ function portraitLayout(windowW: number, windowH: number): Layout {
  */
 function sideLayout(windowW: number, windowH: number): Layout {
   const scale = windowH / SIDE_H;
-  const width = Math.floor(windowW / scale);
+  const width = Math.min(SIDE_MAX_W, Math.floor(windowW / scale));
   const height = SIDE_H;
   const portrait = portraitLayout(PORTRAIT_W, PORTRAIT_W * 2);
   const stageH = portrait.stageH;

@@ -8,7 +8,7 @@ import { hero, hitHere, matInfo, skillCooldown, skillEvery, skillText } from '..
 import { Fragment } from 'preact';
 import type { Ref } from 'preact';
 import type { ClassId, HeroStats, Run } from '../game/types';
-import { useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { game, heroStatsNow, tipProps, ui, useSettle } from '../store';
 import { css } from './css';
 import { Sprite } from './Sprite';
@@ -238,29 +238,45 @@ export function SkillTile({ id, run, size = 60, selected, onClick }: SkillTilePr
 /** The floating hint for whatever the pointer is over. Rendered once, at stage level. */
 export function Tooltip() {
   const tip = ui.tip;
+  const box = useRef<HTMLDivElement>(null);
+  const viewH = ui.layout.height;
+  // A tall tip (a blood tower's rule with all its moon moves) ran off the top of the window: once it is laid out, it is
+  // moved back inside. The tip is keyed by what it explains, so the next one starts from its own place.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const top = Math.max(8, Math.min(el.offsetTop, viewH - el.offsetHeight - 8));
+    if (top !== el.offsetTop) {
+      el.style.top = `${top}px`;
+      el.style.bottom = 'auto';
+    }
+  });
   if (!tip) return null;
-  const { width: viewW, height: viewH, portrait } = ui.layout;
+  const { width: viewW, portrait } = ui.layout;
+  const key = `${tip.title}|${tip.x}|${tip.y}`;
   // Held upright, a tip is as wide as the screen and stands clear above or below what it explains, never on it.
   if (portrait) {
     const under = tip.y + tip.h / 2 < viewH * 0.5;
     const at = under ? { top: Math.round(tip.y + tip.h + 8) } : { bottom: Math.round(viewH - tip.y + 8) };
     return (
-      <div class="tip" style={css({ left: 8, width: viewW - 16, ...at })} role="tooltip">
+      <div class="tip" key={key} ref={box} style={css({ left: 8, width: viewW - 16, ...at })} role="tooltip">
         <div class="tip-title">{tipTitle(tip.title)}</div>
         <div class="tip-body">{tip.body}</div>
       </div>
     );
   }
-  const width = 290;
+  // A very long tip (a blood tower's rule with every moon move) is wider, or it is taller than a laptop's window.
+  const width = tip.body.length > 600 ? 460 : 290;
   // Only the main screen has the side panel; the others (and meditation over it) use the whole stage.
   const panel = ui.screen === 'main' && !ui.meditation && !ui.faceoff && !ui.bloodMoon && !ui.ending ? ui.layout.panel : 0;
-  // Sit to the left of things in the side panel, to the right of things on the stage.
-  const left = tip.x >= viewW - panel ? Math.max(8, tip.x - width - 12) : Math.min(viewW - width - 8, tip.x + tip.w + 12);
+  // Sit to the left of things in the side panel and of things with no room on their right (a button in the corner), to the right of the rest.
+  const toLeft = tip.x >= viewW - panel || tip.x + tip.w + 12 + width > viewW - 8;
+  const left = toLeft ? Math.max(8, tip.x - width - 12) : tip.x + tip.w + 12;
   const below = tip.y < viewH * 0.55;
   const pos = below ? { top: Math.max(8, tip.y) } : { bottom: Math.max(8, viewH - tip.y - tip.h) };
 
   return (
-    <div class="tip" style={css({ left, width, ...pos })} role="tooltip">
+    <div class="tip" key={key} ref={box} style={css({ left, width, ...pos })} role="tooltip">
       <div class="tip-title">{tipTitle(tip.title)}</div>
       <div class="tip-body">{tip.body}</div>
     </div>
