@@ -81,14 +81,10 @@ function binomial(g: Game, n: number, p: number): number {
  * Null when no climber was climbing (none chosen, or one that never set out).
  */
 export function payAbsence(g: Game, from: number, to: number): AbsencePay | null {
-  // The alchemist condenses and brews through all of it, climbing or not (alchemy.md, A16, A17): after the potions
-  // below, which drink from the shelf as it stood.
-  const busy = g.save.classId && to > from && alchemyBusy(hero(g)) ? hero(g) : null;
-  try {
-    return payClimbs(g, from, to);
-  } finally {
-    if (busy) tickAlchemy(busy, to - from);
-  }
+  const pay = payClimbs(g, from, to);
+  // Work at the gate continues even before the first climb.
+  if (!pay && g.save.classId && to > from && alchemyBusy(hero(g))) tickAlchemy(hero(g), to - from);
+  return pay;
 }
 
 function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
@@ -114,8 +110,7 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   // (not when every one cleared: nothing more to learn, and it keeps a farm's return quick).
   const more = Math.min(climbs, SAMPLE_MAX) - SAMPLE_CLIMBS;
   if (more > 0 && sample.clears < sample.climbs) sample = merge(sample, simulate(g.save, { towerId, climbs: more, from: g.save.runCount + SAMPLE_CLIMBS }));
-  // The potions run on through the stretch, the next drunk from the shelf as each runs out if kept up.
-  tickPotions(c, to - from);
+  advanceAlchemy(c, to - from);
   const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, trophies: {}, climbs, played: [], towerId };
   // The alchemist's finds come with the time the stretch earns for (given here; `pay.mats` only tells of them).
   const finds = tickFinds(c, towerId, earning);
@@ -208,6 +203,16 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   if (stones > 0) pay.stones = stones;
   if (ground > 0) pay.ground = ground;
   return pay;
+}
+
+/** Finish brews up to each refill, including ties, in the same order as a live step. */
+function advanceAlchemy(c: Character, seconds: number) {
+  while (seconds > 0 && c.alchemy) {
+    const dt = Math.min(seconds, ...Object.values(c.alchemy.active).filter(t => t > 0));
+    if (alchemyBusy(c)) tickAlchemy(c, dt);
+    tickPotions(c, dt);
+    seconds -= dt;
+  }
 }
 
 /** The share of a stretch of `seconds` the potions working now cover, on average over those working (1 with none). */

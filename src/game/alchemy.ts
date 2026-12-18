@@ -576,24 +576,30 @@ export function tickPotions(c: Character, dt: number) {
   const a = c.alchemy;
   if (!a) return;
   for (const id in a.active) {
-    let left = a.active[id] - dt;
-    // A long stretch (time away paid at once) may drink several in turn.
-    // An addition's time runs with its potion's, before the next bottle adds to it.
-    const on = a.plusActive?.[id];
-    if (on) for (const m in on) on[m] -= dt;
-    while (left <= 0 && a.keep[id] && (a.shelf[id] ?? 0) > 0) left += uncork(a, id);
-    if (on || a.plusActive?.[id]) {
-      const t = a.plusActive![id];
-      for (const m in t) if (!(t[m] > 0) || left <= 0) {
-        delete t[m];
-        a.rev++;
+    let remaining = dt;
+    while (remaining > 0) {
+      // Only spend time on effects that were active during this bottle.
+      const spent = Math.min(remaining, a.active[id]);
+      a.active[id] -= spent;
+      remaining -= spent;
+      const on = a.plusActive?.[id];
+      if (on) {
+        for (const m in on) {
+          on[m] -= spent;
+          if (on[m] <= 0 || a.active[id] <= 0) {
+            delete on[m];
+            a.rev++;
+          }
+        }
+        if (!Object.keys(on).length) delete a.plusActive![id];
       }
-      if (!Object.keys(t).length) delete a.plusActive![id];
-    }
-    if (left > 0) a.active[id] = left;
-    else {
-      delete a.active[id];
-      a.rev++;
+      if (a.active[id] > 0) break;
+      if (a.keep[id] && (a.shelf[id] ?? 0) > 0) a.active[id] = uncork(a, id);
+      else {
+        delete a.active[id];
+        a.rev++;
+        break;
+      }
     }
   }
 }
