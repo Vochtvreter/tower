@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { payAbsence } from './absence';
 import { SUMMITS, STAGES, AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_GRACE_MINUTES, AWAY_SHARE, AWAY_TOWER_HOURS, SET_ONE_ORDER, GEAR_LINES, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
 import { PIECES } from './types';
-import { idleAtGate, retreat, attemptFinal, awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, noteReached, rareDraws, rareEvery, rateAfter, step } from './sim';
+import { alchemyOf, idleAtGate, retreat, attemptFinal, awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, noteReached, rareDraws, rareEvery, rateAfter, step } from './sim';
 import { placeAt, simulate } from './forecast';
 import type { ClassId, Game } from './types';
 import { applyTuning, resetTuning } from './tuning';
@@ -104,6 +104,21 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     // In pieces it adds up to the whole.
     expect(earningSeconds(save, 0, 1.5 * h) + earningSeconds(save, 1.5 * h, 2.7 * h) + earningSeconds(save, 2.7 * h, 9 * h)).toBeCloseTo(earningSeconds(save, 0, 9 * h));
   });
+
+  it.each([0, 900])('keeps already earned rewards after the cap with overlapping potions (from %s)', (from) => {
+    const g = fresh();
+    g.save.runCount = 1;
+    const c = hero(g);
+    c.level = 15;
+    noteReached(g, c.towerId, 1, true);
+    alchemyOf(c).active = { sage: h, gilt: 2 * h };
+    const short = payAbsence(structuredClone(g), from, from + 7 * h)!;
+    const long = payAbsence(structuredClone(g), from, from + 7 * 24 * h)!;
+    expect(long.earning).toBe(short.earning);
+    expect(long.xp).toBe(short.xp);
+    expect(long.gold).toBe(short.gold);
+    expect(long.climbs).toBeGreaterThan(short.climbs);
+  }, 20000);
 
   it('lengthens the window an hour for each tower cleared', () => {
     const save = fresh().save;
