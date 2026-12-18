@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { payAbsence } from './absence';
-import { AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_GRACE_MINUTES, AWAY_SHARE, AWAY_TOWER_HOURS, SET_ONE_ORDER, GEAR_LINES, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
+import { SUMMITS, STAGES, AWAY_CAP_HOURS, AWAY_FULL_HOURS, AWAY_GRACE_MINUTES, AWAY_SHARE, AWAY_TOWER_HOURS, SET_ONE_ORDER, GEAR_LINES, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
 import { PIECES } from './types';
-import { awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, noteReached, rareDraws, rareEvery, rateAfter, step } from './sim';
+import { attemptFinal, awayWindow, beginClimb, chooseClass, earnRate, earningSeconds, enterTower, hero, newGame, noteReached, rareDraws, rareEvery, rateAfter, step } from './sim';
 import { placeAt, simulate } from './forecast';
 import type { ClassId, Game } from './types';
 import { applyTuning, resetTuning } from './tuning';
@@ -151,6 +151,25 @@ describe('time the game did not play (docs/specs/idle.md)', () => {
     const none = payAbsence(late, AWAY_CAP_HOURS * h, AWAY_CAP_HOURS * h + 6000)!;
     expect(none).toMatchObject({ xp: 0, gold: 0, mats: {} });
     expect(hero(late).rift.resting).toEqual([]);
+  });
+
+  it.each(SUMMITS)('farms the return tower during a suspended $id attempt', ({ id }) => {
+    const g = fresh();
+    for (const stage of STAGES) {
+      if (stage === id) break;
+      noteReached(g, stage, 1, true);
+    }
+    const home = hero(g).towerId;
+    g.save.runCount = 1;
+    expect(attemptFinal(g, id)).toBe(true);
+    const attempt = structuredClone(hero(g).towers[id]);
+    for (const phase of ['intro', 'fight'] as const) {
+      g.run!.phase = phase;
+      const pay = payAbsence(g, 0, h);
+      expect(pay?.towerId).toBe(home);
+      expect(hero(g).towers[id]).toEqual(attempt);
+      expect(g.run).toMatchObject({ phase, towerId: id });
+    }
   });
 
   it('credits the deepest of the first climbs the stretch holds, never more than the sample', () => {
