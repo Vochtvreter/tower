@@ -3,8 +3,14 @@ import { clearBitmapCache } from './render/bitmaps';
 import { installScenery } from './ui/scenery/install';
 import { setStoneRefinement } from './ui/scenery/pieces';
 import { setSpriteRefinement } from './ui/sprites';
+import type { Graphics } from './settings';
 
 export type GraphicsMode = 'original' | 'refined';
+/** The internal mode for the player's setting (Settings' "Graphics": Enhanced or Classic). */
+export function graphicsModeOf(setting: Graphics): GraphicsMode {
+  return setting === 'classic' ? 'original' : 'refined';
+}
+
 let selected: GraphicsMode = 'refined';
 const listeners = new Set<() => void>();
 

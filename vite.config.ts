@@ -12,13 +12,10 @@ export default defineConfig({
   plugins: [preact()],
   build: {
     rolldownOptions: {
-      // The game, its graphics study, and the dials page (every tuning number).
+      // The game, and the dials page (every tuning number; `?dials` on the game's address goes there). The graphics
+      // review pages (play, study, room-review, room-scene) are for `npm run dev` only and stay out of the live build.
       input: {
         index: 'index.html',
-        play: 'play.html',
-        study: 'study.html',
-        roomReview: 'room-review.html',
-        roomScene: 'room-scene.html',
         dials: 'dials.html',
       },
     },

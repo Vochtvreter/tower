@@ -1,7 +1,7 @@
 /** The settings window and the buttons that open it. */
 
 import { useLayoutEffect, useState } from 'preact/hooks';
-import { applyGraphicsMode, graphicsMode } from '../graphics';
+import { applyGraphicsMode, graphicsModeOf } from '../graphics';
 import { parseSave } from '../persist';
 import type { Settings } from '../settings';
 import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, saveNow, setSetting, settings, storedSaveText, tipProps, ui, usageLogText } from '../store';
@@ -23,10 +23,12 @@ interface ChoiceProps<K extends keyof Settings> {
   hint: string;
   /** Each choice, with a tip of its own where its label needs one. */
   options: { value: Settings[K]; label: string; tip?: string }[];
+  /** What else a pick does beyond storing it (Graphics redraws the art). */
+  then?: (value: Settings[K]) => void;
 }
 
 /** One setting: what it is, and a row of buttons to pick its value. */
-function Choice<K extends keyof Settings>({ id, title, hint, options }: ChoiceProps<K>) {
+function Choice<K extends keyof Settings>({ id, title, hint, options, then }: ChoiceProps<K>) {
   return (
     <div class="setting">
       {/* What it does is in the tip: seven switches fit one screen without their paragraphs (docs/ui-audit.md, B5). */}
@@ -35,32 +37,13 @@ function Choice<K extends keyof Settings>({ id, title, hint, options }: ChoicePr
       </div>
       <div class="seg" role="group" aria-labelledby={`setting-${id}`}>
         {options.map((option) => (
-          <button type="button" key={option.label} class={settings[id] === option.value ? 'on' : ''} aria-pressed={settings[id] === option.value} onClick={() => setSetting(id, option.value)} {...(option.tip ? tipProps(option.label, option.tip) : {})}>
+          <button type="button" key={option.label} class={settings[id] === option.value ? 'on' : ''} aria-pressed={settings[id] === option.value} onClick={() => {
+            setSetting(id, option.value);
+            then?.(option.value);
+          }} {...(option.tip ? tipProps(option.label, option.tip) : {})}>
             {option.label}
           </button>
         ))}
-      </div>
-    </div>
-  );
-}
-
-/** Switch the graphics treatment during play, alongside the other view settings. */
-function Graphics() {
-  const selected = graphicsMode();
-  return (
-    <div class="setting">
-      <div class="setting-text" tabIndex={0} {...tipProps('Graphics', 'Original pixel scenery or painted materials across all towers with crisp pixel characters. Both use the optimized renderer. Switch at any time.')}>
-        <h2 id="setting-graphics">Graphics</h2>
-      </div>
-      <div class="setting-actions">
-        <div class="seg" role="group" aria-labelledby="setting-graphics">
-          {(['original', 'refined'] as const).map((mode) => (
-            <button type="button" key={mode} class={selected === mode ? 'on' : ''} aria-pressed={selected === mode} onClick={() => applyGraphicsMode(mode)}>
-              {mode === 'original' ? 'Original' : 'Enhanced'}
-            </button>
-          ))}
-        </div>
-        <a class="link" href="./study.html" target="_blank" rel="noopener" aria-label="Graphics study (opens in a new tab)">Graphics study</a>
       </div>
     </div>
   );
@@ -258,7 +241,16 @@ export function SettingsWindow() {
         {/* A climber who has joined puts the Climber row first, where its marked Change class is seen (playtest Blood Moon
             round 2: on a phone it sat under the fold and the cog's dot led nowhere). */}
         {newClassWaiting(game.save) && <Climber />}
-        <Graphics />
+        <Choice
+          id="graphics"
+          title="Graphics"
+          hint="Enhanced: painted walls in every tower and polished pixel figures. Classic: the original pixel art. Only the look changes; switch at any time."
+          options={[
+            { value: 'enhanced', label: 'Enhanced' },
+            { value: 'classic', label: 'Classic' },
+          ]}
+          then={(value) => applyGraphicsMode(graphicsModeOf(value))}
+        />
         <Choice
           id="sound"
           title="Sound effects"

@@ -29,7 +29,7 @@ const ROOM_W = 840;
 const ROOM_H = 440;
 const FLOOR = 4;
 const ROOM = CROOKED_SPIRE.floors[FLOOR].rooms[1];
-const LABEL: Record<GraphicsMode, string> = { original: 'Original', refined: 'Enhanced' };
+const LABEL: Record<GraphicsMode, string> = { original: 'Classic', refined: 'Enhanced' };
 const TINT = { o: 1, b: 1, glow: 0, gray: 0 };
 const initialMode: GraphicsMode = new URLSearchParams(location.search).get('graphics') === 'original' ? 'original' : 'refined';
 
@@ -224,7 +224,7 @@ function Study() {
               <h2 id="scene-title">The Great Hall</h2>
             </div>
             <div class="study-switch" role="group" aria-label="Graphics version">
-              <button type="button" aria-pressed={mode === 'original'} onClick={() => select('original')}><span class="study-key" aria-hidden="true">1</span> Original</button>
+              <button type="button" aria-pressed={mode === 'original'} onClick={() => select('original')}><span class="study-key" aria-hidden="true">1</span> Classic</button>
               <button type="button" aria-pressed={mode === 'refined'} onClick={() => select('refined')}><span class="study-key" aria-hidden="true">2</span> Enhanced</button>
             </div>
           </div>
