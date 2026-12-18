@@ -64,7 +64,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **graphics-refinement.css** (104 lines): every style in the game. Sections, in order:
 - **graphics-study.css** (130 lines): every style in the game. Sections, in order:
 - **graphics-study.tsx** (287 lines): A native, fixed-scene review of Tower's painted-material and pixel-character treatment.
-- **graphics.ts** (44 lines): Graphics selection changes presentation only, independently of saves.
+- **graphics.ts** (46 lines): Graphics selection changes presentation only, independently of saves.
   - Exports: `graphicsModeOf`, `onGraphicsChange`, `graphicsMode`, `applyGraphicsMode`
   - Types: `GraphicsMode`
 - **main.tsx** (22 lines): Entry point: paints the scenery, renders `App` and starts the game loop.

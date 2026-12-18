@@ -244,7 +244,7 @@ export const ART: Record<string, Art> = {
 };
 
 const cache = new Map<string, Refined>();
-let refinedGraphics = true;
+let refinedGraphics = false;
 
 /** Switch the small Knight art pass without altering the original source art. */
 export function setSpriteRefinement(enabled: boolean) {
