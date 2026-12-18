@@ -11,7 +11,7 @@ import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
-import { fits, grindStones, put, putBetter, putWay, isStepUp, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, bind, dropRoll, keepRoll, reroll, seePacts, recut, setStone, stoneById, takeOut, undoGrind } from '../game/sim';
+import { fits, grindStones, put, putBetter, putWay, isStepUp, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, autoReroll, bind, dropRoll, keepRoll, reroll, seePacts, recut, setStone, stoneById, takeOut, undoGrind } from '../game/sim';
 import { brew, condense, condensable, drink, research, setAddition, setKeep } from '../game/sim';
 import { FINDS, MAT_NAME, POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
@@ -624,6 +624,21 @@ export function pentaBind(id: PactId) {
 /** Roll a pact's figures anew with soul power: the new roll waits to be kept or dropped. */
 export function pentaReroll(id: PactId) {
   onPenta('reroll', (p) => reroll(p, id), { id });
+}
+
+const count = (n: number) => Math.round(n).toLocaleString('en-US');
+
+/** Reroll a pact until a roll is better in every figure (or soul or the roll limit runs out): the find waits to be kept. */
+export function pentaAutoReroll(id: PactId) {
+  act(() => {
+    const p = game.save.classId ? hero(game).penta : undefined;
+    if (!p) return;
+    const r = autoReroll(p, id);
+    if (!r.rolls) return;
+    const name = PACTS[id].name;
+    toast(r.found ? `A better ${name} after ${count(r.rolls)} ${r.rolls === 1 ? 'roll' : 'rolls'} (${count(r.soul)} soul): keep it?` : `No better ${name} in ${count(r.rolls)} rolls (${count(r.soul)} soul)`);
+    notePenta('auto-reroll', { id, rolls: r.rolls, found: r.found ? 1 : 0 });
+  });
 }
 
 /** Keep the figures a reroll offered. */

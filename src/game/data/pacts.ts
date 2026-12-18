@@ -66,6 +66,8 @@ export let SOUL_PER_TIER = 1;
 export let SOUL_BOSS = 2;
 /** Rerolling a pact's figures costs this much soul power for each tier of its demon. */
 export let PACT_REROLL = 50;
+/** Auto-reroll (the owner's ask, 2026-12-18) rolls at most this many times before it gives up on finding a better roll. */
+export let AUTO_REROLLS = 100;
 /**
  * Binding a pact is free, the first and every one after (the design page: "Binding another pact, from any demon that
  * has answered, is free. Every pact keeps its own rolls, so switching never loses one."). It cost 25 a tier until the
@@ -84,6 +86,7 @@ export const PACT_DIALS: Record<string, ScalarDial> = {
   SOUL_PER_TIER: { family: 'moon', get: () => SOUL_PER_TIER, set: (v) => (SOUL_PER_TIER = v) },
   SOUL_BOSS: { family: 'moon', get: () => SOUL_BOSS, set: (v) => (SOUL_BOSS = v) },
   PACT_REROLL: { family: 'moon', get: () => PACT_REROLL, set: (v) => (PACT_REROLL = v) },
+  AUTO_REROLLS: { family: 'moon', get: () => AUTO_REROLLS, set: (v) => (AUTO_REROLLS = v) },
   VISION_SOUL: { family: 'moon', get: () => VISION_SOUL, set: (v) => (VISION_SOUL = v) },
   PACT_BIND: { family: 'moon', get: () => PACT_BIND, set: (v) => (PACT_BIND = v) },
   TIDE_MAX: { family: 'moon', get: () => TIDE_MAX, set: (v) => (TIDE_MAX = v) },
