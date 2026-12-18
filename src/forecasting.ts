@@ -40,7 +40,7 @@ const STALE_MS = 1500;
 
 const known = new Map<string, Known>();
 let waiting: Wanted[] = [];
-let working: string | null = null;
+let working: Wanted | null = null;
 let worker: Worker | null = null;
 let unavailable = false;
 
@@ -52,8 +52,7 @@ function towerId(): string {
 let ownKey: { save: string; tower: string; key: string } | null = null;
 
 function keyFor(build: Build | null, place: string | null = null): string {
-  // The Hunt's perks are not in `buildKey` (they change no climb that is not a hunt), and they decide this one.
-  if (place) return `${buildKey(hero(game), place, build)}|${JSON.stringify(hero(game).perks)}`;
+  if (place) return buildKey(hero(game), place, build);
   if (build) return buildKey(hero(game), towerId(), build);
   // Asked for on every frame; working it out means writing the whole build as text.
   const save = saveShown();
@@ -68,10 +67,12 @@ function getWorker(): Worker | null {
     worker = new ForecastWorker();
     worker.onmessage = (e: MessageEvent<ForecastReply>) => {
       const { key, from, tally } = e.data;
+      const job = working;
       working = null;
+      const current = job && game.save.classId && game.run && job.key === key && keyFor(job.build, job.tower) === key;
       const had = known.get(key);
       // Batches arrive in order; anything else is a leftover and is dropped.
-      if ((had ? had.tally.climbs : 0) === from) {
+      if (current && (had ? had.tally.climbs : 0) === from) {
         if (!had && known.size >= MAX_KEPT) known.clear();
         const total = had ? merge(had.tally, tally) : tally;
         known.set(key, { tally: total, value: summarize(total) });
@@ -114,7 +115,7 @@ function startNext() {
   for (const x of waiting) if (!next || climbsDone(x.key) < climbsDone(next.key)) next = x;
   if (!next) return;
   waiting = waiting.filter((x) => x !== next);
-  working = next.key;
+  working = next;
   // The climb history plays no part in a climb, and copying it to the worker for every batch would cost.
   const job: ForecastJob = { key: next.key, save: { ...game.save, climbs: [] }, towerId: next.tower ?? towerId(), build: next.build, from: climbsDone(next.key), climbs: FORECAST_BATCH };
   w.postMessage(job);
@@ -135,7 +136,7 @@ export function forecastFor(build: Build | null, climbs = FORECAST_CLIMBS, tower
     if (queued) {
       queued.asked = asked;
       queued.climbs = Math.max(queued.climbs, climbs);
-    } else if (working !== key) {
+    } else if (working?.key !== key) {
       waiting.push({ key, build, tower, climbs, asked });
       startNext();
     }
