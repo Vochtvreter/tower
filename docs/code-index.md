@@ -742,9 +742,9 @@ Tools run from the command line.
   - Exports: `SEED_STEP`, `GIVE_UP`, `hours`, `newClimber`, `climbTowers`
 - **lib.cjs** (148 lines): What the command-line scripts share: reading options and tuning sets, loading the game's TypeScript through Vite, running jobs on a pool of worker threads, the medians and Markdown tables their reports print, and the pinned luck the browser scripts play with.
 - **neighbours.cjs** (173 lines): What the game costs the rest of the machine while it runs next to something else: the Chrome processes' CPU, the busiest threads (above all the GPU process's VizCompositorThread, the display compositor every tab and window shares), and how a neighbouring page playing a video keeps its frames.
-- **pacing.cjs** (103 lines): The pacing pins (the owner's rule before any retune of the game's numbers: the game must pace as it did): the balance bot plays the whole game and its pace is held against the figures kept in scripts/pacing/pins.json.
+- **pacing.cjs** (124 lines): The pacing pins (the owner's rule before any retune of the game's numbers: the game must pace as it did): the balance bot plays the whole game and its pace is held against the figures kept in scripts/pacing/pins.json.
 - **pacing.ts** (79 lines): The pacing pins' measuring side, for scripts/pacing.cjs: the balance bot plays the first set, the hunt to the final boss and the blood towers, and each is reduced to the few figures the pins hold (hours and levels).
-  - Exports: `pace`, `CLASS_IDS`
+  - Exports: `pace`, `CLASS_IDS`, `SET_ONE_ORDER`, `SET_TWO_ORDER`
   - Types: `PaceJob`, `PaceFigures`
 - **package-room-overview.py** (52 lines): Lay out exact source-rendered still pairs; no art retouching or grading.
 - **package-room-review-pdf.py** (335 lines): Package native source-rendered room stills into a room-by-room approval PDF.

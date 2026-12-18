@@ -43,7 +43,7 @@ function gather(into, kind, jobs, results) {
 
 async function main() {
   const { load } = require('./lib.cjs');
-  const { CLASS_IDS } = await load(MODULE);
+  const { CLASS_IDS, SET_ONE_ORDER, SET_TWO_ORDER } = await load(MODULE);
   const set = tuningSet();
   const classes = opt('class', CLASS_IDS.join(',')).split(',');
   const offset = +opt('offset', 0);
@@ -55,6 +55,26 @@ async function main() {
   // only the Blood Moon feels: set one and the hunt are then not played, and only set two's pins are checked).
   const wins = opt('wins', null);
   const moons = (won) => won.flatMap((w) => seeds(+opt('moons', 6)).map((seed) => ({ kind: 'moon', classId: w.classId, seed, set, save: w.save })));
+  const record = flag('record');
+  if (classes.some((id) => !CLASS_IDS.includes(id)) || new Set(classes).size !== classes.length) throw new Error('Choose distinct, known classes.');
+  if (!['', 'one', 'hunt'].includes(only) || (wins && only)) throw new Error('Choose --only one, --only hunt or --wins by itself.');
+  if (record && (wins || only || classes.length !== CLASS_IDS.length)) throw new Error('Recording requires every class and every stage. Use --json for a partial run.');
+
+  const figures = (ids) => ids.flatMap((id) => [id + ' hours', id + ' level']);
+  const required = {
+    one: [...figures(SET_ONE_ORDER), 'set one total'],
+    hunt: figures(['hunt']),
+    moon: [...figures(SET_TWO_ORDER), 'set two total'],
+  };
+  const kinds = wins ? ['moon'] : only === 'one' ? ['one'] : only === 'hunt' ? ['one', 'hunt'] : Object.keys(required);
+  function checkCoverage(data) {
+    for (const id of classes) for (const kind of kinds) for (const key of required[kind]) {
+      const pin = data[id]?.[key];
+      if (pin?.kind !== kind || !Number.isFinite(pin.at) || pin.at <= 0) throw new Error('Missing or invalid pacing pin for ' + id + ' ' + key);
+    }
+  }
+  const pins = record ? null : JSON.parse(fs.readFileSync(PINS, 'utf8'));
+  if (pins) checkCoverage(pins);
   if (wins) {
     const moon = moons(JSON.parse(fs.readFileSync(wins, 'utf8')).filter((w) => classes.includes(w.classId)));
     gather(now, 'moon', moon, await playAll(__filename, moon, 'set two'));
@@ -75,7 +95,8 @@ async function main() {
     }
   }
 
-  if (flag('record')) {
+  if (record) {
+    checkCoverage(now);
     fs.mkdirSync(fromRoot('scripts', 'pacing'), { recursive: true });
     fs.writeFileSync(PINS, `${JSON.stringify(now, null, 1)}\n`);
     console.log(`Pins written to ${PINS}.`);
@@ -83,7 +104,6 @@ async function main() {
   }
   const json = opt('json', null);
   if (json) fs.writeFileSync(json, JSON.stringify(now, null, 1));
-  const pins = JSON.parse(fs.readFileSync(PINS, 'utf8'));
   const rows = [];
   let broken = 0;
   for (const classId of classes)
@@ -97,6 +117,7 @@ async function main() {
       if (!ok) broken++;
       rows.push([classId, k, pin.at, got ? got.at : 'not reached', got ? `${moved >= 0 ? '+' : ''}${(moved * 100).toFixed(1)}%` : '-', `±${band * 100}%`, ok ? 'ok' : 'BROKEN']);
     }
+  if (!rows.length) throw new Error('No pacing pins were checked.');
   console.log(table(['Class', 'Figure', 'Pin', 'Now', 'Moved', 'May move', ''], rows));
   console.log(broken ? `\n${broken} pins broken.` : `\nAll ${rows.length} pins hold.`);
   if (broken) process.exit(1);
