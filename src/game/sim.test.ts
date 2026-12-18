@@ -327,6 +327,9 @@ describe('a climb the game closed on', () => {
       expect(save.classId).toBe(g.save.classId);
       expect(resumeClimb(atGate(), underway)).toBe(false);
     }
+    for (const bad of [{ floor: undefined }, { room: undefined }, { room: '0' }, { towerId: 'constructor' }]) {
+      expect(migrateSave({ ...g.save, underway: { ...note, ...bad } })!.underway).toBeUndefined();
+    }
     expect(migrateSave({ ...g.save, underway: note })!.underway).toEqual(note);
   });
 
