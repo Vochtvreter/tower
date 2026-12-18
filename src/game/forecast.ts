@@ -3,8 +3,8 @@
  * (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
  */
 
-import { CLASS_SKILLS, GEAR_LINES, T_GATE, TOWERS, TOWER_ORDER } from './data';
-import { beginClimb, enterTower, hero, imagine, pactPowers, runDepth, statsAt, step, stonePowers, totalRooms, xpEarned } from './sim';
+import { CLASS_SKILLS, GEAR_LINES, POTION_IDS, isSummit, T_GATE, TOWERS, TOWER_ORDER } from './data';
+import { moonRisen, potionCover, potionPowers, towerPay, beginClimb, enterTower, hero, imagine, pactPowers, runDepth, statsAt, step, stonePowers, totalRooms, xpEarned } from './sim';
 import type { Upgrade } from './sim';
 import type { Build, Character, Game, Save } from './types';
 import { PIECES, POINT_IDS } from './types';
@@ -116,17 +116,17 @@ function climbSeed(n: number): number {
   return Math.imul(n + 1, 0x9e3779b1) >>> 0;
 }
 
-/**
- * Identifies everything about a climber that changes a forecast. Experience
- * is left out on purpose so the forecast does not need redoing after every kill.
- * The Pentagram counts by what it does (`stonePowers`, `pactPowers`), not by its
- * `rev`: a stone dropped into the pouch changes no climb and must not restart one.
- */
+/** Key the effects of the build, excluding banked XP and stones still in the pouch. */
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
-  // Points and gear are listed in a fixed order so the same build always gives the same key.
-  // Skills (the alterations learned) and their ranks are the climber's own, not the build's.
-  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0), ...pentaKey(c)]);
+  const hunt = !!c.hunt?.[towerId];
+  const perks = hunt || isSummit(towerId) || TOWERS[towerId]?.moon ? c.perks : null;
+  const moon = moonRisen(c) ? c.moonFrom ?? 0 : null;
+  // Refresh near expiry without restarting a worker job on every frame.
+  const a = c.alchemy;
+  const coverage = POTION_IDS.filter(id => (a?.active[id] ?? 0) > 0).map(id => [id, Math.ceil(potionCover(c, id) / 30)]);
+  const effects = [towerPay(c, towerId), hunt, perks, moon, potionPowers(c), coverage, a?.boons];
+  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0), ...pentaKey(c), ...effects]);
 }
 
 /** What the climber's board and bound pact do in a fight, or nothing before the Pentagram. */
