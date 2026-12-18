@@ -3,7 +3,7 @@
  * meditation over it) and lays the settings window and notices on top.
  */
 
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { bloodMoon } from '../game/sim';
 import { installMoonScenery } from './scenery/install';
 import { game, ui, useGame } from '../store';
@@ -72,8 +72,38 @@ function useLayout(dock: boolean): Layout {
   return useMemo(() => computeLayout(size.w, size.h, dock), [size, dock]);
 }
 
+/** Keep keyboard navigation inside the topmost dialog, including notices with a single button. */
+function useModalFocus(layer: string | null) {
+  useLayoutEffect(() => {
+    if (!layer) return;
+    const dialog = document.querySelector<HTMLElement>(layer);
+    if (!dialog) return;
+    const controls = () => Array.from(dialog.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], [tabindex]'))
+      .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0);
+    if (!dialog.contains(document.activeElement)) controls()[0]?.focus();
+    const cycle = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const items = controls();
+      const first = items[0];
+      const last = items.at(-1);
+      if (!dialog.contains(document.activeElement) || document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    };
+    document.addEventListener('keydown', cycle, true);
+    return () => {
+      document.removeEventListener('keydown', cycle, true);
+      if (layer === '.settings' && !ui.settingsOpen && !ui.notice) {
+        document.querySelector<HTMLElement>('button[aria-label="Settings"]')?.focus();
+      }
+    };
+  }, [layer]);
+}
+
 export function App() {
   useGame();
+  useModalFocus(ui.notice ? '.notice' : ui.settingsOpen ? '.settings' : null);
   let screen = ui.screen;
   if (!game.save.classId || !game.run) screen = 'class';
   // The dock stands beside every screen of a game underway; the class select has the window to itself.
@@ -89,23 +119,27 @@ export function App() {
       {dock && <Dock off={covered || ui.settingsOpen || !!ui.notice} />}
       <div class={`viewport ${layout.portrait ? 'portrait' : ''} ${layout.side ? 'side' : ''} ${game.save.classId && bloodMoon(game) ? 'blood-moon' : ''}`} style={css({ left: layout.dockW * layout.scale, width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px`, '--stage-h': `${layout.stageH}px`, '--scale': String(layout.scale) })}>
         <ErrorBoundary>
-          {screen === 'class' && <ClassSelect />}
-          {screen === 'towers' && <TowerSelect />}
-          {screen === 'main' && (
-            // While meditating, the game underneath is out of reach and out of sight, and not redrawn.
-            <div class={`main-wrap ${covered ? 'behind' : ''}`} inert={covered}>
-              <Hold hold={covered}>
-                <MainScreen />
-              </Hold>
-            </div>
-          )}
-          {screen === 'main' && ui.meditation && <MeditationScreen />}
-          {screen === 'main' && ui.faceoff && <FaceOff />}
-          {screen === 'main' && ui.bloodMoon && <BloodMoon />}
-          {screen === 'main' && ui.ending && <MoonWane />}
-          {screen !== 'main' && <SettingsButton label />}
+          <div style="display: contents" inert={ui.settingsOpen || !!ui.notice}>
+            {screen === 'class' && <ClassSelect />}
+            {screen === 'towers' && <TowerSelect />}
+            {screen === 'main' && (
+              // While meditating, the game underneath is out of reach and out of sight, and not redrawn.
+              <div class={`main-wrap ${covered ? 'behind' : ''}`} inert={covered}>
+                <Hold hold={covered}>
+                  <MainScreen />
+                </Hold>
+              </div>
+            )}
+            {screen === 'main' && ui.meditation && <MeditationScreen />}
+            {screen === 'main' && ui.faceoff && <FaceOff />}
+            {screen === 'main' && ui.bloodMoon && <BloodMoon />}
+            {screen === 'main' && ui.ending && <MoonWane />}
+            {screen !== 'main' && <SettingsButton label />}
+          </div>
           {/* Tips and toasts sit over every screen, not in the main screen, which is hidden while meditating (ux T1). */}
-          <SettingsWindow />
+          <div style="display: contents" inert={!!ui.notice}>
+            <SettingsWindow />
+          </div>
           <Tooltip />
           <Toast />
         </ErrorBoundary>
