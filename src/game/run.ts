@@ -724,7 +724,7 @@ export function resumeClimb(g: Game, note: Underway): boolean {
   const run = g.run;
   const tower = TOWERS[note.towerId];
   if (!run || run.phase !== 'gate' || run.towerId !== note.towerId || !tower || isAttempt(run)) return false;
-  if (!(note.floor >= 0 && note.floor < tower.floors.length && note.room >= 0 && note.room < tower.floors[note.floor].rooms.length)) return false;
+  if (!Number.isInteger(note.floor) || !Number.isInteger(note.room) || !tower.floors[note.floor]?.rooms[note.room]) return false;
   Object.assign(run, {
     floor: note.floor,
     room: note.room,
