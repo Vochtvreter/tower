@@ -988,6 +988,16 @@ describe('drops', () => {
     expect(k.run!.log.some((l) => l.text === `Drops ${ELITE_COMMONS} ${MAT_NAME[common]} · ${e.name}`)).toBe(true);
   });
 
+  it('keeps fractional pack kills toward the next rare across reloads', () => {
+    const g = fighting();
+    const c = hero(g);
+    c.dry = { wraith: 0.66, bones: 2.4, invalid: Infinity, negative: -1 };
+    c.mats.iron = 2.9;
+    const saved = migrateSave(structuredClone(g.save))!.chars[c.classId];
+    expect(saved.dry).toEqual({ wraith: 0.66, bones: 2.4 });
+    expect(saved.mats.iron).toBe(2);
+  });
+
   it('gives a rare seldom, more often from elites, and always by the kill the pity is due', () => {
     const g = fighting();
     const c = hero(g);

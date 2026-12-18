@@ -152,7 +152,7 @@ function repairCharacter(c: Partial<Character>, classId: ClassId): Character {
   delete old.reforged;
   const counts = (raw: unknown, known: (id: string) => boolean) => Object.fromEntries(Object.entries(isObject(raw) ? raw : {}).filter(([id, n]) => known(id) && count(n, 0) > 0).map(([id, n]) => [id, count(n, 0)]));
   c.mats = counts(c.mats, (id) => !!MAT_NAME[id]);
-  c.dry = counts(c.dry, () => true);
+  c.dry = Object.fromEntries(Object.entries(isObject(c.dry) ? c.dry : {}).filter(([, n]) => typeof n === 'number' && Number.isFinite(n) && n > 0));
   // The Hunt: trophies of kinds this game knows, and each perk's rank within its top.
   c.trophies = counts(c.trophies, (id) => id in TROPHIES);
   const perks = (isObject(c.perks) ? c.perks : {}) as Record<string, unknown>;
