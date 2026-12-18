@@ -415,7 +415,8 @@ you shop.
   three pacts (stuns, slows, a wave over the room, more from the large
   stones and more); one is bound at a time with soul power from kills in
   the blood towers, which also rerolls a pact's figures (the new roll is
-  shown beside the old, and you keep either). Levels past 35 cost three
+  shown beside the old, and you keep either; Auto-reroll rolls until one
+  is better in every figure, up to 100 rolls, and then asks). Levels past 35 cost three
   times the first set's curve, so they come through all five blood towers.
 - **Progress.** Under the build bar, a chart of your last climbs with this
   class in this tower (the last 10, 25, 50 or all of them, up to 200 kept): a
