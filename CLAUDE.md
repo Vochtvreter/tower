@@ -16,6 +16,13 @@ start for the usual jobs. Read it before searching the code. It is made by
 - After adding, removing or renaming a file or an export, run `npm run index`
   and commit `docs/code-index.md` with the change.
 
+## Skills
+
+`.claude/skills/` holds the project's skills (validate, merge and deploy;
+design mockups; balance checks; UI sweeps; playtest loops; stage saves), and
+`AGENTS.md` lists them with a line each for agents that do not load skills by
+themselves. Keep the two in step when a skill is added or renamed.
+
 ## Structure
 
 How the code is layered, and the patterns to follow when adding to it (a
