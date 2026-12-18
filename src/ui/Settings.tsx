@@ -1,6 +1,7 @@
 /** The settings window and the buttons that open it. */
 
 import { useLayoutEffect, useState } from 'preact/hooks';
+import { applyGraphicsMode, graphicsMode } from '../graphics';
 import { parseSave } from '../persist';
 import type { Settings } from '../settings';
 import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, saveNow, setSetting, settings, storedSaveText, tipProps, ui, usageLogText } from '../store';
@@ -38,6 +39,28 @@ function Choice<K extends keyof Settings>({ id, title, hint, options }: ChoicePr
             {option.label}
           </button>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** Compare the partial art pass during play, alongside the other view settings. */
+function Graphics() {
+  const selected = graphicsMode();
+  return (
+    <div class="setting">
+      <div class="setting-text" tabIndex={0} {...tipProps('Graphics', 'Original pixel scenery or painted Spire stone with crisp pixel characters. Both use the optimized renderer. Switch at any time.')}>
+        <h2 id="setting-graphics">Graphics</h2>
+      </div>
+      <div class="setting-actions">
+        <div class="seg" role="group" aria-labelledby="setting-graphics">
+          {(['original', 'refined'] as const).map((mode) => (
+            <button type="button" key={mode} class={selected === mode ? 'on' : ''} aria-pressed={selected === mode} onClick={() => applyGraphicsMode(mode)}>
+              {mode === 'original' ? 'Original' : 'Enhanced'}
+            </button>
+          ))}
+        </div>
+        <a class="link" href="./study.html" target="_blank" rel="noopener" aria-label="Graphics study (opens in a new tab)">Graphics study</a>
       </div>
     </div>
   );
@@ -203,7 +226,7 @@ export function SettingsButton({ label }: { label?: boolean }) {
         ? tipProps('Settings', `${CLASSES[joined].name} has joined: Settings › Change class.`)
         : label
           ? {}
-          : tipProps('Settings', 'Sound, music, the view a climb starts in, motion, usage data, and copying or loading your progress.'))}
+          : tipProps('Settings', 'Graphics, sound, music, the view a climb starts in, motion, usage data, and copying or loading your progress.'))}
     >
       {joined && <i class="upg-dot" aria-hidden="true" />}
       <Sprite name="cog" size={label ? 16 : 20} />
@@ -235,6 +258,7 @@ export function SettingsWindow() {
         {/* A climber who has joined puts the Climber row first, where its marked Change class is seen (playtest Blood Moon
             round 2: on a phone it sat under the fold and the cog's dot led nowhere). */}
         {newClassWaiting(game.save) && <Climber />}
+        <Graphics />
         <Choice
           id="sound"
           title="Sound effects"

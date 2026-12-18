@@ -24,6 +24,7 @@ import {
   roomFloor,
   roomWall,
   roomWallDark,
+  setStoneRefinement,
   shingleTile,
 } from './pieces';
 import { MOON_TOWERS, moonTowerPic } from './moonTowers';
@@ -87,26 +88,51 @@ function sceneryColors(t: SceneryTheme): Record<string, string> {
   return { 'wall-hi': t.map.frame[3], 'wall-lo': t.map.frame[1] };
 }
 
-/** A picture as a PNG data URL, through a canvas. */
-function canvasUrl(p: Pic): string {
+/**
+ * One short-lived canvas for a whole stylesheet. Shared tiles are encoded only
+ * once, and repeated palette colours are decoded once instead of per pixel.
+ * Nothing is retained after the style has its URLs.
+ */
+function paintSceneryCss(build: (toUrl: (p: Pic) => string) => string): string {
   const canvas = document.createElement('canvas');
-  canvas.width = p.w;
-  canvas.height = p.h;
   const ctx = canvas.getContext('2d')!;
-  const img = ctx.createImageData(p.w, p.h);
-  p.px.forEach((c, i) => {
-    if (!c) return;
-    const v = parseInt(c.slice(1, 7), 16);
-    img.data[i * 4] = (v >> 16) & 255;
-    img.data[i * 4 + 1] = (v >> 8) & 255;
-    img.data[i * 4 + 2] = v & 255;
-    img.data[i * 4 + 3] = c.length > 7 ? parseInt(c.slice(7, 9), 16) : 255;
-  });
-  ctx.putImageData(img, 0, 0);
-  const url = canvas.toDataURL('image/png');
-  // iOS counts every canvas against one memory budget; this one is done with.
-  canvas.width = canvas.height = 0;
-  return url;
+  const urls = new Map<string, string>();
+  const colors = new Map<string, number>();
+  const littleEndian = new Uint8Array(new Uint32Array([0x01020304]).buffer)[0] === 4;
+  const toUrl = (p: Pic): string => {
+    // Include dimensions and every cell: two different pictures can never
+    // collide, including clear pixels and colours carrying their own alpha.
+    const key = `${p.w}x${p.h}:${p.px.join(',')}`;
+    const seen = urls.get(key);
+    if (seen) return seen;
+    canvas.width = p.w;
+    canvas.height = p.h;
+    const img = ctx.createImageData(p.w, p.h);
+    const pixels = new Uint32Array(img.data.buffer, img.data.byteOffset, p.w * p.h);
+    for (let i = 0; i < p.px.length; i++) {
+      const c = p.px[i];
+      if (!c) continue;
+      let rgba = colors.get(c);
+      if (rgba === undefined) {
+        const v = parseInt(c.slice(1, 7), 16);
+        const r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
+        const a = c.length > 7 ? parseInt(c.slice(7, 9), 16) : 255;
+        rgba = littleEndian ? r | (g << 8) | (b << 16) | (a << 24) : (r << 24) | (g << 16) | (b << 8) | a;
+        colors.set(c, rgba);
+      }
+      pixels[i] = rgba;
+    }
+    ctx.putImageData(img, 0, 0);
+    const url = canvas.toDataURL('image/png');
+    urls.set(key, url);
+    return url;
+  };
+  try {
+    return build(toUrl);
+  } finally {
+    // iOS counts every canvas against one memory budget; this one is done with.
+    canvas.width = canvas.height = 0;
+  }
 }
 
 /** The stylesheet rules that hand every tower's pictures to the page, one block of variables per theme. */
@@ -171,8 +197,11 @@ export function moonPics(theme: keyof typeof SCENERY): Record<string, Pic> {
  */
 export function moonSceneryCss(toUrl: (p: Pic) => string): string {
   const blocks: string[] = [];
+  const originals = new Map<SceneryTheme, Record<string, Pic>>();
   for (const [theme, t] of Object.entries(SCENERY)) {
-    const vars = Object.entries(sceneryPics(t)).map(([name, p]) => `--sc-${name}: url(${toUrl(moonPic(p))});`);
+    const pics = originals.get(t) ?? sceneryPics(t);
+    originals.set(t, pics);
+    const vars = Object.entries(pics).map(([name, p]) => `--sc-${name}: url(${toUrl(moonPic(p))});`);
     vars.push(...Object.entries(sceneryColors(t)).map(([name, c]) => `--${name}: ${moonStain(c)};`));
     blocks.push(`.theme-${theme}.moonlit { ${vars.join(' ')} }`);
   }
@@ -180,7 +209,9 @@ export function moonSceneryCss(toUrl: (p: Pic) => string): string {
   // (`rebuilt` on the room; a bridge is out under the red sky and stays stained).
   for (const theme of Object.keys(MOON_PICS) as (keyof typeof MOON_PICS)[]) {
     const t = SCENERY[theme];
-    const vars = Object.entries({ ...sceneryPics(t), ...moonPics(theme) }).map(([name, p]) => `--sc-${name}: url(${toUrl(p)});`);
+    // The stained map and rebuilt rooms share these base pictures. moonPic
+    // creates a new pixel array, so the unstained originals are safe to reuse.
+    const vars = Object.entries({ ...originals.get(t), ...moonPics(theme) }).map(([name, p]) => `--sc-${name}: url(${toUrl(p)});`);
     vars.push(...Object.entries(sceneryColors(t)).map(([name, c]) => `--${name}: ${c};`));
     blocks.push(`.room-view.theme-${theme}.moonlit.rebuilt { ${vars.join(' ')} }`);
   }
@@ -194,7 +225,14 @@ export function installMoonScenery() {
   if (typeof document === 'undefined' || document.getElementById('scenery-moon')) return;
   const style = document.createElement('style');
   style.id = 'scenery-moon';
-  style.textContent = moonSceneryCss(canvasUrl);
+  // This partial pass is for ordinary Spire rooms. Keep every moon variant's
+  // original material generation even when the ordinary room pass is active.
+  setStoneRefinement(false);
+  try {
+    style.textContent = paintSceneryCss(moonSceneryCss);
+  } finally {
+    setStoneRefinement(document.documentElement.dataset.graphics !== 'original');
+  }
   document.head.appendChild(style);
 }
 
@@ -203,6 +241,32 @@ export function installScenery() {
   if (typeof document === 'undefined' || document.getElementById('scenery')) return;
   const style = document.createElement('style');
   style.id = 'scenery';
-  style.textContent = sceneryCss(canvasUrl);
+  // Paint both variants once. The live comparison changes CSS variables only;
+  // it never repaints whole rooms or changes the game state on each frame.
+  try {
+    style.textContent = paintSceneryCss((toUrl) => {
+      setStoneRefinement(false);
+      const original = sceneryCss(toUrl);
+      setStoneRefinement(true);
+      const t = SCENERY.spire;
+      // Only these nine pieces differ. Do not regenerate the Spire's props,
+      // map, sky and furniture just to discard them for the comparison rule.
+      const spire: Record<string, Pic> = {
+        wall: roomWall(t),
+        'wall-dark': roomWallDark(t),
+        floor: roomFloor(t),
+        'pillar-l': pillarShaft(t, true),
+        'pillar-r': pillarShaft(t, false),
+        'cap-l': pillarEnd(t, true, true),
+        'cap-r': pillarEnd(t, false, true),
+        'base-l': pillarEnd(t, true, false),
+        'base-r': pillarEnd(t, false, false),
+      };
+      const refined = Object.entries(spire).map(([name, p]) => `--sc-${name}: url(${toUrl(p)});`).join(' ');
+      return `${original}\nhtml[data-graphics='refined'] .room-view.theme-spire:not(.moonlit):not(.type-bridge) { ${refined} }`;
+    });
+  } finally {
+    setStoneRefinement(document.documentElement.dataset.graphics !== 'original');
+  }
   document.head.appendChild(style);
 }

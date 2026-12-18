@@ -5,7 +5,58 @@
  */
 
 import { get, masonry, mirror, mix, pic, put, rect, rng, shadeStone } from './paint';
-import type { Masonry, Pic, Ramp } from './paint';
+import type { Masonry, Pic, Ramp, StoneBox } from './paint';
+
+/** The comparison only changes pictures when they are regenerated, never per frame. */
+let stoneRefinement = true;
+export function setStoneRefinement(enabled: boolean) {
+  stoneRefinement = enabled;
+}
+
+/** Keep this first material pass local to the Crooked Spire's own stonework. */
+const refineSpireStone = (t: SceneryTheme) => stoneRefinement && t.pics === spirePics;
+
+/**
+ * Shallow tooling, a second bevel and broad wear in the face of a dressed block.
+ * The small independent seed leaves the original stone layout, cracks and pits
+ * intact. Detail stays in the material's own five-step ramp rather than adding
+ * speckle or bright marks behind the combatants.
+ */
+function finishSpireStone(p: Pic, b: StoneBox, seed: number) {
+  const { x, y, w, h, ramp } = b;
+  if (w < 7 || h < 5) return;
+  const r = rng(seed + x * 37 + y * 101 + b.row * 11);
+  const [, shadow, base, light, hi] = ramp;
+  const upper = mix(base, light, 0.48);
+  const lower = mix(base, shadow, 0.55);
+  const worn = mix(base, light, 0.2);
+  // Only replace the untouched face; authored pits, cracks and missing corners remain.
+  for (let xx = x + 1; xx < x + w - 2; xx++) {
+    if (get(p, xx, y + 1) === base) put(p, xx, y + 1, upper);
+    if (get(p, xx, y + h - 2) === base) put(p, xx, y + h - 2, lower);
+  }
+  for (let yy = y + 2; yy < y + h - 2; yy++) {
+    if (get(p, x + w - 2, yy) === base) put(p, x + w - 2, yy, lower);
+  }
+  // One calm patch of rubbed stone, with an occasional short chisel groove.
+  const length = Math.min(w - 5, 3 + Math.floor(r() * 6));
+  const left = x + 2 + Math.floor(r() * Math.max(1, w - length - 4));
+  const row = y + 2 + Math.floor(r() * Math.max(1, h - 5));
+  for (let i = 0; i < length; i++) {
+    if (get(p, left + i, row) === base) put(p, left + i, row, worn);
+    if (i > 0 && i < length - 1 && get(p, left + i, row + 1) === base) put(p, left + i, row + 1, worn);
+  }
+  if (r() < 0.28 && get(p, left + 1, row + 1) === worn) {
+    put(p, left + 1, row + 1, shadow);
+    put(p, left + 2, row + 1, mix(shadow, base, 0.55));
+    if (get(p, left + 1, row) === worn) put(p, left + 1, row, light);
+  }
+  // The cut edge catches light in a short run instead of outlining the entire block.
+  if (r() < 0.45) {
+    const edge = x + 3 + Math.floor(r() * Math.max(1, w - 7));
+    for (let i = 0; i < 2; i++) if (get(p, edge + i, y) === light) put(p, edge + i, y, mix(light, hi, 0.38));
+  }
+}
 
 /**
  * The pieces a room and the tower map are built from, painted from a tower's
@@ -68,13 +119,17 @@ export interface SceneryTheme {
 /* ------------------------------------------------------------------ */
 
 export function roomWall(t: SceneryTheme, seed = 11): Pic {
-  return masonry({ ...t.wall, seed, decor: t.decor });
+  return masonry({ ...t.wall, seed, decor: refineSpireStone(t) ? (p, b, r) => {
+    t.decor?.(p, b, r);
+    finishSpireStone(p, b, seed * 97);
+  } : t.decor });
 }
 
 /** The wall again, a step darker: in the shade of a low ceiling or a tower's far side. */
 export function roomWallDark(t: SceneryTheme): Pic {
   const ramp = t.wallDark ?? (t.wall.stone.map((c) => mix(c, '#05040c', 0.35)) as Ramp);
-  return masonry({ ...t.wall, stone: ramp, mortar: mix(t.wall.mortar, '#05040c', 0.3), seed: 23 });
+  return masonry({ ...t.wall, stone: ramp, mortar: mix(t.wall.mortar, '#05040c', 0.3), seed: 23,
+    decor: refineSpireStone(t) ? (p, b) => finishSpireStone(p, b, 23 * 97) : undefined });
 }
 
 /**
@@ -86,6 +141,7 @@ export function roomFloor(t: SceneryTheme): Pic {
   const p = pic(W, 20, t.floor.mortar);
   const r = rng(31);
   const [, , , tl, th] = t.floor.top;
+  const refined = refineSpireStone(t);
   // The lip: the front edge of the slabs, catching the light.
   for (let x = 0; x < W; x++) {
     put(p, x, 0, r() < 0.12 ? tl : t.floor.lip);
@@ -110,6 +166,18 @@ export function roomFloor(t: SceneryTheme): Pic {
     if (r() < 0.4) put(p, x + 1 + Math.floor(r() * (w - 3)), 4 + Math.floor(r() * 2), ramp[1]);
     // An inlaid line along the slab, where the tower has one.
     if (t.floor.inlay) for (let k = 2; k < w - 3; k++) put(p, x + k, 5, k % 2 ? t.floor.inlay : mix(t.floor.inlay, ramp[2], 0.4));
+    if (refined) {
+      // A worn tread across the slab, with a warmer exposed front corner.
+      const soft = mix(ramp[2], ramp[3], 0.45);
+      for (let k = 3; k < w - 4; k++) {
+        if (get(p, x + k, 3) === ramp[2]) put(p, x + k, 3, soft);
+        if (get(p, x + k, 5) === ramp[2]) put(p, x + k, 5, mix(ramp[2], ramp[1], 0.35));
+      }
+      put(p, x + 1, 6, mix(ramp[3], t.wood[3], 0.12));
+      put(p, x + 2, 6, ramp[2]);
+      put(p, x + w - 2, 5, ramp[0]);
+      put(p, x + w - 3, 5, ramp[1]);
+    }
     x += w;
   }
   // The slabs' front edge, then the face of the floor in a course of blocks.
@@ -119,7 +187,21 @@ export function roomFloor(t: SceneryTheme): Pic {
   while (x < W + 6) {
     const w = 18 + Math.floor(r() * 3) * 6;
     const ramp = t.floor.face.map((c) => mix(c, '#05040c', r() * 0.12)) as Ramp;
-    shadeStone(p, { x, y: 8, w: w - 1, h: 11, ramp, row: 0 }, r, face);
+    const block = { x, y: 8, w: w - 1, h: 11, ramp, row: 0 };
+    shadeStone(p, block, r, face);
+    if (refined) {
+      finishSpireStone(p, block, 1301);
+      // Keep damp seams low on the foundation, away from the readable fighting plane.
+      const weather = rng(x * 13 + 1907);
+      if (weather() < 0.32) {
+        const start = x + 2 + Math.floor(weather() * Math.max(1, w - 7));
+        const moss = mix(t.ground.grass[2], ramp[1], 0.55);
+        put(p, start, 18, moss);
+        put(p, start + 1, 18, moss);
+        put(p, start + 1, 17, mix(moss, ramp[2], 0.4));
+        put(p, start + 2, 18, mix(moss, ramp[0], 0.4));
+      }
+    }
     x += w;
   }
   // The lowest row sinks into the dark.
@@ -169,6 +251,22 @@ export function pillarShaft(t: SceneryTheme, litRight: boolean): Pic {
   put(p, 4, 6, shadow);
   put(p, 4, 5, light);
   put(p, 7, 10, base);
+  if (refineSpireStone(t)) {
+    // Narrow cut flutes turn the shaft into dressed stone without changing its silhouette.
+    for (let y = 2; y < 14; y++) {
+      put(p, 3, y, mix(shadow, base, 0.45));
+      put(p, 4, y, mix(base, light, 0.18));
+      if (y < 12) put(p, 6, y, mix(base, light, 0.6));
+    }
+    rect(p, 2, 13, 6, 1, shadow);
+    rect(p, 3, 14, 5, 1, base);
+    put(p, 7, 2, mix(hi, t.wood[4], 0.1));
+    put(p, 7, 3, mix(light, t.wood[3], 0.08));
+    // A single chipped shoulder interrupts the repeated highlight.
+    put(p, 7, 9, shadow);
+    put(p, 6, 9, base);
+    put(p, 7, 8, light);
+  }
   return litRight ? p : mirror(p);
 }
 
@@ -194,6 +292,14 @@ export function pillarEnd(t: SceneryTheme, litRight: boolean, top: boolean): Pic
     band(3, 0, base, hi);
     band(4, 0, shadow, base);
     band(5, 0, deep, shadow);
+  }
+  if (refineSpireStone(t)) {
+    // A small recess between mouldings, and a warm catch on the exposed upper arris.
+    put(p, 4, top ? 2 : 1, deep);
+    put(p, 5, top ? 3 : 2, mix(base, light, 0.4));
+    put(p, 7, top ? 0 : 3, mix(hi, t.wood[4], 0.12));
+    put(p, 8, top ? 1 : 4, mix(light, hi, 0.3));
+    put(p, 1, top ? 1 : 4, shadow);
   }
   return litRight ? p : mirror(p);
 }

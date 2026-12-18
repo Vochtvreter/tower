@@ -11,9 +11,11 @@ export default defineConfig({
   plugins: [preact()],
   build: {
     rolldownOptions: {
-      // The game, and the dials page (every tuning number; `?dials` on the game's address goes there).
+      // The game, its graphics study, and the dials page (every tuning number).
       input: {
         index: 'index.html',
+        play: 'play.html',
+        study: 'study.html',
         dials: 'dials.html',
       },
     },

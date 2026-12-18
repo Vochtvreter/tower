@@ -169,6 +169,13 @@ export interface ArtBox {
 
 const boxes = new Map<string, ArtBox>();
 
+/** Release painted variants when the review switches its source art. */
+export function clearBitmapCache() {
+  for (const canvas of cache.values()) canvas.width = canvas.height = 0;
+  cache.clear();
+  boxes.clear();
+}
+
 export function artBox(name: string): ArtBox {
   let b = boxes.get(name);
   if (!b) {
@@ -257,6 +264,33 @@ export function baked(key: string, w: number, h: number, paint: (g: CanvasRender
     remember(key, b);
   }
   return b;
+}
+
+/** A cached image's crop in the original, uncropped image's pixel coordinates. */
+export interface BakedRegion {
+  img: Bitmap;
+  x: number;
+  y: number;
+}
+const regions = new WeakMap<Bitmap, BakedRegion>();
+
+/**
+ * Bake only a measured part of an image. Measuring happens on a cache miss,
+ * never in an ordinary frame. The crop follows the image's cache lifetime,
+ * so a graphics switch or eviction cannot leave stale geometry behind.
+ */
+export function bakedRegion(key: string, measure: () => ArtBox, paint: (g: CanvasRenderingContext2D, box: ArtBox) => void): BakedRegion {
+  let b = cached(key);
+  if (!b) {
+    const box = measure();
+    b = document.createElement('canvas');
+    b.width = box.w;
+    b.height = box.h;
+    paint(b.getContext('2d')!, box);
+    regions.set(b, { img: b, x: box.x, y: box.y });
+    remember(key, b);
+  }
+  return regions.get(b)!;
 }
 
 /** A sprite painted at `cell` image pixels per art pixel, in a tone; `ink` stands in for `currentColor`. */
