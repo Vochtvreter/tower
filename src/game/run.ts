@@ -648,7 +648,7 @@ export function onwardTower(g: Game): string | null {
 }
 
 /** Whether this climber has set out before, in any tower. */
-function climbedBefore(c: Character): boolean {
+export function climbedBefore(c: Character): boolean {
   return Object.values(c.towers).some((p) => p.best > 0);
 }
 
