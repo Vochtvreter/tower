@@ -1,0 +1,2049 @@
+{
+  "schema": 1,
+  "status": "approved",
+  "approvedOn": "2026-12-18",
+  "timezone": "Europe/Brussels",
+  "authority": "Explicit project-owner instruction in this conversation",
+  "instruction": "I approve all rooms. make a pull request and prepare the next round of graphics updates",
+  "reviewUrl": "https://tower-all-rooms-review.leaflessbluebird32.chatgpt.site/",
+  "approvedVisualCandidate": "all-rooms-05d1202882823e8900c3",
+  "postReviewSourceCandidate": "all-rooms-74abb60794fd4688c12d",
+  "postReviewChange": "Runtime imports in room-review-data.ts and room-scene.tsx now use the public game/data facade. The imported values, artwork, CSS, room data, and renderer are unchanged. Other CI/documentation cleanup is outside the visual fingerprint.",
+  "baselineCommit": "2a633bc82074ed37cc3b327ba8e29fb82223e657",
+  "roomCount": 254,
+  "scope": "All 254 rooms in the reviewed candidate, including all twelve places. Future graphics passes require their own review.",
+  "rooms": [
+    {
+      "id": "crooked-f01-r01",
+      "place": "The Crooked Spire",
+      "name": "The Gate",
+      "status": "approved",
+      "beforeSha256": "7e8766ccc89d4428b0158f48734e38fe3006cb767f227a37901a677e432e1d5a",
+      "afterSha256": "7e8766ccc89d4428b0158f48734e38fe3006cb767f227a37901a677e432e1d5a"
+    },
+    {
+      "id": "crooked-f01-r02",
+      "place": "The Crooked Spire",
+      "name": "Entry Passage",
+      "status": "approved",
+      "beforeSha256": "63b8ada8aa45deef64995b7348b1b6545b17c43d97ecd0fb5697d8c4c7c0a510",
+      "afterSha256": "63b8ada8aa45deef64995b7348b1b6545b17c43d97ecd0fb5697d8c4c7c0a510"
+    },
+    {
+      "id": "crooked-f01-r03",
+      "place": "The Crooked Spire",
+      "name": "Guard Room",
+      "status": "approved",
+      "beforeSha256": "0cd13bb09432f21a41b72a8a2e1f0e79857a68390d25e6e1b206f366a1db512e",
+      "afterSha256": "0cd13bb09432f21a41b72a8a2e1f0e79857a68390d25e6e1b206f366a1db512e"
+    },
+    {
+      "id": "crooked-f02-r01",
+      "place": "The Crooked Spire",
+      "name": "Barracks",
+      "status": "approved",
+      "beforeSha256": "f726974183e287e1784e78ff6894efdc9f0dfa2c7b1c55e571cd958ae8877292",
+      "afterSha256": "f726974183e287e1784e78ff6894efdc9f0dfa2c7b1c55e571cd958ae8877292"
+    },
+    {
+      "id": "crooked-f02-r02",
+      "place": "The Crooked Spire",
+      "name": "Low Passage",
+      "status": "approved",
+      "beforeSha256": "97bc6a6a6dc1ddcc2ef411f6a9432a47ef1792ffc3789184375ad3e1b224f22a",
+      "afterSha256": "97bc6a6a6dc1ddcc2ef411f6a9432a47ef1792ffc3789184375ad3e1b224f22a"
+    },
+    {
+      "id": "crooked-f02-r03",
+      "place": "The Crooked Spire",
+      "name": "Armory",
+      "status": "approved",
+      "beforeSha256": "48e7125575a725296ae596b3375608021179c866c0b32e2e2c4b910077cb87f4",
+      "afterSha256": "48e7125575a725296ae596b3375608021179c866c0b32e2e2c4b910077cb87f4"
+    },
+    {
+      "id": "crooked-f03-r01",
+      "place": "The Crooked Spire",
+      "name": "Mess Hall",
+      "status": "approved",
+      "beforeSha256": "f726974183e287e1784e78ff6894efdc9f0dfa2c7b1c55e571cd958ae8877292",
+      "afterSha256": "f726974183e287e1784e78ff6894efdc9f0dfa2c7b1c55e571cd958ae8877292"
+    },
+    {
+      "id": "crooked-f03-r02",
+      "place": "The Crooked Spire",
+      "name": "Larder",
+      "status": "approved",
+      "beforeSha256": "1c3462c3875e264d7a44e71bf1f38513c36356d65866e2498a04e616a95211b7",
+      "afterSha256": "1c3462c3875e264d7a44e71bf1f38513c36356d65866e2498a04e616a95211b7"
+    },
+    {
+      "id": "crooked-f04-r01",
+      "place": "The Crooked Spire",
+      "name": "Chapel",
+      "status": "approved",
+      "beforeSha256": "a9d809c63b0a87136c58391d4dac85e7cfd825fcb0017180b8b86e4e65239be1",
+      "afterSha256": "a9d809c63b0a87136c58391d4dac85e7cfd825fcb0017180b8b86e4e65239be1"
+    },
+    {
+      "id": "crooked-f04-r02",
+      "place": "The Crooked Spire",
+      "name": "Vestry",
+      "status": "approved",
+      "beforeSha256": "fd8bdb0b0762ef8154d8e5b52638ef9dcce7db017dc51352b3a04519f1553278",
+      "afterSha256": "fd8bdb0b0762ef8154d8e5b52638ef9dcce7db017dc51352b3a04519f1553278"
+    },
+    {
+      "id": "crooked-f05-r01",
+      "place": "The Crooked Spire",
+      "name": "Vault",
+      "status": "approved",
+      "beforeSha256": "1af5044073b5d7c249e515b387d96ebf5084b60167ccf5d7541ac68f5bb1ce1b",
+      "afterSha256": "1af5044073b5d7c249e515b387d96ebf5084b60167ccf5d7541ac68f5bb1ce1b"
+    },
+    {
+      "id": "crooked-f05-r02",
+      "place": "The Crooked Spire",
+      "name": "Great Hall",
+      "status": "approved",
+      "beforeSha256": "ac4e80880aa80a0403c60f4a38b17315bf1b99867cd6c6109276b3a609cc9dbf",
+      "afterSha256": "ac4e80880aa80a0403c60f4a38b17315bf1b99867cd6c6109276b3a609cc9dbf"
+    },
+    {
+      "id": "crooked-f06-r01",
+      "place": "The Crooked Spire",
+      "name": "Library",
+      "status": "approved",
+      "beforeSha256": "bbb8a2c154f4b00adfefd77f14069bf70915080dd595bab838a649229845bff4",
+      "afterSha256": "bbb8a2c154f4b00adfefd77f14069bf70915080dd595bab838a649229845bff4"
+    },
+    {
+      "id": "crooked-f06-r02",
+      "place": "The Crooked Spire",
+      "name": "Reading Room",
+      "status": "approved",
+      "beforeSha256": "cc19532fac98caf00d22ecbfa391436b482540bf6472f14405e3ce0eea8c686b",
+      "afterSha256": "cc19532fac98caf00d22ecbfa391436b482540bf6472f14405e3ce0eea8c686b"
+    },
+    {
+      "id": "crooked-f07-r01",
+      "place": "The Crooked Spire",
+      "name": "Bone Gallery",
+      "status": "approved",
+      "beforeSha256": "8e7332409d89868a9cf8fbc2729cc409ed82533f13015d43549152743cd051a4",
+      "afterSha256": "8e7332409d89868a9cf8fbc2729cc409ed82533f13015d43549152743cd051a4"
+    },
+    {
+      "id": "crooked-f07-r02",
+      "place": "The Crooked Spire",
+      "name": "Ossuary",
+      "status": "approved",
+      "beforeSha256": "50b9045b3f09f1d0f64803738a7fa032d9b25c8fb0f8bb766b8cef27d4407a79",
+      "afterSha256": "50b9045b3f09f1d0f64803738a7fa032d9b25c8fb0f8bb766b8cef27d4407a79"
+    },
+    {
+      "id": "crooked-f08-r01",
+      "place": "The Crooked Spire",
+      "name": "The Narrows",
+      "status": "approved",
+      "beforeSha256": "fe9ff4c46d5f40cf17440aa88b45f3066b60eb86eba76a9cf78b1e033a649245",
+      "afterSha256": "fe9ff4c46d5f40cf17440aa88b45f3066b60eb86eba76a9cf78b1e033a649245"
+    },
+    {
+      "id": "crooked-f09-r01",
+      "place": "The Crooked Spire",
+      "name": "Overlook",
+      "status": "approved",
+      "beforeSha256": "1ba78d0d7c6707efae59e3e9d25bc38939d816255e9801055e957f5fcd51e664",
+      "afterSha256": "1ba78d0d7c6707efae59e3e9d25bc38939d816255e9801055e957f5fcd51e664"
+    },
+    {
+      "id": "crooked-f09-r02",
+      "place": "The Crooked Spire",
+      "name": "Wind Hall",
+      "status": "approved",
+      "beforeSha256": "b06b6e0588308d115c853c3d9091218c62ee0b23995f6dd0022c46229167d692",
+      "afterSha256": "b06b6e0588308d115c853c3d9091218c62ee0b23995f6dd0022c46229167d692"
+    },
+    {
+      "id": "crooked-f10-r01",
+      "place": "The Crooked Spire",
+      "name": "Clockworks",
+      "status": "approved",
+      "beforeSha256": "d386150f6a3430fcda2435adac85206dc913aae76e6793336bf928104f171c79",
+      "afterSha256": "d386150f6a3430fcda2435adac85206dc913aae76e6793336bf928104f171c79"
+    },
+    {
+      "id": "crooked-f10-r02",
+      "place": "The Crooked Spire",
+      "name": "Gear Loft",
+      "status": "approved",
+      "beforeSha256": "aff53151185bdf590619669da97b4d278acdfbe57a0a0d6ec5966bd53ae99d40",
+      "afterSha256": "aff53151185bdf590619669da97b4d278acdfbe57a0a0d6ec5966bd53ae99d40"
+    },
+    {
+      "id": "crooked-f11-r01",
+      "place": "The Crooked Spire",
+      "name": "Antechamber",
+      "status": "approved",
+      "beforeSha256": "2a5df96bc865f69f9f011bfde19ce70ee1c95d2bab0bf4d9b30216564c661438",
+      "afterSha256": "2a5df96bc865f69f9f011bfde19ce70ee1c95d2bab0bf4d9b30216564c661438"
+    },
+    {
+      "id": "crooked-f12-r01",
+      "place": "The Crooked Spire",
+      "name": "The Belfry",
+      "status": "approved",
+      "beforeSha256": "904a79cf7dd8f459da15b3a4c30fe350ccd4e05289e49ae56503102c9818ad90",
+      "afterSha256": "904a79cf7dd8f459da15b3a4c30fe350ccd4e05289e49ae56503102c9818ad90"
+    },
+    {
+      "id": "fangs-f01-r01",
+      "place": "The Twin Fangs",
+      "name": "The Gate",
+      "status": "approved",
+      "beforeSha256": "83f0794010aaae122eb99cd7202bc8433e21dcf7ff666a010efbd8614d28291f",
+      "afterSha256": "b9ce3155341a08f5d3ac9f967accd2ca4f9ba07d4516ce4776abc30d8c032acc"
+    },
+    {
+      "id": "fangs-f01-r02",
+      "place": "The Twin Fangs",
+      "name": "Root Hall",
+      "status": "approved",
+      "beforeSha256": "b0c2e2dba0bdde1b41071e9326d12224ea4ad2b440a16ac215d04666b1df8a65",
+      "afterSha256": "034b72e40c10f9a7985edcce5f2d7e80c9debb269365dbd5fbd0b5d58c54ecb6"
+    },
+    {
+      "id": "fangs-f01-r03",
+      "place": "The Twin Fangs",
+      "name": "East Cellar",
+      "status": "approved",
+      "beforeSha256": "ea2a5fe619cce95ec443de603961a8436819ebcbf5da59ac626c48cd13d02125",
+      "afterSha256": "8db2580e69c7559556c51c707d304d472c277683d5fdad3ecc04fb963d779db1"
+    },
+    {
+      "id": "fangs-f02-r01",
+      "place": "The Twin Fangs",
+      "name": "Fang Stair",
+      "status": "approved",
+      "beforeSha256": "bc041ac642e6c3d138aabf492aa39c9b97c45d4a892a47b455dcfa50c96d0279",
+      "afterSha256": "128f8e2120ff5e799bc67e80833b4e5f75d32070f3f67a33798acf0961f18936"
+    },
+    {
+      "id": "fangs-f02-r02",
+      "place": "The Twin Fangs",
+      "name": "Rookery",
+      "status": "approved",
+      "beforeSha256": "4ad82055d0436e747d739665d997bc8f2609a2b9e29344b26d164a5fa4a27fae",
+      "afterSha256": "551c65f48122de598f8a7e9680271873fcbb314f34c266265ef5d8c596dcb7eb"
+    },
+    {
+      "id": "fangs-f03-r01",
+      "place": "The Twin Fangs",
+      "name": "Web Loft",
+      "status": "approved",
+      "beforeSha256": "3757877148ebf4d7091a0d3b6d098276de5155d6a57b2c6ff0b18bd7c74ea1fd",
+      "afterSha256": "b90bd3602dfa7a3b0b54f41eb93566e94ec69d73a6b85ee16280924a3e1791a6"
+    },
+    {
+      "id": "fangs-f03-r02",
+      "place": "The Twin Fangs",
+      "name": "Silk Hoard",
+      "status": "approved",
+      "beforeSha256": "e58d7eec636ba3078831e495ecd96af688425e566aac08cb5241bc1bd0ff2238",
+      "afterSha256": "35c0b0f681aa878c50c86dbb97d7c562f95b75cdfb920b34516546b1431892ee"
+    },
+    {
+      "id": "fangs-f04-r01",
+      "place": "The Twin Fangs",
+      "name": "East Landing",
+      "status": "approved",
+      "beforeSha256": "3f4d74781baa49713edc4517532457de77e776b1f16ff46c91a3951cd6699b52",
+      "afterSha256": "80c11a98eb9235605eb3beb46972c280479b0a158159150174331176f764fdd6"
+    },
+    {
+      "id": "fangs-f04-r02",
+      "place": "The Twin Fangs",
+      "name": "Low Bridge",
+      "status": "approved",
+      "beforeSha256": "9ff12957f02c7363928989f6222901d78fdd29092e6d4c25970200c0a9dfe42e",
+      "afterSha256": "509077a91802c1b023d594a3d67107473b91a76bef543ea5512f79dbd618654e"
+    },
+    {
+      "id": "fangs-f04-r03",
+      "place": "The Twin Fangs",
+      "name": "West Landing",
+      "status": "approved",
+      "beforeSha256": "645873cce619877ae7b781b2a8fd75b622332b539d1c1932cdc849ab91c44275",
+      "afterSha256": "c780a7aad9878ea1bc6a9e0d5d43deebf7ac7a5c656b60631afdddb502cf2c89"
+    },
+    {
+      "id": "fangs-f05-r01",
+      "place": "The Twin Fangs",
+      "name": "Hatchery",
+      "status": "approved",
+      "beforeSha256": "fe7523015ee60d30212d7681cbd2e10bb68a3e7a99c499a0621ec5b6bf255809",
+      "afterSha256": "e890402370e3cfe8f0f5560765de36a6981f5b663b28e1629c74fc84e5aefe45"
+    },
+    {
+      "id": "fangs-f05-r02",
+      "place": "The Twin Fangs",
+      "name": "Shed Skins",
+      "status": "approved",
+      "beforeSha256": "337c80d43f3ce70592ac5aed1853935e74ab0ee5fd7f28ca848c4781d1eff1f9",
+      "afterSha256": "91ea75da1003ea3bec4717d2fba912f7b4376fa672f44dd9237f401b40dcf1cf"
+    },
+    {
+      "id": "fangs-f06-r01",
+      "place": "The Twin Fangs",
+      "name": "Statue Row",
+      "status": "approved",
+      "beforeSha256": "e00cc467a1726a70fbcefe11ea541c7d9e414d305f21d99e797179d717b28f5b",
+      "afterSha256": "9ea190f766eef2804c86a23c1b6afba24207ccc0bfc16dfca4919000c9bd07f4"
+    },
+    {
+      "id": "fangs-f06-r02",
+      "place": "The Twin Fangs",
+      "name": "Sculptor Cell",
+      "status": "approved",
+      "beforeSha256": "d43a8b7fac243753f65d5f2a52ee59877796dc1c2ef67c157e719118a5509db6",
+      "afterSha256": "aac59f31e48e71ed1db869131e691b4963bd9dc621088f10f979a2697548f503"
+    },
+    {
+      "id": "fangs-f07-r01",
+      "place": "The Twin Fangs",
+      "name": "The Pinch",
+      "status": "approved",
+      "beforeSha256": "d4ba02eb4a1e1b12089310c4a4accdc0079601273a83435875da7d9b8be73a5c",
+      "afterSha256": "08fb4b19f42051de2f11434a7239e415ecae2a11e811c29d40895d4628141463"
+    },
+    {
+      "id": "fangs-f08-r01",
+      "place": "The Twin Fangs",
+      "name": "Venom Still",
+      "status": "approved",
+      "beforeSha256": "a6f97e3d16047b8eeb062569c7de2810622efe8728b68f78e96c20b8437169d2",
+      "afterSha256": "b60f84af367d5744babdb53ba28b8b1276062186891e8b03d193b637354653a9"
+    },
+    {
+      "id": "fangs-f08-r02",
+      "place": "The Twin Fangs",
+      "name": "Antidote Store",
+      "status": "approved",
+      "beforeSha256": "0f1654b485f1d1f199f68f0e000f30fb2120ba100982e37e0588283dd3612574",
+      "afterSha256": "6373b9dff9b7439a8491486703148b31f5c7a9f4ffbf092a4d309bdc0f5fca28"
+    },
+    {
+      "id": "fangs-f09-r01",
+      "place": "The Twin Fangs",
+      "name": "West Landing",
+      "status": "approved",
+      "beforeSha256": "5529aebf681b2f745ff3315bf58e6fcf8a7a706aa490a1a4cade177b7c48224c",
+      "afterSha256": "eb0b265412eaf5af22abca69ef42a39353d1843acea44f6a76376b50cd6bb82c"
+    },
+    {
+      "id": "fangs-f09-r02",
+      "place": "The Twin Fangs",
+      "name": "High Bridge",
+      "status": "approved",
+      "beforeSha256": "60eb7173da16632c391488bef2efc30676ab67766d1a51497033f2d8049bacf2",
+      "afterSha256": "75628f7ec75168317ce9bab05557bf1e502747c8f405e480b5566bdbdc281eb1"
+    },
+    {
+      "id": "fangs-f09-r03",
+      "place": "The Twin Fangs",
+      "name": "East Landing",
+      "status": "approved",
+      "beforeSha256": "793501266400a6ea1ab09225888c9db39ec20e0b70fba5f9f7e53fc750129478",
+      "afterSha256": "7720450d97c987b9b8b2302e8b9aa0cfb70cb53b67b4c30514e8d74ac7400a98"
+    },
+    {
+      "id": "fangs-f10-r01",
+      "place": "The Twin Fangs",
+      "name": "Perch",
+      "status": "approved",
+      "beforeSha256": "5529aebf681b2f745ff3315bf58e6fcf8a7a706aa490a1a4cade177b7c48224c",
+      "afterSha256": "eb0b265412eaf5af22abca69ef42a39353d1843acea44f6a76376b50cd6bb82c"
+    },
+    {
+      "id": "fangs-f10-r02",
+      "place": "The Twin Fangs",
+      "name": "Brood Hall",
+      "status": "approved",
+      "beforeSha256": "6393209d9d7bbda1a90b44e88284a5a69867725b87fb5b4602c1f9e3d957a09a",
+      "afterSha256": "28559fd2041189a7d494420c00ddafd9df01ce007fcb5e65bbf1ac3f87bccbd7"
+    },
+    {
+      "id": "fangs-f11-r01",
+      "place": "The Twin Fangs",
+      "name": "Fang Root",
+      "status": "approved",
+      "beforeSha256": "30708cf7024c30fef7fc16a02cb835a6b1388656ccfe107556cac67161553ed6",
+      "afterSha256": "255d593b6069ed89bfc2241ff92e89cc6aa0a0d8a1328faeb744a839c0dccdd9"
+    },
+    {
+      "id": "fangs-f12-r01",
+      "place": "The Twin Fangs",
+      "name": "The Point",
+      "status": "approved",
+      "beforeSha256": "d5b049566971dc765aeb3e4f736ec4ac79c26aa59f76e2b2aac5f5674665ac20",
+      "afterSha256": "54566c2e49985ab86c75bb522115709787c227e9443b756544cbbe1adabec0c0"
+    },
+    {
+      "id": "beacon-f01-r01",
+      "place": "The Drowned Beacon",
+      "name": "The Gate",
+      "status": "approved",
+      "beforeSha256": "5ceb234801e3288e191faad42bd6631a4b0ad86178394354ce865831738ab626",
+      "afterSha256": "396c264e2e4f138dd3578385641f8bc6481e40f89718ed9f4ef9e7342e1450c2"
+    },
+    {
+      "id": "beacon-f01-r02",
+      "place": "The Drowned Beacon",
+      "name": "Jetty",
+      "status": "approved",
+      "beforeSha256": "a345df685522e735dc31624ce08a9dba64e489936beb6de4afc0e11697fff4b5",
+      "afterSha256": "27c2a94efd4c682b8e0eb99efde6b8012bc7a8cd9ee36fea45970184a2295e5b"
+    },
+    {
+      "id": "beacon-f01-r03",
+      "place": "The Drowned Beacon",
+      "name": "Boathouse",
+      "status": "approved",
+      "beforeSha256": "1443246e4178ee8e912e41790cc7f6144f33a592a3e8acb0b9ac60fa2f167f98",
+      "afterSha256": "315f0a5f96a8dffbfb84f65ef986972b896161ba304ca7b8c6e8d34e29b213d0"
+    },
+    {
+      "id": "beacon-f01-r04",
+      "place": "The Drowned Beacon",
+      "name": "Net Loft",
+      "status": "approved",
+      "beforeSha256": "4adcee81b98c798b92a0ffd2030180d3ad4ecf5456f3d4be71c865658ed2b802",
+      "afterSha256": "0f9645cf373bf1753ee13473bad7436cd575ad352ef47b5b6859a50b08d222d5"
+    },
+    {
+      "id": "beacon-f02-r01",
+      "place": "The Drowned Beacon",
+      "name": "Tide Pools",
+      "status": "approved",
+      "beforeSha256": "a88f69abb392fd45d8b0e1713d25ca29e17bc12ae4bcb58d27fbc6f367ea2131",
+      "afterSha256": "a53d36d2eceb1e542ba3d28bdd47a3cae928a8fd4c436d8fb424a4a0d063897e"
+    },
+    {
+      "id": "beacon-f02-r02",
+      "place": "The Drowned Beacon",
+      "name": "Flooded Hall",
+      "status": "approved",
+      "beforeSha256": "b920bd1a0182a48d5259d0443485a68cd96d28d32a655e32a6f88cddd269e7c6",
+      "afterSha256": "f12e92cb2f87c3b8b36d9e34fd2ffa882c7ad51a573b602979093919028970d9"
+    },
+    {
+      "id": "beacon-f02-r03",
+      "place": "The Drowned Beacon",
+      "name": "Cistern",
+      "status": "approved",
+      "beforeSha256": "38ddd44467f35afcde151933f38fc81eace3c1178e656f063e4b17c2715f67d6",
+      "afterSha256": "d661484199f28017b4774199f25cfd6af6e6cf18c0943d8b2cd19422eac4318e"
+    },
+    {
+      "id": "beacon-f03-r01",
+      "place": "The Drowned Beacon",
+      "name": "Salt Store",
+      "status": "approved",
+      "beforeSha256": "d7b66beda1fce88a20d9580a5f91023a5f5e3fbdd9acb30690d293a9672de6ef",
+      "afterSha256": "0cdd395b15eadcc4fcb62307ab518f597e946f94aecf3b30f11d9c7c7d0c8b15"
+    },
+    {
+      "id": "beacon-f03-r02",
+      "place": "The Drowned Beacon",
+      "name": "Bilge Stair",
+      "status": "approved",
+      "beforeSha256": "61264d43dd24f04566ece55bc488134e8f23c90d97b4788783372f40c5d1314f",
+      "afterSha256": "3d0b376a79a9d27ce2414ebe6fe10a7dc05d02f406bb2cec42abd6609412fc72"
+    },
+    {
+      "id": "beacon-f04-r01",
+      "place": "The Drowned Beacon",
+      "name": "Oil Room",
+      "status": "approved",
+      "beforeSha256": "6700dfca6006c1ad4c29ca5675dbc91f17ae78b9c61f362a68241e92db66f44a",
+      "afterSha256": "1c8c48d09ceb799a2a92a87a3e099e081e6d1a184b3b4f03ac8275711f70686b"
+    },
+    {
+      "id": "beacon-f04-r02",
+      "place": "The Drowned Beacon",
+      "name": "Wick Store",
+      "status": "approved",
+      "beforeSha256": "cc088a2fd0ad3bdf4babf6be14d65ae96b0a3009ae6feae4860d77c3c3203f72",
+      "afterSha256": "3c4092448ccab3d320a91ea1fd089f2d5bb4b502e471bc8ad58d0e21ec36b859"
+    },
+    {
+      "id": "beacon-f05-r01",
+      "place": "The Drowned Beacon",
+      "name": "Spiral Stair",
+      "status": "approved",
+      "beforeSha256": "4ba8c58167c2d3b073ea6717cc749f22b99c859da42f400a02354fd8bd4bede4",
+      "afterSha256": "993c35f24ea1e35addb2c3b5bc7cba434eeeda204fa11123b52add5efa7cf4b0"
+    },
+    {
+      "id": "beacon-f05-r02",
+      "place": "The Drowned Beacon",
+      "name": "Barnacle Hall",
+      "status": "approved",
+      "beforeSha256": "106dd058887da69fde5e28e3a20d1ba2b132afe8acc1e4a5c073ef9457a2106b",
+      "afterSha256": "61af24962e48bb5f60901c163756c0761fdc95b69a650b263f76a9ccc4cc4380"
+    },
+    {
+      "id": "beacon-f06-r01",
+      "place": "The Drowned Beacon",
+      "name": "Drowned Chapel",
+      "status": "approved",
+      "beforeSha256": "8030344ad587a8bc498422d87e928c7bd6895ed252260e1d6c3a31c83c0b1ec8",
+      "afterSha256": "7d69fbc6addd1ce00fae2a7d300c50b4b54b5a82b36ec5428a45346f4604120b"
+    },
+    {
+      "id": "beacon-f06-r02",
+      "place": "The Drowned Beacon",
+      "name": "Bell Buoy",
+      "status": "approved",
+      "beforeSha256": "1c7aa091f205a021060ed163da2eb57edd5df7c2b73fe75ca4a416c551f7e2a6",
+      "afterSha256": "08cf031803c95654d83538632296253346603dd6c12297127e727f3082bbff8d"
+    },
+    {
+      "id": "beacon-f07-r01",
+      "place": "The Drowned Beacon",
+      "name": "Chart Room",
+      "status": "approved",
+      "beforeSha256": "32ebc9dfd6bf98525f17902d568ae5446f3c705c27323c4bb4247bb92e3eb452",
+      "afterSha256": "67039620a7b83e03acfd722081adf91acf2e7ca66383ebc22efccbe8833173d0"
+    },
+    {
+      "id": "beacon-f07-r02",
+      "place": "The Drowned Beacon",
+      "name": "Logbook Hall",
+      "status": "approved",
+      "beforeSha256": "aa5781d70c77becea2a3bbfaea896919324c448e65b83b0c799f7403d8694340",
+      "afterSha256": "ebce5ef3f34f821a70aecb7b4ebded6188834b068d29fd9117c3a0c1ed6874a1"
+    },
+    {
+      "id": "beacon-f08-r01",
+      "place": "The Drowned Beacon",
+      "name": "The Undertow",
+      "status": "approved",
+      "beforeSha256": "0582b7a7de06ec43df67d973eff70d6e161f358c6137f4c973c2c09ec9b960f7",
+      "afterSha256": "c6f7259fab99df4ceb7cb5f2491b5f19439067b15b1a7bd39088f01cc91f564f"
+    },
+    {
+      "id": "beacon-f09-r01",
+      "place": "The Drowned Beacon",
+      "name": "Lens Store",
+      "status": "approved",
+      "beforeSha256": "04a90e0bb705813bf42d0803b40addb76c0ce3e47bbfc39fd275d8564f713038",
+      "afterSha256": "bb66f1779591d56d1b08bf4e451876443b18002aa38e23c00ce6247f41299ca9"
+    },
+    {
+      "id": "beacon-f09-r02",
+      "place": "The Drowned Beacon",
+      "name": "Weather Room",
+      "status": "approved",
+      "beforeSha256": "c23cc5739c814dcac44ba10568f029b2384b036f10a32029cee8212373c3311f",
+      "afterSha256": "b3be5c95ad3575c9b37a632bd65918e08b32a623a855177c6958f815afcf3219"
+    },
+    {
+      "id": "beacon-f10-r01",
+      "place": "The Drowned Beacon",
+      "name": "East Gallery",
+      "status": "approved",
+      "beforeSha256": "f76aee021cdd0ba89e54d3ec91c7745c5ea9abcf98f4d7778ec77eaee6f15dfc",
+      "afterSha256": "ccae85875737028c47dfeee32ea0faadb8d02df73b90db5449a298cec2c14c47"
+    },
+    {
+      "id": "beacon-f10-r02",
+      "place": "The Drowned Beacon",
+      "name": "Storm Walk",
+      "status": "approved",
+      "beforeSha256": "a345df685522e735dc31624ce08a9dba64e489936beb6de4afc0e11697fff4b5",
+      "afterSha256": "27c2a94efd4c682b8e0eb99efde6b8012bc7a8cd9ee36fea45970184a2295e5b"
+    },
+    {
+      "id": "beacon-f10-r03",
+      "place": "The Drowned Beacon",
+      "name": "West Gallery",
+      "status": "approved",
+      "beforeSha256": "9e35dbfddd0608e39196439485aa1e547618ea8231f93988753d306609bb21d6",
+      "afterSha256": "20291db4c115ff13e8ae9b90724e07ba17037700250691b1fd6b0c947eb85314"
+    },
+    {
+      "id": "beacon-f11-r01",
+      "place": "The Drowned Beacon",
+      "name": "Watch Room",
+      "status": "approved",
+      "beforeSha256": "fa20ba05619cfd57449eaa45d7ba84fc1f41f40cae1357788dca1865270751f1",
+      "afterSha256": "5e98baf4ae2795105bbbe0cdd2c5ff9e6ae2b6bed6d679b161fa26be35f24fcd"
+    },
+    {
+      "id": "beacon-f12-r01",
+      "place": "The Drowned Beacon",
+      "name": "The Lamp",
+      "status": "approved",
+      "beforeSha256": "56ebcbceea22c783a3fac7cbf5226955d208acc560894c0dae92d826665286ab",
+      "afterSha256": "5fd32557e10dd3a17adc3c42f13e153bc85b0d534bfd25a3b3d4f195e733006a"
+    },
+    {
+      "id": "ziggurat-f01-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "The Gate",
+      "status": "approved",
+      "beforeSha256": "589c7a1648b870b07166423819443f428c3a73b5b07b11eafabd99120a83228e",
+      "afterSha256": "013dd07574a4260ddd8f5836dad9f8d5f966c6c390f3caae90b31a12839b1043"
+    },
+    {
+      "id": "ziggurat-f01-r02",
+      "place": "The Hanging Ziggurat",
+      "name": "Tip Shrine",
+      "status": "approved",
+      "beforeSha256": "575cb6fd75bbaacdaa39d7584f4647b3809b02e6aa4426c4e96675454f4720c9",
+      "afterSha256": "4f0d5a0715fd73ebbcf5921ad2f042abb5696d1bf8e9f3e551c1ad6cbfe8d6d6"
+    },
+    {
+      "id": "ziggurat-f02-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "Scarab Pit",
+      "status": "approved",
+      "beforeSha256": "4a0f0aad089d9f5126eeb27c2b988f568c2ea4214b0658a9da123a9a57b14cc2",
+      "afterSha256": "6cc6c512f6caf2af13707c024a236f7d22f9ebcd099cf3e8b87683b4ddc0ad39"
+    },
+    {
+      "id": "ziggurat-f02-r02",
+      "place": "The Hanging Ziggurat",
+      "name": "Dust Stair",
+      "status": "approved",
+      "beforeSha256": "0e8938c0e21bb45c50ee2fcf356bc787d72dda4daaeae98257a70f4ce6476346",
+      "afterSha256": "6f10a000586978742cc38e95dc5ef8e821079756a2062405c73ec9e22399370c"
+    },
+    {
+      "id": "ziggurat-f03-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "Low Vault",
+      "status": "approved",
+      "beforeSha256": "444b1c7f8889b0c482829b26277ba4bef97b77e0e51a8cdf1daf458d5d60bab1",
+      "afterSha256": "b5f14a8454a5500dcb2bdf69f0ef6fd825f38d71e8f6fdb2d7b585cf45f36c6c"
+    },
+    {
+      "id": "ziggurat-f03-r02",
+      "place": "The Hanging Ziggurat",
+      "name": "Weighing Hall",
+      "status": "approved",
+      "beforeSha256": "4b02cb16b74eda2e33eed38bd96799f662894e22be4eb7f6c2d4f1afe214a437",
+      "afterSha256": "7b937b0f22ce0e1fb0b9bb706edf0c5a8806d0d1effa0611a8c403692ccde73c"
+    },
+    {
+      "id": "ziggurat-f04-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "Embalmers",
+      "status": "approved",
+      "beforeSha256": "fcc40de8e9637446e848ba726c56481a2efcb1aaa4fb8fb47e2230145c71006c",
+      "afterSha256": "003b80e18f7dcc9847e5436a9526522a906527d75d15ade743995077ed5e5ed9"
+    },
+    {
+      "id": "ziggurat-f04-r02",
+      "place": "The Hanging Ziggurat",
+      "name": "Canopic Store",
+      "status": "approved",
+      "beforeSha256": "86d349a5e354a4d812723a53132e171bf1483c498585371a88ade5483edcda0b",
+      "afterSha256": "60753007c64820f8c5acea1dadb0d317b9f54058e85555239f33cda195f34b73"
+    },
+    {
+      "id": "ziggurat-f05-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "Hall of Chains",
+      "status": "approved",
+      "beforeSha256": "b7ccfc9f295221f3e469e9f6c3ee82055b05b8f4c0e45936023153a4bc1d2be1",
+      "afterSha256": "f138af954f3f41595f0df2eddf7274f75c06ec8fb50f8a85c6a658f1728f2966"
+    },
+    {
+      "id": "ziggurat-f05-r02",
+      "place": "The Hanging Ziggurat",
+      "name": "Jade Steps",
+      "status": "approved",
+      "beforeSha256": "6250829195ec3f28ec70e8c2bc90b1eef94c1e8e957e45c19e62359a3ea6faf0",
+      "afterSha256": "73882fd0df44cb5f5bca5a393a5d0cb6eeaf18e04e266f801c15a2ada829a3e4"
+    },
+    {
+      "id": "ziggurat-f06-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "Sun Court",
+      "status": "approved",
+      "beforeSha256": "89ac5cd33327568e9ee33ad6a39b67938d83b43232a02fa3b87c713c529f203e",
+      "afterSha256": "b13026a0a1aac3d1504fc0aa4eed0f2f54c4c4575ab347029871f91b8b918d4e"
+    },
+    {
+      "id": "ziggurat-f06-r02",
+      "place": "The Hanging Ziggurat",
+      "name": "Glyph Hall",
+      "status": "approved",
+      "beforeSha256": "d5bc778291fd1fe8174fd4ca57ed78e4c207af3e67654d2c9516d640b9d01066",
+      "afterSha256": "d25d73fbafacb72dca9bff59fefc5463ff6f035c7288cc864ed7c6f128af6327"
+    },
+    {
+      "id": "ziggurat-f06-r03",
+      "place": "The Hanging Ziggurat",
+      "name": "Priest Cells",
+      "status": "approved",
+      "beforeSha256": "46b581a71dd3736406b307034e67ad7d3a7b580d3a90f67da948e96494cbe40b",
+      "afterSha256": "18d2af0c0d76de4bfb0209ce48ba98c3af88d5e62c4a99efb1c704d1822149bc"
+    },
+    {
+      "id": "ziggurat-f07-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "Mirror Hall",
+      "status": "approved",
+      "beforeSha256": "444b1c7f8889b0c482829b26277ba4bef97b77e0e51a8cdf1daf458d5d60bab1",
+      "afterSha256": "b5f14a8454a5500dcb2bdf69f0ef6fd825f38d71e8f6fdb2d7b585cf45f36c6c"
+    },
+    {
+      "id": "ziggurat-f07-r02",
+      "place": "The Hanging Ziggurat",
+      "name": "Incense Walk",
+      "status": "approved",
+      "beforeSha256": "e4c3a080e9c404441ca7512a4e8d22a842cb0542e205b8992e83dee2040743f6",
+      "afterSha256": "52e1003b54049324bf8641a8eadf6b453629bacf8ecb605ae413229bf6c62c5b"
+    },
+    {
+      "id": "ziggurat-f07-r03",
+      "place": "The Hanging Ziggurat",
+      "name": "Gold Store",
+      "status": "approved",
+      "beforeSha256": "e1f04fc18adf0a5b7ce300b23f95795a70940c7e80aff5d7712276f06aad27b6",
+      "afterSha256": "268b4c1d39110904564050a1f7eed8082732ce425217d60ba20a485434c546fc"
+    },
+    {
+      "id": "ziggurat-f08-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "The Weighing",
+      "status": "approved",
+      "beforeSha256": "a89167bd00a4889f34d1c2b692b2b6a1960a018a8146ccef3c646caa62e428b8",
+      "afterSha256": "3d0c5a5ea1770dd2fe5df9f80b46f2d6e2a4fd4af837f0af5a87b4196dd1779e"
+    },
+    {
+      "id": "ziggurat-f09-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "Star Chart",
+      "status": "approved",
+      "beforeSha256": "6fd8cf723dc0f485766435c8c75f1a3b10f63497df9ab58c0c8b91db93947716",
+      "afterSha256": "3e37b8c97c27183f712250d5472f29a59a3e02dddec446c35036573523d0c485"
+    },
+    {
+      "id": "ziggurat-f09-r02",
+      "place": "The Hanging Ziggurat",
+      "name": "Lamp Hall",
+      "status": "approved",
+      "beforeSha256": "1ed81258eca68a21ecf666fd19d6ed71cfdcbeb7975c1b874074fec80adc31fd",
+      "afterSha256": "8ca6c1be500e7b122f7bdc4fb132448362c36c92d5fd5bb4044344e95a2289c0"
+    },
+    {
+      "id": "ziggurat-f10-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "Sky Court",
+      "status": "approved",
+      "beforeSha256": "9db4afa7466ced27cc81a21019d67db1a44c6059493fb6caec0d6462876b4ec2",
+      "afterSha256": "e30f6b5870590afaa24c1cd57221c843aff070773bdcf85f8708348e574854e6"
+    },
+    {
+      "id": "ziggurat-f10-r02",
+      "place": "The Hanging Ziggurat",
+      "name": "Chain Bridge",
+      "status": "approved",
+      "beforeSha256": "1f8e67e5c7abd8e8fdb07aa59da015f461e6923ea4d98f0db584c7eb3b098368",
+      "afterSha256": "5554e272226a768944613bdeb3134976946b9667b7e2174140f5cf231ca0e363"
+    },
+    {
+      "id": "ziggurat-f10-r03",
+      "place": "The Hanging Ziggurat",
+      "name": "Throne Walk",
+      "status": "approved",
+      "beforeSha256": "4a0f0aad089d9f5126eeb27c2b988f568c2ea4214b0658a9da123a9a57b14cc2",
+      "afterSha256": "6cc6c512f6caf2af13707c024a236f7d22f9ebcd099cf3e8b87683b4ddc0ad39"
+    },
+    {
+      "id": "ziggurat-f10-r04",
+      "place": "The Hanging Ziggurat",
+      "name": "Hanging Garden",
+      "status": "approved",
+      "beforeSha256": "ca660d5090e72640d48a4097d31c71c119bda8389c4ca4dc366e65705737b45a",
+      "afterSha256": "8ea77f4b3de9c62bb8db488f3bcd048ab155ed4032e6c2293fe91635102a3c95"
+    },
+    {
+      "id": "ziggurat-f11-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "Antechamber",
+      "status": "approved",
+      "beforeSha256": "cc9e4641ba1b91c5144c661684ce9ab14d77b584f9021957efcb9f06ecd1306b",
+      "afterSha256": "3c4379b30699dad10d956b96bfeb407788ff858e8fceb222e5e66ff17895b067"
+    },
+    {
+      "id": "ziggurat-f12-r01",
+      "place": "The Hanging Ziggurat",
+      "name": "The Sun Throne",
+      "status": "approved",
+      "beforeSha256": "008fdb43c1c902b13563d72c3f864b2122386e4fb518f51ac3d4dd0a6577ceb6",
+      "afterSha256": "c8ef104249c191292c83757370526c08683cb8bed5cec72d0e77a606236c94ce"
+    },
+    {
+      "id": "needle-f01-r01",
+      "place": "The Starless Needle",
+      "name": "The Gate",
+      "status": "approved",
+      "beforeSha256": "7e1091b15a5c67f8bfff43813179340410fa518c169faf2e8365d10de63e3312",
+      "afterSha256": "2f70b13c544befc9e55b00848a3cbe36e75bdd25431636e063543109ed6ea37e"
+    },
+    {
+      "id": "needle-f01-r02",
+      "place": "The Starless Needle",
+      "name": "Starwalk",
+      "status": "approved",
+      "beforeSha256": "fc62527b6fd267f8facbf95d6d60e195eec975c93e97881edc8aba9a21d9c2bc",
+      "afterSha256": "6f6a40f110166487868e6d1edc84ab4d5ef1b60b3a627ac6d423a155412a4096"
+    },
+    {
+      "id": "needle-f01-r03",
+      "place": "The Starless Needle",
+      "name": "Needle Foot",
+      "status": "approved",
+      "beforeSha256": "25377d23aa17a9b9e6e4f7b4cc2040a25e8877e0db3cae92a23e61ff780e8633",
+      "afterSha256": "6248913a89562cf015063b72b841a3c57d872336db9dfa6bc0d4942b540e09ec"
+    },
+    {
+      "id": "needle-f02-r01",
+      "place": "The Starless Needle",
+      "name": "Glass Stair",
+      "status": "approved",
+      "beforeSha256": "aa91cb91510ad796af387da3dd91ee5194a5ff5cbfc456e850b748cada3ecc99",
+      "afterSha256": "4d0ce4aa0ef7ff86808ec93a0396b17b9b92ac3e063dba42b99e0eebc9118dbb"
+    },
+    {
+      "id": "needle-f02-r02",
+      "place": "The Starless Needle",
+      "name": "Echo Cell",
+      "status": "approved",
+      "beforeSha256": "25d27e2d617a5fc5c0243d694148dff9c0a6cfe9ef685e8ac62a665308e5c5a8",
+      "afterSha256": "4fed7ac382ee1d1b66d4dcf0341b186add66b311d01b1e440dd1ca5403e7f57e"
+    },
+    {
+      "id": "needle-f03-r01",
+      "place": "The Starless Needle",
+      "name": "Prism Hall",
+      "status": "approved",
+      "beforeSha256": "c759db432d08514d955efdad15d2cffbc4a783343fc73a50f0d883caadebf81b",
+      "afterSha256": "04d4ab4de8026df53910898030d67d20e970f4dfde5f27b119a8de1202bc4e87"
+    },
+    {
+      "id": "needle-f03-r02",
+      "place": "The Starless Needle",
+      "name": "East Span",
+      "status": "approved",
+      "beforeSha256": "1455e52d7b1e60be2d36bc0a911708884ea0a1aaf2f89d57567372136ffbe9ba",
+      "afterSha256": "ab98c9638d8d6c64c42f21baa663f2b994440b3c7429f798d6e9cc3202efd677"
+    },
+    {
+      "id": "needle-f03-r03",
+      "place": "The Starless Needle",
+      "name": "Shard Isle",
+      "status": "approved",
+      "beforeSha256": "cec4afa637c71de723d60d8c9ed773b17489555145dbce0f49987a975207321b",
+      "afterSha256": "8cde88c20400381af996b463560bafafb2ec90799afbe42dcd7dcfe24466bf20"
+    },
+    {
+      "id": "needle-f04-r01",
+      "place": "The Starless Needle",
+      "name": "Isle Crown",
+      "status": "approved",
+      "beforeSha256": "8fe5c3d5a6f123ad2712f917e7fcceb6c68520fb6372559943664f215e602de2",
+      "afterSha256": "49a6b79a09fb806633dce9fd6365b6b45c33182e5c45f7a0d9c423717c56bf92"
+    },
+    {
+      "id": "needle-f04-r02",
+      "place": "The Starless Needle",
+      "name": "High Span",
+      "status": "approved",
+      "beforeSha256": "1455e52d7b1e60be2d36bc0a911708884ea0a1aaf2f89d57567372136ffbe9ba",
+      "afterSha256": "ab98c9638d8d6c64c42f21baa663f2b994440b3c7429f798d6e9cc3202efd677"
+    },
+    {
+      "id": "needle-f04-r03",
+      "place": "The Starless Needle",
+      "name": "Hollow Hall",
+      "status": "approved",
+      "beforeSha256": "6ca66106c5fc88bbaf5d6abd4bebbbbcc838b404e5e2a7f10596df867bc851c8",
+      "afterSha256": "f2ecada1e7d2048c36a2a3a3f7b698185572df2063df1f655aab01fa7ea1dc0a"
+    },
+    {
+      "id": "needle-f05-r01",
+      "place": "The Starless Needle",
+      "name": "Black Choir",
+      "status": "approved",
+      "beforeSha256": "f0d19cb7fe62be8f6c2b4c3bec52a201fb83b3b466ecf93344488cbee4f89942",
+      "afterSha256": "3705e8f19cd1dda823b38bc1d5f73a5138bc2785dcdca3a30e6d8fa6b27450f3"
+    },
+    {
+      "id": "needle-f05-r02",
+      "place": "The Starless Needle",
+      "name": "Lens Cell",
+      "status": "approved",
+      "beforeSha256": "7cf483ed47c4617f9e550e33ae5d6b027567814708dc191659c79987f6480446",
+      "afterSha256": "0604e20898d4605745aa6dac092a56ba08a38942dd610ec14c4aae4e6960965c"
+    },
+    {
+      "id": "needle-f06-r01",
+      "place": "The Starless Needle",
+      "name": "Orrery",
+      "status": "approved",
+      "beforeSha256": "aa91cb91510ad796af387da3dd91ee5194a5ff5cbfc456e850b748cada3ecc99",
+      "afterSha256": "4d0ce4aa0ef7ff86808ec93a0396b17b9b92ac3e063dba42b99e0eebc9118dbb"
+    },
+    {
+      "id": "needle-f06-r02",
+      "place": "The Starless Needle",
+      "name": "West Span",
+      "status": "approved",
+      "beforeSha256": "1455e52d7b1e60be2d36bc0a911708884ea0a1aaf2f89d57567372136ffbe9ba",
+      "afterSha256": "ab98c9638d8d6c64c42f21baa663f2b994440b3c7429f798d6e9cc3202efd677"
+    },
+    {
+      "id": "needle-f06-r03",
+      "place": "The Starless Needle",
+      "name": "Comet Isle",
+      "status": "approved",
+      "beforeSha256": "82e93227c08abb7f99495647d8352e7258e3429b0aa17300c021c062d1bd3923",
+      "afterSha256": "bf4a6618cf90d50195658500039820d77e2ae9d34d10580490554c875f0516f7"
+    },
+    {
+      "id": "needle-f07-r01",
+      "place": "The Starless Needle",
+      "name": "Moon Isle",
+      "status": "approved",
+      "beforeSha256": "8c2a09ce3f03f5faf9b3c0f5411e2271f04b32cbc96c39592add48f87df4469e",
+      "afterSha256": "de649d53e2d312f86c9c3f456627e4b82210c26a9fecca2edb089192961e1209"
+    },
+    {
+      "id": "needle-f07-r02",
+      "place": "The Starless Needle",
+      "name": "Low Span",
+      "status": "approved",
+      "beforeSha256": "1455e52d7b1e60be2d36bc0a911708884ea0a1aaf2f89d57567372136ffbe9ba",
+      "afterSha256": "ab98c9638d8d6c64c42f21baa663f2b994440b3c7429f798d6e9cc3202efd677"
+    },
+    {
+      "id": "needle-f07-r03",
+      "place": "The Starless Needle",
+      "name": "Hall of Echoes",
+      "status": "approved",
+      "beforeSha256": "b45a2df7c9bc42fd53a511b988015f69f787aa14feecb76464da10a439e48490",
+      "afterSha256": "e263f94e93697eb4d172010d42b111b4166f484130f3e1daff9397e398afce85"
+    },
+    {
+      "id": "needle-f08-r01",
+      "place": "The Starless Needle",
+      "name": "The Gaze",
+      "status": "approved",
+      "beforeSha256": "3dffb788fe6bea12de010bba812f0efaf1b31278729610702feb7ef0e6060caf",
+      "afterSha256": "c3c490f3c0938ef82f58b505ffd0c243ccaa83dcdda322508bb53ac6629788bf"
+    },
+    {
+      "id": "needle-f09-r01",
+      "place": "The Starless Needle",
+      "name": "Star Vault",
+      "status": "approved",
+      "beforeSha256": "9bdeac1597e86cfb0190c7bb4363d3020f4ba8210d659f95ea3ba32a4d7f0646",
+      "afterSha256": "7e652653fbd0a1b46f05f5f2570b8520ce65a58ef61ff1c82a7022c3b4692831"
+    },
+    {
+      "id": "needle-f09-r02",
+      "place": "The Starless Needle",
+      "name": "Far Span",
+      "status": "approved",
+      "beforeSha256": "1455e52d7b1e60be2d36bc0a911708884ea0a1aaf2f89d57567372136ffbe9ba",
+      "afterSha256": "ab98c9638d8d6c64c42f21baa663f2b994440b3c7429f798d6e9cc3202efd677"
+    },
+    {
+      "id": "needle-f09-r03",
+      "place": "The Starless Needle",
+      "name": "Nova Isle",
+      "status": "approved",
+      "beforeSha256": "6726ab1675f4634b864c35748aff705271f2553305549f1039630acc0309cb26",
+      "afterSha256": "854b0895f9c152ad1d904be9166ab50fd913006772cff11ab39c6816d9d5841d"
+    },
+    {
+      "id": "needle-f10-r01",
+      "place": "The Starless Needle",
+      "name": "Nova Rise",
+      "status": "approved",
+      "beforeSha256": "706c5add7b03c2b5e8029173d9d3c6bdf3c3fd8a5f59dde7c927e5af73f6b858",
+      "afterSha256": "94cc404f1a1c26287863c2899a37cc2272d9c4135675db611350dcf3899a03c0"
+    },
+    {
+      "id": "needle-f10-r02",
+      "place": "The Starless Needle",
+      "name": "Thin Span",
+      "status": "approved",
+      "beforeSha256": "778710f6909db7f571b22a41d2f66f0e2e103aeffeeaaa7b993c26a53e62d419",
+      "afterSha256": "06dae1c6c49a780d5f3a9e7bd51d62faff7832bccf6682c3df7d754ba456b99b"
+    },
+    {
+      "id": "needle-f10-r03",
+      "place": "The Starless Needle",
+      "name": "Needle Eye",
+      "status": "approved",
+      "beforeSha256": "a464ce43032e7624adb42b712377ad890011bd174719f893b9d646970290de8c",
+      "afterSha256": "b72ac869063a10b93666450e03d29f547f716b99644daf57b422fda1e5327fa2"
+    },
+    {
+      "id": "needle-f11-r01",
+      "place": "The Starless Needle",
+      "name": "The Last Hall",
+      "status": "approved",
+      "beforeSha256": "1745feb9231c8a0ad4f9760dd154a0190c76ff929022fc33e1038088886bb98a",
+      "afterSha256": "d4d80a45c3b0c6e631966dc7c82c5dd4ec0a001f5158dfe7e3e50dbbe7f2574b"
+    },
+    {
+      "id": "needle-f12-r01",
+      "place": "The Starless Needle",
+      "name": "The Cage",
+      "status": "approved",
+      "beforeSha256": "619a6e90601b498a77866a9ca9b5ecdb02725c56bbd811ac223d5329052e7006",
+      "afterSha256": "33dbb14263d64e62d9dd6274500bafebec08b0ac34d41e6b5cb34cc88f1d45be"
+    },
+    {
+      "id": "summit-f01-r01",
+      "place": "The Summit",
+      "name": "The Broken Cage",
+      "status": "approved",
+      "beforeSha256": "77b44820eb8c8c94916b2872c22704c918b308893ebedeb04b254a3b06b1a6f4",
+      "afterSha256": "8196474c7deafbc6e25cbe60145613a18ad04f0b9b13ae3ce55b437f259f30cf"
+    },
+    {
+      "id": "summit-f01-r02",
+      "place": "The Summit",
+      "name": "The Summit",
+      "status": "approved",
+      "beforeSha256": "039e9adcfa658135074c2db3b5716ad8ad1f052f0ab4096659c9f49c6fa42608",
+      "afterSha256": "9fc8717b8acab2bc512c9000e11432ac6d66e13f5044f9fb239b2b3be3ea2593"
+    },
+    {
+      "id": "bloodspire-f01-r01",
+      "place": "The Blood Spire",
+      "name": "The Gate",
+      "status": "approved",
+      "beforeSha256": "75518fc3623e634f736f2414ef3c709ef82e726f6589f1597bb061b6601ba406",
+      "afterSha256": "77387b87b148e9464d14884b89f60c7cf5b31e1353d5613ff86ac9bc66f3249c"
+    },
+    {
+      "id": "bloodspire-f01-r02",
+      "place": "The Blood Spire",
+      "name": "Entry Passage",
+      "status": "approved",
+      "beforeSha256": "04f90c681ac19fad0e669b05ad3895c5f9e663864d597a347ef62873237f1c0a",
+      "afterSha256": "f8385d1c75bb524dff7a2c1f2eede3638ad3edf25d4b9510cb4cb0de4a191abc"
+    },
+    {
+      "id": "bloodspire-f01-r03",
+      "place": "The Blood Spire",
+      "name": "Guard Room",
+      "status": "approved",
+      "beforeSha256": "fc39a267a7f5884cf0705ba37dae162c5484393b774a8f97ced8fecf8199df39",
+      "afterSha256": "99badd0adaf510fce1e9bd6b7938815c2e5eec1a4ec8ac494153913deac47a31"
+    },
+    {
+      "id": "bloodspire-f02-r01",
+      "place": "The Blood Spire",
+      "name": "Barracks",
+      "status": "approved",
+      "beforeSha256": "a9e519697e1946da1edf75a4996f88f8557fc6c3cad4c0248688e872d8b873d2",
+      "afterSha256": "b972361236f123b476fa224e34c8ccca33bfe83fb2eaaddc41a2f20d8a7acd7d"
+    },
+    {
+      "id": "bloodspire-f02-r02",
+      "place": "The Blood Spire",
+      "name": "Low Passage",
+      "status": "approved",
+      "beforeSha256": "b8c74283061bbd6676f029249ced40c472d0a9e9eecad46cd031b50abac1251c",
+      "afterSha256": "20afd6d57b68d1063ff659d37af05b1ccc701c7cb4f64f0ae95be6d8e3bbb1d0"
+    },
+    {
+      "id": "bloodspire-f02-r03",
+      "place": "The Blood Spire",
+      "name": "Armory",
+      "status": "approved",
+      "beforeSha256": "ace2cd7be186cd375da2b8e1fe9526a85e0535d9b8ed3c6c5ba31407be416c49",
+      "afterSha256": "76c1eebf8bd2979d5324dca9ba9af447fafca73f027c665022ad2af71d09074e"
+    },
+    {
+      "id": "bloodspire-f03-r01",
+      "place": "The Blood Spire",
+      "name": "Mess Hall",
+      "status": "approved",
+      "beforeSha256": "a9e519697e1946da1edf75a4996f88f8557fc6c3cad4c0248688e872d8b873d2",
+      "afterSha256": "b972361236f123b476fa224e34c8ccca33bfe83fb2eaaddc41a2f20d8a7acd7d"
+    },
+    {
+      "id": "bloodspire-f03-r02",
+      "place": "The Blood Spire",
+      "name": "Larder",
+      "status": "approved",
+      "beforeSha256": "f3a337eb79f6761d97bdc181ce32be17f53538b7ab2efcd9209d0600a4bfbff1",
+      "afterSha256": "7d8f53551f6d5463dd2b43d5c4cba23dea0c869742892d90074382eae163b352"
+    },
+    {
+      "id": "bloodspire-f04-r01",
+      "place": "The Blood Spire",
+      "name": "Chapel",
+      "status": "approved",
+      "beforeSha256": "a9e519697e1946da1edf75a4996f88f8557fc6c3cad4c0248688e872d8b873d2",
+      "afterSha256": "b972361236f123b476fa224e34c8ccca33bfe83fb2eaaddc41a2f20d8a7acd7d"
+    },
+    {
+      "id": "bloodspire-f04-r02",
+      "place": "The Blood Spire",
+      "name": "Vestry",
+      "status": "approved",
+      "beforeSha256": "7013ac8843de4f385a7f706a7c640e2015933184405086effcac448581b501e1",
+      "afterSha256": "cb209a5f03a674f92f20d4933aadf39d4d82b644c3387f1d738a3a045d3b389f"
+    },
+    {
+      "id": "bloodspire-f05-r01",
+      "place": "The Blood Spire",
+      "name": "Vault",
+      "status": "approved",
+      "beforeSha256": "3f5d164d05cf020f16c3334d1082da1d8cd725b824741a2fe8c8b3dc0447c046",
+      "afterSha256": "8f49b3003f817edeb5d44bf9eb81a7fa11788ac368b9b711d94cb73b5f7a7362"
+    },
+    {
+      "id": "bloodspire-f05-r02",
+      "place": "The Blood Spire",
+      "name": "Great Hall",
+      "status": "approved",
+      "beforeSha256": "d92c1f363ca60e648e1303afc30f37403d615e123cc36b7b4a8c36544b601a34",
+      "afterSha256": "655e993a83c97925bf11a8e7b0300763a8bb6825bc916db03d0bd805e04cacf4"
+    },
+    {
+      "id": "bloodspire-f06-r01",
+      "place": "The Blood Spire",
+      "name": "Library",
+      "status": "approved",
+      "beforeSha256": "f6fb69afa8cd9775205e50fac7e68359cbc054369045a9920c7b06cf8bb270ec",
+      "afterSha256": "7c9ab33496ccf05daa28a81a781cca5d3647b3d767bc56789d2651a7211197a5"
+    },
+    {
+      "id": "bloodspire-f06-r02",
+      "place": "The Blood Spire",
+      "name": "Reading Room",
+      "status": "approved",
+      "beforeSha256": "e84da4a30405a17eb77e8847a8b670c2ebeb923ebbe4914e6f0b317ffb6ffcf3",
+      "afterSha256": "4fe863caca95af874316901640ca66a45a503b5b953406ee2c5d4a540a59ce58"
+    },
+    {
+      "id": "bloodspire-f07-r01",
+      "place": "The Blood Spire",
+      "name": "Bone Gallery",
+      "status": "approved",
+      "beforeSha256": "d67b3a7a7d7a0330f837fa72fc2df15542b65db7a4f3b8c263d5bba8cd93db7b",
+      "afterSha256": "ddd68ac26dade450a48d583929572d7f5065b5b748f9562907d492e1cbb18364"
+    },
+    {
+      "id": "bloodspire-f07-r02",
+      "place": "The Blood Spire",
+      "name": "Ossuary",
+      "status": "approved",
+      "beforeSha256": "a725b03ad5e757702970dd5cbf58c36a30a4353f8e45909fe4a86f98a5509f47",
+      "afterSha256": "b18f7d21777f7504dd9cde0d80c1e2345578e46830a85ae6a3c80b281e9332f8"
+    },
+    {
+      "id": "bloodspire-f08-r01",
+      "place": "The Blood Spire",
+      "name": "The Narrows",
+      "status": "approved",
+      "beforeSha256": "563c65ed7ae5021837307ab3352ff7ee55e4fcb85884e0ad102a0a68f7d2c840",
+      "afterSha256": "6daf8533d51f1301a59d55dd1fe2deefd21335b69b5a2d9758ff8f78f38bc2e9"
+    },
+    {
+      "id": "bloodspire-f09-r01",
+      "place": "The Blood Spire",
+      "name": "Overlook",
+      "status": "approved",
+      "beforeSha256": "2272f313356535948b6e5f71aab02756be9269fe8a464c90ff7b5bb68af001c2",
+      "afterSha256": "f64ce2077cf4f03ab11ec2a87b32c53b987cc7477194e6cbc1a8d9f0bd739dfe"
+    },
+    {
+      "id": "bloodspire-f09-r02",
+      "place": "The Blood Spire",
+      "name": "Wind Hall",
+      "status": "approved",
+      "beforeSha256": "30b55bbf042b7651e52082f01e27f86a4a1b579ae3efbdfb920afe3f5c6b802e",
+      "afterSha256": "20432bf5a7ff64f95190df932915cc3a6fecb42068de59caba8673ba6de0ce9c"
+    },
+    {
+      "id": "bloodspire-f10-r01",
+      "place": "The Blood Spire",
+      "name": "Clockworks",
+      "status": "approved",
+      "beforeSha256": "ba280e348f83f96369a99afaf66b777bb7d4bb3dcbee01a3fefeeeeaeeb04076",
+      "afterSha256": "137d04a8035e1b8596a39360959cb3759c0f09f3e71d33445ec8cdebf4ef24ad"
+    },
+    {
+      "id": "bloodspire-f10-r02",
+      "place": "The Blood Spire",
+      "name": "Gear Loft",
+      "status": "approved",
+      "beforeSha256": "407cd94629a49845dfa5c51a68a0c1d72a03c7f955c27435b557b5e21deb01aa",
+      "afterSha256": "0f6e1441a526c5535a128b892d3a8352bdedd37b83b1c7997d5216a2bd127c21"
+    },
+    {
+      "id": "bloodspire-f11-r01",
+      "place": "The Blood Spire",
+      "name": "Antechamber",
+      "status": "approved",
+      "beforeSha256": "0e22929425c1d872618be3137a6eb249794fd118c7bdbb3800c09be9edff3897",
+      "afterSha256": "4ae9ca8cb433c0be8e6a7553ae189eb19966ea4ced88ea1287efea0cfd4c527c"
+    },
+    {
+      "id": "bloodspire-f12-r01",
+      "place": "The Blood Spire",
+      "name": "The Belfry",
+      "status": "approved",
+      "beforeSha256": "6fea2e0e09f43c2e28ec2a3486dcb06c68a31d385841707a2828f19751a8bcf1",
+      "afterSha256": "9d4db7373e27b53308b2fe6313f47cda62f1c5c6697252817aa39c2371cfb739"
+    },
+    {
+      "id": "bloodfangs-f01-r01",
+      "place": "The Blood Fangs",
+      "name": "The Gate",
+      "status": "approved",
+      "beforeSha256": "bae749bc76fde2b1aa371b737864e3afad5f0a882c72783a3b175ccdad8aa479",
+      "afterSha256": "18f536d649db1fe902160ebb06c822964f3ef1f6d656b10eb19d1310a2388324"
+    },
+    {
+      "id": "bloodfangs-f01-r02",
+      "place": "The Blood Fangs",
+      "name": "Root Hall",
+      "status": "approved",
+      "beforeSha256": "0b76458c107455bf9aad86b5e0a318e8ee9624723b06c731abb6c61451285c4d",
+      "afterSha256": "e9ff1edfa9d03ce64874fca3d7743c235a8e2ebcad5559fdc5d127506d0388ed"
+    },
+    {
+      "id": "bloodfangs-f01-r03",
+      "place": "The Blood Fangs",
+      "name": "East Cellar",
+      "status": "approved",
+      "beforeSha256": "9c20ff071561a6595ade035d1ee3d0365bec526345e8dcc7b272428bfaa5bca5",
+      "afterSha256": "5ed309e87a0df6f6c37f83e52a49f64f051a19be64e259a214d58aedca86ff8c"
+    },
+    {
+      "id": "bloodfangs-f02-r01",
+      "place": "The Blood Fangs",
+      "name": "Fang Stair",
+      "status": "approved",
+      "beforeSha256": "0e6fc7fd499649d9ecf3e7c6b7d63b3868fd7a1ad9e737ec708811b820d5ff3b",
+      "afterSha256": "0d84b709d43e309b1919b781ca1e32489ef55da92222b1042ad5c63a5bf96e8b"
+    },
+    {
+      "id": "bloodfangs-f02-r02",
+      "place": "The Blood Fangs",
+      "name": "Rookery",
+      "status": "approved",
+      "beforeSha256": "e11a5d672ce5c032f9aadf911bebd86412d36c667db6e1921bc6153fa8572d09",
+      "afterSha256": "2a54c9e20c217c26a72ee300e3ed0f1eb54dd222955778245e5f505616bec351"
+    },
+    {
+      "id": "bloodfangs-f03-r01",
+      "place": "The Blood Fangs",
+      "name": "Web Loft",
+      "status": "approved",
+      "beforeSha256": "0e6fc7fd499649d9ecf3e7c6b7d63b3868fd7a1ad9e737ec708811b820d5ff3b",
+      "afterSha256": "0d84b709d43e309b1919b781ca1e32489ef55da92222b1042ad5c63a5bf96e8b"
+    },
+    {
+      "id": "bloodfangs-f03-r02",
+      "place": "The Blood Fangs",
+      "name": "Silk Hoard",
+      "status": "approved",
+      "beforeSha256": "d5868df27ec71f9fb83df50519eb1bbfd735beae4902227b349e75ee4fa77c4c",
+      "afterSha256": "bd8aee3f9283b4225cae32efbbf7ca84165226aac76e0f5a58819bfd608a7b28"
+    },
+    {
+      "id": "bloodfangs-f04-r01",
+      "place": "The Blood Fangs",
+      "name": "East Landing",
+      "status": "approved",
+      "beforeSha256": "7bd3dc2201d5d3ad350a4ecc6eeb7f21ef2a86dcdd631fdadb73b04424b21c65",
+      "afterSha256": "724a3242c660885dda6e5d5003192d674098c9801930db9a69fc27cbf7b0e2c0"
+    },
+    {
+      "id": "bloodfangs-f04-r02",
+      "place": "The Blood Fangs",
+      "name": "Low Bridge",
+      "status": "approved",
+      "beforeSha256": "fb57548046f95b1fdf8058360266b1c5ed583a274b916e466f51de76476ccd67",
+      "afterSha256": "a22ea657e357194485c6460138891bdaf8e216f6a3a22ec8ae8cf509897445f1"
+    },
+    {
+      "id": "bloodfangs-f04-r03",
+      "place": "The Blood Fangs",
+      "name": "West Landing",
+      "status": "approved",
+      "beforeSha256": "4c7fd2976824285df3da7c936622deb6fc46ed76e1167ad0e7971171eae810c3",
+      "afterSha256": "274d9feebf83a5dcd0931b5f367d5ca1fe5eeb8766c3d86b1014d89ad95af5ac"
+    },
+    {
+      "id": "bloodfangs-f05-r01",
+      "place": "The Blood Fangs",
+      "name": "Hatchery",
+      "status": "approved",
+      "beforeSha256": "a42873274c1650b914e9a5b1d31382d0ac1cd65c832f0fa9d9fc9012ebdd809f",
+      "afterSha256": "7a5f223ba62097d969d197345a899ff0c7fe6543ab20efcea6d0994808821146"
+    },
+    {
+      "id": "bloodfangs-f05-r02",
+      "place": "The Blood Fangs",
+      "name": "Shed Skins",
+      "status": "approved",
+      "beforeSha256": "85543c9fec5be4e47b0e012ba5c4ddc88e3cad00b351ef91ad0f8581fd771368",
+      "afterSha256": "5f4d1dbc7e3d1ebefbbcbe31c327885aa97f4c78ea386546a9e7c4023289fc16"
+    },
+    {
+      "id": "bloodfangs-f06-r01",
+      "place": "The Blood Fangs",
+      "name": "Statue Row",
+      "status": "approved",
+      "beforeSha256": "7bd3dc2201d5d3ad350a4ecc6eeb7f21ef2a86dcdd631fdadb73b04424b21c65",
+      "afterSha256": "724a3242c660885dda6e5d5003192d674098c9801930db9a69fc27cbf7b0e2c0"
+    },
+    {
+      "id": "bloodfangs-f06-r02",
+      "place": "The Blood Fangs",
+      "name": "Sculptor Cell",
+      "status": "approved",
+      "beforeSha256": "970fa9b6395c480bdf3ca48ff39770d664cfa2c6555bf7367947466c9b290da6",
+      "afterSha256": "802e0119fe116933d9567dbc1705a9b3cf2ef143e24e6f8684764709104f7c07"
+    },
+    {
+      "id": "bloodfangs-f07-r01",
+      "place": "The Blood Fangs",
+      "name": "The Pinch",
+      "status": "approved",
+      "beforeSha256": "bacf4351f942cbc9d5ed444b605d6acfc117fd4e5c3cc13eb7fd0e1d6a5a1348",
+      "afterSha256": "ee388cffc9e3231f2b0755b63486c41673ba0073c1f538abc7a8dcdbcadabb3a"
+    },
+    {
+      "id": "bloodfangs-f08-r01",
+      "place": "The Blood Fangs",
+      "name": "Venom Still",
+      "status": "approved",
+      "beforeSha256": "e21754e4e1df884de66e32d91523a1e44e60df7d85f5f9b369c495ecf96b0c57",
+      "afterSha256": "ab90346eadca4fc578543d91ccacc07867cf8214294641145c5b30be0bcc7c80"
+    },
+    {
+      "id": "bloodfangs-f08-r02",
+      "place": "The Blood Fangs",
+      "name": "Antidote Store",
+      "status": "approved",
+      "beforeSha256": "4a6e4f54811a21d1056e5feaef9799497cbfd9eb2e96dcc8adeb47adca43348a",
+      "afterSha256": "aa32f8d89b2fb64485d954237babc4408e6ce0d077297d25310d346b1afbb8a3"
+    },
+    {
+      "id": "bloodfangs-f09-r01",
+      "place": "The Blood Fangs",
+      "name": "West Landing",
+      "status": "approved",
+      "beforeSha256": "4a4ed8eefa2f50ddf43c97fe5f41291619d031583c3477f317b9432c62138ba2",
+      "afterSha256": "eb3899204fb8c989f003cad57be58433ed8a6016d6591d7783ddd1477670a09c"
+    },
+    {
+      "id": "bloodfangs-f09-r02",
+      "place": "The Blood Fangs",
+      "name": "High Bridge",
+      "status": "approved",
+      "beforeSha256": "8465a6f78381c04fe85656dfe2296951a1a875d26c2dc5fbe483b48c81bd0384",
+      "afterSha256": "4c7cb6f6726f279bee644c35bc32fab059e5987d0a24e64578687cf4a4e112b9"
+    },
+    {
+      "id": "bloodfangs-f09-r03",
+      "place": "The Blood Fangs",
+      "name": "East Landing",
+      "status": "approved",
+      "beforeSha256": "df1c3b133b9137ccf95e07192605de68578d29e386063054e9b29a36ac5f80a7",
+      "afterSha256": "2b8f16913b66a82895d75c62fc4d6461f694474564b32c5a774990ce1d8a251b"
+    },
+    {
+      "id": "bloodfangs-f10-r01",
+      "place": "The Blood Fangs",
+      "name": "Perch",
+      "status": "approved",
+      "beforeSha256": "574bf6994590083172e09e88478e606f4869f5137aeaf2a15171a7d4f03c1e47",
+      "afterSha256": "af30e908851c3fa5678fef2c0090a93ab44da75ccfe4c9849a152aa6cfd46aa7"
+    },
+    {
+      "id": "bloodfangs-f10-r02",
+      "place": "The Blood Fangs",
+      "name": "Brood Hall",
+      "status": "approved",
+      "beforeSha256": "6bf6b4225d6732c5b1cc5e693148a8e11c6b1fcf80bd585b13d569cccc5a0345",
+      "afterSha256": "383b442d8121953690a456fb517bd8829e5ad045a5ea9176958b04badadb41a3"
+    },
+    {
+      "id": "bloodfangs-f11-r01",
+      "place": "The Blood Fangs",
+      "name": "Fang Root",
+      "status": "approved",
+      "beforeSha256": "101c65adac8919bf9a9c3f3a913dfcea399be6479b6699128b664dab653bd00b",
+      "afterSha256": "7fef8a18fb6b8298c305e58f80ba46d6ce11eca8a3b18fad4b2c071feea9d6f3"
+    },
+    {
+      "id": "bloodfangs-f12-r01",
+      "place": "The Blood Fangs",
+      "name": "The Point",
+      "status": "approved",
+      "beforeSha256": "93baaedb55eb2cd6e04813d67849e59458360101121d00f2b928f9097e532e6a",
+      "afterSha256": "4557e80b31be73ea0ddac520982e8cc2ff3ac5396a3a4e7815e449450bb688af"
+    },
+    {
+      "id": "bloodbeacon-f01-r01",
+      "place": "The Blood Beacon",
+      "name": "The Gate",
+      "status": "approved",
+      "beforeSha256": "daa6395915fdb16b238291f1d2832128fda985e9addedbda357a9c65e3123e44",
+      "afterSha256": "7a16af5f38f2244d6e51eae1f663e6a6540537ee2256931c3d3cdc060ac425b7"
+    },
+    {
+      "id": "bloodbeacon-f01-r02",
+      "place": "The Blood Beacon",
+      "name": "Jetty",
+      "status": "approved",
+      "beforeSha256": "8745b621d20a10a3538210cc9953675dbc1e2f167c7a844b19f7f66dac91b133",
+      "afterSha256": "6a2e7b1d6d1f519d38e9188b86f8b698e19d04e021ebe431266829882cd0e742"
+    },
+    {
+      "id": "bloodbeacon-f01-r03",
+      "place": "The Blood Beacon",
+      "name": "Boathouse",
+      "status": "approved",
+      "beforeSha256": "f8fe29b90850a53c976e7a2a08329158db45dfa5e504ab797c6814cafaad243f",
+      "afterSha256": "fb7d550a98dd4db2b135dd119edd4a89af40bcba8e66a79fd10f86acd59b3570"
+    },
+    {
+      "id": "bloodbeacon-f01-r04",
+      "place": "The Blood Beacon",
+      "name": "Net Loft",
+      "status": "approved",
+      "beforeSha256": "98acb99308e3e1e9c5f536c131fa6fd70a66d58f5f8d9c3b68bf27e4c503470f",
+      "afterSha256": "8def6b2c6b1c16608791787aaae04b17f2c0a0d8c06a65b3d04c520afb3f251a"
+    },
+    {
+      "id": "bloodbeacon-f02-r01",
+      "place": "The Blood Beacon",
+      "name": "Tide Pools",
+      "status": "approved",
+      "beforeSha256": "e3b22feaf75cd28453266fcde58f976bfbc87c43ee1eab22422605f9e8d3c11a",
+      "afterSha256": "088f4fb509e90b12e79abb8b41bbb8b77913928fa89a74d349c5fa74e903da5f"
+    },
+    {
+      "id": "bloodbeacon-f02-r02",
+      "place": "The Blood Beacon",
+      "name": "Flooded Hall",
+      "status": "approved",
+      "beforeSha256": "69d69976696e0fbc64be22a5f96a8462b91df2e20b46bff405ff406565230cce",
+      "afterSha256": "73c7f4b47b4a2bb53b41f9788217ea1e5d07f52094d4532f1ababfc3e5d4f22d"
+    },
+    {
+      "id": "bloodbeacon-f02-r03",
+      "place": "The Blood Beacon",
+      "name": "Cistern",
+      "status": "approved",
+      "beforeSha256": "0934ecef88187a6af04f9c93f10dcde5c566606e5a6c5a84397e6a6cbcdb3022",
+      "afterSha256": "c5038a46c743979cbc28fe558e2ab662e73ce428e2d62661045992d1c8417389"
+    },
+    {
+      "id": "bloodbeacon-f03-r01",
+      "place": "The Blood Beacon",
+      "name": "Salt Store",
+      "status": "approved",
+      "beforeSha256": "de91baa2b09611278aced9d83d969549135544555ea8de15e49b8294482033ad",
+      "afterSha256": "db6f0d98fac5b9620bec5574661f075f491add689a6b14b5aba89494bb47590c"
+    },
+    {
+      "id": "bloodbeacon-f03-r02",
+      "place": "The Blood Beacon",
+      "name": "Bilge Stair",
+      "status": "approved",
+      "beforeSha256": "7812bf6e6016ef3b50719cc2d4b7d7c58b060f794af9fb067503641afa09f25f",
+      "afterSha256": "062e561204102a8cd917192754dd4100d642a82b9707f3df7dd650c245c4e8aa"
+    },
+    {
+      "id": "bloodbeacon-f04-r01",
+      "place": "The Blood Beacon",
+      "name": "Oil Room",
+      "status": "approved",
+      "beforeSha256": "43706fcab746684ca2f1ba6d1f4c9c73687ca3152ccbbfc33f72d22672980469",
+      "afterSha256": "c02d660a1afe1e7b7f0bd72b74de9ddeadab84c87aead4d51a3a581f74e17a17"
+    },
+    {
+      "id": "bloodbeacon-f04-r02",
+      "place": "The Blood Beacon",
+      "name": "Wick Store",
+      "status": "approved",
+      "beforeSha256": "24bbf39ac277da83e8c5380e0d5db13e39736366b29fcdcd8b7b7f1e49d4401f",
+      "afterSha256": "874a46f8b3437e621dd072c28fec5f98ec8fe21664c065ee35e5a449162297ea"
+    },
+    {
+      "id": "bloodbeacon-f05-r01",
+      "place": "The Blood Beacon",
+      "name": "Spiral Stair",
+      "status": "approved",
+      "beforeSha256": "7734b00408b29bb970d500ed3877c0d2cca3fbb228458e90b81c272b77b62c79",
+      "afterSha256": "042fb25b610dd2fe14d12ee458238aee132b4609df526e5b6dcdd71e39977084"
+    },
+    {
+      "id": "bloodbeacon-f05-r02",
+      "place": "The Blood Beacon",
+      "name": "Barnacle Hall",
+      "status": "approved",
+      "beforeSha256": "265a29d736c32e953e631ff88f4d80eb740d3aa3823a17ff8516b5373fad04c2",
+      "afterSha256": "e7251c931c8108c78d7aeb449d5198926b781601167b99578f64d972ee86deb6"
+    },
+    {
+      "id": "bloodbeacon-f06-r01",
+      "place": "The Blood Beacon",
+      "name": "Drowned Chapel",
+      "status": "approved",
+      "beforeSha256": "5899b5cae9f6d8be9fa4ec2a3352635314b21a3d5617818220c3da98993d1003",
+      "afterSha256": "990cfdc94a8f5c76ec73b4e6964907eae8feb1293d4fdf239ee9a8660e7e218a"
+    },
+    {
+      "id": "bloodbeacon-f06-r02",
+      "place": "The Blood Beacon",
+      "name": "Bell Buoy",
+      "status": "approved",
+      "beforeSha256": "767d671d9d408c47a09f667fc89792ef0d5ad0cf4cfb5160ec40ab6a6a49db1c",
+      "afterSha256": "7d4d8b506b320ee905dc9831cae52d16d881cfc7b9d8c0f2af6b2f4137696161"
+    },
+    {
+      "id": "bloodbeacon-f07-r01",
+      "place": "The Blood Beacon",
+      "name": "Chart Room",
+      "status": "approved",
+      "beforeSha256": "5b468a88ff733b46fd6ecbf3868f76dfaebf45edefabee41ef9a58e7c418176a",
+      "afterSha256": "d6cf918e88c795414e0987d6f6b0ce4ef00063ea6277c068580335d138489984"
+    },
+    {
+      "id": "bloodbeacon-f07-r02",
+      "place": "The Blood Beacon",
+      "name": "Logbook Hall",
+      "status": "approved",
+      "beforeSha256": "5f1ef5979c3e52d1eebe96b7ad5ce9f25c0f12cb7cd74e4811073a17d51e90f4",
+      "afterSha256": "ed49b60dddc0897ccc4d7c7be51b3b661eb80154ca3282ca2d7d29e132789b4a"
+    },
+    {
+      "id": "bloodbeacon-f08-r01",
+      "place": "The Blood Beacon",
+      "name": "The Undertow",
+      "status": "approved",
+      "beforeSha256": "3928a47a5fe45a92bd5ac4fb168da6259d342d418a965261d776e8c1d22ff65f",
+      "afterSha256": "36b99d9962973a42b0ca535a319fce52fe6cdce921973b11dd6d8e6317500196"
+    },
+    {
+      "id": "bloodbeacon-f09-r01",
+      "place": "The Blood Beacon",
+      "name": "Lens Store",
+      "status": "approved",
+      "beforeSha256": "4fad425fa9358337274e9aa85ee2d9bb8f5dfff20b3e306a5f855484430b619f",
+      "afterSha256": "4e03b645349df51446ab8c24454dbe61cfef0988d0f3a34e6e24e72623bae68d"
+    },
+    {
+      "id": "bloodbeacon-f09-r02",
+      "place": "The Blood Beacon",
+      "name": "Weather Room",
+      "status": "approved",
+      "beforeSha256": "9ab5fdf78858a787b8bc4880d5b2f2e31bac8edc529d8531e488d4fb31256d62",
+      "afterSha256": "9538d64cbfd710aabf0c094659b3be10939c784e7ef4654e924d8326859c3dac"
+    },
+    {
+      "id": "bloodbeacon-f10-r01",
+      "place": "The Blood Beacon",
+      "name": "East Gallery",
+      "status": "approved",
+      "beforeSha256": "d53f05e34cb6596572eb00e7d1640462af742f5e54fd7562acc89c8cd74b8563",
+      "afterSha256": "0bd9d78cf865639a7db0f0f5acfdb15fa4d104d1a65af06a58c0e6c749d0670a"
+    },
+    {
+      "id": "bloodbeacon-f10-r02",
+      "place": "The Blood Beacon",
+      "name": "Storm Walk",
+      "status": "approved",
+      "beforeSha256": "8745b621d20a10a3538210cc9953675dbc1e2f167c7a844b19f7f66dac91b133",
+      "afterSha256": "6a2e7b1d6d1f519d38e9188b86f8b698e19d04e021ebe431266829882cd0e742"
+    },
+    {
+      "id": "bloodbeacon-f10-r03",
+      "place": "The Blood Beacon",
+      "name": "West Gallery",
+      "status": "approved",
+      "beforeSha256": "e269bcf0e0c0a19431147684e21b340a72b04d956d0fb91d854b389dc1d3e2f8",
+      "afterSha256": "620b9f778c66b3ac8ab717fae8016587af0de393947b9c9b30803df952cee57e"
+    },
+    {
+      "id": "bloodbeacon-f11-r01",
+      "place": "The Blood Beacon",
+      "name": "Watch Room",
+      "status": "approved",
+      "beforeSha256": "925ff1b09998e31c0c2d11b2e2018a408f6d8a44a54c70b7e0124e8081832cf4",
+      "afterSha256": "d0bba975ec81dc4148813ea7c045924a97d195373d17c4edbb628cf33281cc93"
+    },
+    {
+      "id": "bloodbeacon-f12-r01",
+      "place": "The Blood Beacon",
+      "name": "The Lamp",
+      "status": "approved",
+      "beforeSha256": "875312ce65a4c7996a641fbc922627ba558c7b0f598807cbbe70dbf07498052b",
+      "afterSha256": "72d5f539743e783474c458a39c07f690ae5e105bfcfd246ac4ef6f811521bcce"
+    },
+    {
+      "id": "bloodziggurat-f01-r01",
+      "place": "The Blood Ziggurat",
+      "name": "The Gate",
+      "status": "approved",
+      "beforeSha256": "4183e3569d7cf4fe42470dff4d3008e3b6da69e405cbbe6663316f4636be9a71",
+      "afterSha256": "230ce65be4061f12ed7b9fb5be739664a003b7c84a937a7f42c3b38ee9ea2325"
+    },
+    {
+      "id": "bloodziggurat-f01-r02",
+      "place": "The Blood Ziggurat",
+      "name": "Tip Shrine",
+      "status": "approved",
+      "beforeSha256": "77c431e765e985f41107ce6225f7d39b53b39ede939805a620eeed7af1f49e22",
+      "afterSha256": "bf85e1a071841e2034c9c18d5c6205d5ff7b9128d789880d8067e220f30431e0"
+    },
+    {
+      "id": "bloodziggurat-f02-r01",
+      "place": "The Blood Ziggurat",
+      "name": "Scarab Pit",
+      "status": "approved",
+      "beforeSha256": "c9bae7d7debe0473828676960f99f8e221025f120660c4b1e5e3cbd8591b1f7a",
+      "afterSha256": "f6e7384663c32214a98e92779ad502a5e6565c62335adc8481ca0c8eeda9e4dc"
+    },
+    {
+      "id": "bloodziggurat-f02-r02",
+      "place": "The Blood Ziggurat",
+      "name": "Dust Stair",
+      "status": "approved",
+      "beforeSha256": "f28289fe1a6ef776fcae9c32af13b8a4c92197e6ddae8299baec83f2b5a9c7f9",
+      "afterSha256": "72c1bf147afc357868df5a8d3c052ea2d5d6757118c16dc510b7715a237cedd9"
+    },
+    {
+      "id": "bloodziggurat-f03-r01",
+      "place": "The Blood Ziggurat",
+      "name": "Low Vault",
+      "status": "approved",
+      "beforeSha256": "532fdae353200cbf017a64bf5c743ded1a576a0c3f7387c5bfe82b4cb38e8578",
+      "afterSha256": "f0827170d1e05149148f8f9a202fe3ee9a07a58b771d8d33bf60c764cc4269eb"
+    },
+    {
+      "id": "bloodziggurat-f03-r02",
+      "place": "The Blood Ziggurat",
+      "name": "Weighing Hall",
+      "status": "approved",
+      "beforeSha256": "8a136a5ce1f3b5f98840bde027ce7aa5812ce5240846231758db7c147f9907f4",
+      "afterSha256": "7d280ac75d76432f88626799ceb6c378bcee35aa10f1b80e612a9c78b69c43f1"
+    },
+    {
+      "id": "bloodziggurat-f04-r01",
+      "place": "The Blood Ziggurat",
+      "name": "Embalmers",
+      "status": "approved",
+      "beforeSha256": "3fbef757502bc22b53a8cc8f7341c072432e566ac1bfd90fa7b375c0a7b05715",
+      "afterSha256": "a7aac5d6c077e8a53372cb5acc615cd4dc01d83c9830c370585344a8c8a78544"
+    },
+    {
+      "id": "bloodziggurat-f04-r02",
+      "place": "The Blood Ziggurat",
+      "name": "Canopic Store",
+      "status": "approved",
+      "beforeSha256": "231a65f049db9bc596f87698bf6952dceb2820c7483b0c469c71d2432547bbed",
+      "afterSha256": "de4169d4eadfa9502f7362189108c676729d3ebc2e5b130fef054ba216288bcd"
+    },
+    {
+      "id": "bloodziggurat-f05-r01",
+      "place": "The Blood Ziggurat",
+      "name": "Hall of Chains",
+      "status": "approved",
+      "beforeSha256": "3c8316b34efc683eb5572b652c2aef85be8f3b038ecf25d628624a67c3c57f45",
+      "afterSha256": "024b79f7dc3ad3f774dda0213747bcc44acf058e4024adf38b83cb73eaff10f1"
+    },
+    {
+      "id": "bloodziggurat-f05-r02",
+      "place": "The Blood Ziggurat",
+      "name": "Jade Steps",
+      "status": "approved",
+      "beforeSha256": "b16d66e8bb9c098ab995fa88ce770e80cd1ca93a6f04523c1bb0feb704c1a820",
+      "afterSha256": "ca898a5d6341d82354899c5bb11aefb4083ee9a5e1be8b506c2a0bb29903214a"
+    },
+    {
+      "id": "bloodziggurat-f06-r01",
+      "place": "The Blood Ziggurat",
+      "name": "Sun Court",
+      "status": "approved",
+      "beforeSha256": "8c5cb9fee79082bad4dc97293e6264c18f28c4a48d893b470216b4edbc7c99db",
+      "afterSha256": "6233020e7c52ea4c51401e0e85f2298c469f4fe2c85b9fd9d57ffd20c5333dec"
+    },
+    {
+      "id": "bloodziggurat-f06-r02",
+      "place": "The Blood Ziggurat",
+      "name": "Glyph Hall",
+      "status": "approved",
+      "beforeSha256": "d25e7ee26a27a3f0a1b65ae062c38b4e55cd8d66d3634f44afe0963b1e2cf8f4",
+      "afterSha256": "948f2a31d0b593655bc5685756cb5a77f4b7d53b83643951e2dc3ed1134f41a0"
+    },
+    {
+      "id": "bloodziggurat-f06-r03",
+      "place": "The Blood Ziggurat",
+      "name": "Priest Cells",
+      "status": "approved",
+      "beforeSha256": "2de35ecb5c515086fad374f151597ca671abed766fba8a6b8633291bfe73e176",
+      "afterSha256": "4faffb094ae7ae6db1dab3022a2aa1bc0a971047c0fc095deb66ed190700cc7e"
+    },
+    {
+      "id": "bloodziggurat-f07-r01",
+      "place": "The Blood Ziggurat",
+      "name": "Mirror Hall",
+      "status": "approved",
+      "beforeSha256": "532fdae353200cbf017a64bf5c743ded1a576a0c3f7387c5bfe82b4cb38e8578",
+      "afterSha256": "f0827170d1e05149148f8f9a202fe3ee9a07a58b771d8d33bf60c764cc4269eb"
+    },
+    {
+      "id": "bloodziggurat-f07-r02",
+      "place": "The Blood Ziggurat",
+      "name": "Incense Walk",
+      "status": "approved",
+      "beforeSha256": "3c3b8cbd89a56878fba7f8b65d0502f106457b9a3e317d62894ae611bc15b941",
+      "afterSha256": "f125073ac85975e5bf61a86fc1ed09adef743dc45c613d7994fb6437a7ea892e"
+    },
+    {
+      "id": "bloodziggurat-f07-r03",
+      "place": "The Blood Ziggurat",
+      "name": "Gold Store",
+      "status": "approved",
+      "beforeSha256": "09852f4b622af14dd760e0e76f09268a31c77820af885877b168c320d816c305",
+      "afterSha256": "170e5b9d181a21d7c2f58f20898dff56067ac2411d519fca2919f6cb8ac3f21b"
+    },
+    {
+      "id": "bloodziggurat-f08-r01",
+      "place": "The Blood Ziggurat",
+      "name": "The Weighing",
+      "status": "approved",
+      "beforeSha256": "49545850fc68bfa5eab64e6ebf43a0741c6494c75c7b20a22fc61feceb028e5a",
+      "afterSha256": "a57cb45a6a479224e415d596f59354af8eba82908643f84efde1a2646641efbf"
+    },
+    {
+      "id": "bloodziggurat-f09-r01",
+      "place": "The Blood Ziggurat",
+      "name": "Star Chart",
+      "status": "approved",
+      "beforeSha256": "6e7b75680b5275b2b10a33b6fd6ae836b3e42b7bb7e15c8aa7c95b2c000419b2",
+      "afterSha256": "e6041dabaf33cdd77937dd12802c993004e6aefb6f83b8fdeebe02e822527bea"
+    },
+    {
+      "id": "bloodziggurat-f09-r02",
+      "place": "The Blood Ziggurat",
+      "name": "Lamp Hall",
+      "status": "approved",
+      "beforeSha256": "2694631c018b4b2a96b2cf8b8c0a9b064cb7c3944326902c1ad3f78861062401",
+      "afterSha256": "c24343c8e6ae9bc6dbcf3307244a0aca06fadcc4fbe8d13f256c8a178866349e"
+    },
+    {
+      "id": "bloodziggurat-f10-r01",
+      "place": "The Blood Ziggurat",
+      "name": "Sky Court",
+      "status": "approved",
+      "beforeSha256": "5b24a33bb7cfae0541f1afa9e27114c8dcb9f3115e0e015fe8dfaefea7065240",
+      "afterSha256": "980d6fc8db6d2f22e7bcb85fd1439d85295fcceff963d7577607e4267329691e"
+    },
+    {
+      "id": "bloodziggurat-f10-r02",
+      "place": "The Blood Ziggurat",
+      "name": "Chain Bridge",
+      "status": "approved",
+      "beforeSha256": "0ce2339b0c3dc441f0309add0b13834b2e755fa1afc8c102147d951c42886c55",
+      "afterSha256": "ff5a8ea281e65fb65ca85dea648dccfbd79bee872cc38adfb37587fb64b515a2"
+    },
+    {
+      "id": "bloodziggurat-f10-r03",
+      "place": "The Blood Ziggurat",
+      "name": "Throne Walk",
+      "status": "approved",
+      "beforeSha256": "c9bae7d7debe0473828676960f99f8e221025f120660c4b1e5e3cbd8591b1f7a",
+      "afterSha256": "f6e7384663c32214a98e92779ad502a5e6565c62335adc8481ca0c8eeda9e4dc"
+    },
+    {
+      "id": "bloodziggurat-f10-r04",
+      "place": "The Blood Ziggurat",
+      "name": "Hanging Garden",
+      "status": "approved",
+      "beforeSha256": "029b8700a9433430f0f836a6e47031c58056be616fccd9a51c813e1a12c4c751",
+      "afterSha256": "d0a787f3e647936321d5447bc843af0cb280d12402b7591bcd796f3ac856489e"
+    },
+    {
+      "id": "bloodziggurat-f11-r01",
+      "place": "The Blood Ziggurat",
+      "name": "Antechamber",
+      "status": "approved",
+      "beforeSha256": "33ee343a54c9916a9c0a989255145cbf0dd5b5387e84b6b0039f3e64ae8cfe1a",
+      "afterSha256": "d642248913d07f435261a2d797f1d28e210f859f1974d8a3839f981fb21a59c7"
+    },
+    {
+      "id": "bloodziggurat-f12-r01",
+      "place": "The Blood Ziggurat",
+      "name": "The Sun Throne",
+      "status": "approved",
+      "beforeSha256": "0bbb9248b3436a27619a1b0aa14fb5b025a05099bf8d1b9002621f484b215fe1",
+      "afterSha256": "f372a13917511e8e1a001f447f281b06f2b0ea968d0c18c7e4b578aaba4cba77"
+    },
+    {
+      "id": "bloodneedle-f01-r01",
+      "place": "The Blood Needle",
+      "name": "The Gate",
+      "status": "approved",
+      "beforeSha256": "8ea281fe125f9addbdcde3f92dc81ebcf7240c37ef40089a027e91b0fe5ad413",
+      "afterSha256": "6ad32260580905006029fcd404d8370724da0fe33500c7ffbf857cba221c8afe"
+    },
+    {
+      "id": "bloodneedle-f01-r02",
+      "place": "The Blood Needle",
+      "name": "Starwalk",
+      "status": "approved",
+      "beforeSha256": "e71bc5eba451a25eb718cf907278f77bb355f465d263d82723c52879ee8399d1",
+      "afterSha256": "6989a96abd7dbeebbdbc6d57c816dcfcb4ad9942e1c044914eb8d043f033c85d"
+    },
+    {
+      "id": "bloodneedle-f01-r03",
+      "place": "The Blood Needle",
+      "name": "Needle Foot",
+      "status": "approved",
+      "beforeSha256": "f124d179291435f9aca640e4bdac38dba2224ecfbbd733b10d8a4b5f6d38f775",
+      "afterSha256": "f76406d67c240073e91b1ea6fd9a171c0a93cd59c3557cc543eef1877079572b"
+    },
+    {
+      "id": "bloodneedle-f02-r01",
+      "place": "The Blood Needle",
+      "name": "Glass Stair",
+      "status": "approved",
+      "beforeSha256": "64be8e5ebba64e0a996251db9947fefa0a21853357eda32ae6cdb89958e60140",
+      "afterSha256": "ae6029466d2b06d1753e2a159d7e42f064177d5716bb46ad147a24984d8b5207"
+    },
+    {
+      "id": "bloodneedle-f02-r02",
+      "place": "The Blood Needle",
+      "name": "Echo Cell",
+      "status": "approved",
+      "beforeSha256": "90dc604fd28ef1ae6d247d3a84635eba614f7f93b75413f7342d9d6180dd7aba",
+      "afterSha256": "7d1bb06613164ea05539548012a4d3b9351935577b7314359aa31d05c0789ac0"
+    },
+    {
+      "id": "bloodneedle-f03-r01",
+      "place": "The Blood Needle",
+      "name": "Prism Hall",
+      "status": "approved",
+      "beforeSha256": "1d57112c0b830632bba9bb837577694ba8b2fb013e389c5183bd7b566ff910ed",
+      "afterSha256": "f86c03c15b0401bca2a229cbc682a7ea6f7fc351e0d7a1c8c53fc6af891affcf"
+    },
+    {
+      "id": "bloodneedle-f03-r02",
+      "place": "The Blood Needle",
+      "name": "East Span",
+      "status": "approved",
+      "beforeSha256": "d600b77bf0594a3b4575ca3bee3c8eeb9ce5b7cf409d480e56755c65e6b97e4b",
+      "afterSha256": "b6852bac11e1d36be45530e92a0512783654b3b667bf5e4145eaa57c41df5d62"
+    },
+    {
+      "id": "bloodneedle-f03-r03",
+      "place": "The Blood Needle",
+      "name": "Shard Isle",
+      "status": "approved",
+      "beforeSha256": "5bb6e60aa8815d87e6d57d2bfc613e5027d3f89be4d955046468571ed2f8afd1",
+      "afterSha256": "ef1dd37f55ea02d44a3af1d565479cbd6a4f2b6c8acc43db4d0aec078e6fcafd"
+    },
+    {
+      "id": "bloodneedle-f04-r01",
+      "place": "The Blood Needle",
+      "name": "Isle Crown",
+      "status": "approved",
+      "beforeSha256": "1d57112c0b830632bba9bb837577694ba8b2fb013e389c5183bd7b566ff910ed",
+      "afterSha256": "f86c03c15b0401bca2a229cbc682a7ea6f7fc351e0d7a1c8c53fc6af891affcf"
+    },
+    {
+      "id": "bloodneedle-f04-r02",
+      "place": "The Blood Needle",
+      "name": "High Span",
+      "status": "approved",
+      "beforeSha256": "d600b77bf0594a3b4575ca3bee3c8eeb9ce5b7cf409d480e56755c65e6b97e4b",
+      "afterSha256": "b6852bac11e1d36be45530e92a0512783654b3b667bf5e4145eaa57c41df5d62"
+    },
+    {
+      "id": "bloodneedle-f04-r03",
+      "place": "The Blood Needle",
+      "name": "Hollow Hall",
+      "status": "approved",
+      "beforeSha256": "6e941dfae314b95e88c2d9621efc890bfbd1ef39865e687029192523c89da161",
+      "afterSha256": "5847fd63d08189c0deeba69747762a15b95ddf95051aab3a06d72920e24afb51"
+    },
+    {
+      "id": "bloodneedle-f05-r01",
+      "place": "The Blood Needle",
+      "name": "Black Choir",
+      "status": "approved",
+      "beforeSha256": "fe15b32fcaa406bfde49d663f53e3eb09fb005ed99ce9664c5edf292369bf487",
+      "afterSha256": "1df91a18fa265f0787be72afbda961f20b52badb2cc8c5e604a0bd773acf2cc2"
+    },
+    {
+      "id": "bloodneedle-f05-r02",
+      "place": "The Blood Needle",
+      "name": "Lens Cell",
+      "status": "approved",
+      "beforeSha256": "662a8101df6fe97e3ff789df36efe5749d2c346a3893b2d2da19aab5acd85f33",
+      "afterSha256": "e128b3ffca1f0a6e4b86351da02b2f15b515042ca33bf283669769bc23219e2c"
+    },
+    {
+      "id": "bloodneedle-f06-r01",
+      "place": "The Blood Needle",
+      "name": "Orrery",
+      "status": "approved",
+      "beforeSha256": "64be8e5ebba64e0a996251db9947fefa0a21853357eda32ae6cdb89958e60140",
+      "afterSha256": "ae6029466d2b06d1753e2a159d7e42f064177d5716bb46ad147a24984d8b5207"
+    },
+    {
+      "id": "bloodneedle-f06-r02",
+      "place": "The Blood Needle",
+      "name": "West Span",
+      "status": "approved",
+      "beforeSha256": "d600b77bf0594a3b4575ca3bee3c8eeb9ce5b7cf409d480e56755c65e6b97e4b",
+      "afterSha256": "b6852bac11e1d36be45530e92a0512783654b3b667bf5e4145eaa57c41df5d62"
+    },
+    {
+      "id": "bloodneedle-f06-r03",
+      "place": "The Blood Needle",
+      "name": "Comet Isle",
+      "status": "approved",
+      "beforeSha256": "9e23460c632bf9841121e942b4bdb2d7b4cf1b0410ccc32f5af9ead82af32a49",
+      "afterSha256": "4437bec19685651a05b168e03befbe18bd8b9eff9c5e1d8e4d551aa6ad287792"
+    },
+    {
+      "id": "bloodneedle-f07-r01",
+      "place": "The Blood Needle",
+      "name": "Moon Isle",
+      "status": "approved",
+      "beforeSha256": "b20b980e666fabecc226e8cdb4a05a30f1351f63beebb7dac418321dcc2cfe45",
+      "afterSha256": "7e89f50c437a321a09d45eeef9cb28a5a0cb2f21bf64f68995be550ffb44135f"
+    },
+    {
+      "id": "bloodneedle-f07-r02",
+      "place": "The Blood Needle",
+      "name": "Low Span",
+      "status": "approved",
+      "beforeSha256": "d600b77bf0594a3b4575ca3bee3c8eeb9ce5b7cf409d480e56755c65e6b97e4b",
+      "afterSha256": "b6852bac11e1d36be45530e92a0512783654b3b667bf5e4145eaa57c41df5d62"
+    },
+    {
+      "id": "bloodneedle-f07-r03",
+      "place": "The Blood Needle",
+      "name": "Hall of Echoes",
+      "status": "approved",
+      "beforeSha256": "ce51765bbe4ffed1b4d039e09514d707ca1edc40f717754ca23cb655692cc83c",
+      "afterSha256": "986a7db2cb6ffd4782af34dbb72c6581d7cde26ac531ce0dc989f9b15c8dfdb6"
+    },
+    {
+      "id": "bloodneedle-f08-r01",
+      "place": "The Blood Needle",
+      "name": "The Gaze",
+      "status": "approved",
+      "beforeSha256": "56f882ac69dd2d87806ddbe3d77d839e5c52ddb4feb0f032e5e0af5364259eba",
+      "afterSha256": "605b6a4adccd4563a4c178c9ee8ebc5d1b9172a86b3640b198aa0ee665dd1aae"
+    },
+    {
+      "id": "bloodneedle-f09-r01",
+      "place": "The Blood Needle",
+      "name": "Star Vault",
+      "status": "approved",
+      "beforeSha256": "5b07e6d220d7aa97237d896c47fd961c382ccd8e01acbfc090fddc9ef6cf268a",
+      "afterSha256": "2eadbaa9f3a0b7ab8f3cdec7160ea15a57e30a98be6afbb670933f34bac275c8"
+    },
+    {
+      "id": "bloodneedle-f09-r02",
+      "place": "The Blood Needle",
+      "name": "Far Span",
+      "status": "approved",
+      "beforeSha256": "d600b77bf0594a3b4575ca3bee3c8eeb9ce5b7cf409d480e56755c65e6b97e4b",
+      "afterSha256": "b6852bac11e1d36be45530e92a0512783654b3b667bf5e4145eaa57c41df5d62"
+    },
+    {
+      "id": "bloodneedle-f09-r03",
+      "place": "The Blood Needle",
+      "name": "Nova Isle",
+      "status": "approved",
+      "beforeSha256": "72ad23529482231ea1f8d810501375517ad645b3854348cd6004f6e48e0300c4",
+      "afterSha256": "3988af8cb53b91fa508aff9f24fe23a4ef61cbbb3b84af1b11f7f36e2491e012"
+    },
+    {
+      "id": "bloodneedle-f10-r01",
+      "place": "The Blood Needle",
+      "name": "Nova Rise",
+      "status": "approved",
+      "beforeSha256": "b5c7e7352fffec03fa5b09c5b8dda0ffd858bb6ff573095fae172f5b71c127ea",
+      "afterSha256": "81559e9093aa5ab749d6f88ae4d814168fdefda2f266f82a7acb0d5535b9d41b"
+    },
+    {
+      "id": "bloodneedle-f10-r02",
+      "place": "The Blood Needle",
+      "name": "Thin Span",
+      "status": "approved",
+      "beforeSha256": "11ac3a822357e31cdf0dc231b3d98c76dd20338f0a44325835d5641079882329",
+      "afterSha256": "b0cafebcfc3b4ebf6325924e52f385d4436d58c848ce34d8df59baab35ca72c7"
+    },
+    {
+      "id": "bloodneedle-f10-r03",
+      "place": "The Blood Needle",
+      "name": "Needle Eye",
+      "status": "approved",
+      "beforeSha256": "16577d9c50602bdd5631654bec897cf9ca40ffcaa04e69e02d1e848252666269",
+      "afterSha256": "b4a38877a50902a92462155e355cfbf6f3f2feb471e66aa32798ff93ec12980b"
+    },
+    {
+      "id": "bloodneedle-f11-r01",
+      "place": "The Blood Needle",
+      "name": "The Last Hall",
+      "status": "approved",
+      "beforeSha256": "75206a2a3b517d2f8cab2b4839c5eb7859f9af3d5bb81e54e70bf8327a2ded10",
+      "afterSha256": "e616316cb6ad1ede533d2a720a11f13748f8424138f5b2ea399010e5db4ecfad"
+    },
+    {
+      "id": "bloodneedle-f12-r01",
+      "place": "The Blood Needle",
+      "name": "The Cage",
+      "status": "approved",
+      "beforeSha256": "0845ac92a24e01f8c3d47f91cc3ceef3fe4d4201450cb9761ff5cfe94f605bf5",
+      "afterSha256": "01fd6dd74dc0dcc699b0db0f607ed5695ade2d6840edb87fbf60110b92023e79"
+    },
+    {
+      "id": "bloodsummit-f01-r01",
+      "place": "The Blood Summit",
+      "name": "The Ring of Shards",
+      "status": "approved",
+      "beforeSha256": "ed7200220137a33ab24999ecb5009c312f80c58df42ee4cdbbebf9726b96325b",
+      "afterSha256": "25e984f039b478d5913c48dc8bcee66b5905207f7993c0bb0da4c58641d1263c"
+    },
+    {
+      "id": "bloodsummit-f01-r02",
+      "place": "The Blood Summit",
+      "name": "The Blood Summit",
+      "status": "approved",
+      "beforeSha256": "eed8c2454a209867d52c35a58cfb072a78534c53ff46b6bda2a35da1945c0829",
+      "afterSha256": "922da3f1af51e7d6a276ba735380129ded5afff5fde84632ad8bc8ff23c9cc0f"
+    }
+  ]
+}

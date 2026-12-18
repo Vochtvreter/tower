@@ -44,12 +44,12 @@ function Choice<K extends keyof Settings>({ id, title, hint, options }: ChoicePr
   );
 }
 
-/** Compare the partial art pass during play, alongside the other view settings. */
+/** Switch the graphics treatment during play, alongside the other view settings. */
 function Graphics() {
   const selected = graphicsMode();
   return (
     <div class="setting">
-      <div class="setting-text" tabIndex={0} {...tipProps('Graphics', 'Original pixel scenery or painted Spire stone with crisp pixel characters. Both use the optimized renderer. Switch at any time.')}>
+      <div class="setting-text" tabIndex={0} {...tipProps('Graphics', 'Original pixel scenery or painted materials across all towers with crisp pixel characters. Both use the optimized renderer. Switch at any time.')}>
         <h2 id="setting-graphics">Graphics</h2>
       </div>
       <div class="setting-actions">

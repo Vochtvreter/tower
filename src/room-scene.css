@@ -1,0 +1,9 @@
+/* Native scene framing only; all scenery and materials use the game CSS. */
+html[data-room-scene], html[data-room-scene] body { margin: 0; padding: 0; position: static; inset: auto; width: 100%; height: auto; overflow: hidden; background: #0c0a14; }
+html[data-room-scene] #room-scene-root { width: 100%; }
+.review-native.room-view { position: relative; inset: auto; display: block; width: 100%; aspect-ratio: 840 / 440; margin: 0; background: transparent; overflow: hidden; isolation: isolate; }
+.review-native.room-view::after { display: none; }
+.review-native .room-frame { box-shadow: none; }
+.review-native .scene, .review-native .enemy-wrap > .shadow { animation: none; }
+.review-native .review-figures { width: 840px; height: 440px; }
+.review-native *, .review-native *::before, .review-native *::after { animation-play-state: paused !important; }

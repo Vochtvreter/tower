@@ -1,4 +1,4 @@
-/** The partial graphics study changes presentation only, independently of saves. */
+/** Graphics selection changes presentation only, independently of saves. */
 import { clearBitmapCache } from './render/bitmaps';
 import { installScenery } from './ui/scenery/install';
 import { setStoneRefinement } from './ui/scenery/pieces';
@@ -24,6 +24,9 @@ export function applyGraphicsMode(mode: GraphicsMode) {
   selected = mode;
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.graphics = mode;
+    // Review scenes explicitly select the accepted baseline or this candidate.
+    // Normal game entries use the expanded materials; no save setting changes.
+    document.documentElement.dataset.roomMaterials ??= 'expanded';
     installScenery();
   }
   setStoneRefinement(mode === 'refined');

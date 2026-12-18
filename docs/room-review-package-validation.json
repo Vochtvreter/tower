@@ -1,0 +1,12 @@
+{
+  "file": "/workspace/scratch/0680de9f27eb/tower-rooms-review/review/tower-all-rooms-review.html",
+  "bytes": 1138199,
+  "candidate": "all-rooms-05d1202882823e8900c3",
+  "roomCount": 254,
+  "syntaxChecks": 3,
+  "inlineMaterialAssets": 5,
+  "externalScripts": 0,
+  "externalStylesheets": 0,
+  "externalCssUrls": 0,
+  "limitations": "Source/package checks only. Browser layout, interactions and FPS have not been tested here."
+}

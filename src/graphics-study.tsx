@@ -11,7 +11,7 @@ import hybridWall from './assets/refinement/spire-wall-hybrid.webp';
 import { applyGraphicsMode } from './graphics';
 import type { GraphicsMode } from './graphics';
 import { frameGate } from './frameRate';
-import { CROOKED_SPIRE } from './game/data/towers';
+import { CROOKED_SPIRE } from './game/data';
 import { drawHero, HERO_RIGS, newHeroLook } from './render/hero';
 import { FOE_RIGS } from './render/foes';
 import { drawFoe, newLook } from './render/figure';
