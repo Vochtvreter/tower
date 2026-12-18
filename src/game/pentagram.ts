@@ -33,7 +33,7 @@ import {
   TRANSMUTE_COST,
   tuningChanges,
 } from './data';
-import { DEMONS, PACTS, PACT_BIND, PACT_REROLL, SOUL_BOSS, SOUL_PER_TIER, TIDE_MAX, VISION_SOUL } from './data';
+import { AUTO_REROLLS, DEMONS, PACTS, PACT_BIND, PACT_REROLL, SOUL_BOSS, SOUL_PER_TIER, TIDE_MAX, VISION_SOUL } from './data';
 import type { BigStone, PactId, StoneKind } from './data';
 import type { Character, Game, Pact, Penta, Run, Stone } from './types';
 import { STAT_IDS } from './types';
@@ -519,6 +519,52 @@ export function reroll(p: Penta, id: PactId): boolean {
   pact.offer = PACTS[id].rolls.map(() => randOf(p));
   changed(p);
   return true;
+}
+
+/**
+ * Whether figures `q` are an upgrade on `was`: no figure worse and one better. Every figure's roll runs from its worst
+ * (0) to its best (1), so this needs no knowledge of the pact.
+ */
+export function isUpgradeRoll(was: number[], q: number[]): boolean {
+  return q.every((v, i) => v >= (was[i] ?? 0)) && q.some((v, i) => v > (was[i] ?? 0));
+}
+
+/** The chance one reroll is an upgrade on the pact's own figures (each figure rolls evenly). */
+export function upgradeChance(pact: Pact): number {
+  return pact.q.reduce((n, v) => n * (1 - v), 1);
+}
+
+export function autoRerollProblem(p: Penta, id: PactId): string | null {
+  const pact = pactOf(p, id);
+  if (pact && upgradeChance(pact) <= 0) return 'Its figures are at their best already.';
+  return rerollProblem(p, id);
+}
+
+/**
+ * Reroll a pact again and again until a roll is an upgrade on its own figures (`isUpgradeRoll`), soul power runs short
+ * or `AUTO_REROLLS` rolls are spent (the owner's ask, 2026-12-18). The upgrade is only offered, as a single reroll's
+ * is, and waits to be kept (`keepRoll`) or dropped; when none came, no roll is left on offer. Says how many rolls it
+ * made and whether one was an upgrade.
+ */
+export function autoReroll(p: Penta, id: PactId): { rolls: number; found: boolean; soul: number } {
+  const out = { rolls: 0, found: false, soul: 0 };
+  if (autoRerollProblem(p, id)) return out;
+  const pact = pactOf(p, id)!;
+  while (out.rolls < AUTO_REROLLS && !rerollProblem(p, id)) {
+    const cost = rerollCost(id);
+    p.soul = (p.soul ?? 0) - cost;
+    out.soul += cost;
+    out.rolls++;
+    const q = PACTS[id].rolls.map(() => randOf(p));
+    if (isUpgradeRoll(pact.q, q)) {
+      pact.offer = q;
+      out.found = true;
+      break;
+    }
+  }
+  if (!out.found) delete pact.offer;
+  changed(p);
+  return out;
 }
 
 /** The figures a reroll offered, as a pact of their own (for its words), or null when none waits. */

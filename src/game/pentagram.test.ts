@@ -55,6 +55,11 @@ import {
   pactPowers,
   pactText,
   reroll,
+  autoReroll,
+  autoRerollProblem,
+  isUpgradeRoll,
+  upgradeChance,
+  rerollCost,
   statsAt,
   step,
 } from './sim';
@@ -732,6 +737,40 @@ describe('the Pentagram', () => {
     setStone(p, 6, pouchOf(p).find((s) => !STONES[s.kind].big)!.id);
     expect(answered(p)).toBe(3);
     expect(p.pacts!.length).toBe(9);
+  });
+
+  it('auto-rerolls until a roll is better in every figure, and only offers it', () => {
+    const g = climber(true);
+    const p = hero(g).penta!;
+    allLit(p);
+    takeOut(p, 5);
+    setStone(p, 5, pouchOf(p)[0].id);
+    expect(isUpgradeRoll([0.5, 0.5], [0.6, 0.5])).toBe(true);
+    expect(isUpgradeRoll([0.5, 0.5], [0.9, 0.4])).toBe(false);
+    expect(isUpgradeRoll([0.5], [0.5])).toBe(false);
+    const pact = pactOf(p, 'dirge')!;
+    pact.q = [0.5, 0.5];
+    expect(upgradeChance(pact)).toBeCloseTo(0.25);
+    p.soul = 0;
+    expect(autoRerollProblem(p, 'dirge')).toMatch(/soul power/);
+    expect(autoReroll(p, 'dirge').rolls).toBe(0);
+    p.soul = 100000;
+    const r = autoReroll(p, 'dirge');
+    expect(r.found).toBe(true);
+    expect(r.soul).toBe(r.rolls * rerollCost('dirge'));
+    expect(p.soul).toBe(100000 - r.soul);
+    expect(pact.q).toEqual([0.5, 0.5]);
+    expect(isUpgradeRoll([0.5, 0.5], pact.offer!)).toBe(true);
+    // At its best, nothing can beat it.
+    pact.q = [1, 1];
+    expect(autoRerollProblem(p, 'dirge')).toMatch(/best/);
+    // Soul for two rolls of a nearly perfect pact: it gives up and leaves no roll on offer.
+    pact.q = [0.999, 0.999];
+    p.soul = rerollCost('dirge') * 2;
+    const none = autoReroll(p, 'dirge');
+    expect(none).toEqual({ rolls: 2, found: false, soul: rerollCost('dirge') * 2 });
+    expect(pact.offer).toBeUndefined();
+    expect(p.soul).toBe(0);
   });
 
   it('binds one pact at a time (the first free), rerolls for soul power, and works only with every line lit', () => {

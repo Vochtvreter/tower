@@ -8,7 +8,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { BIG_STONES, DEMONS, LINES, PACTS, PLACES, POUCH_CAP, PRISM, SET_TWO_ORDER, SMALL_STONES, STONE_BASE, STONE_DROP, STONE_LINE, STONE_TIERS, STONES, TOWERS } from '../game/data';
+import { AUTO_REROLLS, BIG_STONES, DEMONS, LINES, PACTS, PLACES, POUCH_CAP, PRISM, SET_TWO_ORDER, SMALL_STONES, STONE_BASE, STONE_DROP, STONE_LINE, STONE_TIERS, STONES, TOWERS } from '../game/data';
 import type { PactId, StoneKind } from '../game/data';
 import {
   answered,
@@ -39,6 +39,8 @@ import {
   putWay,
   recutProblem,
   rerollCost,
+  autoRerollProblem,
+  upgradeChance,
   rerollProblem,
   setStone,
   settle,
@@ -77,6 +79,7 @@ import {
   pentaPutAll,
   pentaRecut,
   pentaReroll,
+  pentaAutoReroll,
   pentaSee,
   pentaSet,
   pentaTab,
@@ -1188,6 +1191,8 @@ function Pacts({ p }: { p: Penta }) {
     const rollWhy = rerollProblem(p, id);
     const cost = bindCost(p, id);
     const offer = offerOf(pact);
+    const autoWhy = autoRerollProblem(p, id);
+    const chance = upgradeChance(pact);
     return (
       <div key={id} class={`pg-pact ${on ? 'on' : ''}`}>
         <div class="pg-pacttext" tabIndex={0} {...tipProps(PACTS[id].name, `${pactText(pact)}. ${pactRange(pact)}.`)}>
@@ -1233,6 +1238,23 @@ function Pacts({ p }: { p: Penta }) {
             )}
           >
             {`Reroll ${fmt(rerollCost(id))}`}
+          </button>
+          <button
+            type="button"
+            class={`upg-btn small ${autoWhy ? 'off' : ''}`}
+            data-track="pact-auto-reroll"
+            {...guarded(autoWhy, () => pentaAutoReroll(id))}
+            {...tipProps(
+              'Auto-reroll',
+              both(
+                `Rerolls for ${fmt(rerollCost(id))} soul power a roll until one is better in every figure than the roll above, then asks whether to keep it. ` +
+                  `It stops after ${fmt(AUTO_REROLLS)} rolls or when soul power runs short. ` +
+                  (chance > 0 ? `About one roll in ${fmt(Math.max(1, 1 / chance))} is better.` : ''),
+                autoWhy,
+              ),
+            )}
+          >
+            Auto-reroll
           </button>
         </div>
         {offer && (
