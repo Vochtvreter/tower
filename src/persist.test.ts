@@ -1,7 +1,9 @@
 import { sharedSave } from './testSaves';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER, SET_ONE_ORDER } from './game/data';
-import { LONG_BANDS_SINCE, OLDEST_SAVE, OWN_SINCE, SAVE_VERSION, bandRanks, bandStart, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
+import { saveNow, storedSaveText } from './store/saving';
+import { game, ui, setTab, STAMP_KEY } from './store/state';
+import { beginClimb, chooseClass, enterTower, LONG_BANDS_SINCE, OLDEST_SAVE, OWN_SINCE, SAVE_VERSION, bandRanks, bandStart, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
 import { BACKUP_PREFIX, SAVE_KEY, backUp, backupKeys, parseSave, readSave } from './persist';
 import type { SaveStorage } from './persist';
 
@@ -24,6 +26,43 @@ function memory(entries: Record<string, string> = {}, full = false): SaveStorage
 }
 
 describe('reading the save', () => {
+  it('exports the live climb during a write failure and clears the warning on recovery', () => {
+    const previous = { ...game };
+    const stale = JSON.stringify(newSave(1));
+    try {
+      game.save = newSave(2);
+      chooseClass(game, 'knight');
+      enterTower(game);
+      beginClimb(game);
+      setTab('here');
+      for (const storage of [memory({ [SAVE_KEY]: stale }, true), undefined]) {
+        vi.stubGlobal('localStorage', storage);
+        saveNow();
+        expect(ui.saveWarning).toBeTruthy();
+        expect(JSON.parse(storedSaveText())).toMatchObject({ runCount: 1, underway: { floor: 0 } });
+      }
+      const store = memory({ [STAMP_KEY]: 'old' });
+      vi.stubGlobal('localStorage', store);
+      const put = store.setItem;
+      store.setItem = (key, value) => {
+        if (key === STAMP_KEY) throw new Error('quota');
+        put(key, value);
+      };
+      saveNow();
+      expect(ui.saveWarning).toMatch(/Time away/);
+      expect(store.getItem(STAMP_KEY)).toBeNull();
+      store.setItem = put;
+      saveNow();
+      expect(ui.saveWarning).toBeNull();
+      expect(store.getItem(SAVE_KEY)).toBe(storedSaveText());
+    } finally {
+      vi.unstubAllGlobals();
+      Object.assign(game, previous);
+      setTab('checking');
+      ui.saveWarning = null;
+    }
+  });
+
   it('finds nothing in an empty browser, or where storage is out of reach', () => {
     expect(readSave(memory()).kind).toBe('none');
     expect(readSave(null).kind).toBe('none');

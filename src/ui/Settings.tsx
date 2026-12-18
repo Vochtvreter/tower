@@ -3,7 +3,7 @@
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { parseSave } from '../persist';
 import type { Settings } from '../settings';
-import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, saveNow, setSetting, settings, storedSaveText, tipProps, ui, usageLogText } from '../store';
+import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, setSetting, settings, storedSaveText, tipProps, ui, usageLogText } from '../store';
 import { CLASSES } from '../game/data';
 import { newClassWaiting } from '../game/sim';
 import { css } from './css';
@@ -94,13 +94,7 @@ function Progress() {
         <h2 id="setting-progress" tabIndex={0} {...tipProps('Your progress', 'Copy it to keep it safe or to move it to another browser.')}>Your progress</h2>
       </div>
       <div class="setting-actions" role="group" aria-labelledby="setting-progress">
-        <CopyButton
-          label="Copy save"
-          text={() => {
-            saveNow();
-            return storedSaveText();
-          }}
-        />
+        <CopyButton label="Copy save" text={storedSaveText} />
         <button type="button" class={`btn small ${loading ? 'on' : ''}`} aria-expanded={loading} onClick={() => setLoading(!loading)}>
           Load a save
         </button>
@@ -232,6 +226,7 @@ export function SettingsWindow() {
             Close
           </button>
         </header>
+        {ui.saveWarning && <p role="alert">{ui.saveWarning}</p>}
         {/* A climber who has joined puts the Climber row first, where its marked Change class is seen (playtest Blood Moon
             round 2: on a phone it sat under the fold and the cog's dot led nowhere). */}
         {newClassWaiting(game.save) && <Climber />}
