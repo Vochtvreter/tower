@@ -54,6 +54,23 @@ describe('recording where the player goes', () => {
     expect(usageLog().map((e) => e.kind)).toEqual(['start', 'view', 'end']);
   });
 
+  it('drops queued events if another tab opted out before the storage event arrived', () => {
+    for (const leave of [true, false]) {
+      let consent = true;
+      const sent: string[] = [];
+      startUsage({ on: true, consent: () => consent, storage: memory(), place: 'a', context: {}, collector: COLLECTOR,
+        send: async (_, body) => { sent.push(body); return true; } });
+      consent = false;
+      if (leave) leaveUsage('closed');
+      else flushUsage(true);
+      noteUsage('click', { target: 'button' });
+      expect(usageLog().map(e => e.kind)).toEqual(['start']);
+      consent = true;
+      flushUsage(true);
+      expect(sent).toEqual([]);
+    }
+  });
+
   it('counts a tip as read only when it stayed open', () => {
     const t = clock();
     startUsage({ on: true, place: 'main/tower', context: {}, storage: memory(), collector: null, now: t.now });
