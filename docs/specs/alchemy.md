@@ -177,6 +177,24 @@ sold a whole set's levels at its door.
   is listed unknown in Research and has no line among the potions until it
   is found; Research lists what lasts. A find is told in a toast, and by the
   away notice with the other materials. No find time is shown anywhere.
+- **A26 (must).** Research tiers (the owner's ask, 2026-12-19): every
+  material has a research gauge in `RESEARCH_TIERS` (3) tiers. A research is
+  one pass for each material in it; the first tier takes `RESEARCH_PASSES`
+  (3) passes and each later one `RESEARCH_PASSES_STEP` (1) more (3, 4, 5).
+  A material teaches when its first tier is full (`researchedMats`): a
+  recipe once every reagent's first tier is full, studied together or not
+  (the old rule asked for them together); a chest find or a rare find its
+  addition; an epic its recipe; a legendary its gift. Each tier past the
+  first makes what it teaches `RESEARCH_TIER_POTENCY` (7.5%) stronger: a
+  potion by its reagents' average (`researchBonus`), an addition by its own
+  (`additionSize`). A rare find fills a tier a pass; an epic or a legendary
+  has one tier of one pass (they come once). A pass is a quarter of the old
+  batch over a third of the old time (`RESEARCH_BATCH` 4, `RESEARCH_SECONDS`
+  600), so a first tier costs what one research did and the bot's pacing
+  holds; tiers II and III are extra. Repeat (`setRepeat`) puts the same
+  materials in again when a research ends, live and away. A save from
+  before the tiers starts every material it studied, and the reagents of
+  every recipe it knows, at tier I.
 
 ## Open questions
 
@@ -246,3 +264,10 @@ sold a whole set's levels at its door.
   Beacon: 20 rares (one about every 2 hours of climbing), the epic at hour
   22. Not measured: the lasting gifts, a whole game with all of it working,
   a find arriving in a browser (the wait is hours).
+- 2026-12-19, research tiers (A26) built on the owner's ask, with the Research
+  tab's gauges (a segment a tier on every material), tiers on the recipes,
+  additions and journal, a found recipe that picks its reagents when
+  pressed, a clear button, each pick's next pass, and Repeat; the alchemist
+  moved before the Timewarp in the Camp tab. Checked: the test suite, set
+  one's pacing pins (all hold; set one totals within 1 to 3% of main on the
+  pins' seeds), the page at desktop and phone sizes.

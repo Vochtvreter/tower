@@ -12,7 +12,7 @@ import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
 import { fits, grindStones, put, putBetter, putWay, isStepUp, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, autoReroll, bind, dropRoll, keepRoll, reroll, seePacts, recut, setStone, stoneById, takeOut, undoGrind } from '../game/sim';
-import { brew, condense, condensable, drink, research, setAddition, setKeep } from '../game/sim';
+import { brew, condense, condensable, drink, research, setAddition, setKeep, setRepeat } from '../game/sim';
 import { FINDS, MAT_NAME, POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
 import { heroStats, ruleHere, shownPower } from '../game/sim';
@@ -184,6 +184,15 @@ export function alchemyResearch(mats: string[]) {
   act(() => {
     if (!game.save.classId) return;
     if (research(hero(game), mats)) noteAlchemy('research', { batches: mats.length });
+  });
+}
+
+/** Research the same materials again each time a research ends. */
+export function alchemyRepeat(on: boolean) {
+  act(() => {
+    if (!game.save.classId) return;
+    setRepeat(hero(game), on);
+    noteAlchemy(on ? 'repeat' : 'unrepeat');
   });
 }
 

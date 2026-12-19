@@ -243,11 +243,13 @@ you shop.
   climbing. A brew takes an hour at the still, one at a time in the order
   set (up to 24 waiting), and goes on at the gate and while you are away.
   The recipe book starts empty: put up to three batches of the first
-  towers' materials into research, and every recipe made only of them is
-  found. Besides the five that strengthen the climber, three strengthen
+  towers' materials into research. Each research is one pass on each
+  material's gauge, which has three tiers and takes several passes to
+  fill; once every material of a recipe has its first tier full, the
+  recipe is found, and each further tier makes its potions a little
+  stronger (Repeat keeps researching the same materials). Besides the five that strengthen the climber, three strengthen
   what the climb brings: more material drops, more gold, more experience.
-  Research has a tab of its own, with every material marked as researched
-  or not and a journal of what each research found. What only a tower's
+  Research has a tab of its own, with every material's gauge and tier and a journal of what each research found. What only a tower's
   chests hold can be researched too: it is then an addition, set on a
   potion so that every brew takes one more and the bottle has a second,
   small effect (lasts longer, a little health, crit chance, skill haste or

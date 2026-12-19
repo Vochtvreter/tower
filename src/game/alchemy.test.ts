@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER, ADDITIONS, ADDITION_IDS, ADD_COST, ADD_LASTS, ADD_CRIT, ADD_GOLD, RESEARCH_BATCH, RESEARCH_SECONDS, SET_ONE_ORDER, TOWER_MATS, rarityOf, FINDS, FIND_IDS, BOONS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FIND_RARE_HOURS, FIND_EPIC_HOURS, FIND_SPREAD, ADD_RARE_POWER, POTION_IDS } from './data';
-import { tickAlchemy, tickFinds, findSeen, hasBoon, bottleSeconds, boonWords, stills, potionShare, recipeOpen, researchMats, batchOf, additionOf, additionWords, additionsWorking, infusedOf, knownAdditions, potionCover, setAddition, alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb } from './sim';
+import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER, ADDITIONS, ADDITION_IDS, ADD_COST, ADD_LASTS, ADD_CRIT, ADD_GOLD, RESEARCH_BATCH, RESEARCH_SECONDS, RESEARCH_PASSES, RESEARCH_PASSES_STEP, RESEARCH_TIERS, RESEARCH_TIER_POTENCY, SET_ONE_ORDER, TOWER_MATS, rarityOf, FINDS, FIND_IDS, BOONS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FIND_RARE_HOURS, FIND_EPIC_HOURS, FIND_SPREAD, ADD_RARE_POWER, POTION_IDS } from './data';
+import { tickAlchemy, tickFinds, findSeen, hasBoon, bottleSeconds, boonWords, stills, potionShare, recipeOpen, researchMats, batchOf, additionOf, additionWords, additionsWorking, infusedOf, knownAdditions, potionCover, setAddition, alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, researchTier, researchGauge, researchTop, passesTo, researchBonus, additionSize, setRepeat, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb } from './sim';
 import { payAbsence } from './absence';
 import { gainXp } from './run';
 import type { Character, Game } from './types';
@@ -20,6 +20,14 @@ function made(c: Character, id: PotionId): boolean {
   return ok;
 }
 
+/** Research `mats` together, pass after pass, until each one's first tier is full (what teaches). */
+function teach(c: Character, mats: string[]) {
+  while (mats.some((m) => researchTier(c, m) < 1)) {
+    expect(research(c, mats)).toBe(true);
+    tickResearch(c, researchSeconds(mats.length));
+  }
+}
+
 /** A knight who has cleared the first tower and reached the second, with plenty to spend. */
 function alchemist(seed = 5): Game {
   const g = newGame(seed);
@@ -37,30 +45,109 @@ function alchemist(seed = 5): Game {
 }
 
 describe('the recipe book', () => {
-  it('starts empty, and research finds every recipe made only of the materials studied together', () => {
+  it('starts empty, and a recipe is found once every reagent’s first tier of research is full', () => {
     const g = newGame(3);
     g.save.classId = 'knight';
     const c = hero(g);
     c.towers[TOWER_ORDER[0]] = { ...c.towers[TOWER_ORDER[0]], best: 5, cleared: true };
-    c.mats = { hide: 30, wick: 30, gel: 30, iron: 30, lantern: 30 };
+    c.mats = { hide: 300, wick: 300, gel: 300, iron: 300, lantern: 300 };
     expect(alchemyOf(c).known).toEqual([]);
     expect(researchProblem(c, ['lantern'])).toMatch(/reagent/);
     expect(researchProblem(c, ['hide', 'wick', 'gel', 'iron'])).toMatch(/at most/);
     expect(research(c, ['hide', 'wick', 'gel'])).toBe(true);
-    expect(c.mats).toMatchObject({ hide: 20, wick: 20, gel: 20 });
+    expect(c.mats).toMatchObject({ hide: 300 - RESEARCH_BATCH, wick: 300 - RESEARCH_BATCH, gel: 300 - RESEARCH_BATCH });
     expect(researchProblem(c, ['iron'])).toMatch(/already/);
     tickResearch(c, researchSeconds(3) - 1);
-    expect(c.alchemy!.known).toEqual([]);
+    expect(researchGauge(c, 'hide')).toEqual({ tier: 0, top: RESEARCH_TIERS, into: 0, need: RESEARCH_PASSES });
     tickResearch(c, 1);
-    // Hide alone makes Vigor; wick and gel together make Plenty.
+    // One pass fills a third of the first tier and teaches nothing yet.
+    expect(researchGauge(c, 'hide')).toEqual({ tier: 0, top: RESEARCH_TIERS, into: 1, need: RESEARCH_PASSES });
+    expect(c.alchemy!.known).toEqual([]);
+    // Hide alone makes Vigor: its first tier full teaches it. Wick and gel each make half of Plenty, so wick alone
+    // teaches nothing, and gel's first tier full later finds Plenty whatever it is studied with.
+    for (let i = 1; i < RESEARCH_PASSES; i++) {
+      research(c, ['hide', 'wick']);
+      tickResearch(c, researchSeconds(2));
+    }
+    expect(c.alchemy!.known).toEqual(['vigor']);
+    expect(c.alchemy!.found).toEqual(['vigor']);
+    expect(researchTier(c, 'wick')).toBe(1);
+    for (let i = 1; i < RESEARCH_PASSES; i++) {
+      research(c, ['gel', 'iron']);
+      tickResearch(c, researchSeconds(2));
+    }
+    expect(c.alchemy!.found).toEqual(['plenty']);
     expect(c.alchemy!.known!.sort()).toEqual(['plenty', 'vigor']);
-    expect(c.alchemy!.found!.sort()).toEqual(['plenty', 'vigor']);
-    // One of a pair alone finds nothing, and the batch is spent all the same.
     expect(discoveries([], ['wick'])).toEqual([]);
-    research(c, ['iron']);
-    tickResearch(c, researchSeconds(1));
-    expect(c.alchemy!.found).toEqual([]);
-    expect(c.mats.iron).toBe(20);
+    // The batch is spent all the same.
+    expect(c.mats.iron).toBe(300 - (RESEARCH_PASSES - 1) * RESEARCH_BATCH);
+  });
+
+  it('fills each material’s gauge in tiers, the later ones longer, and refuses one researched in full', () => {
+    const c = hero(alchemist());
+    c.mats.hide = 1000;
+    expect(passesTo('hide', 1)).toBe(RESEARCH_PASSES);
+    expect(passesTo('hide', 2)).toBe(2 * RESEARCH_PASSES + RESEARCH_PASSES_STEP);
+    let n = 0;
+    while (!researchProblem(c, ['hide'])) {
+      research(c, ['hide']);
+      tickResearch(c, researchSeconds(1));
+      n++;
+    }
+    expect(n).toBe(passesTo('hide', RESEARCH_TIERS));
+    expect(researchTier(c, 'hide')).toBe(RESEARCH_TIERS);
+    expect(researchProblem(c, ['hide'])).toMatch(/in full/);
+    // An epic or a legendary find has one tier of one pass; a rare find a tier a pass.
+    expect(researchTop('bellheart')).toBe(1);
+    expect(passesTo('bellheart', 1)).toBe(1);
+    expect(researchTop('gravedust')).toBe(RESEARCH_TIERS);
+    expect(passesTo('gravedust', RESEARCH_TIERS)).toBe(RESEARCH_TIERS);
+  });
+
+  it('makes a potion slightly stronger for each tier past the first of its reagents, and an addition too', () => {
+    const c = hero(alchemist());
+    c.mats = { hide: 1000, wick: 1000, gel: 1000, wax: 1000 };
+    alchemyOf(c).known = [];
+    teach(c, ['hide', 'wick', 'gel', 'wax'].slice(0, 3));
+    teach(c, ['wax']);
+    const first = potionShare(c, 'vigor');
+    const plenty = potionShare(c, 'plenty');
+    const wax = additionSize(c, 'wax');
+    expect(researchBonus(c, 'vigor')).toBe(1);
+    // Hide to its top: Vigor is stronger by two tiers' worth.
+    while (!researchProblem(c, ['hide'])) {
+      research(c, ['hide']);
+      tickResearch(c, researchSeconds(1));
+    }
+    expect(potionShare(c, 'vigor')).toBeCloseTo(first * (1 + 2 * RESEARCH_TIER_POTENCY), 9);
+    // One of Plenty's two reagents a tier up: half a tier's worth.
+    while (researchTier(c, 'wick') < 2) {
+      research(c, ['wick']);
+      tickResearch(c, researchSeconds(1));
+    }
+    expect(potionShare(c, 'plenty')).toBeCloseTo(plenty * (1 + RESEARCH_TIER_POTENCY / 2), 9);
+    while (researchTier(c, 'wax') < 2) {
+      research(c, ['wax']);
+      tickResearch(c, researchSeconds(1));
+    }
+    expect(additionSize(c, 'wax')).toBeCloseTo(wax * (1 + RESEARCH_TIER_POTENCY), 9);
+    expect(c.alchemy!.journal![0].up).toEqual({ wax: 2 });
+  });
+
+  it('researches the same materials again when repeat is on, until each is in full or runs short', () => {
+    const c = hero(alchemist());
+    c.mats = { hide: 1000, wick: RESEARCH_BATCH * 2 };
+    setRepeat(c, true);
+    research(c, ['hide', 'wick']);
+    // A long stretch away: every pass is made in turn.
+    tickResearch(c, researchSeconds(2) * 2);
+    expect(c.mats.wick).toBe(0);
+    // Wick ran out: hide goes on alone.
+    expect(c.alchemy!.research?.mats).toEqual(['hide']);
+    tickResearch(c, researchSeconds(1) * 100);
+    expect(researchTier(c, 'hide')).toBe(RESEARCH_TIERS);
+    expect(c.alchemy!.research).toBeUndefined();
+    expect(c.alchemy!.journal!.length).toBe(passesTo('hide', RESEARCH_TIERS));
   });
 
   it('keeps the recipes an old save could brew, and adds none it could not', () => {
@@ -347,10 +434,15 @@ describe('research and what it remembers', () => {
     expect(research(c, ['wick'])).toBe(true);
     tickResearch(c, RESEARCH_SECONDS);
     expect(c.alchemy!.journal).toEqual([{ mats: ['wick'], found: [], adds: [] }]);
-    expect(research(c, ['wick', 'gel'])).toBe(true);
-    tickResearch(c, 2 * RESEARCH_SECONDS);
-    expect(c.alchemy!.journal![0]).toEqual({ mats: ['wick', 'gel'], found: ['plenty'], adds: [] });
-    expect(c.alchemy!.journal).toHaveLength(2);
+    for (let i = 1; i < RESEARCH_PASSES; i++) {
+      expect(research(c, ['wick', 'gel'])).toBe(true);
+      tickResearch(c, 2 * RESEARCH_SECONDS);
+    }
+    expect(c.alchemy!.journal![0]).toEqual({ mats: ['wick', 'gel'], found: [], adds: [], up: { wick: 1 } });
+    research(c, ['gel']);
+    tickResearch(c, RESEARCH_SECONDS);
+    expect(c.alchemy!.journal![0]).toEqual({ mats: ['gel'], found: ['plenty'], adds: [], up: { gel: 1 } });
+    expect(c.alchemy!.journal).toHaveLength(RESEARCH_PASSES + 1);
     expect(c.alchemy!.studied).toEqual(['wick', 'gel']);
   });
 
@@ -359,9 +451,11 @@ describe('research and what it remembers', () => {
     const c = hero(g);
     repairAlchemy(c);
     expect(c.alchemy!.studied).toEqual(['hide', 'fang']);
+    // A save from before the tiers: what it studied starts with its first tier full.
+    expect(researchTier(c, 'hide')).toBe(1);
+    expect(researchTier(c, 'wick')).toBe(0);
     c.mats.wax = 50;
-    research(c, ['wax']);
-    tickResearch(c, RESEARCH_SECONDS);
+    teach(c, ['wax']);
     setAddition(c, 'vigor', 'wax');
     known(c, 1);
     made(c, 'vigor');
@@ -370,8 +464,9 @@ describe('research and what it remembers', () => {
     expect(a.adds).toEqual(['wax']);
     expect(a.plus).toEqual({ vigor: 'wax' });
     expect(a.infused).toEqual({ vigor: { wax: 1 } });
-    expect(a.journal).toHaveLength(1);
+    expect(a.journal).toHaveLength(RESEARCH_PASSES);
     expect(a.studied).toContain('wax');
+    expect(a.passes).toMatchObject({ hide: RESEARCH_PASSES, wax: RESEARCH_PASSES });
     // A broken one is put right: no addition never learned, no more bottles with one than the shelf holds.
     const json = JSON.parse(JSON.stringify(g.save));
     json.chars.knight.alchemy.plus = { vigor: 'prism', fury: 7 };
@@ -415,10 +510,7 @@ describe('additions', () => {
     const g = alchemist();
     const c = hero(g);
     for (const m of ADDITION_IDS) c.mats[m] = 100;
-    for (const m of ADDITION_IDS) {
-      expect(research(c, [m])).toBe(true);
-      tickResearch(c, RESEARCH_SECONDS);
-    }
+    for (const m of ADDITION_IDS) teach(c, [m]);
     return g;
   }
 
@@ -434,11 +526,10 @@ describe('additions', () => {
     c.mats.wax = 30;
     expect(knownAdditions(c)).toEqual([]);
     expect(setAddition(c, 'vigor', 'wax')).toBe(false);
-    research(c, ['wax', 'hide']);
-    tickResearch(c, 2 * RESEARCH_SECONDS);
+    teach(c, ['wax', 'hide']);
     expect(knownAdditions(c)).toEqual(['wax']);
     expect(c.alchemy!.journal![0].adds).toEqual(['wax']);
-    expect(c.mats.wax).toBe(30 - RESEARCH_BATCH);
+    expect(c.mats.wax).toBe(30 - RESEARCH_PASSES * RESEARCH_BATCH);
   });
 
   it('take one more of the chest find a brew, and the bottle carries it', () => {
