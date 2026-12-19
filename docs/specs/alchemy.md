@@ -188,10 +188,12 @@ sold a whole set's levels at its door.
   first makes what it teaches `RESEARCH_TIER_POTENCY` (7.5%) stronger: a
   potion by its reagents' average (`researchBonus`), an addition by its own
   (`additionSize`). A rare find fills a tier a pass; an epic or a legendary
-  has one tier of one pass (they come once). A pass is a quarter of the old
-  batch over a third of the old time (`RESEARCH_BATCH` 4, `RESEARCH_SECONDS`
-  600), so a first tier costs what one research did and the bot's pacing
-  holds; tiers II and III are extra. Repeat (`setRepeat`) puts the same
+  has one tier of one pass (they come once). A pass is 3 of a material over a
+  third of the old time (`RESEARCH_BATCH` 3, `RESEARCH_SECONDS` 600), so a
+  first tier costs about what one research did (9 and 30 minutes, was 10
+  and 30); tiers II and III are extra. A research may be paid for several
+  passes at once (`research(c, mats, times)`, `more`): the bot puts in every
+  pass a first tier still takes, as a player with Repeat on does. Repeat (`setRepeat`) puts the same
   materials in again when a research ends, live and away. A save from
   before the tiers starts every material it studied, and the reagents of
   every recipe it knows, at tier I.
@@ -270,4 +272,11 @@ sold a whole set's levels at its door.
   pressed, a clear button, each pick's next pass, and Repeat; the alchemist
   moved before the Timewarp in the Camp tab. Checked: the test suite, set
   one's pacing pins (all hold; set one totals within 1 to 3% of main on the
-  pins' seeds), the page at desktop and phone sizes.
+  pins' seeds), the page at desktop and phone sizes. Full `npm run
+  pacing`: main holds all 72 pins; the branch at 4 a pass with the bot's
+  passes one a gate broke 5 (the bot learned recipes three climbs late), at
+  3 a pass with the bot's passes at once 2: the Spellwright's hunt (+24%
+  on the pins' 4 hunts) and her Blood Ziggurat level (-5.3%, band 5%). The
+  hunt moves with any change to research timing (the old rules with
+  research merely faster moved it from +13.5% to +15.0%); on 12 hunts the
+  branch is +14.7% and main +16.5%, so it is luck on 4 seeds.

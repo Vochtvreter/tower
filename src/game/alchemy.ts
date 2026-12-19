@@ -210,7 +210,7 @@ export function researchSeconds(batches: number): number {
   return Math.max(1, RESEARCH_SECONDS) * Math.max(1, batches);
 }
 
-export function researchProblem(c: Character, mats: readonly string[]): string | null {
+export function researchProblem(c: Character, mats: readonly string[], times = 1): string | null {
   if (!alchemyOpen(c)) return 'The alchemist comes once the first tower is cleared.';
   if (c.alchemy?.research) return 'The alchemist is researching already.';
   const set = [...new Set(mats)];
@@ -219,18 +219,23 @@ export function researchProblem(c: Character, mats: readonly string[]): string |
   for (const m of set) {
     if (!researchMats().includes(m)) return `${MAT_NAME[m] ?? m} is no reagent: research takes the first towers' common materials.`;
     if (researchTier(c, m) >= researchTop(m)) return `${MAT_NAME[m] ?? m} is researched in full.`;
-    if ((c.mats[m] ?? 0) < batchOf(m)) return FINDS[m] ? `You hold no ${MAT_NAME[m] ?? m}.` : `A batch is ${RESEARCH_BATCH} ${MAT_NAME[m] ?? m}.`;
+    if (passesOf(c, m) + times > passesTo(m, researchTop(m))) return `${MAT_NAME[m] ?? m} takes fewer passes to finish.`;
+    if ((c.mats[m] ?? 0) < batchOf(m) * times) return FINDS[m] ? `You hold no ${MAT_NAME[m] ?? m}.` : `A batch is ${RESEARCH_BATCH} ${MAT_NAME[m] ?? m}.`;
   }
   return null;
 }
 
-/** Put a batch of each of `mats` into research: paid now, the book learns what they make when it is done (`tickResearch`). */
-export function research(c: Character, mats: readonly string[]): boolean {
-  if (researchProblem(c, mats)) return false;
+/**
+ * Put a batch of each of `mats` into research for `times` passes in a row: paid now, each pass ends in turn
+ * (`tickResearch`) and the book learns what they make as tiers fill.
+ */
+export function research(c: Character, mats: readonly string[], times = 1): boolean {
+  times = Math.max(1, Math.floor(times));
+  if (researchProblem(c, mats, times)) return false;
   const set = [...new Set(mats)];
   const a = alchemyOf(c);
-  for (const m of set) c.mats[m] -= batchOf(m);
-  a.research = { mats: set, left: researchSeconds(set.length) };
+  for (const m of set) c.mats[m] -= batchOf(m) * times;
+  a.research = { mats: set, left: researchSeconds(set.length), ...(times > 1 ? { more: times - 1 } : {}) };
   delete a.found;
   return true;
 }
@@ -276,8 +281,13 @@ export function tickResearch(c: Character, dt: number) {
   for (const m of mats) if (!studied.includes(m)) studied.push(m);
   (a.journal ??= []).unshift({ mats: [...mats], found: [...found], adds: [...adds, ...boons], ...(Object.keys(up).length ? { up } : {}) });
   a.journal.length = Math.min(a.journal.length, JOURNAL_KEPT);
+  const more = a.research.more ?? 0;
   delete a.research;
-  if (a.repeat) {
+  if (more > 0) {
+    // A pass paid for already goes in at once.
+    a.research = { mats: [...mats], left: researchSeconds(mats.length), ...(more > 1 ? { more: more - 1 } : {}) };
+    if (over > 0) tickResearch(c, over);
+  } else if (a.repeat) {
     const again = mats.filter((m) => researchTier(c, m) < researchTop(m) && (c.mats[m] ?? 0) >= batchOf(m));
     if (again.length && research(c, again)) {
       a.found = found;
@@ -788,7 +798,8 @@ export function repairAlchemy(c: Character) {
   const r = raw.research as { mats?: unknown; left?: unknown } | undefined;
   if (r && Array.isArray(r.mats)) {
     const mats = (r.mats as unknown[]).filter((m): m is string => typeof m === 'string' && researchMats().includes(m)).slice(0, RESEARCH_SLOTS);
-    if (mats.length) researching = { mats, left: Math.min(researchSeconds(mats.length), num(r.left) || researchSeconds(mats.length)) };
+    const more = Math.min(passesTo('', RESEARCH_TIERS), Math.floor(num((r as { more?: unknown }).more)));
+    if (mats.length) researching = { mats, left: Math.min(researchSeconds(mats.length), num(r.left) || researchSeconds(mats.length)), ...(more > 0 ? { more } : {}) };
   }
   const found = Array.isArray(raw.found) ? POTION_IDS.filter((id) => (raw.found as unknown[]).includes(id)) : undefined;
   // What research has been through. A save from before the journal says only what is known: the materials of the

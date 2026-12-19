@@ -134,6 +134,21 @@ describe('the recipe book', () => {
     expect(c.alchemy!.journal![0].up).toEqual({ wax: 2 });
   });
 
+  it('takes several passes paid at once, made one after another', () => {
+    const c = hero(alchemist());
+    c.mats = { hide: 100 };
+    expect(researchProblem(c, ['hide'], 99)).toMatch(/fewer passes/);
+    expect(research(c, ['hide'], RESEARCH_PASSES)).toBe(true);
+    expect(c.mats.hide).toBe(100 - RESEARCH_PASSES * RESEARCH_BATCH);
+    tickResearch(c, researchSeconds(1));
+    expect(researchTier(c, 'hide')).toBe(0);
+    expect(c.alchemy!.research?.more).toBe(RESEARCH_PASSES - 2);
+    tickResearch(c, researchSeconds(1) * 10);
+    expect(researchTier(c, 'hide')).toBe(1);
+    expect(c.alchemy!.known).toContain('vigor');
+    expect(c.alchemy!.research).toBeUndefined();
+  });
+
   it('researches the same materials again when repeat is on, until each is in full or runs short', () => {
     const c = hero(alchemist());
     c.mats = { hide: 1000, wick: RESEARCH_BATCH * 2 };

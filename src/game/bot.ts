@@ -53,6 +53,8 @@ import {
   discoveries,
   research,
   researchTier,
+  passesTo,
+  passesOf,
   brew,
   brewCost,
   brewProblem,
@@ -353,9 +355,11 @@ function brewSpare(c: Character) {
     const known = c.alchemy?.known ?? [];
     // A recipe is taught once each reagent's first tier is full: the bot researches those of a recipe it lacks that
     // are not there yet, a pass at a time, and goes no further (the tiers past the first are a player's choice).
+    // It puts in every pass the first tier still takes at once, as a player with Repeat on does.
     const lacking = (id: PotionId) => Object.keys(POTIONS[id].mats).filter((m) => researchTier(c, m) < 1);
-    const next = BOT_BREWS.find((id) => discoveries(known, Object.keys(POTIONS[id].mats)).includes(id) && lacking(id).every((m) => spare(m) >= RESEARCH_BATCH));
-    if (next) research(c, lacking(next));
+    const left = (id: PotionId) => Math.max(...lacking(id).map((m) => passesTo(m, 1) - passesOf(c, m)));
+    const next = BOT_BREWS.find((id) => discoveries(known, Object.keys(POTIONS[id].mats)).includes(id) && lacking(id).every((m) => spare(m) >= RESEARCH_BATCH * left(id)));
+    if (next) research(c, lacking(next).filter((m) => passesTo(m, 1) - passesOf(c, m) === left(next)), left(next));
   }
   for (const id of BOT_BREWS) {
     const cost = brewCost(id);

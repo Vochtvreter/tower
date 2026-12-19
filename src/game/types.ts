@@ -146,7 +146,7 @@ export interface Alchemy {
   /** Recipes in the book (discovered by research). Missing on a save from before the book: see `repairAlchemy`. */
   known?: string[];
   /** Research under way: the materials studied (one batch each) and the game seconds left. */
-  research?: { mats: string[]; left: number };
+  research?: { mats: string[]; left: number; more?: number };
   /** What the last research found (recipe ids; empty when it found nothing), until the next starts. */
   found?: string[];
   /** Every material ever put into research. Missing on a save from before the journal: see `repairAlchemy`. */

@@ -112,7 +112,7 @@ export let CONDENSE_SECONDS = 1200;
  * a batch, and every recipe made only of the materials studied together is then known. Spent whether or not it finds
  * anything: what to put in is the player's guess, and the book's hints (each unknown recipe's kind and tower) help.
  */
-export let RESEARCH_BATCH = 4;
+export let RESEARCH_BATCH = 3;
 export let RESEARCH_SLOTS = 3;
 export let RESEARCH_SECONDS = 600;
 /**
