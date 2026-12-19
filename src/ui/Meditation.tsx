@@ -501,6 +501,16 @@ const RiseButton = () => (
   </button>
 );
 
+/**
+ * Getting up while the eyes are closed, without waiting for the answer (the owner, 2026-12-19: there should be a way
+ * to back out without meditating). Beside Wake, which shows what was found; Escape does the same.
+ */
+const StopButton = ({ tip }: { tip: string }) => (
+  <button type="button" class="med-chip" data-track="med-stop" onClick={riseFromMeditation} {...tipProps('Rise', `${tip} (Esc)`)}>
+    Rise
+  </button>
+);
+
 /** The start: one choice, what for. A tap on a goal closes the eyes; the climber is taken as they are and everything is weighed. */
 function Start() {
   const u = ui.meditation!;
@@ -810,6 +820,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
           <button type="button" class="med-chip" onClick={wakeMeditation} {...tipProps('Wake', 'Stop now and keep the best found so far, judged on the climbs played.')}>
             Wake ▸ best so far
           </button>
+          <StopButton tip="Stop and get up, back to the gate, without waiting for the answer; the next climb sets off." />
         </div>
       </div>
     </>
@@ -1740,6 +1751,7 @@ function Weighing({ p }: { p: Planning }) {
           <button type="button" class="med-chip" onClick={wakeMeditation} {...tipProps('Wake', `Stop now and keep the ${p.kind} as far as it got: every step finished so far.`)}>
             Wake ▸ {p.kind} so far
           </button>
+          <StopButton tip={`Stop and get up, back to the gate; the next climb sets off. The answer is kept for the next time you meditate, the ${p.kind} as far as it got.`} />
         </div>
       </div>
     </>
