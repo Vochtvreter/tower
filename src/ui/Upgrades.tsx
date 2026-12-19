@@ -50,6 +50,7 @@ import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastForBuild } from '../forecasting';
 import { DOCK_NAME, tabOfPage, act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, levelGains, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
+import { MerchantFace, MerchantPage } from './UpgradesMerchant';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
@@ -251,6 +252,40 @@ function Body({ u }: { u: UpgradesView }) {
             {n.ready > 0 && <span class="sr">{n.ready === 1 ? '1 upgrade ready' : `${n.ready} upgrades ready`}</span>}
           </button>
         ))}
+        {/* The alchemist sets up with the first clear, so it is never an empty page. */}
+        {camp && alchemyOpen(c) && (
+          <button type="button" class={`upg-navbtn ${u.page === 'alchemy' ? 'on' : ''}`} aria-current={u.page === 'alchemy' ? 'page' : undefined} data-track="nav-alchemy" onClick={() => viewUpgrades((v) => (v.page = 'alchemy'))}>
+            <span class="upg-ico">
+              <Sprite name="potionVoid" size={30} />
+            </span>
+            <b class="upg-navname">Alchemist</b>
+          </button>
+        )}
+        {camp && alchemyOpen(c) && (
+          <button type="button" class={`upg-navbtn ${u.page === 'merchant' ? 'on' : ''}`} aria-current={u.page === 'merchant' ? 'page' : undefined} data-track="nav-merchant" onClick={() => viewUpgrades((v) => (v.page = 'merchant'))}>
+            <span class="upg-ico">
+              <MerchantFace size={30} />
+            </span>
+            <b class="upg-navname">Merchant</b>
+          </button>
+        )}
+        {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
+        {camp && c.penta && (
+          <button
+            type="button"
+            class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`}
+            aria-current={u.page === 'pentagram' ? 'page' : undefined}
+            onClick={showPentagram}
+            {...(pentaCalls(c.penta) ? tipProps('A better stone is in the pouch', 'A higher tier than the stone set where it fits, or a stone for an empty place. The page marks it and shows what setting it would change.') : {})}
+          >
+            <span class="upg-ico">
+              <PentaIcon size={34} lit={pentaCalls(c.penta)} />
+              {pentaCalls(c.penta) && <i class="upg-dot" aria-hidden="true" />}
+            </span>
+            <b class="upg-navname">Pentagram</b>
+            {pentaCalls(c.penta) && <span class="sr">A better stone is in the pouch</span>}
+          </button>
+        )}
         {camp && (
           <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>
             <span class="upg-ico upg-tw-ico">
@@ -270,32 +305,6 @@ function Body({ u }: { u: UpgradesView }) {
             </span>
             <b class="upg-navname">The Hunt</b>
             {perksReady(game) > 0 && <span class="sr">{perksReady(game) === 1 ? '1 perk ready' : `${perksReady(game)} perks ready`}</span>}
-          </button>
-        )}
-        {/* The alchemist sets up with the first clear, so it is never an empty page. */}
-        {camp && alchemyOpen(c) && (
-          <button type="button" class={`upg-navbtn ${u.page === 'alchemy' ? 'on' : ''}`} aria-current={u.page === 'alchemy' ? 'page' : undefined} data-track="nav-alchemy" onClick={() => viewUpgrades((v) => (v.page = 'alchemy'))}>
-            <span class="upg-ico">
-              <Sprite name="potionVoid" size={30} />
-            </span>
-            <b class="upg-navname">Alchemist</b>
-          </button>
-        )}
-        {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
-        {camp && c.penta && (
-          <button
-            type="button"
-            class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`}
-            aria-current={u.page === 'pentagram' ? 'page' : undefined}
-            onClick={showPentagram}
-            {...(pentaCalls(c.penta) ? tipProps('A better stone is in the pouch', 'A higher tier than the stone set where it fits, or a stone for an empty place. The page marks it and shows what setting it would change.') : {})}
-          >
-            <span class="upg-ico">
-              <PentaIcon size={34} lit={pentaCalls(c.penta)} />
-              {pentaCalls(c.penta) && <i class="upg-dot" aria-hidden="true" />}
-            </span>
-            <b class="upg-navname">Pentagram</b>
-            {pentaCalls(c.penta) && <span class="sr">A better stone is in the pouch</span>}
           </button>
         )}
         <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end, the average of many simulated climbs, and how far deeper (or shallower) it reaches since your last change, as the panel shows it. It moves with every upgrade you buy here; ≈ means the change is smaller than luck could make it.')}>
@@ -335,6 +344,7 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'hunt' && !huntShown(c) && <CharacterPage u={u} />}
         {u.page === 'pentagram' && <PentagramPage u={u} />}
         {u.page === 'alchemy' && <AlchemyPage />}
+        {u.page === 'merchant' && <MerchantPage />}
       </main>
     </>
   );

@@ -2866,3 +2866,83 @@ button.cx-drop:not(:disabled) { cursor: pointer; } button.cx-drop:not(:disabled)
 .upg-btn.dock-back { margin-left: 0; color: var(--amber-hi); }
 .portrait .upg-head > .upg-btn.dock-back { order: 3; padding: 0 8px; min-height: 44px; }
 .portrait .cx-head > .upg-btn.dock-back { order: 0; min-height: 50px; }
+
+/* ---- DESIGN MOCK ONLY: the merchant's page, three layouts ---- */
+.mm { --r-common: #8a8a98; --r-uncommon: #cfd6e4; --r-rare: #f0b040; --r-epic: #b07ef0; --r-legendary: #e0453a; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.mm-face { image-rendering: pixelated; flex: none; }
+.mm-face.gone { opacity: .35; filter: grayscale(1); }
+.mm-head { display: flex; align-items: center; gap: 14px; padding: 10px 14px; background: linear-gradient(90deg, #2a1f10, #171430 70%); border: 2px solid #5a4a20; flex: none; }
+.mm-head.away { background: #110f22; border-color: #262248; }
+.mm-say { gap: 4px; min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.mm-say .soft { font-size: 18px; }
+.mm-gold { display: inline-flex; align-items: center; gap: 6px; font-size: 22px; color: var(--amber); }
+.mm-send { white-space: nowrap; }
+.mm-grid { flex: 1; min-height: 0; overflow: hidden auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; align-content: start; scrollbar-width: thin; }
+.mm-card { gap: 8px; padding: 10px 12px; }
+.mm-card.k-deal { border-color: #5b3f8a; }
+.mm-card.k-clear { border-style: dashed; }
+.mm-card.cant .mm-trade { opacity: .55; }
+.mm-trade { display: flex; align-items: center; gap: 10px; }
+.mm-side { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.mm-arrow { font-size: 26px; color: var(--amber); flex: none; }
+.mm-arrow.sm { font-size: 20px; }
+.mm-thing { display: inline-flex; align-items: center; gap: 5px; font-size: 18px; min-width: 0; white-space: nowrap; }
+.mm-thing.big { font-size: 21px; }
+.mm-thing b { color: var(--text); }
+.mm-thing .mm-name { color: var(--r, var(--soft)); overflow: hidden; text-overflow: ellipsis; }
+.mm-mood { font-family: var(--pix); font-size: 10px; letter-spacing: 1px; padding: 3px 6px; border: 2px solid #262248; color: var(--soft); white-space: nowrap; }
+.mm-mood.good { color: #8fe08a; border-color: #2f5a2a; }
+.mm-mood.bad { color: #ff9aa2; border-color: #5a2a30; }
+.mm-foot { align-items: center; }
+.mm-gone { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font-size: 20px; }
+/* B: the price board */
+.mm-b-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 12px; }
+.mm-table { min-height: 0; overflow: hidden auto; scrollbar-width: thin; border: 2px solid var(--panel-2); background: #120f26; }
+.mm-tr { display: grid; grid-template-columns: minmax(150px, 1.6fr) 60px 80px 80px 64px 170px; align-items: center; gap: 8px; padding: 4px 10px; font-size: 18px; border-bottom: 1px solid #221d44; }
+.mm-th { font-family: var(--pix); font-size: 10px; letter-spacing: 1px; color: var(--muted); position: sticky; top: 0; background: #120f26; z-index: 1; }
+.mm-tower { padding: 8px 10px 2px; }
+.mm-matname { color: var(--r); white-space: nowrap; overflow: hidden; }
+.mm-trend.up { color: #ff9aa2; } .mm-trend.down { color: #8fe08a; }
+.mm-btns { justify-content: flex-end; }
+.mm-specials { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden auto; }
+.mm-special { gap: 6px; }
+.mm-wrap { flex-wrap: wrap; }
+/* C: the ledger */
+.mm-lrow { display: grid; grid-template-columns: minmax(0, 1.3fr) 26px minmax(0, 1fr) minmax(0, 1.4fr) 50px 100px; align-items: center; gap: 10px; padding: 8px 12px; background: #171430; border: 2px solid var(--panel-2); border-top-width: 0; }
+.mm-lhead { background: none; border: 0; font-family: var(--pix); font-size: 10px; letter-spacing: 1px; color: var(--muted); padding-bottom: 2px; }
+.mm-lrows { flex: 1; min-height: 0; overflow: hidden auto; border-top: 2px solid var(--panel-2); scrollbar-width: thin; }
+.mm-lrow.cant .mm-side { opacity: .55; }
+.mm-pricecol { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.mm-left { font-size: 20px; }
+.portrait .upg-main > .mm { height: auto; }
+.portrait .mm-head { flex-wrap: wrap; gap: 8px 10px; padding: 8px; }
+.portrait .mm-say { flex: 1 0 200px; }
+.portrait .mm-send { flex: 1; min-height: 54px; font-size: 12px; }
+.portrait .mm-grid { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+.portrait .mm-card .upg-btn { min-height: 54px; min-width: 120px; font-size: 12px; }
+.portrait .mm-b-body { grid-template-columns: minmax(0, 1fr); }
+.portrait .mm-table, .portrait .mm-specials { overflow: visible; }
+.portrait .mm-tr { grid-template-columns: minmax(0, 1fr) 44px 64px 64px; padding: 6px 8px; }
+.portrait .mm-tr > :nth-child(5) { display: none; }
+.portrait .mm-tr .mm-btns { grid-column: 1 / -1; }
+.portrait .mm-tr .mm-btns .upg-btn { flex: 1; min-height: 44px; }
+.portrait .mm-th .mm-btns, .portrait .mm-th > :last-child { display: none; }
+.portrait .mm-lhead { display: none; }
+.portrait .mm-lrows { overflow: visible; }
+.portrait .mm-lrow { grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); }
+.portrait .mm-lrow .mm-pricecol { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+.portrait .mm-lrow .mm-left { display: none; }
+.portrait .mm-lrow .upg-btn { grid-column: 1 / -1; min-height: 54px; font-size: 12px; }
+.mm .ar { text-align: right; justify-content: flex-end; }
+.mm-tr > .ar { display: inline-flex; align-items: center; gap: 4px; }
+.mm-trend.up { color: var(--amber); } .mm-trend.down { color: #7fd6e6; }
+.portrait .mm-head { flex-wrap: nowrap; }
+.portrait .mm-say { flex: 1; }
+.portrait .mm-say .soft { display: none; }
+.portrait .mm-gold { font-size: 18px; }
+.portrait .mm-send { flex: none; min-height: 48px; padding: 4px 8px; font-size: 10px; }
+.portrait .mm-card .upg-btn { min-height: 48px; min-width: 110px; }
+.portrait .mm-card .mm-foot { gap: 6px; }
+.portrait .mm-lrow { grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr) 96px; }
+.portrait .mm-lrow .upg-btn { grid-column: 4; grid-row: 1; min-height: 48px; padding: 4px; }
+.portrait .mm-lrow .mm-pricecol { grid-row: 2; }
