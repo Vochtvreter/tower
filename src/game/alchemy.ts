@@ -7,7 +7,7 @@
 
 import {
   BAND_GOLD, BELLOWS_CHEST, BELLOWS_GOLD, BELLOWS_STEP, STILLS, BREW_QUEUE, BREW_SECONDS, BREW_SPEED, BREW_STILLS, CONDENSE_SECONDS, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
-  KNOW_SHELF, MAT_NAME, BOONS, BOON_BELLOWS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FINDS, FIND_BATCH, FIND_EPIC_HOURS, FIND_IDS, FIND_LEGEND_HOURS, FIND_RARE_HOURS, FIND_SPREAD, ADDITIONS, ADDITION_IDS, ADD_COST, JOURNAL_KEPT, RESEARCH_BATCH, RESEARCH_SECONDS, RESEARCH_SLOTS, SET_ONE_ORDER, TOWER_MATS, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
+  KNOW_SHELF, MAT_NAME, BOONS, BOON_BELLOWS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FINDS, FIND_BATCH, FIND_EPIC_HOURS, FIND_IDS, FIND_LEGEND_HOURS, FIND_RARE_HOURS, FIND_SPREAD, ADDITIONS, ADDITION_IDS, ADD_COST, JOURNAL_KEPT, RESEARCH_BATCH, RESEARCH_PASSES, RESEARCH_PASSES_STEP, RESEARCH_SECONDS, RESEARCH_SLOTS, RESEARCH_TIERS, RESEARCH_TIER_POTENCY, SET_ONE_ORDER, TOWER_MATS, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
   TOWERS, TOWER_ORDER, TOWER_TUNE, floorDepth, rewardSteps, tuningChanges,
 } from './data';
 import type { BoonKind, PotionDef, PotionGives, PotionId } from './data';
@@ -128,7 +128,7 @@ export function researchMats(): string[] {
   return REAGENTS;
 }
 
-/** The recipes not in `known` that are made only of `mats`: what researching them together discovers. */
+/** The recipes not in `known` that are made only of `mats` (the materials whose first tier is full): what they teach. */
 export function discoveries(known: readonly string[], mats: readonly string[]): PotionId[] {
   return POTION_IDS.filter((id) => {
     if (known.includes(id)) return false;
@@ -136,6 +136,68 @@ export function discoveries(known: readonly string[], mats: readonly string[]): 
     // A recipe an epic find teaches is found by the find alone, never by its reagents.
     return key ? mats.includes(key) : Object.keys(POTIONS[id].mats).every((m) => mats.includes(m));
   });
+}
+
+/** The tiers a material's research has: one for an epic or a legendary find (it comes once), `RESEARCH_TIERS` else. */
+export function researchTop(mat: string): number {
+  const f = FINDS[mat];
+  return f && f.rarity !== 'rare' ? 1 : Math.max(1, Math.round(RESEARCH_TIERS));
+}
+
+/** Passes that fill tier `tier` (from 1) of a material's gauge: one for a find, `RESEARCH_PASSES` more a step for the rest. */
+export function tierPasses(mat: string, tier: number): number {
+  return FINDS[mat] ? 1 : Math.max(1, Math.round(RESEARCH_PASSES + (tier - 1) * RESEARCH_PASSES_STEP));
+}
+
+/** Passes in all to reach tier `tier`. */
+export function passesTo(mat: string, tier: number): number {
+  let n = 0;
+  for (let t = 1; t <= tier; t++) n += tierPasses(mat, t);
+  return n;
+}
+
+/** Research passes a material has had. */
+export function passesOf(c: Pick<Character, 'alchemy'>, mat: string): number {
+  return c.alchemy?.passes?.[mat] ?? 0;
+}
+
+/** The tier a material's research has reached (0: its first is not full yet). */
+export function researchTier(c: Pick<Character, 'alchemy'>, mat: string): number {
+  const n = passesOf(c, mat);
+  let t = 0;
+  while (t < researchTop(mat) && n >= passesTo(mat, t + 1)) t++;
+  return t;
+}
+
+/** A material's gauge: its tier, the tiers it has, and the passes made towards the next and that it takes (0 and 0 at the top). */
+export function researchGauge(c: Pick<Character, 'alchemy'>, mat: string): { tier: number; top: number; into: number; need: number } {
+  const tier = researchTier(c, mat);
+  const top = researchTop(mat);
+  if (tier >= top) return { tier, top, into: 0, need: 0 };
+  return { tier, top, into: passesOf(c, mat) - passesTo(mat, tier), need: tierPasses(mat, tier + 1) };
+}
+
+/** The materials whose first tier is full: what the alchemist knows to teach from. */
+export function researchedMats(c: Pick<Character, 'alchemy'>): string[] {
+  return researchMats().filter((m) => researchTier(c, m) >= 1);
+}
+
+/** How far past its first tier a recipe's research is: the tiers past the first of its reagents, on average (0 to 2). */
+export function recipeDepth(c: Pick<Character, 'alchemy'>, id: PotionId): number {
+  const mats = Object.keys(POTIONS[id].mats);
+  return mats.reduce((s, m) => s + Math.max(0, researchTier(c, m) - 1), 0) / mats.length;
+}
+
+/** What research adds to a recipe's potion: a multiple, 1 at the first tier. */
+export function researchBonus(c: Pick<Character, 'alchemy'>, id: PotionId): number {
+  return 1 + RESEARCH_TIER_POTENCY * recipeDepth(c, id);
+}
+
+/** An addition's size for this alchemist: its own, made larger by the tiers past the first of its material's research. */
+export function additionSize(c: Pick<Character, 'alchemy'> | undefined, mat: string): number {
+  const def = ADDITIONS[mat];
+  if (!def) return 0;
+  return def.size() * (c ? 1 + RESEARCH_TIER_POTENCY * Math.max(0, researchTier(c, mat) - 1) : 1);
 }
 
 /** How many of a material one research takes: a batch, or one of a find. */
@@ -148,7 +210,7 @@ export function researchSeconds(batches: number): number {
   return Math.max(1, RESEARCH_SECONDS) * Math.max(1, batches);
 }
 
-export function researchProblem(c: Character, mats: readonly string[]): string | null {
+export function researchProblem(c: Character, mats: readonly string[], times = 1): string | null {
   if (!alchemyOpen(c)) return 'The alchemist comes once the first tower is cleared.';
   if (c.alchemy?.research) return 'The alchemist is researching already.';
   const set = [...new Set(mats)];
@@ -156,47 +218,90 @@ export function researchProblem(c: Character, mats: readonly string[]): string |
   if (set.length > RESEARCH_SLOTS) return `Research takes ${RESEARCH_SLOTS} batches at most.`;
   for (const m of set) {
     if (!researchMats().includes(m)) return `${MAT_NAME[m] ?? m} is no reagent: research takes the first towers' common materials.`;
-    if ((c.mats[m] ?? 0) < batchOf(m)) return FINDS[m] ? `You hold no ${MAT_NAME[m] ?? m}.` : `A batch is ${RESEARCH_BATCH} ${MAT_NAME[m] ?? m}.`;
+    if (researchTier(c, m) >= researchTop(m)) return `${MAT_NAME[m] ?? m} is researched in full.`;
+    if (passesOf(c, m) + times > passesTo(m, researchTop(m))) return `${MAT_NAME[m] ?? m} takes fewer passes to finish.`;
+    if ((c.mats[m] ?? 0) < batchOf(m) * times) return FINDS[m] ? `You hold no ${MAT_NAME[m] ?? m}.` : `A batch is ${RESEARCH_BATCH} ${MAT_NAME[m] ?? m}.`;
   }
   return null;
 }
 
-/** Put a batch of each of `mats` into research: paid now, the book learns what they make when it is done (`tickResearch`). */
-export function research(c: Character, mats: readonly string[]): boolean {
-  if (researchProblem(c, mats)) return false;
+/**
+ * Put a batch of each of `mats` into research for `times` passes in a row: paid now, each pass ends in turn
+ * (`tickResearch`) and the book learns what they make as tiers fill.
+ */
+export function research(c: Character, mats: readonly string[], times = 1): boolean {
+  times = Math.max(1, Math.floor(times));
+  if (researchProblem(c, mats, times)) return false;
   const set = [...new Set(mats)];
   const a = alchemyOf(c);
-  for (const m of set) c.mats[m] -= batchOf(m);
-  a.research = { mats: set, left: researchSeconds(set.length) };
+  for (const m of set) c.mats[m] -= batchOf(m) * times;
+  a.research = { mats: set, left: researchSeconds(set.length), ...(times > 1 ? { more: times - 1 } : {}) };
   delete a.found;
   return true;
 }
 
-/** Research goes on for `dt` game seconds; once done, every recipe made only of what it studied is in the book. */
+/**
+ * Research goes on for `dt` game seconds; once done, each material studied has had one more pass, and what every
+ * material whose first tier is full teaches is learned: every recipe made only of them, a chest find's or a rare
+ * find's addition, an epic find's recipe, a legendary find's gift. With `repeat` on, the same materials go in again
+ * at once, those held and not yet researched in full.
+ */
 export function tickResearch(c: Character, dt: number) {
   const a = c.alchemy;
   if (!a?.research) return;
   a.research.left -= dt;
   if (a.research.left > 0) return;
-  const known = (a.known ??= []);
+  const over = -a.research.left;
   const mats = a.research.mats;
-  const found = discoveries(known, mats);
+  const passes = (a.passes ??= {});
+  const up: Record<string, number> = {};
+  for (const m of mats) {
+    const was = researchTier(c, m);
+    passes[m] = (passes[m] ?? 0) + 1;
+    const now = researchTier(c, m);
+    if (now > was) up[m] = now;
+  }
+  // A tier past the first makes potions and additions stronger.
+  if (Object.keys(up).length) a.rev++;
+  const known = (a.known ??= []);
+  const ready = researchedMats(c);
+  const found = discoveries(known, ready);
   known.push(...found);
   a.found = found;
-  // A chest material studied teaches its addition, whatever it was studied with.
-  const adds = mats.filter((m) => ADDITIONS[m] && !a.adds?.includes(m));
+  // A chest material or a rare find teaches its addition once its first tier is full, whatever it was studied with.
+  const adds = ready.filter((m) => ADDITIONS[m] && !a.adds?.includes(m));
   if (adds.length) (a.adds ??= []).push(...adds);
   // A legendary find studied gives its lasting gift.
-  const boons = mats.filter((m) => BOONS[m] && !a.boons?.includes(m));
+  const boons = ready.filter((m) => BOONS[m] && !a.boons?.includes(m));
   if (boons.length) {
     (a.boons ??= []).push(...boons);
     a.rev++;
   }
   const studied = (a.studied ??= []);
   for (const m of mats) if (!studied.includes(m)) studied.push(m);
-  (a.journal ??= []).unshift({ mats: [...mats], found: [...found], adds: [...adds, ...boons] });
+  (a.journal ??= []).unshift({ mats: [...mats], found: [...found], adds: [...adds, ...boons], ...(Object.keys(up).length ? { up } : {}) });
   a.journal.length = Math.min(a.journal.length, JOURNAL_KEPT);
+  const more = a.research.more ?? 0;
   delete a.research;
+  if (more > 0) {
+    // A pass paid for already goes in at once.
+    a.research = { mats: [...mats], left: researchSeconds(mats.length), ...(more > 1 ? { more: more - 1 } : {}) };
+    if (over > 0) tickResearch(c, over);
+  } else if (a.repeat) {
+    const again = mats.filter((m) => researchTier(c, m) < researchTop(m) && (c.mats[m] ?? 0) >= batchOf(m));
+    if (again.length && research(c, again)) {
+      a.found = found;
+      // The time past the end goes into the next research (time away comes in large steps).
+      if (over > 0) tickResearch(c, over);
+    }
+  }
+}
+
+/** Research the same materials again each time a research ends (live, at the gate and away). */
+export function setRepeat(c: Character, on: boolean) {
+  const a = alchemyOf(c);
+  if (on) a.repeat = true;
+  else delete a.repeat;
 }
 
 /**
@@ -516,7 +621,7 @@ export function masteryOf(c: Pick<Character, 'alchemy'>, id: PotionId): number {
 
 /** What a potion of a recipe adds at the climber's mastery: a share of what it gives. */
 export function potionShare(c: Pick<Character, 'alchemy'>, id: PotionId): number {
-  return POTIONS[id].share * (1 + MASTERY_STEP * masteryOf(c, id)) * (hasBoon(c, 'potency') ? 1 + BOON_POTENCY : 1);
+  return POTIONS[id].share * (1 + MASTERY_STEP * masteryOf(c, id)) * researchBonus(c, id) * (hasBoon(c, 'potency') ? 1 + BOON_POTENCY : 1);
 }
 
 export function drinkProblem(c: Character, id: PotionId): string | null {
@@ -547,7 +652,7 @@ function uncork(a: Alchemy, id: string): number {
   if (!t || !plus) return POTION_SECONDS;
   if (--t[plus] <= 0) delete t[plus];
   const def = ADDITIONS[plus];
-  if (def.gives === 'lasts') return POTION_SECONDS * (1 + def.size());
+  if (def.gives === 'lasts') return POTION_SECONDS * (1 + additionSize({ alchemy: a }, plus));
   const on = ((a.plusActive ??= {})[id] ??= {});
   if (!((on[plus] ?? 0) > 0)) a.rev++;
   on[plus] = (on[plus] ?? 0) + POTION_SECONDS;
@@ -567,7 +672,7 @@ export function setKeep(c: Character, id: PotionId, on: boolean) {
 export function potionCover(c: Pick<Character, 'alchemy'>, id: PotionId): number {
   const a = c.alchemy;
   if (!a) return 0;
-  const lasts = Object.entries(a.infused?.[id] ?? {}).reduce((s, [m, n]) => s + (ADDITIONS[m]?.gives === 'lasts' ? n * ADDITIONS[m].size() : 0), 0);
+  const lasts = Object.entries(a.infused?.[id] ?? {}).reduce((s, [m, n]) => s + (ADDITIONS[m]?.gives === 'lasts' ? n * additionSize(c, m) : 0), 0);
   return (a.active[id] ?? 0) + (a.keep[id] ? ((a.shelf[id] ?? 0) + lasts) * bottleSeconds(c) : 0);
 }
 
@@ -627,7 +732,7 @@ export function potionPowers(c: Pick<Character, 'alchemy'>): PotionPowers {
   }
   for (const m of plus) {
     const def = ADDITIONS[m];
-    if (def && def.gives !== 'lasts') powers[def.gives] += def.size();
+    if (def && def.gives !== 'lasts') powers[def.gives] += additionSize(c, m);
   }
   KEPT.set(a, { rev: a.rev, tuning: tuningChanges(), powers });
   return powers;
@@ -636,10 +741,10 @@ export function potionPowers(c: Pick<Character, 'alchemy'>): PotionPowers {
 const GIVES_WORDS: Record<PotionGives, string> = { health: 'health', armor: 'armor', power: 'power', speed: 'speed', skills: 'skill damage', drops: 'material drops', gold: 'gold', xp: 'experience', stones: 'stones from kills', crit: 'crit chance', haste: 'skill haste' };
 
 /** What an addition does, in words: "+5% crit chance", "lasts 50% longer". */
-export function additionWords(mat: string): string {
+export function additionWords(mat: string, c?: Pick<Character, 'alchemy'>): string {
   const def = ADDITIONS[mat];
   if (!def) return '';
-  const pct = `${Math.round(def.size() * 1000) / 10}%`;
+  const pct = `${Math.round(additionSize(c, mat) * 1000) / 10}%`;
   return def.gives === 'lasts' ? `lasts ${pct} longer` : `+${pct} ${GIVES_WORDS[def.gives]}`;
 }
 
@@ -693,7 +798,8 @@ export function repairAlchemy(c: Character) {
   const r = raw.research as { mats?: unknown; left?: unknown } | undefined;
   if (r && Array.isArray(r.mats)) {
     const mats = (r.mats as unknown[]).filter((m): m is string => typeof m === 'string' && researchMats().includes(m)).slice(0, RESEARCH_SLOTS);
-    if (mats.length) researching = { mats, left: Math.min(researchSeconds(mats.length), num(r.left) || researchSeconds(mats.length)) };
+    const more = Math.min(passesTo('', RESEARCH_TIERS), Math.floor(num((r as { more?: unknown }).more)));
+    if (mats.length) researching = { mats, left: Math.min(researchSeconds(mats.length), num(r.left) || researchSeconds(mats.length)), ...(more > 0 ? { more } : {}) };
   }
   const found = Array.isArray(raw.found) ? POTION_IDS.filter((id) => (raw.found as unknown[]).includes(id)) : undefined;
   // What research has been through. A save from before the journal says only what is known: the materials of the
@@ -706,9 +812,14 @@ export function repairAlchemy(c: Character) {
   const journal: NonNullable<Alchemy['journal']> = [];
   if (Array.isArray(raw.journal))
     for (const e of (raw.journal as unknown[]).slice(0, JOURNAL_KEPT)) {
-      const r = e as { mats?: unknown; found?: unknown; adds?: unknown } | null;
+      const r = e as { mats?: unknown; found?: unknown; adds?: unknown; up?: unknown } | null;
       const mats = strings(r?.mats, isMat);
-      if (mats.length) journal.push({ mats, found: strings(r?.found, (m) => (POTION_IDS as readonly string[]).includes(m)), adds: strings(r?.adds, (m) => !!ADDITIONS[m] || !!BOONS[m]) });
+      const up: Record<string, number> = {};
+      if (r?.up && typeof r.up === 'object') for (const m of mats) {
+        const t = Math.min(researchTop(m), Math.floor(num((r.up as Record<string, unknown>)[m])));
+        if (t > 0) up[m] = t;
+      }
+      if (mats.length) journal.push({ mats, found: strings(r?.found, (m) => (POTION_IDS as readonly string[]).includes(m)), adds: strings(r?.adds, (m) => !!ADDITIONS[m] || !!BOONS[m]), ...(Object.keys(up).length ? { up } : {}) });
     }
   const plus: Record<string, string> = {};
   if (raw.plus && typeof raw.plus === 'object') for (const id of known) {
@@ -738,6 +849,22 @@ export function repairAlchemy(c: Character) {
   const some = (t: object) => Object.keys(t).length > 0;
   const boons = strings(raw.boons, (m) => !!BOONS[m]);
   for (const m of boons) if (!studied.includes(m)) studied.push(m);
+  // Research passes. A save from before the tiers had each material it studied researched once, which then taught
+  // all it could: those, and the reagents of the recipes it knows, start with their first tier full.
+  const passes: Record<string, number> = {};
+  if (raw.passes && typeof raw.passes === 'object') for (const m of researchMats()) {
+    const n = Math.min(passesTo(m, researchTop(m)), Math.floor(num((raw.passes as Record<string, unknown>)[m])));
+    if (n > 0) passes[m] = n;
+  }
+  const taught = new Set<string>([...studied, ...adds, ...boons]);
+  for (const id of known) {
+    const key = (POTIONS[id] as PotionDef).key;
+    if (key) taught.add(key);
+    else for (const m of Object.keys(POTIONS[id].mats)) taught.add(m);
+  }
+  if (!(raw.passes && typeof raw.passes === 'object')) for (const m of taught) if (isMat(m)) passes[m] = Math.max(passes[m] ?? 0, passesTo(m, 1));
+  // A recipe is in the book once each of its reagents' first tier is full, studied together or not.
+  known.push(...discoveries(known, researchMats().filter((m) => (passes[m] ?? 0) >= passesTo(m, 1))));
   const seen = strings(raw.seen, (m) => !!FINDS[m]);
   let finds: Alchemy['finds'];
   const rf = raw.finds as { seed?: unknown; due?: unknown; n?: unknown; last?: unknown } | undefined;
@@ -754,7 +881,7 @@ export function repairAlchemy(c: Character) {
   const level = (v: unknown, max: number) => Math.min(max, Math.floor(num(v)));
   const bellows = level(raw.bellows, upgradeMax('bellows'));
   const more = level(raw.stills, upgradeMax('stills'));
-  c.alchemy = { ...(bellows > 0 ? { bellows } : {}), ...(more > 0 ? { stills: more } : {}), ...(cond > 0 ? { condensing: cond, condenseLeft } : {}), ...(researching ? { research: researching } : {}), ...(found ? { found } : {}), ...(studied.length ? { studied } : {}), ...(adds.length ? { adds } : {}), ...(journal.length ? { journal } : {}), ...(some(plus) ? { plus } : {}), ...(some(infused) ? { infused } : {}), ...(some(plusActive) ? { plusActive } : {}), ...(boons.length ? { boons } : {}), ...(seen.length ? { seen } : {}), ...(finds ? { finds } : {}), known, know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf, active, keep, brewed: table(raw.brewed, true), still: still.slice(0, Math.max(BREW_QUEUE, 1)), rev: Math.floor(num(raw.rev)) };
+  c.alchemy = { ...(bellows > 0 ? { bellows } : {}), ...(more > 0 ? { stills: more } : {}), ...(cond > 0 ? { condensing: cond, condenseLeft } : {}), ...(researching ? { research: researching } : {}), ...(found ? { found } : {}), ...(studied.length ? { studied } : {}), ...(adds.length ? { adds } : {}), ...(journal.length ? { journal } : {}), ...(some(plus) ? { plus } : {}), ...(some(infused) ? { infused } : {}), ...(some(plusActive) ? { plusActive } : {}), ...(boons.length ? { boons } : {}), ...(some(passes) ? { passes } : {}), ...(raw.repeat === true ? { repeat: true } : {}), ...(seen.length ? { seen } : {}), ...(finds ? { finds } : {}), known, know: Math.min(KNOW_SHELF, Math.floor(num(raw.know))), shelf, active, keep, brewed: table(raw.brewed, true), still: still.slice(0, Math.max(BREW_QUEUE, 1)), rev: Math.floor(num(raw.rev)) };
 }
 
 /** The recipes there were before the book: a save from then knows those whose tower it had reached. */

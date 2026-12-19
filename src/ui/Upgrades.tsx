@@ -251,6 +251,15 @@ function Body({ u }: { u: UpgradesView }) {
             {n.ready > 0 && <span class="sr">{n.ready === 1 ? '1 upgrade ready' : `${n.ready} upgrades ready`}</span>}
           </button>
         ))}
+        {/* The alchemist sets up with the first clear, so it is never an empty page. */}
+        {camp && alchemyOpen(c) && (
+          <button type="button" class={`upg-navbtn ${u.page === 'alchemy' ? 'on' : ''}`} aria-current={u.page === 'alchemy' ? 'page' : undefined} data-track="nav-alchemy" onClick={() => viewUpgrades((v) => (v.page = 'alchemy'))}>
+            <span class="upg-ico">
+              <Sprite name="potionVoid" size={30} />
+            </span>
+            <b class="upg-navname">Alchemist</b>
+          </button>
+        )}
         {camp && (
           <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>
             <span class="upg-ico upg-tw-ico">
@@ -270,15 +279,6 @@ function Body({ u }: { u: UpgradesView }) {
             </span>
             <b class="upg-navname">The Hunt</b>
             {perksReady(game) > 0 && <span class="sr">{perksReady(game) === 1 ? '1 perk ready' : `${perksReady(game)} perks ready`}</span>}
-          </button>
-        )}
-        {/* The alchemist sets up with the first clear, so it is never an empty page. */}
-        {camp && alchemyOpen(c) && (
-          <button type="button" class={`upg-navbtn ${u.page === 'alchemy' ? 'on' : ''}`} aria-current={u.page === 'alchemy' ? 'page' : undefined} data-track="nav-alchemy" onClick={() => viewUpgrades((v) => (v.page = 'alchemy'))}>
-            <span class="upg-ico">
-              <Sprite name="potionVoid" size={30} />
-            </span>
-            <b class="upg-navname">Alchemist</b>
           </button>
         )}
         {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
