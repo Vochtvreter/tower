@@ -35,7 +35,7 @@ import {
 } from './data';
 import { AUTO_REROLLS, DEMONS, PACTS, PACT_BIND, PACT_REROLL, SOUL_BOSS, SOUL_PER_TIER, TIDE_MAX, VISION_SOUL } from './data';
 import type { BigStone, PactId, StoneKind } from './data';
-import type { Character, Game, Pact, Penta, Run, Stone } from './types';
+import type { Character, Game, Pact, PactChoice, PactVision, PactWeighed, Penta, Run, Stone } from './types';
 import { STAT_IDS } from './types';
 import type { StatId } from './types';
 import { randOf } from './random';
@@ -589,6 +589,77 @@ export function dropRoll(p: Penta, id: PactId): boolean {
   delete pact.offer;
   changed(p);
   return true;
+}
+
+/* ---- the pacts' vision: which pact and roll serves the climber best ---- */
+
+/** Every pact offered and every roll on offer: what the vision of the pacts weighs. */
+export function pactChoices(p: Penta): PactChoice[] {
+  return (p.pacts ?? []).flatMap((x) => [{ id: x.id, q: [...x.q], offer: false }, ...(x.offer ? [{ id: x.id, q: [...x.offer], offer: true }] : [])]);
+}
+
+/**
+ * Set a board (a copy: forecasts play it) as if `choice` were bound with its figures, or nothing bound for null. What
+ * a pact does is read from `bound` and its figures (`pactPowers`), so this is all a forecast needs.
+ */
+export function imaginePact(p: Penta, choice: PactChoice | null) {
+  if (choice) {
+    p.bound = choice.id;
+    const pact = pactOf(p, choice.id);
+    if (pact) {
+      pact.q = [...choice.q];
+      delete pact.offer;
+    }
+  } else delete p.bound;
+  p.rev++;
+}
+
+export function pactVisionProblem(p: Penta): string | null {
+  if (!answered(p)) return 'No demon has answered yet.';
+  if (litCount(p) < LINES.length) return 'A pact works only while all twenty lines are lit: light them first.';
+  if ((p.soul ?? 0) < visionCost(p)) return `A vision takes ${visionCost(p)} soul power.`;
+  return null;
+}
+
+/** Pay for a vision of the pacts (the board's vision's price) and keep what it found, until the next. */
+export function keepPactVision(p: Penta, v: PactVision): boolean {
+  if (pactVisionProblem(p)) return false;
+  p.soul = (p.soul ?? 0) - visionCost(p);
+  p.pactVision = { tower: v.tower, climbs: v.climbs, rows: v.rows.map((r) => ({ ...r, q: [...r.q] })) };
+  return true;
+}
+
+const sameRoll = (a: number[] | undefined, b: number[]) => !!a && a.length === b.length && a.every((x, i) => x === b[i]);
+
+/**
+ * The last vision of the pacts, the rows of it that still stand (figures rerolled away since drop their row; a roll
+ * on offer that was kept stands as the pact's own), best first, and the best of them if luck cannot explain it away (null when none is
+ * surely better than no pact). `unweighed` counts the choices on offer now that the vision did not see.
+ */
+export function pactVisionOf(p: Penta): { tower: string; climbs: number; rows: PactWeighed[]; best: PactWeighed | null; unweighed: number } | null {
+  const v = p.pactVision;
+  if (!v) return null;
+  // A roll on offer that was kept since is the pact's own figures now.
+  const rows = v.rows
+    .flatMap((r) => {
+      const pact = pactOf(p, r.id);
+      if (!pact) return [];
+      if (sameRoll(pact.q, r.q)) return [{ ...r, offer: false }];
+      return r.offer && sameRoll(pact.offer, r.q) ? [r] : [];
+    })
+    .sort((a, b) => b.gain - a.gain);
+  if (!rows.length) return null;
+  const best = rows[0].gain - PACT_SURE * rows[0].error > 0 ? rows[0] : null;
+  const unweighed = pactChoices(p).filter((c) => !rows.some((r) => r.id === c.id && r.offer === c.offer)).length;
+  return { tower: v.tower, climbs: v.climbs, rows, best, unweighed };
+}
+
+/** Standard errors a pact's gain must clear for the vision to call it surely better than none. */
+export const PACT_SURE = 2;
+
+/** Whether two weighed choices are too close for the climbs played to tell apart. */
+export function pactAlike(a: PactWeighed, b: PactWeighed): boolean {
+  return Math.abs(a.gain - b.gain) < PACT_SURE * Math.hypot(a.error, b.error);
 }
 
 /** What the bound pact does now: nothing unless all twenty lines are lit. Every figure is 0 when it does nothing. */

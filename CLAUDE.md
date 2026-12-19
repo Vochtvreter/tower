@@ -1262,7 +1262,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   the board), offering three pacts with rolled figures (`Pact.q`); one is
   bound (`bind`, `reroll` with soul power, `gainSoul`), and
   `pactPowers(c)` is what it does, nothing unless every line is lit: read
-  it there, never the bound pact directly.
+  it there, never the bound pact directly. The vision of the pacts (`src/pactVision.ts`, the owner's
+  ask, 2026-12-19) plays the climber's climbs where it stands with each pact and each roll on offer bound in turn
+  and with none, on the same dice (`pactChoices`, `imaginePact`, `gainOver`), and keeps which took it deepest
+  (`keepPactVision`, the board vision's price, paid when it lands; `pactVisionOf` drops rows whose figures are
+  gone); the Pacts panel names the pick and a figure on every row, and never binds without a press.
 - The Blood Moon's final boss (`docs/specs/blood-final.md`): the Unsealed
   Reborn, on a summit of its own over the Blood Needle (`BLOOD_SUMMIT`,
   `BLOOD_FINAL_BOSS`, `BLOOD_FINAL_DEPTH` in `data/`; dials `final.blood.*`).

@@ -1947,6 +1947,13 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pg-pact.on { border-color: var(--blood); box-shadow: 0 0 16px rgba(232, 40, 60, .3); }
 .pg-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border: 2px dashed var(--amber); }
 .pg-offer > span { flex: 1 1 60%; }
+.pg-vhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 10px; background: var(--pgink); border: 2px dashed #a43cff; }
+.pg-vhead > span { flex: 1 1 55%; }
+.pg-vhead b { font-weight: normal; color: #e6c8ff; }
+.pg-vgain { align-self: flex-start; display: inline-flex; align-items: center; padding: 1px 6px; font-size: 15px; font-variant-numeric: tabular-nums; border: 2px solid var(--pgline); color: var(--pgmuted); }
+.pg-vgain.good { color: var(--soft); }
+.pg-vgain.top { color: #e6c8ff; border-color: #a43cff; box-shadow: 0 0 10px rgba(164, 60, 255, .35); }
+.pg-offer > .pg-vgain { align-self: center; }
 .pg-pacttext { display: flex; flex-direction: column; gap: 2px; }
 .pg-pacttext b { font-weight: normal; color: #ffd0c8; font-size: 17px; }
 .pg-rolls { display: grid; gap: 3px; }
