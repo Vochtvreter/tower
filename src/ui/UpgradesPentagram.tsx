@@ -54,9 +54,13 @@ import {
   visionCost,
   visionOf,
   visionProblem,
+  pactAlike,
+  pactVisionOf,
+  pactVisionProblem,
 } from '../game/sim';
 import type { LineFixes } from '../game/sim';
-import type { Pact, Penta, Stone } from '../game/types';
+import type { Pact, PactWeighed, Penta, Stone } from '../game/types';
+import { gainText, pactVisionShare, seekPactVision } from '../pactVision';
 import { addPainter, reducedMotion } from '../render/loop';
 import { PENTA_ART, PRISM_INK, SHARD_HI, SHARD_INK, SHARD_LO, STONE_INK, boardMood, boardPainter, placeBox, stoneArt } from '../render/pentagram';
 import type { BoardView } from '../render/pentagram';
@@ -873,6 +877,13 @@ function VisionCard({ p, u, pre }: { p: Penta; u: UpgradesView; pre: Preview | n
           </button>
         </div>
       )}
+      {answered(p) > 0 && !seeking && (
+        <button type="button" class="pg-rowb pick" data-track="penta-vision-pacts" onClick={() => pentaTab('pacts')}>
+          <i class="pg-ri gem" aria-hidden="true" />
+          <span>Which pact is best? The moon weighs them too</span>
+          <em>Pacts ›</em>
+        </button>
+      )}
     </div>
   );
 }
@@ -891,6 +902,7 @@ function IdleCard({ p, u, better }: { p: Penta; u: UpgradesView; better: Map<num
   const v = visionOf(p);
   const news = pactNews(p);
   const bound = pactOf(p, p.bound);
+  const pick = pactVisionOf(p)?.best;
   const cost = visionCost(p);
   const why = visionProblem(p);
   const first = [...better][0];
@@ -943,7 +955,7 @@ function IdleCard({ p, u, better }: { p: Penta; u: UpgradesView; better: Map<num
         <em>›</em>
       </button>,
     );
-  if (full && n < LINES.length && !v && u.seeking == null)
+  if (full && !v && u.seeking == null)
     rows.push(
       <div key="seek" class="pg-rowb">
         <i class="pg-ri soul" aria-hidden="true" />
@@ -957,8 +969,11 @@ function IdleCard({ p, u, better }: { p: Penta; u: UpgradesView; better: Map<num
     rows.push(
       <button type="button" key="pacts" class="pg-rowb pick" data-track="penta-idle-pacts" onClick={() => pentaTab('pacts')}>
         <i class="pg-ri gem" aria-hidden="true" />
-        <span>Every line is lit. {bound ? `Bound: ${PACTS[bound.id].name}` : 'No pact is bound'}</span>
-        <em>Pacts ›</em>
+        <span>
+          Every line is lit. {bound ? `Bound: ${PACTS[bound.id].name}` : 'No pact is bound'}
+          {pick && pick.id !== bound?.id ? `. The moon picks ${PACTS[pick.id].name}` : pick?.offer ? '. The moon picks its new roll' : ''}
+        </span>
+        <em>{answered(p) && !pick ? 'Which is best? ›' : 'Pacts ›'}</em>
       </button>,
     );
   return (
@@ -1176,6 +1191,106 @@ function Rolls({ pact }: { pact: Pact }) {
   );
 }
 
+/** The words of the vision of the pacts' tip: what it weighs and what it costs. */
+const PACT_VISION_RULE =
+  'The moon plays your climbs in the place you stand with each pact bound in turn, with its figures and with any new roll waiting on offer, and with no pact, on the same luck, and says which takes you deepest. Tithe brings soul power, which it does not count. It costs as the board\'s vision does, paid when it lands.';
+
+/** Where a pact or roll stands in the last vision of the pacts: its gain over no pact, and the moon's pick. */
+function PactGain({ row, best, tower, climbs }: { row: PactWeighed | undefined; best: PactWeighed | null; tower: string; climbs: number }) {
+  if (!row) return null;
+  const top = !!best && (row === best || pactAlike(row, best));
+  const sure = row.gain - 2 * row.error > 0;
+  const where = TOWERS[tower]?.name ?? 'there';
+  return (
+    <span
+      class={`pg-vgain ${top ? 'top' : sure ? 'good' : 'dim'}`}
+      tabIndex={0}
+      {...tipProps(
+        top ? (row === best ? "The moon's pick" : 'As good as the pick') : 'The vision',
+        `Over ${climbs} climbs in ${where.replace(/^The /, 'the ')}, against no pact: ${gainText(row.gain, tower)} a climb (luck could move it ${gainText(row.error, tower).slice(1)}).` +
+          (top && row !== best ? ' Too close to the pick for the climbs played to tell apart.' : '') +
+          (!sure ? ' Not surely better than no pact.' : ''),
+      )}
+    >
+      {top && <i class="pg-ri soul" aria-hidden="true" />}
+      {top ? (row === best ? 'Best ' : 'As good ') : ''}
+      {sure ? gainText(row.gain, tower) : 'no sure gain'}
+    </span>
+  );
+}
+
+/** The vision of the pacts at the head of the Pacts panel: ask it, watch it weigh, read its pick. */
+function PactVisionHead({ p }: { p: Penta }) {
+  const share = pactVisionShare(p);
+  const v = pactVisionOf(p);
+  const why = pactVisionProblem(p);
+  if (!answered(p)) return null;
+  const best = v?.best ?? null;
+  const alike = best ? v!.rows.filter((r) => r !== best && pactAlike(r, best)) : [];
+  // One press to follow the pick: keep its new roll, or bind it (asking first when it replaces a bound pact).
+  // When luck cannot tell the pick from the pact bound, nothing is worth changing.
+  const keepBound = !!best && alike.some((r) => r.id === p.bound && !r.offer);
+  const follow = !best || keepBound ? null : best.offer ? (
+    <button type="button" class="upg-btn small amber" data-track="pact-vision-keep" onClick={() => pentaKeepRoll(best.id)} {...tipProps('Keep new', `Keeps the new roll of ${PACTS[best.id].name} in place of its old figures. Bind it after.`)}>
+      Keep new
+    </button>
+  ) : p.bound !== best.id ? (
+    <button
+      type="button"
+      class={`upg-btn small ${armedBind(best.id) ? 'armed' : 'amber'}`}
+      data-track={armedBind(best.id) ? 'pact-vision-bind-confirm' : 'pact-vision-bind'}
+      {...guarded(bindProblem(p, best.id), () => pressTwice(`pact-bind:${best.id}`, !!p.bound, () => pentaBind(best.id)))}
+      {...tipProps(`Bind ${PACTS[best.id].name}`, p.bound ? `It takes the place of ${PACTS[p.bound].name}, whose figures are kept. The first press asks, the second binds it.` : 'Binding is free.')}
+    >
+      {armedBind(best.id) ? `Replace ${PACTS[p.bound!].name}?` : 'Bind it'}
+    </button>
+  ) : null;
+  const ask = (
+    <button type="button" class={`upg-btn small ${why ? 'off' : v ? '' : 'amber'}`} data-track="penta-pact-vision" {...guarded(why, seekPactVision)} {...tipProps('Which pact is best?', both(PACT_VISION_RULE, why))}>
+      {v ? 'Again' : 'Vision'} · {fmt(visionCost(p))} soul
+    </button>
+  );
+  if (share != null)
+    return (
+      <div class="pg-seek" role="progressbar" aria-label="The moon weighs the pacts" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+        <span class="fs16 soft">The moon weighs the pacts…</span>
+        <i>
+          <b style={{ transform: `scaleX(${share})` }} />
+        </i>
+      </div>
+    );
+  return (
+    <div class="pg-vhead">
+      <i class="pg-ri soul" aria-hidden="true" />
+      <span class="fs16">
+        {!v ? (
+          <span class="soft">Ask the moon which pact and roll serve you best here.</span>
+        ) : best ? (
+          <>
+            <span class="soft">The moon's pick: </span>
+            <b>
+              {PACTS[best.id].name}
+              {best.offer ? ' (its new roll)' : ''}
+            </b>
+            <span class="soft">
+              {' '}
+              · {gainText(best.gain, v.tower)} a climb in {(TOWERS[v.tower]?.name ?? 'there').replace(/^The /, 'the ')}
+              {alike.length ? ` · as good: ${alike.map((r) => PACTS[r.id].name + (r.offer ? ' (new roll)' : r.id === p.bound ? ' (bound)' : '')).join(', ')}` : ''}
+              {keepBound ? '. What you have bound serves as well' : ''}
+              {p.bound === best.id && !best.offer ? ' · bound' : ''}
+            </span>
+          </>
+        ) : (
+          <span class="soft">No pact took you surely deeper than none{v.climbs ? ` in ${v.climbs} climbs` : ''}.</span>
+        )}
+        {v && v.unweighed > 0 && <span class="dim"> · {v.unweighed === 1 ? 'a roll' : `${v.unweighed} rolls`} on offer since</span>}
+      </span>
+      {follow}
+      {ask}
+    </div>
+  );
+}
+
 const armedBind = (id: PactId) => ui.upgrades?.arm?.id === `pact-bind:${id}`;
 
 /** The demons that have answered, each with its three pacts (bind one, reroll any), and those still to answer. */
@@ -1184,6 +1299,8 @@ function Pacts({ p }: { p: Penta }) {
   const asleep = p.bound && !awake;
   const boundPact = pactOf(p, p.bound);
   const next = DEMONS[answered(p)];
+  const seen = pactVisionOf(p);
+  const gainOf = (id: PactId, offer: boolean) => (seen ? <PactGain row={seen.rows.find((r) => r.id === id && r.offer === offer)} best={seen.best} tower={seen.tower} climbs={seen.climbs} /> : null);
   const row = (id: PactId) => {
     const pact = pactOf(p, id)!;
     const on = p.bound === id;
@@ -1199,6 +1316,7 @@ function Pacts({ p }: { p: Penta }) {
           <b>{PACTS[id].name}</b>
           <span class="fs16">{pactText(pact)}.</span>
         </div>
+        {gainOf(id, false)}
         <Rolls pact={pact} />
         <div class="row pg-acts">
           <PathMark up={{ kind: 'pact', pact: id }} small />
@@ -1263,6 +1381,7 @@ function Pacts({ p }: { p: Penta }) {
               <span class="soft">New roll: </span>
               {pactText(offer)}.
             </span>
+            {gainOf(id, true)}
             <button type="button" class="upg-btn small amber" data-track="pact-keep-roll" onClick={() => pentaKeepRoll(id)}>
               Keep new
             </button>
@@ -1294,6 +1413,7 @@ function Pacts({ p }: { p: Penta }) {
         )}
       </span>
       {asleep && <span class="fs15 amber">The pact sleeps until all twenty lines are lit.</span>}
+      <PactVisionHead p={p} />
       {DEMONS.slice(0, answered(p)).map((d) => (
         <div key={d.name} class="pg-demon">
           <span class="pix16b" style={{ color: d.color }} tabIndex={0} {...tipProps(`${d.name}, ${d.title}`, `A piece of the Unsealed: ${d.piece.replace(/^the Unsealed's /, 'its ')}. It answers a Pentagram whose every line is lit with every stone at tier ${d.tier} or higher.`)}>

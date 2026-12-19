@@ -230,6 +230,31 @@ export interface Penta {
   seen?: number;
   /** The arrangement the last vision found (`seekVision`), until it is taken or let go: the stone for each place. */
   vision?: { board: (number | null)[] };
+  /** What the last vision of the pacts found (`keepPactVision`): which pact and roll took the climber deepest. */
+  pactVision?: PactVision;
+}
+
+/** A pact or roll the vision of the pacts weighs: a pact's own figures, or a reroll's waiting on offer. */
+export interface PactChoice {
+  id: PactId;
+  q: number[];
+  /** True for a reroll's figures on offer (`Pact.offer`), not yet kept. */
+  offer: boolean;
+}
+
+/** What the vision of the pacts found for one choice: how much deeper a climb goes with it bound than with none. */
+export interface PactWeighed extends PactChoice {
+  /** Rooms a climb gains on average over no pact, climb by climb on the same dice (at a summit, the share of the boss's health). */
+  gain: number;
+  /** How far luck alone could move `gain` (its standard error). */
+  error: number;
+}
+
+/** The last vision of the pacts: the place it was weighed in and every choice weighed there. */
+export interface PactVision {
+  tower: string;
+  climbs: number;
+  rows: PactWeighed[];
 }
 
 /** A pact a demon offers: which, and where each of its figures fell in its range. */
