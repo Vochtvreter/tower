@@ -1,0 +1,516 @@
+{
+  "schema": 2,
+  "surface": "tower-selection",
+  "status": "approved",
+  "candidateId": "spire-selector-73d90b878aa8b9ed34e3",
+  "approvedOn": "2026-12-18",
+  "timezone": "Europe/Brussels",
+  "ownerStatement": "perfect make a pr for this",
+  "reviewUrl": "https://tower-all-rooms-review.leaflessbluebird32.chatgpt.site/tower-selection/#picker-screen",
+  "scope": "All five ordinary tower-selection illustrations and the complete revised picker composition, including the final Crooked Spire. This record leaves the separate climbing-map and floor/doorway studies outside this pull request.",
+  "approvedItems": [
+    "crooked",
+    "fangs",
+    "beacon",
+    "ziggurat",
+    "needle",
+    "picker-screen"
+  ],
+  "previousCandidateId": "tower-refresh-88ff4abc21b9312fde9e",
+  "approvedSpireArtHash": "73d90b878aa8b9ed34e32661f951528251e47d92f164d85f71dc603c8bc5ca88",
+  "approvedSpirePics": {
+    "open": "705c445e9d7099b4d9e1e09c69852554982f1cb3bdfdc1ea13d9198d9feacc8a",
+    "locked": "b76c4a3b7a09d7e3deb7855acf23ccdc684446cebf220c8e4b3bd1a43468bacf",
+    "progress": "984f6ed5e6d2ab2718341c9cf34f829aa81b3c91b9d5dd4e844b987168a13b68"
+  },
+  "reviewAuthoringSha256": "16ccb8bde08507f264dcd1f4624025e3e01d3aa634a798a6e7f194ce479097ba",
+  "reviewCaptureSourceSha256": "da6923be1ff67f22639389675a82e20fb57bd7bed64379681ac1b07b4566ce0d",
+  "runtimeAssets": [
+    {
+      "key": "spire-open",
+      "theme": "spire",
+      "locked": false,
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedSha256": "18b0ae22dc98db0a836f6f5a27f71b08943f3b0200fe265b4d52ebd4fe6c4a47",
+      "paintedRGBASha256": "31bdd37f8218b543f6f3ca34014de7956c051bb99f38bacedce670bdfb526f1e",
+      "reviewSourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-spire:not(:has(> .lock-badge))"
+    },
+    {
+      "key": "spire-locked",
+      "theme": "spire",
+      "locked": true,
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedSha256": "5d4e5fc5f625dff071cd101dbc22a635059910021c09b98bbe3667fe7a06b655",
+      "paintedRGBASha256": "86fe346fd4afbf0ebb81c9fbdc963439d80574bfe981b8e2053aebecd6a9861d",
+      "reviewSourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-spire:has(> .lock-badge)"
+    },
+    {
+      "key": "fangs-open",
+      "theme": "fangs",
+      "locked": false,
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedSha256": "dda9e13c83335b017ce8cd19b4611b1c4ffca69be66cb43fd5070879759c4f1b",
+      "paintedRGBASha256": "6a6900dc0e5941eb7662f68eb92403206235e22a8faf7df3f4a851396a0641ec",
+      "reviewSourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-fangs:not(:has(> .lock-badge))"
+    },
+    {
+      "key": "fangs-locked",
+      "theme": "fangs",
+      "locked": true,
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedSha256": "164cd5578b308cf99e7f616044a5181d3a07855153d313987c9b504d7f68197e",
+      "paintedRGBASha256": "22e26f97f3a002a5c03dc8622308f98e0cce7159e2cd44fac4e4b8b1256eae02",
+      "reviewSourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-fangs:has(> .lock-badge)"
+    },
+    {
+      "key": "beacon-open",
+      "theme": "beacon",
+      "locked": false,
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedSha256": "97069ffc157e8a99d46be55e017a3ef3ac452eb6641ded41d1ab6936502ca981",
+      "paintedRGBASha256": "15f8f7636fd12bff9fef4f51d5d7b3a28e5a7ec80d24b53f5d53efd37e2db36b",
+      "reviewSourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-beacon:not(:has(> .lock-badge))"
+    },
+    {
+      "key": "beacon-locked",
+      "theme": "beacon",
+      "locked": true,
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedSha256": "4ff5cb57e36e6c2a28a9227ed29c97187734c87232dd1be351ee53ef75acc5da",
+      "paintedRGBASha256": "14d386d55c08c79b51a2393b586d7f294b713a464b133f8a4dc8110443e17665",
+      "reviewSourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-beacon:has(> .lock-badge)"
+    },
+    {
+      "key": "ziggurat-open",
+      "theme": "ziggurat",
+      "locked": false,
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedSha256": "0581bdef4c7187f6f84eea6a11fc754677fae2112f7de8754417901930d5e717",
+      "paintedRGBASha256": "73461f43a6a1cf75cf626c62ae7b53b748b92d63a3e7dca6ddaa80bb993d2f2f",
+      "reviewSourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-ziggurat:not(:has(> .lock-badge))"
+    },
+    {
+      "key": "ziggurat-locked",
+      "theme": "ziggurat",
+      "locked": true,
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedSha256": "a47bdad6b2865306cea72b88a945ba0a1b045d5106ff1fd0542f94297936dee6",
+      "paintedRGBASha256": "61b4d6b8131ca027b689dfbadb7ef9c44a457f669106b9589a1a37c9015a6fd3",
+      "reviewSourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-ziggurat:has(> .lock-badge)"
+    },
+    {
+      "key": "needle-open",
+      "theme": "needle",
+      "locked": false,
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedSha256": "29145bbd7400d678a5235922ae134ebd518683d9766cebebc915a3c7a8583c9f",
+      "paintedRGBASha256": "3dfa0698d97fdbe5a768f68a0fbfcb3df7b64bfad25a23b63215d00fb97baa87",
+      "reviewSourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-needle:not(:has(> .lock-badge))"
+    },
+    {
+      "key": "needle-locked",
+      "theme": "needle",
+      "locked": true,
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedSha256": "b921146e1d30aea47a5056648ace1cba99f3dd9001a1ff68d89be8664b49113a",
+      "paintedRGBASha256": "98e51f47e51c99fe3fde2cf0979d372b727bc76c5ce38db8756df1713d2d9eb1",
+      "reviewSourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-needle:has(> .lock-badge)"
+    },
+    {
+      "key": "spire-progress",
+      "theme": "spire",
+      "role": "best-floor-lighting",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedSha256": "107c3a984fd00f9ba977cb380dc22c8b209339d88d41f83bbd33f9e43ebd61ba",
+      "paintedRGBASha256": "81477c7486813ec976dbca37d124ab2a74cded60cbe21706d180ccb05f1b3fff"
+    }
+  ],
+  "reviewImages": [
+    {
+      "progressionState": "unlocked",
+      "view": "desktop",
+      "file": "unlocked-desktop-refined.webp",
+      "bytes": 115968,
+      "sha256": "ef06d266bfd66de372b0831e544d730713596ddc8b2ef79c1c28d53c1c3b7bcb",
+      "width": 1420,
+      "height": 800
+    },
+    {
+      "progressionState": "unlocked",
+      "view": "phone",
+      "file": "unlocked-phone-refined.webp",
+      "bytes": 57988,
+      "sha256": "678e086a85119ad28f9ec5ad1a17ef6e73c7aa804b3e8beaccd8ec3638e7a6ea",
+      "width": 440,
+      "height": 1200
+    },
+    {
+      "progressionState": "unlocked",
+      "towerId": "crooked",
+      "file": "unlocked-crooked-detail-refined.webp",
+      "bytes": 37458,
+      "sha256": "75106cde0d06f81fcce5b5bdbcfbaeb4e1827a54b3300ddc12133032d652d39a",
+      "width": 480,
+      "height": 888
+    },
+    {
+      "progressionState": "unlocked",
+      "towerId": "fangs",
+      "file": "unlocked-fangs-detail-refined.webp",
+      "bytes": 30558,
+      "sha256": "1769113628c2735de619d92756d0fe43abf713aabcf994c718ae3b501e96bfc7",
+      "width": 480,
+      "height": 888
+    },
+    {
+      "progressionState": "unlocked",
+      "towerId": "beacon",
+      "file": "unlocked-beacon-detail-refined.webp",
+      "bytes": 26320,
+      "sha256": "fb4c2c8707ad31a1060983c488a53069d09460bc90dfeff27cd226e73e1879ce",
+      "width": 480,
+      "height": 888
+    },
+    {
+      "progressionState": "unlocked",
+      "towerId": "ziggurat",
+      "file": "unlocked-ziggurat-detail-refined.webp",
+      "bytes": 31744,
+      "sha256": "b074a48ceb67c107c4d63aeb3be92c0370a9390955b2e8fa1a8aa8bd28fb4f97",
+      "width": 480,
+      "height": 888
+    },
+    {
+      "progressionState": "unlocked",
+      "towerId": "needle",
+      "file": "unlocked-needle-detail-refined.webp",
+      "bytes": 19194,
+      "sha256": "ba202bbe178dcb569050c659f48696da9698759bbe84c8ed26707e25cf6cf576",
+      "width": 480,
+      "height": 888
+    },
+    {
+      "progressionState": "locked",
+      "view": "desktop",
+      "file": "locked-desktop-refined.webp",
+      "bytes": 86360,
+      "sha256": "363a3aff74d2cbe93603816b3069660c05b7f1fbe505e37d7318527ad74c8eeb",
+      "width": 1420,
+      "height": 800
+    },
+    {
+      "progressionState": "locked",
+      "view": "phone",
+      "file": "locked-phone-refined.webp",
+      "bytes": 42770,
+      "sha256": "e5085264dd345f34f7b855f7ce4bcd3f77273f7f0fda704c0efa56d044080b2e",
+      "width": 440,
+      "height": 1200
+    },
+    {
+      "progressionState": "locked",
+      "towerId": "crooked",
+      "file": "locked-crooked-detail-refined.webp",
+      "bytes": 35632,
+      "sha256": "4b2c7425816ef71bdfabcb6884be34dbe2db72a0ab180a4e2e1c2d69c9094229",
+      "width": 480,
+      "height": 888
+    },
+    {
+      "progressionState": "locked",
+      "towerId": "fangs",
+      "file": "locked-fangs-detail-refined.webp",
+      "bytes": 17572,
+      "sha256": "6175e29c4c69af4f9742aebd5a8eefa9a5d1a81c753e9d88c0599091b705afd2",
+      "width": 480,
+      "height": 888
+    },
+    {
+      "progressionState": "locked",
+      "towerId": "beacon",
+      "file": "locked-beacon-detail-refined.webp",
+      "bytes": 16406,
+      "sha256": "70c2363c4e0bb25ca7185ad57c88c3eae3bb87186a86a7aa13c353acd9067311",
+      "width": 480,
+      "height": 888
+    },
+    {
+      "progressionState": "locked",
+      "towerId": "ziggurat",
+      "file": "locked-ziggurat-detail-refined.webp",
+      "bytes": 15990,
+      "sha256": "762b29d7941c176e053cc2db3de56c5047abaae60458e942610b5630afdf1e6a",
+      "width": 480,
+      "height": 888
+    },
+    {
+      "progressionState": "locked",
+      "towerId": "needle",
+      "file": "locked-needle-detail-refined.webp",
+      "bytes": 12526,
+      "sha256": "1e7c299ec3f351ece1512dc60c34f3a317be777f12b326d78d72967464b93e4f",
+      "width": 480,
+      "height": 888
+    }
+  ],
+  "reviewMethod": "Source-composed CPU visuals of the native five-tower selector, using actual played saves. Not browser screenshots.",
+  "reviewLimitations": [
+    "Desktop is the full 1420\u00d7800 selector; the external app dock is outside this screen.",
+    "Portrait uses native 112px silhouette column, 180px card rows and 0.42 scale. The 440\u00d71200 image presents the entire scrolling list for a 440\u00d7900 viewport, not a single phone screenshot.",
+    "Typography, CSS shadows, scroll background positioning and animation timing can differ in a browser. Controls are shown for visual review; these stills are not interactive gameplay.",
+    "The same saved progression, native labels, buttons, card placement and background are used before and after. Ordinary tower art only; Blood Moon selector art stays native."
+  ],
+  "productionIntegration": {
+    "baseCommit": "6dca22048cf7930ac5676eaaa7cc98ff7783e36e",
+    "baseTree": "57de684d4dd8ae6b7aa22f01dfea119a06ff5058",
+    "css": "src/tower-selection-refined.css",
+    "authoring": "src/ui/scenery/selectorArt.ts",
+    "policy": "Preserve all 11 approved encoded images and decoded pixels. Load the stylesheet lazily on the normal Towers screen in refined graphics mode; remove only the study-query gate. Retain the current main graphics preference, original Knight sprite and native Blood Moon selector.",
+    "reviewHistory": "The four earlier-approved towers remain byte-identical to their prior approved candidate. The final owner statement approves the revised Crooked Spire and full picker."
+  },
+  "approvalHistory": [
+    {
+      "schema": 1,
+      "surface": "tower-selection",
+      "approvedOn": "2026-12-18",
+      "timezone": "Europe/Brussels",
+      "ownerStatement": "improve the crooked spire, the rest is good",
+      "approvedCandidate": "tower-refresh-88ff4abc21b9312fde9e",
+      "approvedAuthoringSha256": "88ff4abc21b9312fde9eeb67938469157a85039a538439895c5f0fc4657f9db6",
+      "reviewUrl": "https://tower-all-rooms-review.leaflessbluebird32.chatgpt.site/tower-selection/",
+      "scope": "The four ordinary tower-selection illustrations listed below. Crooked Spire and the complete revised picker composition remain pending. Climbing-map review status is unchanged.",
+      "approvedTowers": [
+        {
+          "towerId": "fangs",
+          "theme": "fangs",
+          "name": "The Twin Fangs",
+          "status": "approved",
+          "runtimeAssets": [
+            {
+              "locked": false,
+              "sourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-fangs:not(:has(> .lock-badge))",
+              "dimensions": [
+                224,
+                420
+              ],
+              "encodedSha256": "dda9e13c83335b017ce8cd19b4611b1c4ffca69be66cb43fd5070879759c4f1b",
+              "paintedRGBASha256": "6a6900dc0e5941eb7662f68eb92403206235e22a8faf7df3f4a851396a0641ec"
+            },
+            {
+              "locked": true,
+              "sourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-fangs:has(> .lock-badge)",
+              "dimensions": [
+                224,
+                420
+              ],
+              "encodedSha256": "164cd5578b308cf99e7f616044a5181d3a07855153d313987c9b504d7f68197e",
+              "paintedRGBASha256": "22e26f97f3a002a5c03dc8622308f98e0cce7159e2cd44fac4e4b8b1256eae02"
+            }
+          ],
+          "reviewImages": [
+            {
+              "progressionState": "unlocked",
+              "file": "unlocked-fangs-detail-refined.webp",
+              "sha256": "1769113628c2735de619d92756d0fe43abf713aabcf994c718ae3b501e96bfc7",
+              "dimensions": [
+                480,
+                888
+              ]
+            },
+            {
+              "progressionState": "locked",
+              "file": "locked-fangs-detail-refined.webp",
+              "sha256": "6175e29c4c69af4f9742aebd5a8eefa9a5d1a81c753e9d88c0599091b705afd2",
+              "dimensions": [
+                480,
+                888
+              ]
+            }
+          ]
+        },
+        {
+          "towerId": "beacon",
+          "theme": "beacon",
+          "name": "The Drowned Beacon",
+          "status": "approved",
+          "runtimeAssets": [
+            {
+              "locked": false,
+              "sourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-beacon:not(:has(> .lock-badge))",
+              "dimensions": [
+                224,
+                420
+              ],
+              "encodedSha256": "97069ffc157e8a99d46be55e017a3ef3ac452eb6641ded41d1ab6936502ca981",
+              "paintedRGBASha256": "15f8f7636fd12bff9fef4f51d5d7b3a28e5a7ec80d24b53f5d53efd37e2db36b"
+            },
+            {
+              "locked": true,
+              "sourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-beacon:has(> .lock-badge)",
+              "dimensions": [
+                224,
+                420
+              ],
+              "encodedSha256": "4ff5cb57e36e6c2a28a9227ed29c97187734c87232dd1be351ee53ef75acc5da",
+              "paintedRGBASha256": "14d386d55c08c79b51a2393b586d7f294b713a464b133f8a4dc8110443e17665"
+            }
+          ],
+          "reviewImages": [
+            {
+              "progressionState": "unlocked",
+              "file": "unlocked-beacon-detail-refined.webp",
+              "sha256": "fb4c2c8707ad31a1060983c488a53069d09460bc90dfeff27cd226e73e1879ce",
+              "dimensions": [
+                480,
+                888
+              ]
+            },
+            {
+              "progressionState": "locked",
+              "file": "locked-beacon-detail-refined.webp",
+              "sha256": "70c2363c4e0bb25ca7185ad57c88c3eae3bb87186a86a7aa13c353acd9067311",
+              "dimensions": [
+                480,
+                888
+              ]
+            }
+          ]
+        },
+        {
+          "towerId": "ziggurat",
+          "theme": "ziggurat",
+          "name": "The Hanging Ziggurat",
+          "status": "approved",
+          "runtimeAssets": [
+            {
+              "locked": false,
+              "sourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-ziggurat:not(:has(> .lock-badge))",
+              "dimensions": [
+                224,
+                420
+              ],
+              "encodedSha256": "0581bdef4c7187f6f84eea6a11fc754677fae2112f7de8754417901930d5e717",
+              "paintedRGBASha256": "73461f43a6a1cf75cf626c62ae7b53b748b92d63a3e7dca6ddaa80bb993d2f2f"
+            },
+            {
+              "locked": true,
+              "sourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-ziggurat:has(> .lock-badge)",
+              "dimensions": [
+                224,
+                420
+              ],
+              "encodedSha256": "a47bdad6b2865306cea72b88a945ba0a1b045d5106ff1fd0542f94297936dee6",
+              "paintedRGBASha256": "61b4d6b8131ca027b689dfbadb7ef9c44a457f669106b9589a1a37c9015a6fd3"
+            }
+          ],
+          "reviewImages": [
+            {
+              "progressionState": "unlocked",
+              "file": "unlocked-ziggurat-detail-refined.webp",
+              "sha256": "b074a48ceb67c107c4d63aeb3be92c0370a9390955b2e8fa1a8aa8bd28fb4f97",
+              "dimensions": [
+                480,
+                888
+              ]
+            },
+            {
+              "progressionState": "locked",
+              "file": "locked-ziggurat-detail-refined.webp",
+              "sha256": "762b29d7941c176e053cc2db3de56c5047abaae60458e942610b5630afdf1e6a",
+              "dimensions": [
+                480,
+                888
+              ]
+            }
+          ]
+        },
+        {
+          "towerId": "needle",
+          "theme": "needle",
+          "name": "The Starless Needle",
+          "status": "approved",
+          "runtimeAssets": [
+            {
+              "locked": false,
+              "sourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-needle:not(:has(> .lock-badge))",
+              "dimensions": [
+                224,
+                420
+              ],
+              "encodedSha256": "29145bbd7400d678a5235922ae134ebd518683d9766cebebc915a3c7a8583c9f",
+              "paintedRGBASha256": "3dfa0698d97fdbe5a768f68a0fbfcb3df7b64bfad25a23b63215d00fb97baa87"
+            },
+            {
+              "locked": true,
+              "sourceRule": "html[data-graphics='refined'][data-tower-study='refined'] .t-row > .t-shape:not(.moonlit).theme-needle:has(> .lock-badge)",
+              "dimensions": [
+                224,
+                420
+              ],
+              "encodedSha256": "b921146e1d30aea47a5056648ace1cba99f3dd9001a1ff68d89be8664b49113a",
+              "paintedRGBASha256": "98e51f47e51c99fe3fde2cf0979d372b727bc76c5ce38db8756df1713d2d9eb1"
+            }
+          ],
+          "reviewImages": [
+            {
+              "progressionState": "unlocked",
+              "file": "unlocked-needle-detail-refined.webp",
+              "sha256": "ba202bbe178dcb569050c659f48696da9698759bbe84c8ed26707e25cf6cf576",
+              "dimensions": [
+                480,
+                888
+              ]
+            },
+            {
+              "progressionState": "locked",
+              "file": "locked-needle-detail-refined.webp",
+              "sha256": "1e7c299ec3f351ece1512dc60c34f3a317be777f12b326d78d72967464b93e4f",
+              "dimensions": [
+                480,
+                888
+              ]
+            }
+          ]
+        }
+      ],
+      "pending": [
+        "crooked",
+        "picker-screen"
+      ],
+      "carryForwardRule": "Carry these approvals and existing notes into the Spire-only revision only after exact runtime-asset and detail-image hashes match."
+    }
+  ]
+}

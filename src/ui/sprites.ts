@@ -7,6 +7,8 @@
 import { LANTERN, MONSTER_PARTS, knightRefinement, lanternLook } from './lantern';
 import { CHEST_ART } from './chestArt';
 import { refine } from './pixel';
+import { climberRefinement } from './climberRefinement';
+import { monsterRefinement } from './monsterRefinement';
 import type { Layers, Refined } from './pixel';
 
 /** Source pixel art as [fill, path] layers on a square grid. */
@@ -245,6 +247,19 @@ export const ART: Record<string, Art> = {
 
 const cache = new Map<string, Refined>();
 let refinedGraphics = false;
+let refinedActors = false;
+
+/** Select the approved Forged actors; callers clear canvas caches when the graphics setting changes. */
+export function setActorRefinement(enabled: boolean): boolean {
+  if (refinedActors === enabled) return false;
+  refinedActors = enabled;
+  cache.clear();
+  return true;
+}
+
+export function actorRefinementEnabled(): boolean {
+  return refinedActors;
+}
 
 /** Switch the small Knight art pass without altering the original source art. */
 export function setSpriteRefinement(enabled: boolean) {
@@ -257,9 +272,10 @@ export function setSpriteRefinement(enabled: boolean) {
 export function spriteArt(name: string): Refined {
   let art = cache.get(name);
   if (!art) {
+    const candidate = refinedActors ? climberRefinement(name, 'forged') ?? monsterRefinement(name, 'forged') : undefined;
     const polished = refinedGraphics ? knightRefinement(name) : undefined;
     const look = ART[name] ? undefined : lanternLook(name);
-    const src = (polished && { ...polished, plain: true }) ?? ART[name] ?? (look && { ...look, plain: true }) ?? ART.skull;
+    const src = (candidate && { ...candidate, plain: true }) ?? (polished && { ...polished, plain: true }) ?? ART[name] ?? (look && { ...look, plain: true }) ?? ART.skull;
     art = src.plain ? { size: src.size, layers: src.layers } : refine(src.size, src.layers, src.flat);
     cache.set(name, art);
   }
