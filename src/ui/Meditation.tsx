@@ -58,6 +58,7 @@ import { addPainter } from '../render/loop';
 import { act, game, showTip, tipProps, ui } from '../store';
 import type { MeditationSort } from '../store';
 import { css } from './css';
+import { actorSheetUrl } from './actorSheetRegistry';
 import knGhost from './meditation/kn-ghost.png';
 import swGhost from './meditation/sw-ghost.png';
 import dhGhost from './meditation/dh-ghost.png';
@@ -714,7 +715,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
         {p.ghosts.map((g) => (
           <img
             key={g.id}
-            src={look.ghost}
+            src={actorSheetUrl(look.ghost)}
             alt=""
             class="med-ghost"
             style={css({ left: 108 + (g.id % 5) * 8, top: towerBottom - 34, '--rise': `${Math.round(towerBottom - yOfDepth(g.depth))}px` })}

@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "candidateId": "spire-selector-73d90b878aa8b9ed34e3",
+  "qualification": "Static source/production graph checks and Node CPU image decode only; no browser FPS, GPU or mobile-device result.",
+  "tooling": {
+    "canvas": "0.1.100",
+    "sharp": "0.35.6",
+    "webp": "1.6.0"
+  },
+  "checks": [
+    {
+      "name": "Approved art reproduces exactly",
+      "passed": true,
+      "detail": "All 11 WebP payloads and canonical decoded RGBA hashes match approval; committed CSS reproduces byte-for-byte from the independent editable painters."
+    },
+    {
+      "name": "Bounded native integration",
+      "passed": true,
+      "detail": "Enhanced ordinary towers use static 224×420 illustrations; original dimensions, compact portrait layout, lock badges and hit targets remain. Classic and Blood Moon selectors are outside the CSS scope."
+    },
+    {
+      "name": "Progress lamps follow saved best floor",
+      "passed": true,
+      "detail": "Native clip checks at best floors 0, 7 and 12 reveal exactly 0, 18 and 29 lamps; each source halo is restricted to its own 28-pixel floor band."
+    },
+    {
+      "name": "Picker art is deferred and authoring stays out of runtime",
+      "passed": true,
+      "detail": "The Towers mount/mode observer requests the stylesheet only in Enhanced mode. Entry HTML has no selector CSS; production has a dynamic import, no authoring module, and no pending map or floor study."
+    },
+    {
+      "name": "Production bytes and CPU decode measured",
+      "passed": true,
+      "detail": "Current emitted CSS and all image dimensions/bytes are measured; decoded RGBA is a source-resolution upper bound, not observed browser memory."
+    }
+  ],
+  "assets": [
+    {
+      "key": "spire-open",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedBytes": 7162,
+      "encodedSha256": "18b0ae22dc98db0a836f6f5a27f71b08943f3b0200fe265b4d52ebd4fe6c4a47",
+      "paintedRGBASha256": "31bdd37f8218b543f6f3ca34014de7956c051bb99f38bacedce670bdfb526f1e"
+    },
+    {
+      "key": "spire-locked",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedBytes": 5124,
+      "encodedSha256": "5d4e5fc5f625dff071cd101dbc22a635059910021c09b98bbe3667fe7a06b655",
+      "paintedRGBASha256": "86fe346fd4afbf0ebb81c9fbdc963439d80574bfe981b8e2053aebecd6a9861d"
+    },
+    {
+      "key": "fangs-open",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedBytes": 17200,
+      "encodedSha256": "dda9e13c83335b017ce8cd19b4611b1c4ffca69be66cb43fd5070879759c4f1b",
+      "paintedRGBASha256": "6a6900dc0e5941eb7662f68eb92403206235e22a8faf7df3f4a851396a0641ec"
+    },
+    {
+      "key": "fangs-locked",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedBytes": 7498,
+      "encodedSha256": "164cd5578b308cf99e7f616044a5181d3a07855153d313987c9b504d7f68197e",
+      "paintedRGBASha256": "22e26f97f3a002a5c03dc8622308f98e0cce7159e2cd44fac4e4b8b1256eae02"
+    },
+    {
+      "key": "beacon-open",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedBytes": 17138,
+      "encodedSha256": "97069ffc157e8a99d46be55e017a3ef3ac452eb6641ded41d1ab6936502ca981",
+      "paintedRGBASha256": "15f8f7636fd12bff9fef4f51d5d7b3a28e5a7ec80d24b53f5d53efd37e2db36b"
+    },
+    {
+      "key": "beacon-locked",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedBytes": 7780,
+      "encodedSha256": "4ff5cb57e36e6c2a28a9227ed29c97187734c87232dd1be351ee53ef75acc5da",
+      "paintedRGBASha256": "14d386d55c08c79b51a2393b586d7f294b713a464b133f8a4dc8110443e17665"
+    },
+    {
+      "key": "ziggurat-open",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedBytes": 8276,
+      "encodedSha256": "0581bdef4c7187f6f84eea6a11fc754677fae2112f7de8754417901930d5e717",
+      "paintedRGBASha256": "73461f43a6a1cf75cf626c62ae7b53b748b92d63a3e7dca6ddaa80bb993d2f2f"
+    },
+    {
+      "key": "ziggurat-locked",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedBytes": 5222,
+      "encodedSha256": "a47bdad6b2865306cea72b88a945ba0a1b045d5106ff1fd0542f94297936dee6",
+      "paintedRGBASha256": "61b4d6b8131ca027b689dfbadb7ef9c44a457f669106b9589a1a37c9015a6fd3"
+    },
+    {
+      "key": "needle-open",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedBytes": 7660,
+      "encodedSha256": "29145bbd7400d678a5235922ae134ebd518683d9766cebebc915a3c7a8583c9f",
+      "paintedRGBASha256": "3dfa0698d97fdbe5a768f68a0fbfcb3df7b64bfad25a23b63215d00fb97baa87"
+    },
+    {
+      "key": "needle-locked",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedBytes": 6004,
+      "encodedSha256": "b921146e1d30aea47a5056648ace1cba99f3dd9001a1ff68d89be8664b49113a",
+      "paintedRGBASha256": "98e51f47e51c99fe3fde2cf0979d372b727bc76c5ce38db8756df1713d2d9eb1"
+    },
+    {
+      "key": "spire-progress",
+      "dimensions": [
+        224,
+        420
+      ],
+      "encodedBytes": 2730,
+      "encodedSha256": "107c3a984fd00f9ba977cb380dc22c8b209339d88d41f83bbd33f9e43ebd61ba",
+      "paintedRGBASha256": "81477c7486813ec976dbca37d124ab2a74cded60cbe21706d180ccb05f1b3fff"
+    }
+  ],
+  "progressChecks": [
+    {
+      "best": 0,
+      "clipTop": 420,
+      "clipHeight": 0,
+      "visibleLamps": 0
+    },
+    {
+      "best": 7,
+      "clipTop": 224,
+      "clipHeight": 196,
+      "visibleLamps": 18
+    },
+    {
+      "best": 12,
+      "clipTop": 0,
+      "clipHeight": 420,
+      "visibleLamps": 29
+    }
+  ],
+  "footprint": {
+    "sourceFile": "src/tower-selection-refined.css",
+    "sourceBytes": 125123,
+    "sourceGzip9Bytes": 92823,
+    "productionFile": "assets/tower-selection-refined-B6Gcgbgp.css",
+    "productionBytes": 124778,
+    "productionGzip9Bytes": 92692,
+    "images": 11,
+    "embeddedImageBytes": 91794,
+    "decodedRGBAUpperBoundBytes": 4139520,
+    "activeFivePlusProgressRGBABytes": 2257920
+  },
+  "decode": {
+    "method": "Node @napi-rs/canvas loadImage, all 11 images serially; 3 warm-ups then 11 samples",
+    "samplesMs": [
+      15.490627000000131,
+      17.40989800000034,
+      16.023599999999988,
+      15.5522390000001,
+      17.53527699999995,
+      17.06250399999999,
+      16.035738000000038,
+      16.90090100000043,
+      18.804353999999876,
+      19.247161000000233,
+      28.904849999999897
+    ],
+    "medianMs": 17.06250399999999,
+    "minMs": 15.490627000000131,
+    "maxMs": 28.904849999999897,
+    "browser": false
+  },
+  "graph": {
+    "authoringModules": [],
+    "selectorStaticImports": [],
+    "selectorDynamicImports": [
+      {
+        "from": "assets/index-BCMvPm_N.js",
+        "to": "assets/tower-selection-refined-qElPV9rh.js"
+      }
+    ],
+    "unrelatedStudyModules": []
+  },
+  "entryHtmlRequestsSelectorCss": false,
+  "runtimePaintingAdded": false,
+  "animationLoopsAdded": false
+}
