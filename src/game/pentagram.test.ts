@@ -67,7 +67,9 @@ import { EMPTY_BOARD_SINCE, migrateSave } from './save';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed, tickPact } from './combat';
 import { carve, put, putWay, putBetter, grindStones, emptyFills, isSpare, lightsAt, lineFixes, setAuto, setFills, bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, afterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
-import type { Game, Penta, Stone } from './types';
+import type { Game, PactChoice, Penta, Stone } from './types';
+import { imaginePact, keepPactVision, pactChoices, pactVisionOf, pactVisionProblem } from './pentagram';
+import { simulate } from './forecast';
 
 /** A climber before or after the win; after it, with a stone in every place unless `empty` (the board as the win gives it). */
 function climber(won: boolean, empty = false): Game {
@@ -772,6 +774,69 @@ describe('the Pentagram', () => {
     expect(pact.offer).toBeUndefined();
     expect(p.soul).toBe(0);
   });
+
+  it('weighs every pact and roll on offer in its vision, and keeps only the rows whose figures still stand', () => {
+    const g = climber(true);
+    const p = hero(g).penta!;
+    expect(pactVisionProblem(p)).toMatch(/answered/);
+    allLit(p);
+    takeOut(p, 5);
+    setStone(p, 5, pouchOf(p)[0].id);
+    pactOf(p, 'dread')!.offer = [0.9];
+    const choices = pactChoices(p);
+    expect(choices.map((c) => `${c.id}${c.offer ? '+' : ''}`)).toEqual(['dirge', 'dread', 'dread+', 'requiem']);
+    // On a copy, a choice is bound with its figures, and null binds nothing.
+    const q = structuredClone(p);
+    imaginePact(q, choices[2]);
+    expect(q.bound).toBe('dread');
+    expect(pactOf(q, 'dread')!.q).toEqual([0.9]);
+    expect(pactOf(q, 'dread')!.offer).toBeUndefined();
+    imaginePact(q, null);
+    expect(q.bound).toBeUndefined();
+    expect(p.bound).toBeUndefined();
+    p.soul = 0;
+    const rows = choices.map((c, i) => ({ ...c, gain: [0.1, 0.5, 0.9, 0][i], error: 0.1 }));
+    expect(keepPactVision(p, { tower: SET_TWO_ORDER[0], climbs: 30, rows })).toBe(false);
+    p.soul = visionCost(p) + 5;
+    expect(keepPactVision(p, { tower: SET_TWO_ORDER[0], climbs: 30, rows })).toBe(true);
+    expect(p.soul).toBe(5);
+    let v = pactVisionOf(p)!;
+    expect(v.best).toMatchObject({ id: 'dread', offer: true });
+    expect(v.rows.map((r) => r.gain)).toEqual([0.9, 0.5, 0.1, 0]);
+    // Keeping the roll: the old figures' row goes and the offer's row is the pact's own now.
+    keepRoll(p, 'dread');
+    v = pactVisionOf(p)!;
+    expect(v.rows.map((r) => `${r.id}${r.offer ? '+' : ''}`)).toEqual(['dread', 'dirge', 'requiem']);
+    expect(v.best).toMatchObject({ id: 'dread', offer: false, gain: 0.9 });
+    expect(v.unweighed).toBe(0);
+    // A new roll on offer is one the vision has not seen.
+    pactOf(p, 'dirge')!.offer = [0.2, 0.2];
+    expect(pactVisionOf(p)!.unweighed).toBe(1);
+    // Rerolled away: the figures it weighed are gone.
+    pactOf(p, 'dread')!.q = [0.1];
+    expect(pactVisionOf(p)!.rows.map((r) => r.id)).toEqual(['dirge', 'requiem']);
+    expect(pactVisionOf(p)!.best).toBeNull();
+  });
+
+  it("plays a bound pact in a forecast, and the vision's copy leaves the board alone", () => {
+    const g = climber(true);
+    const p = hero(g).penta!;
+    allLit(p);
+    takeOut(p, 5);
+    setStone(p, 5, pouchOf(p)[0].id);
+    const play = (choice: PactChoice | null) => {
+      const save = structuredClone(g.save);
+      imaginePact(hero({ ...g, save } as Game).penta!, choice);
+      return simulate(save, { towerId: SET_TWO_ORDER[0], climbs: 3 });
+    };
+    // A climber that lives through a few blows of the Blood Spire.
+    hero(g).level = 200;
+    const none = play(null);
+    const dread = play({ id: 'dread', q: [1], offer: false });
+    // On the same dice, the most Dread rolls takes the climber deeper than no pact.
+    expect(dread.depth[0]).toBeGreaterThan(none.depth[0]);
+    expect(p.bound).toBeUndefined();
+  }, 60000);
 
   it('binds one pact at a time (the first free), rerolls for soul power, and works only with every line lit', () => {
     const g = climber(true);
