@@ -15,6 +15,10 @@ level 28 (pin 30, ±5% lets 29; main gave 29 the same day), and the Hunter's Zig
 more). `npm run balance` passes every rule (at 3x it failed four, the gold-poor Knight falling behind). The hours of single towers move up to 8% between price
 settings with the same seeds: mostly seed luck. Not measured: a player who trades every visit (every 30 minutes),
 which the bot does not do. Pins not recorded (only on the owner's say).
+The whole `npm run pacing` at 2x (log in the project files, `merchant-tab/pacing-asks2.log`): 22 pins broken. The
+hunt runs 8 to 18% slower (the old pay let the Needle's commons stand in for the stretch past band V), and set two
+15 to 21% faster with levels 4 to 10 under their pins: under the moon the bot's gold buys each blood tower's own
+materials from him. Tried and dropped: selling only cleared towers' goods (set one then broke 8 pins).
 
 ## The UI sweep: what was seen and left (2026-12-17)
 
