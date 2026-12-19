@@ -9,10 +9,10 @@ climb's luck moves a result by about ±0.8 rooms.
 ## Set one's pacing with the merchant (2026-12-19)
 
 The Gear page's silent pay in other towers' materials is gone; the bot trades with the merchant instead
-(`botMerchant`, about once an hour; he pays 0.3 and asks 3 times the usual price). `npm run pacing --only one`:
-every class's set-one total is within 1% of its pin, but two level pins are off by one: the Knight reaches the
-Needle's top at level 28 (pin 30, ±5% lets 29; main gave 29 the same day), and the Hunter the Fangs' at 13 (pin 12;
-a half level on the median, seen in other runs too). The hours of single towers move up to 8% between price
+(`botMerchant`, about once an hour; he pays 0.3 and asks 2 times the usual price). `npm run pacing --only one`:
+every class's set-one total is within 3.4% of its pin, but two pins are off: the Knight reaches the Needle's top at
+level 28 (pin 30, ±5% lets 29; main gave 29 the same day), and the Hunter's Ziggurat takes 12% less (his Needle 4%
+more). `npm run balance` passes every rule (at 3x it failed four, the gold-poor Knight falling behind). The hours of single towers move up to 8% between price
 settings with the same seeds: mostly seed luck. Not measured: a player who trades every visit (every 30 minutes),
 which the bot does not do. Pins not recorded (only on the owner's say).
 

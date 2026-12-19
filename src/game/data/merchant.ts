@@ -13,7 +13,7 @@ export let MERCHANT_AWAY_MINUTES = 30;
 /** What he pays for a material, as a share of today's price. */
 export let MERCHANT_PAYS = 0.3;
 /** What he asks for a material, as a multiple of today's price. The gap between the two is the sink. */
-export let MERCHANT_ASKS = 3;
+export let MERCHANT_ASKS = 2;
 /** A clear-out pays this share of what he would pay lot by lot: all at once, cheap. */
 export let MERCHANT_CLEAR = 0.6;
 /** A swap asks this much more in value than it gives: a little worse than even, with no gold. */

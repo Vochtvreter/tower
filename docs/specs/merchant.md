@@ -34,6 +34,8 @@ stall. An earlier merchant on the Gear page (PR 79, 2026-12-17) was never merged
   removed. Numbers are first values (see `ISSUES.md` for the pacing measured with the auto-pay gone).
 - 2026-12-19: pacing. With the auto-pay gone and no merchant for the bot, set one broke 5 pins (Spellwright
   Ziggurat +36%, total +17.8%). The bot now trades with him at the gate about once an hour; prices fitted on set
-  one's pins: he pays 0.3 and asks 3 times the usual price (at 1.5 the bot ran 4 to 6% fast). Set one then: every
-  class's total within 1% of its pin; 2 of 33 pins off by one level (Knight's Needle level 28 for 30, main 29;
-  Hunter's Fangs level 13 for 12, seen on main's runs before). Main on the same day passes all 33.
+  one's pins and the balance report: he pays 0.3 and asks 2 times the usual price (at 1.5 the bot ran 4 to 6% fast;
+  at 3 the gold-poor Knight fell behind the Demon Hunter in the Needle, 1.53x, and the report failed 4 rules).
+  Set one at 2x: totals within 3.4% of the pins; 2 of 33 pins off (Knight's Needle level 28 for 30, main 29; the
+  Hunter's Ziggurat hours -12% with his Needle +4%, seed luck between towers). Main the same day passes all 33.
+  `npm run balance` at 2x: every rule passes, as on main.
