@@ -6,6 +6,16 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## Set one's pacing with the merchant (2026-12-19)
+
+The Gear page's silent pay in other towers' materials is gone; the bot trades with the merchant instead
+(`botMerchant`, about once an hour; he pays 0.3 and asks 3 times the usual price). `npm run pacing --only one`:
+every class's set-one total is within 1% of its pin, but two level pins are off by one: the Knight reaches the
+Needle's top at level 28 (pin 30, ±5% lets 29; main gave 29 the same day), and the Hunter the Fangs' at 13 (pin 12;
+a half level on the median, seen in other runs too). The hours of single towers move up to 8% between price
+settings with the same seeds: mostly seed luck. Not measured: a player who trades every visit (every 30 minutes),
+which the bot does not do. Pins not recorded (only on the owner's say).
+
 ## The UI sweep: what was seen and left (2026-12-17)
 
 Every screen was photographed at 48 window sizes from saves at six stages and read by a detector for clipped,
@@ -22,7 +32,7 @@ change: see its commit. Seen and not fixed, as each is a layout decision and not
 - On a screen wider than 2.1 to 1 the game is letterboxed on plain black.
 - Not checked: a real phone or tablet (Chromium's emulation only), Safari, a browser zoomed by its user or with a
   minimum font size, the final boss's fight and face-off, a first clear's card, the Blood Moon's rising, pacts
-  offered, and the merchant's parts of the Gear page (being reworked).
+  offered, and the merchant's page in Camp at the sweep's sizes (built after the sweep).
 
 ## Buying from meditation: what is left (2026-12-16)
 

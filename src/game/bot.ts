@@ -62,6 +62,11 @@ import {
   goldNeeds,
   knowPrice,
   setKeep,
+  tickMerchant,
+  trade,
+  tradeProblem,
+  offerSides,
+  sendAway,
 } from './sim';
 import type { BoonId, Character, ClassId, Game, Penta, Save, StatId } from './types';
 import { simulate } from './forecast';
@@ -253,6 +258,67 @@ function waitsOn(c: Character, lineId: string): string | null {
   if (next.rares > 0 && canPay(c, next.band, 'rare') < next.rares) return null;
   if (canPay(c, next.band, line.role) < next.n) return next.mat;
   return c.gold < next.gold ? 'gold' : null;
+}
+
+/**
+ * Whether the bot deals with the merchant (`botMerchant`). On by default: with the Gear page's silent pay in other
+ * towers' materials gone (the owner's call, 2026-12-19), the merchant is how a player turns old materials and gold
+ * into what a rank is short of, and the pacing pins were set with that pay in them.
+ */
+let usesMerchant = true;
+export function botUsesMerchant(on: boolean) {
+  usesMerchant = on;
+}
+
+/**
+ * The bot at the merchant's stall, as a player who looks in about once an hour (`BOT_LOOK_MINUTES`): his clock runs for the game seconds
+ * since the last look (`tickMerchant`, on his own luck, so no climb's dice move); it sells him what the gear
+ * will never want (held beyond `gearNeeds`), then takes his offers of what a line's next rank is short of while
+ * the gold that rank asks stays in hand, and, when he was here, sends him away for a new stall.
+ */
+/** How often the bot looks in at the stall, in minutes of climbing: a player who plays on does not meet every visit. */
+const BOT_LOOK_MINUTES = 60;
+const sinceLook = new WeakMap<Character, number>();
+
+export function botMerchant(c: Character, seconds: number) {
+  if (!usesMerchant) return;
+  tickMerchant(c, seconds);
+  const m = c.merchant;
+  const since = (sinceLook.get(c) ?? Infinity) + seconds;
+  sinceLook.set(c, since);
+  if (!m || m.away > 0 || since < BOT_LOOK_MINUTES * 60) return;
+  sinceLook.set(c, 0);
+  const needs = gearNeeds(c);
+  const spare = (mat: string, n: number) => mat !== 'gold' && (c.mats[mat] ?? 0) - n >= (needs[mat] ?? 0);
+  for (const o of m.offers) {
+    if (o.kind !== 'buys' && o.kind !== 'clear') continue;
+    while (!tradeProblem(c, o.id) && offerSides(c, o).give.every((s) => spare(s.mat, s.n))) trade(c, o.id);
+  }
+  // What the next ranks wait on: the material short, and the gold its rank asks.
+  const short = new Map<string, { n: number; gold: number }>();
+  for (const line of GEAR_LINES[c.classId]) {
+    const next = nextRank(c, line.id);
+    if (!next || next.band > bandsOpen(c) || next.rank > pieceCap(c, line.piece)) continue;
+    const want = (mat: string, n: number) => {
+      if ((c.mats[mat] ?? 0) >= n) return;
+      const was = short.get(mat);
+      short.set(mat, { n: Math.max(n, was?.n ?? 0), gold: Math.max(next.gold, was?.gold ?? 0) });
+    };
+    want(next.mat, next.n);
+    if (next.rares > 0) want(next.rare, next.rares);
+  }
+  for (const o of m.offers) {
+    if (o.kind !== 'sells' && o.kind !== 'swap' && o.kind !== 'find') continue;
+    const need = short.get(o.mat);
+    if (!need) continue;
+    while ((c.mats[o.mat] ?? 0) < need.n && !tradeProblem(c, o.id)) {
+      const give = offerSides(c, o).give;
+      const gold = give.find((s) => s.mat === 'gold')?.n ?? 0;
+      if (c.gold - gold < need.gold || !give.every((s) => s.mat === 'gold' || spare(s.mat, s.n))) break;
+      trade(c, o.id);
+    }
+  }
+  sendAway(c);
 }
 
 /** What the rift has taken from the bot and given it, tallied as it plays (`feedRift`, `autoplay`). */
@@ -494,9 +560,12 @@ export function autoplay(
   const done = () => progress.cleared && (!farm || tiered(hero(g), index) || t - clearedAt >= FARM_SECONDS);
   const rift = newRiftTally();
   let real = 0;
+  let lastLook = 0;
   while (t < maxSeconds && !done()) {
     if (g.run!.phase === 'gate') {
       onGate?.(g, t, 'arrive');
+      botMerchant(hero(g), t - lastLook);
+      lastLook = t;
       manage(g);
       wayBack(g, towerId);
       if (feedsRift) feedRift(g, rift);
@@ -653,6 +722,7 @@ export function autohunt(g: Game, maxSeconds: number, tries = true): HuntResult 
   let fresh = true;
   let n = 0;
   let won = !!hero(g).towers[SUMMIT.id]?.cleared;
+  let lastLook = 0;
   const note = (kind: HuntEvent['kind'], what: string) => events.push({ t, kind, what });
   const gearRanks = () => GEAR_LINES[c.classId].reduce((sum, line) => sum + (c.ranks[line.id] ?? 0), 0) + PIECES.reduce((sum, p) => sum + tierOf(c, p), 0);
   /** Play until the climber stands at a gate again. */
@@ -676,6 +746,8 @@ export function autohunt(g: Game, maxSeconds: number, tries = true): HuntResult 
     }
     // Buy what there is to buy, and note each thing.
     const before = { level: c.level, trained: c.trained, gear: gearRanks() };
+    botMerchant(c, t - lastLook);
+    lastLook = t;
     manage(g);
     for (let i = before.level; i < c.level; i++) note('level', `level ${i + 1}`);
     for (let i = before.trained; i < c.trained; i++) note('training', 'a skill point');

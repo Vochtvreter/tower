@@ -1394,9 +1394,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`BUY_STEP` up) in `m.glut`, which drifts back over
   `MARKET_MEMORY_HOURS` (`tickMerchant`). "New offers" sends him away
   `MERCHANT_AWAY_MINUTES` of game time (`sendAway`) and he comes back with a
-  new stall. His clock runs only in the game itself (`step` with `g.away`
-  set, and `payAbsence`): never in a forecast, the bot or a sample, so no
-  pin reads him. Nothing on the Gear page points at him yet (the owner:
+  new stall. His clock runs in the game itself (`step` with `g.away`
+  set, and `payAbsence`) and never in a forecast or a sample. The bot
+  meets him as a player would (`botMerchant` in `bot.ts`, at the gate,
+  about once an hour of climbing, `BOT_LOOK_MINUTES`): it sells him what
+  the gear will never want and buys what a next rank is short of while
+  that rank's gold stays in hand. That stands in for the old silent pay
+  in other towers' materials, so the pins read his prices: change
+  `MERCHANT_ASKS`, `MERCHANT_PAYS` or the bot's rule against
+  `npm run pacing` (`botUsesMerchant(false)` plays without him). Nothing on the Gear page points at him yet (the owner:
   "we will add it properly later"). The usage record says a trade's kind and
   the gold it moved, never the materials.
 - Treasure chests (`docs/specs/chests.md`): a room's chest is rolled on a

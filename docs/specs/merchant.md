@@ -25,9 +25,15 @@ stall. An earlier merchant on the Gear page (PR 79, 2026-12-17) was never merged
   traded moves the price of what went down and what came up, drifting back over hours.
 - M6 (must) A sink: he pays less than he asks (`MERCHANT_PAYS`, `MERCHANT_ASKS`).
 - M7 (must) "New offers" sends him away for a while (`MERCHANT_AWAY_MINUTES` of game time), then a new stall.
-- M8 (must) His time and luck never touch a climb, a forecast or the bot.
+- M8 (must) His time and luck never touch a climb or a forecast. The bot deals with him as a player would
+  (`botMerchant`), so the pacing pins hold without the old auto-pay.
 
 ## Progress log
 
 - 2026-12-19: designs shown, stall picked. Built: `merchant.ts`, `data/merchant.ts`, the Merchant page, auto-pay
   removed. Numbers are first values (see `ISSUES.md` for the pacing measured with the auto-pay gone).
+- 2026-12-19: pacing. With the auto-pay gone and no merchant for the bot, set one broke 5 pins (Spellwright
+  Ziggurat +36%, total +17.8%). The bot now trades with him at the gate about once an hour; prices fitted on set
+  one's pins: he pays 0.3 and asks 3 times the usual price (at 1.5 the bot ran 4 to 6% fast). Set one then: every
+  class's total within 1% of its pin; 2 of 33 pins off by one level (Knight's Needle level 28 for 30, main 29;
+  Hunter's Fangs level 13 for 12, seen on main's runs before). Main on the same day passes all 33.
