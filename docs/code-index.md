@@ -100,7 +100,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (21 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `alchemyAddition`, `alchemyUpgrade`, `pentaCarve`, `alchemyBrew`, `alchemyCondense`, `alchemyResearch`, `alchemyRepeat`, `alchemyDrink`, `alchemyKeep`, `buyLevels`, `buyPerkRank`, `buyTrainings`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `levelGains`, `openUpgrades`, `pentaBind`, `pentaPick`, `pentaRecut`, `pentaReroll`, `pentaAutoReroll`, `pentaKeepRoll`, `pentaDropRoll`, `pentaSet`, `pentaPut`, `pentaPutAll`, `pentaBulk`, `pentaGrindThese`, `pentaSee`, `pentaTab`, `pentaTakeOut`, `pentaVision`, `pentaTakeVision`, `pentaDropVision`, `showPentagram`, `pentaTap`, `pentaFix`, `pentaAuto`, `pentaLights`, `pentaClose`, `pentaUndo`, `pressTwice`, `showRift`, `shownStat`, `upgradesBack`, `viewUpgrades`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `playBloodMoon`, `playEnding`, `passEnding`, `anotherClimber`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `chooseOnward`, `startWarp`, `toggleHunt`, `huntIn`, `huntArrive`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `CODEX_NAME`, `CODEX_TABS`, `DOCK_NAME`, `DOCK_PAGES`, `DOCK_TABS`, `closeCodex`, `codexMonster`, `codexTower`, `dockTab`, `dockTo`, `follow`, `goBack`, `openCodex`, `openLore`, `pageName`, `pageOpen`, `tabOfPage`, `toClimber`, `toMonster`, `viewCodex`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `CodexTab`, `CodexView`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`, `DockTab`
-- **styles.css** (2894 lines): every style in the game. Sections, in order:
+- **styles.css** (2896 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -515,7 +515,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `clockText`, `Glass`, `SpeedControl`
 - **Sprite.tsx** (41 lines): The `Sprite` component: a named piece of pixel art (sprites.ts) drawn as an SVG at any size.
   - Exports: `Sprite`
-- **TowerSelect.tsx** (394 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
+- **TowerSelect.tsx** (393 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
   - Exports: `FinalCard`, `TowerSelect`
 - **TowerView.tsx** (783 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
   - Exports: `roomCenter`, `TowerView`
@@ -565,7 +565,7 @@ Preact components and the pixel art of figures and icons.
 - **floats.ts** (499 lines): The room's floating numbers and words: where each one starts, which ones merge (hits that land together, a word said again), and how the live ones stack so that none crosses another. FxLayer starts them and paints them.
   - Exports: `PORTRAIT_FOE_PLATE`, `PORTRAIT_HERO_PLATE`, `newFloats`, `FOE_FLOATS`, `FOE_FLOATS_FAST`, `shownText`, `fitLeft`, `plateBand`, `statusRowsOnPhone`, `addFloats`, `fadeFloats`, `settleFloats`, `drawFloats`
   - Types: `FloatPlace`, `Float`, `Floats`
-- **gate.tsx** (381 lines): The gate's controls, shared by the tower map's gate card and the room's gate bar (`room/Gate.tsx`): the start button with the countdown to the next climb, the boss, the hunt and the last climb's result in a few words (Meditate is in the top bar).
+- **gate.tsx** (376 lines): The gate's controls, shared by the tower map's gate card and the room's gate bar (`room/Gate.tsx`): the start button with the countdown to the next climb, the boss, the hunt and the last climb's result in a few words (Meditate is in the top bar).
   - Exports: `resultTitle`, `awayNews`, `resultLine`, `ClimbButton`, `OnwardSwitch`, `HuntRow`, `BossButton`, `clearShown`, `ClearNews`, `LeaveAsk`, `PanelClear`, `nextTowerOf`, `clearOpened`, `How`
 - **gearArt.ts** (185 lines): The Upgrades window's pixel art as CSS backgrounds: the big climber wearing each piece at its look (one layer per piece, all stepping through the same eight idle frames), each piece alone at each look, and the window's nav icons.
   - Exports: `FIGURE_W`, `FIGURE_H`, `FIGURES`, `figureLayers`, `LAST_LOOK`, `looksOf`, `fitScale`, `pieceStyle`, `moonTouch`, `moonRimFilter`, `moonRim`, `moonMark`, `navIconStyle`

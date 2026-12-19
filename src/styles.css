@@ -1099,6 +1099,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .leave-ask { display: flex; flex-direction: column; gap: 6px; line-height: 1.1; }
 .leave-ask.row { flex-direction: row; align-items: center; gap: 10px; }
 .leave-ask-q { color: var(--amber); font-size: 14px; }
+.leave-ask-q b { color: var(--text); font-size: 16px; font-weight: normal; }
+.leave-ask-note { display: block; font-size: 13px; }
 .leave-ask .row8 > .btn { flex: 1; }
 /* The gear page's way to another tower: a quiet link beside the cost, never a button in the Upgrade button's place. */
 .upg-go { flex: none; padding: 0; border: 0; background: none; color: var(--soft); font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
