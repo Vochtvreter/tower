@@ -4,7 +4,7 @@
  */
 
 import { CLASSES, TOWERS, TOWER_ORDER } from '../game/data';
-import { alchemyOpen, hero, huntShown } from '../game/sim';
+import { alchemyOpen, merchantOpen, hero, huntShown } from '../game/sim';
 import { codexTowers, dwellers, floorFor, metCount } from '../codex';
 import { go } from './actions';
 import { act } from './saving';
@@ -129,7 +129,8 @@ export function goBack() {
 export function pageOpen(page: UpgradesPage): boolean {
   const c = hero(game);
   if (page === 'hunt') return huntShown(c);
-  if (page === 'alchemy' || page === 'merchant') return alchemyOpen(c);
+  if (page === 'alchemy') return alchemyOpen(c);
+  if (page === 'merchant') return merchantOpen(c);
   if (page === 'pentagram') return !!c.penta;
   return true;
 }

@@ -250,8 +250,8 @@ function waitsOn(c: Character, lineId: string): string | null {
   const next = nextRank(c, lineId);
   const line = GEAR_LINES[c.classId].find((l) => l.id === lineId);
   if (!next || !line || next.band > bandsOpen(c) || next.rank > pieceCap(c, line.piece)) return null;
-  if (next.rares > 0 && canPay(c, next.band, 'rare', next.up) < next.rares) return null;
-  if (canPay(c, next.band, line.role, next.up) < next.n) return next.mat;
+  if (next.rares > 0 && canPay(c, next.band, 'rare') < next.rares) return null;
+  if (canPay(c, next.band, line.role) < next.n) return next.mat;
   return c.gold < next.gold ? 'gold' : null;
 }
 

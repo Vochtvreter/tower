@@ -365,6 +365,13 @@ export function noteAlchemy(what: 'condense' | 'research' | 'brew' | 'drink' | '
   noteUsage('alchemy', { what, ...data, know: c.alchemy?.know ?? 0, gold_held: Math.round(c.gold), xp_held: Math.round(c.xp), ...progress() });
 }
 
+/** The merchant: a lot traded (what went and came), or him sent away for new offers. */
+export function noteMerchant(what: 'trade' | 'away', data: UsageData = {}) {
+  if (!game.save.classId) return;
+  const c = hero(game);
+  noteUsage('merchant', { what, ...data, gold_held: Math.round(c.gold), ...progress() });
+}
+
 /** The player is back after time away: how long, whether the game was closed, and what it brought. */
 export function noteBack(seconds: number, closed: boolean, gains: { xp: number; gold: number; climbs: number; trophies?: [string, number][]; best?: { floor: number } | null; cleared?: string[] }) {
   const trophies = (gains.trophies ?? []).reduce((t, [, n]) => t + n, 0);

@@ -173,10 +173,9 @@ you shop.
   for ranks 1 to 5, the Fangs' for 6 to 10, and the longer towers have
   longer bands of smaller ranks (six in the Beacon, eight in the Ziggurat,
   ten in the Needle, so ranks 11 to 16, 17 to 24 and 25 to 34), with fifteen
-  smaller ranks past the last band. A band opens with its tower. A later
-  tower's material pays for an earlier band one for one; ten of an earlier
-  tower's stand in for one of a later, so what a tower leaves over is mostly
-  for the rift. Each line's last rank in a band (5, 10, 16, 24, 34, then
+  smaller ranks past the last band. A band opens with its tower, and a rank
+  takes its own tower's material and no other: to turn one material into
+  another, trade with the merchant. Each line's last rank in a band (5, 10, 16, 24, 34, then
   every fifth) also takes one of that tower's rare materials.
 - **Tiers.** Each piece has a **tier**, which is its look: the sword goes
   from Plain to Tempered, Engraved, Jeweled, Drowned and Ascended, and the
@@ -212,7 +211,7 @@ you shop.
   change is smaller than the luck between one climb and the next.
 - **Upgrades.** The one place to change your climber: a window over the
   whole game, opened from the dock: five tabs always in view (Climb, Climber, Camp, Towers and the Codex, the game's reference for monsters, stats and materials), each with a mark when something
-  waits there. Climber is Character, Skills and Gear; Camp is the Timewarp, the Hunt, the alchemist and the Pentagram. **Character**: buy levels and place stat points,
+  waits there. Climber is Character, Skills and Gear; Camp is the alchemist, the merchant, the Pentagram, the Timewarp and the Hunt. **Character**: buy levels and place stat points,
   next to the climber in their gear and what this visit has changed.
   **Skills** (or Spells): training, ranks and alterations. **Gear**: all
   three pieces at a glance, each piece with its looks and lines, and the
@@ -264,6 +263,17 @@ you shop.
   next is drunk when one runs out, away too. Every brew masters its recipe a
   little, and each mastery makes its potions stronger. It is where
   experience and gold go once levels and training run out.
+- **The merchant.** Also from the first clear, Camp's Merchant page is his
+  stall: eight offers a visit in the materials of every tower you have
+  climbed (never one ahead): he buys what you have plenty of, sells what you
+  are short of, swaps one material for another, now and then has a tower's
+  rare or a boss's drop, and will take an old tower's leftovers all at once.
+  Each offer says its price against the usual one. His prices move with
+  supply and demand: every lot you sell him lowers what he pays for the next,
+  every lot you buy raises what he asks, and they drift back over the hours.
+  He pays well under a material's price and asks half again more, so he is where
+  spare gold and spare materials go. "New offers" sends him away for half an
+  hour of climbing; he comes back with a new stall.
 - **Time away.** The climb goes on in a tab left open, but a climber left
   alone earns less: after 10 minutes with no input it earns half of what it
   does with the player there (the owner's call: a night away is a step, and

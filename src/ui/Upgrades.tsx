@@ -36,6 +36,7 @@ import {
   huntText,
   moonRisen,
   alchemyOpen,
+  merchantOpen,
   levelsReady,
   perksReady,
   firstBossFight,
@@ -261,7 +262,8 @@ function Body({ u }: { u: UpgradesView }) {
             <b class="upg-navname">Alchemist</b>
           </button>
         )}
-        {camp && alchemyOpen(c) && (
+        {/* The merchant comes with the first clear too (`merchantOpen`). */}
+        {camp && merchantOpen(c) && (
           <button type="button" class={`upg-navbtn ${u.page === 'merchant' ? 'on' : ''}`} aria-current={u.page === 'merchant' ? 'page' : undefined} data-track="nav-merchant" onClick={() => viewUpgrades((v) => (v.page = 'merchant'))}>
             <span class="upg-ico">
               <MerchantFace size={30} />

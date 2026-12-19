@@ -14,6 +14,7 @@ import { pactPowers } from './pentagram';
 import { chestWords, openChest } from './chest';
 import { earnRate } from './away';
 import { alchemyBusy, tickAlchemy, tickFinds, tickPotions } from './alchemy';
+import { tickMerchant } from './merchant';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, enterTower, onwardTower, seeClear, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy, wearOff } from './combat';
 import { fireSkills, landEchoes } from './moves';
@@ -23,6 +24,7 @@ export * from './alchemy';
 export * from './rift';
 export * from './pentagram';
 export * from './chest';
+export * from './merchant';
 export * from './perks';
 export * from './stats';
 export * from './shown';
@@ -158,6 +160,8 @@ export function step(g: Game, dt: number) {
 
   // The alchemist condenses and brews on whatever the climber does, at the gate too.
   if (alchemyBusy(hero(g))) tickAlchemy(hero(g), dt);
+  // The merchant's time runs in the game itself only (`g.away` is set there alone): forecasts and the bot never meet him.
+  if (g.away !== undefined) tickMerchant(hero(g), dt);
 
   if (run.phase === 'gate') {
     if (!idleAtGate(g)) {

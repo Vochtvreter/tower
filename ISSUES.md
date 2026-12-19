@@ -420,8 +420,9 @@ What is left:
   the next band (7 at most, of 35 to 70), and on leaving a tower it owns 0%
   to 4% of the next band, but for the Beacon's, where it owns 17% (29% on
   the worst of 24 seeds): about one rank a line, paid with Fangs and Spire
-  commons at ten to one (`UP_PAY`), since the Beacon's band is the cheapest
-  in materials. Every band is half bought at about half of its tower and
+  commons at ten to one (`UP_PAY`, gone since 2026-12-19: a rank now takes
+  its own tower's material only, so this share should now be nearly 0%;
+  not yet remeasured), since the Beacon's band is the cheapest in materials. Every band is half bought at about half of its tower and
   bought out at 90% to 113% of the climb. Two things hold it: the next
   band is paid in the next tower's own materials, and its gold is what the
   next tower pays (the Fangs' band costs four times what the whole Spire
@@ -429,8 +430,7 @@ What is left:
   times the Beacon, the Needle's twice the Ziggurat), so a stock of old
   materials cannot buy it either. `RULES.aheadShare` fails the report when
   a typical seed leaves a tower owning more than 25% of the next band, and
-  `RULES.farmMinutes` warns when a farm is over an hour. If the Beacon's
-  17% is to go, a dearer `UP_PAY` into that band is the dial.
+  `RULES.farmMinutes` warns when a farm is over an hour.
 - **Climbers reach each tower a little weaker**, since the farm's
   experience and gold are gone, and the next tower's climb is longer for
   it. The set is about as long as it was (34.5 and 34.0 hours on 12 seeds,
@@ -569,9 +569,8 @@ waiting for a rank that will take it. What is left:
 - **The Spellwright's rares outpace her capstones in the middle towers.**
   She kills more of each rare monster than the Knight (Lockets 7 to 9 to his
   6 to 8, Sun Discs 11 to his 7), and her lines wait on materials, so a rare
-  stops her at under 3% of gates after the Fangs. They are spent later (an
-  earlier tower's rare pays a later band at `UP_PAY` to one, ten now, and the ranks
-  past the last band take 21 Fallen Stars a class), but in the Beacon and
+  stops her at under 3% of gates after the Fangs. Since 2026-12-19 no other band
+  takes them (a rank takes its own tower's rare only); the merchant buys them. In the Beacon and
   the Ziggurat she has no reason to farm one. Rares are per monster, not per
   class; a per-class `CAP_RARES` would fix it.
 - **Wraith Lanterns pile up for the Spellwright in the Needle**: wraiths
