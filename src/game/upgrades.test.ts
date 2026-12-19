@@ -1,17 +1,12 @@
 /** Tests for upgrades as data (meditation's planner): what may be weighed, prices, waits, names, and imagining a purchase as the real one plays. */
 import { describe, expect, it } from 'vitest';
+import { pouchOf, setStone, stepUps, takeOut } from './pentagram';
 import { CLASSES, CLASS_SKILLS, GEAR_LINES, TIER_BOSS, TIER_CHEST, LEVEL_CAP, SKILLS, TOWER_MATS, SET_ONE_ORDER, STONES, SUMMIT, TROPHIES, TOWERS, TOWER_ORDER, alterationsOf, trainCost, xpToNext } from './data';
 import { forecast } from './forecast';
 import {
   WEIGH_ALL,
   WEIGH_HUNT,
-  bind,
-  bindCost,
-  graft,
   noteReached,
-  pouchOf,
-  setStone,
-  takeOut,
   buyPerk,
   outOfReachAcross,
   perkPrice,
@@ -241,7 +236,7 @@ describe('upgrades as data', () => {
     expect(JSON.stringify(poor.save)).toBe(was);
   });
 
-  it('weighs the Pentagram\'s pacts and grafts, and imagines and pays for them as binding and grafting do', () => {
+  it('leaves the Pentagram out: no pact or stone is weighed, even with pacts offered and a better stone held', () => {
     const g = atGate();
     const c = hero(g);
     for (const id of SET_ONE_ORDER) c.towers[id].cleared = true;
@@ -256,43 +251,10 @@ describe('upgrades as data', () => {
     p.stones.push({ id: p.next++, kind: old.kind, tier: old.tier + 1, shards: [1, 2, 3, 4] });
     p.dust = 1000;
     p.soul = 1000;
-    bind(p, 'dirge');
-    const ups = upgradesOf(g.save, WEIGH_ALL);
-    const pacts = ups.filter((u) => u.kind === 'pact');
-    expect(pacts.map((u) => (u.kind === 'pact' ? u.pact : '')).sort()).toEqual(['dread', 'requiem']);
-    const graftUp = ups.find((u) => u.kind === 'graft')!;
-    expect(graftUp).toMatchObject({ kind: 'graft', place: 6, id: p.next - 1 });
-    expect(upgradesOf(g.save, { weigh: { level: true } }).some((u) => u.kind === 'pact' || u.kind === 'graft')).toBe(false);
-    const cases: [Upgrade, (s: Save) => void][] = [
-      [{ kind: 'pact', pact: 'dread' }, (s) => void bind(s.chars.knight.penta!, 'dread')],
-      [graftUp, (s) => void graft(s.chars.knight.penta!, 6, p.next - 1)],
-    ];
-    for (const [up, buy] of cases) {
-      const bought = copy(g.save);
-      buy(bought);
-      const imagined = copy(g.save);
-      imagine(imagined, up);
-      const paid = copy(g.save);
-      buyImagined(paid, up);
-      const board = (s: Save, pay: boolean) => {
-        const q = s.chars.knight.penta!;
-        return JSON.stringify([q.board, q.bound, q.stones.filter((x) => q.board.includes(x.id)), ...(pay ? [q.dust, q.soul] : [])]);
-      };
-      expect(board(imagined, false), upgradeKey(up)).toBe(board(bought, false));
-      expect(board(paid, true), upgradeKey(up)).toBe(board(bought, true));
-      // Imagining does not touch the board it was given.
-      expect(imagined.chars.knight.penta).not.toBe(g.save.chars.knight.penta);
-      expect(boughtSince(up, g.save.chars.knight, bought.chars.knight), upgradeKey(up)).toBe(true);
-      expect(boughtSince(up, g.save.chars.knight, g.save.chars.knight)).toBe(false);
-      expect(costOf(up, c)).toMatchObject(up.kind === 'pact' ? { soul: bindCost(p, 'dread') } : { dust: expect.any(Number) });
-      expect(upgradeHome(up, 'knight').page).toBe('pentagram');
-    }
-    // What a climb does not bring (dust, soul power) is out of reach when short.
-    const short = { ...holdings(g.save), dust: 0 };
-    const none: Income = { xpPerMinute: 1, goldPerMinute: 1, matsPerMinute: {} };
-    expect(waitFor(costOf(graftUp, c), short, none)).toBeNull();
-    expect(outOfReach(costOf(graftUp, c), short, none)).toMatch(/dust/);
-    expect(waitFor(costOf(graftUp, c), holdings(g.save), none)).toBe(0);
+    expect(p.pacts?.length).toBeGreaterThan(0);
+    expect(stepUps(p).length).toBeGreaterThan(0);
+    const kinds = new Set(upgradesOf(g.save, WEIGH_HUNT).map((u) => u.kind as string));
+    expect(kinds.has('pact') || kinds.has('graft')).toBe(false);
   });
 
   it('weighs a tier with the ranks it opens once every line stands at the top, and imagines and pays for it as buying them does', () => {

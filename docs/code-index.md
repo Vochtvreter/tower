@@ -68,7 +68,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Exports: `graphicsModeOf`, `onGraphicsChange`, `graphicsMode`, `applyGraphicsMode`
   - Types: `GraphicsMode`
 - **main.tsx** (22 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
-- **meditating.ts** (1104 lines): Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers: finds the tower, weighs everything there, logs every batch for the meditation screen to replay, keeps the last answer, weighs the path from it as soon as it is found and the tree when asked, and holds that screen's actions, buying from the answer among them.
+- **meditating.ts** (1099 lines): Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers: finds the tower, weighs everything there, logs every batch for the meditation screen to replay, keeps the last answer, weighs the path from it as soon as it is found and the tree when asked, and holds that screen's actions, buying from the answer among them.
   - Exports: `meditation`, `kept`, `planning`, `SHOW_SECONDS`, `addClimbs`, `bestSoFar`, `meditationSeconds`, `noteShown`, `wakeEarly`, `stopMeditation`, `planProblem`, `planSeconds`, `followed`, `onPath`, `nextOnPath`, `sinceKept`, `keptHere`, `MEDITATED`, `meditationInvites`, `meditationWaits`, `meditateFromUpgrades`, `openMeditation`, `showMeditationChoices`, `leaveMeditation`, `closesToAnswer`, `beginMeditation`, `sortMeditation`, `showMeditationKind`, `wakeMeditation`, `showMeditationView`, `planAgain`, `pickTreeNode`, `followBranch`, `riseFromMeditation`, `placeMeditationPoints`, `canBuy`, `buyFromMeditation`, `disarmMeditation`, `stepPlans`, `ALL_READY`, `buyReadySteps`, `showUpgrade`
   - Types: `MeditationConfig`, `Tried`, `TowerFigure`, `Answer`, `Logged`, `Meditation`, `Kept`, `PlanKind`, `Planning`, `OnPath`, `StepPlan`
 - **milestones.ts** (76 lines): One-time firsts for the gate card, worked out from a climb's result and remembered on the climber (`c.firsts`): each climber is shown its own firsts once.
@@ -259,7 +259,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **types.ts** (742 lines): The simulation's shared types: stats, gear, the climber, the save, the run (enemies, moves, effects, the log) and the game.
   - Exports: `STAT_IDS`, `BOON_IDS`, `POINT_IDS`, `BONUS_STATS`, `PIECES`
   - Types: `ClassId`, `StatId`, `BoonId`, `PointId`, `BonusStat`, `Piece`, `RoomType`, `Phase`, `Outcome`, `Effects`, `EffectId`, `GearStats`, `Character`, `Deeds`, `Alchemy`, `ChestLoot`, `Stone`, `Penta`, `PactChoice`, `PactWeighed`, `PactVision`, `Pact`, `Craving`, `Rift`, `Build`, `TowerProgress`, `ClimbRecord`, `Save`, `Enemy`, `Dot`, `FxKind`, `Fx`, `ActKind`, `Act`, `Echo`, `LogLine`, `LastHit`, `RunResult`, `Underway`, `Dying`, `Run`, `Game`, `HeroStats`
-- **upgrades.ts** (755 lines): Upgrades as data, for meditation: what the climber could buy next (a level, a gear rank, a piece's next tier, a skill rank or an alteration, each with the training it needs, or a rank of a perk of the Hunt), what it costs, how long until it can be paid, and imagining it bought on a copy of the save.
+- **upgrades.ts** (677 lines): Upgrades as data, for meditation: what the climber could buy next (a level, a gear rank, a piece's next tier, a skill rank or an alteration, each with the training it needs, or a rank of a perk of the Hunt), what it costs, how long until it can be paid, and imagining it bought on a copy of the save.
   - Exports: `WEIGH_KINDS`, `WEIGH_ALL`, `WEIGH_HUNT`, `upgradeKey`, `weighKindOf`, `upgradesOf`, `costOf`, `holdings`, `shortOf`, `waitFor`, `outOfReach`, `waitAcross`, `outOfReachAcross`, `imagine`, `buyImagined`, `purchaseProblem`, `purchase`, `earn`, `pointsAfter`, `upgradeName`, `upgradeHome`, `boughtSince`, `changedSince`
   - Types: `Upgrade`, `WeighKind`, `WeighChoices`, `MatPrice`, `Cost`, `Holdings`, `Income`
 
@@ -491,7 +491,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `Hold`, `Keep`
 - **MainScreen.tsx** (149 lines): The main screen: the stage with its two camera layers (the tower map and the room), the top bar, the management panel, tooltip and toast.
   - Exports: `MainScreen`
-- **Meditation.tsx** (1759 lines): The meditation screen: the goal to pick, the search shown as it happened, and the answer (the tower, the path of the next steps in the order to buy them, and under it everything else, sorted and narrowed on the spot; or a tree of the best first steps), bought from with a press and kept for when it is opened again.
+- **Meditation.tsx** (1752 lines): The meditation screen: the goal to pick, the search shown as it happened, and the answer (the tower, the path of the next steps in the order to buy them, and under it everything else, sorted and narrowed on the spot; or a tree of the best first steps), bought from with a press and kept for when it is opened again.
   - Exports: `MeditationScreen`
 - **MoonWane.tsx** (49 lines): The act's ending (docs/specs/blood-moon.md, B22): after a climber's first clear of the Blood Needle the red drains from the moon over the Needle's broken tip, then the end screen (`EndScreen.tsx`): what the climber's whole climb came to.
   - Exports: `MoonWane`
@@ -525,7 +525,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `MatIcon`, `GearPage`
 - **UpgradesHunt.tsx** (282 lines): The Upgrades window's Hunt page (docs/specs/perks.md): the tree of perks against the tainted, the chosen perk in words with its price against the trophies held, and the hunting grounds: every tower's trophies, with a button that starts the hunt there (and one on each trophy a price is short of).
   - Exports: `HuntPage`
-- **UpgradesPentagram.tsx** (1490 lines): The Upgrades window's Pentagram page (docs/specs/blood-moon.md, B16): the board is the page.
+- **UpgradesPentagram.tsx** (1487 lines): The Upgrades window's Pentagram page (docs/specs/blood-moon.md, B16): the board is the page.
   - Exports: `pentaCalls`, `tierSource`, `tierOdds`, `PentaIcon`, `PentagramPage`
 - **UpgradesRift.tsx** (244 lines): The Upgrades window's Timewarp page (docs/specs/time-magic.md, R13): the rift's scene (the black hole and the hourglass on its altar) covers the page, and over its dark corner float the gauge and the warps, and the cravings to feed and the places that rest.
   - Exports: `riftScene`, `riftCalls`, `RiftPage`

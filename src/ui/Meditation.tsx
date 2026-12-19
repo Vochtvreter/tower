@@ -122,7 +122,6 @@ const KIND_WORDS: Record<WeighKind, { name: string; text: string }> = {
   skills: { name: 'Skills', text: 'A rank or an alteration of each skill, with the training it takes (experience and gold).' },
   tier: { name: 'Tiers', text: "A piece's next tier, with its tower's boss drop." },
   perks: { name: 'Perks', text: 'The next rank of each perk of the Hunt, bought with trophies and gold. They count only against the tainted.' },
-  penta: { name: 'Pentagram', text: 'Binding each pact a demon has offered (for soul power), and grafting each stone of the pouch onto the place of its own kind it betters (for dust).' },
 };
 
 const SORT_WORDS: { id: MeditationSort; name: string; text: string }[] = [
@@ -216,10 +215,6 @@ function upIcon(up: Upgrade, c: Character): string {
       return up.skill;
     case 'perk':
       return PERK_ICON[up.perk];
-    case 'pact':
-      return 'crescent';
-    case 'graft':
-      return 'shard';
   }
 }
 
@@ -937,8 +932,6 @@ function Price({ cost }: { cost: Cost }) {
     ...(cost.gold > 0 ? [[`${shortNum(cost.gold)} gold`, short.gold > 0] as [string, boolean]] : []),
     ...cost.mats.map((m): [string, boolean] => [`${fmtNum(m.n)} ${MAT_NAME[m.mat]}`, short.mats.some((s) => s.mat === m.mat)]),
     ...(cost.trophies ?? []).map(([type, n]): [string, boolean] => [`${n} ${TROPHIES[type]}`, short.trophies.some(([t]) => t === type)]),
-    ...(cost.dust ? [[`${fmtNum(cost.dust)} dust`, short.dust > 0] as [string, boolean]] : []),
-    ...(cost.soul ? [[`${fmtNum(cost.soul)} soul power`, short.soul > 0] as [string, boolean]] : []),
   ];
   if (!parts.length) return null;
   return (
@@ -985,7 +978,7 @@ const rowProps = (press: (() => void) | undefined) =>
 /** The Buy on a row: buys what the row names on a press (`buyFromMeditation`); an alteration's first press arms it. */
 function BuyButton({ up, armKey }: { up: Upgrade; armKey: string }) {
   const armed = ui.meditation?.armed === armKey;
-  const verb = up.kind === 'alter' ? 'Learn' : up.kind === 'pact' ? 'Bind' : up.kind === 'graft' ? 'Graft' : 'Buy';
+  const verb = up.kind === 'alter' ? 'Learn' : 'Buy';
   return (
     <button
       type="button"
@@ -1250,7 +1243,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                   <Chip on={show === 'all'} onClick={() => showMeditationKind('all')}>
                     All <small>{rest.length}</small>
                   </Chip>
-                  {(['points', 'level', 'skills', 'gear', 'tier', 'perks', 'penta'] as WeighKind[])
+                  {(['points', 'level', 'skills', 'gear', 'tier', 'perks'] as WeighKind[])
                     .filter((kind) => counts.has(kind))
                     .map((kind) => (
                       <Chip key={kind} on={show === kind} onClick={() => showMeditationKind(kind)} tip={[KIND_WORDS[kind].name, KIND_WORDS[kind].text]}>

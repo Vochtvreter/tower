@@ -100,7 +100,6 @@ import {
 } from '../store';
 import type { UpgradesView } from '../store';
 import { fmt } from './common';
-import { PathMark } from './PathMark';
 
 const SHARD_NAMES = ['Crimson', 'Amber', 'Verdant', 'Azure', 'Violet'];
 const shardName = (x: number) => (x === PRISM ? 'Prismatic' : SHARD_NAMES[x]);
@@ -707,7 +706,6 @@ function StoneCard({ p, s, target, pre }: { p: Penta; s: Stone; target: number; 
             )}
           </button>
         )}
-        <PathMark up={{ kind: 'graft', place: target, id: s.id }} small />
         <span class="pg-sp" />
         <button type="button" class="upg-btn small pg-quiet" data-track="penta-grind-one" onClick={() => pentaGrindThese([s.id])} {...tipProps('Grind', `Grinds it to ${fmt(grindOf(s.tier))} dust. The pouch's Undo brings it back while the dust is unspent.`)}>
           Grind · +{fmt(grindOf(s.tier))}
@@ -1319,7 +1317,6 @@ function Pacts({ p }: { p: Penta }) {
         {gainOf(id, false)}
         <Rolls pact={pact} />
         <div class="row pg-acts">
-          <PathMark up={{ kind: 'pact', pact: id }} small />
           {on ? (
             <span class="upg-lbl soft">{asleep ? 'Bound · asleep' : 'Bound'}</span>
           ) : (
