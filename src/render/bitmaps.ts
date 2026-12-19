@@ -4,6 +4,7 @@
  */
 
 import { spriteArt } from '../ui/sprites';
+import type { Refined } from '../ui/pixel';
 
 /**
  * Sprites as images for canvas drawing. The art stays as text (lantern.ts,
@@ -27,7 +28,21 @@ export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | 'venom' | 'ghost'
 export const PAD = 1;
 
 const cache = new Map<string, Bitmap>();
-const RECT = /M(-?\d+) (-?\d+)h(\d+)v(\d+)h-\d+z/g;
+// Optional material details use half-cell rectangles over the original opaque cells; bitmap dimensions stay native.
+const RECT = /M(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)h(\d+(?:\.\d+)?)v(\d+(?:\.\d+)?)h-\d+(?:\.\d+)?z/g;
+type SpriteRect = [x: number, y: number, w: number, h: number];
+type ParsedLayer = { fill: string; rects: SpriteRect[] };
+let geometry = new WeakMap<Refined, ParsedLayer[]>();
+
+/** Parse source paths once per art identity, shared by bounds and every sharpness/tone cache miss. */
+function parsedLayers(art: Refined): ParsedLayer[] {
+  let layers = geometry.get(art);
+  if (!layers) {
+    layers = art.layers.map(([fill, path]) => ({ fill, rects: [...path.matchAll(RECT)].map(m => [+m[1], +m[2], +m[3], +m[4]] as SpriteRect) }));
+    geometry.set(art, layers);
+  }
+  return layers;
+}
 
 /* ------------------------------------------------------------------ */
 /* CSS filter colour maths (Filter Effects spec), for tones             */
@@ -174,6 +189,7 @@ export function clearBitmapCache() {
   for (const canvas of cache.values()) canvas.width = canvas.height = 0;
   cache.clear();
   boxes.clear();
+  geometry = new WeakMap();
 }
 
 export function artBox(name: string): ArtBox {
@@ -184,12 +200,12 @@ export function artBox(name: string): ArtBox {
     let y0 = Infinity;
     let x1 = -Infinity;
     let y1 = -Infinity;
-    for (const [, d] of art.layers)
-      for (const m of d.matchAll(RECT)) {
-        x0 = Math.min(x0, +m[1]);
-        y0 = Math.min(y0, +m[2]);
-        x1 = Math.max(x1, +m[1] + +m[3]);
-        y1 = Math.max(y1, +m[2] + +m[4]);
+    for (const { rects } of parsedLayers(art))
+      for (const [x, y, w, h] of rects) {
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x + w);
+        y1 = Math.max(y1, y + h);
       }
     if (x0 === Infinity) b = { x: 0, y: 0, w: 0, h: 0 };
     else {
@@ -213,10 +229,10 @@ function paint(name: string, cell: number, tone: Tone, ink: string, box: ArtBox)
   canvas.width = Math.max(1, box.w * cell);
   canvas.height = Math.max(1, box.h * cell);
   const g = canvas.getContext('2d')!;
-  for (const [fill, d] of art.layers) {
+  for (const { fill, rects } of parsedLayers(art)) {
     // effect sprites drawn in `currentColor` take the colour of the effect they are part of
     g.fillStyle = toned(fill === 'currentColor' ? ink : fill, tone);
-    for (const m of d.matchAll(RECT)) g.fillRect((+m[1] - box.x) * cell, (+m[2] - box.y) * cell, +m[3] * cell, +m[4] * cell);
+    for (const [x, y, w, h] of rects) g.fillRect((x - box.x) * cell, (y - box.y) * cell, w * cell, h * cell);
   }
   return canvas;
 }

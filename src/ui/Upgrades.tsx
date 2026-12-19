@@ -68,6 +68,7 @@ import { Sprite } from './Sprite';
 import { meditateFromUpgrades, meditationWaits } from '../meditating';
 import { foeBarColor } from './room/Foe';
 import { paceWait } from './ForecastView';
+import { actorSheetUrl } from './actorSheetRegistry';
 
 /** The recorded loops of each skill in the climb, by skill or alteration id (an alteration's loop shows once it is learned). */
 const LOOPS: Record<string, string> = Object.fromEntries(
@@ -628,7 +629,8 @@ function CharacterPage({ u }: { u: UpgradesView }) {
 /** The loop to show for a skill: its altered move's once that is learned. */
 function loopOf(skillId: string, learned: string[]): { url: string | undefined; alt: string | null } {
   const alt = alterationsOf(skillId).find((a) => learned.includes(a.id) && LOOPS[a.id]);
-  return { url: LOOPS[alt?.id ?? skillId], alt: alt?.name ?? null };
+  const source = LOOPS[alt?.id ?? skillId];
+  return { url: source ? actorSheetUrl(source) : undefined, alt: alt?.name ?? null };
 }
 
 /** A skill's words in sentences, with seconds past 20 rounded whole ("105.1s" read as fussy: R2 ux T12). */

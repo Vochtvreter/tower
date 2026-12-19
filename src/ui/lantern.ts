@@ -491,6 +491,9 @@ const CLIMBERS: Record<ClassId, string[]> = {
   hunter: ['hunterBody', 'hunterCross', 'hunterArm', 'hunterBow'],
 };
 
+/** Read-only part ordering for native actor authoring; the game still uses the original climber grids. */
+export const CLIMBER_ART_PARTS: Readonly<Record<ClassId, readonly string[]>> = CLIMBERS;
+
 /** How many looks a part has (the plain one and one for each of a piece's four). */
 export const LOOKS = 5;
 
@@ -509,6 +512,29 @@ function lookGrid(name: string, look: number): Grid {
   const palette = { ...PALETTE, ...src.palette, ...def.palette };
   const g = fromRows(CLIMBER_SIZE, lookRows(src.rows, def), palette);
   return src.rim ? rimLight(g, src.rim, GLOW) : g;
+}
+
+/** The resolved authored keys of one climber part, before its rim light and Moon cast. */
+export interface ClimberPartSource {
+  size: number;
+  rows: string[];
+  palette: Record<string, string>;
+  rim: Rim | null;
+  piece: Piece;
+}
+
+/** A fresh source view for actor materials; never mutates the canonical rows or palettes. */
+export function climberPartSource(name: string, look?: number): ClimberPartSource | undefined {
+  const src = CLIMBER_PARTS[name];
+  if (!src || (look !== undefined && (!Number.isInteger(look) || look < 0 || look >= LOOKS))) return undefined;
+  const def = look === undefined ? undefined : PART_LOOKS[name].looks[look];
+  return {
+    size: CLIMBER_SIZE,
+    rows: def ? lookRows(src.rows, def) : Array.from({ length: CLIMBER_SIZE }, (_, y) => (src.rows[y] ?? '').padEnd(CLIMBER_SIZE, '.')),
+    palette: { ...PALETTE, ...src.palette, ...def?.palette },
+    rim: src.rim,
+    piece: PART_LOOKS[name].piece,
+  };
 }
 
 /**
@@ -1510,6 +1536,11 @@ function silhouette(color: string, size: number, grids: Grid[]): LanternArt {
 
 /** The first two towers' monsters live here; every later tower's in its own file under src/ui/towers/. */
 const ALL_MONSTERS: Record<string, Figure> = { ...MONSTERS, ...TOWER_FIGURES };
+
+/** Original monster definitions for native material art; callers treat the figure and its rows as read-only. */
+export function monsterFigure(type: string): Figure | undefined {
+  return ALL_MONSTERS[type];
+}
 
 /** The loose parts of every monster, back to front, as its figure lists them (FOE_PARTS in sprites.ts). */
 export const MONSTER_PARTS: Record<string, string[]> = Object.fromEntries(
