@@ -4,6 +4,7 @@ import { BLOOD_SUMMIT, LAST_SUMMIT, SUMMITS, finalOf, CLASSES, CROOKED_SPIRE, FI
 import { useLayoutEffect } from 'preact/hooks';
 import { climbing, hasKeystone, hero, towerOpen, towerPay, payAt } from '../game/sim';
 import { forecastFor } from '../forecasting';
+import { loadTowerSelectionGraphics, onGraphicsChange } from '../graphics';
 import { act, attemptBoss, game, go, openLore, playBloodMoon, playEnding, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
@@ -44,7 +45,7 @@ function CrookedSpire({ best, moon }: ShapeProps) {
   const count = tower.floors.length;
   const { colors, eaves } = THEME_LOOKS.spire.roof;
   return (
-    <div class={`t-shape theme-spire ${moon ? 'moonlit' : ''}`} role="img" aria-label="The Crooked Spire: a teetering stack of offset floors under a red roof">
+    <div class={`t-shape theme-spire ${moon ? 'moonlit' : ''}`} style={css({ '--t-progress-height': `${best >= count ? 420 : Math.max(0, best) * 28}px` })} role="img" aria-label="The Crooked Spire: a teetering stack of offset floors under a red roof">
       <div class="t-glow" />
       <div class="outline t-stack" style={css({ width: tower.columns * 24 })}>
         {tower.floors
@@ -275,6 +276,10 @@ function behindTip(id: string) {
 }
 
 export function TowerSelect() {
+  useLayoutEffect(() => {
+    loadTowerSelectionGraphics();
+    return onGraphicsChange(loadTowerSelectionGraphics);
+  }, []);
   const c = hero(game);
   const out = climbing(game.run);
   const where = game.run?.towerId ?? hero(game).towerId;
