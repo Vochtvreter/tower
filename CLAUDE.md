@@ -643,11 +643,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   of the piece stands at its tier's top: `tierRanks`),
   a skill rank or alteration with the training it takes, a rank of a
   perk of the Hunt when the climb meets the tainted: the boss goal, or a
-  hunt switched on, `WEIGH_HUNT`; and, once the Blood Moon gives a board,
-  binding each pact a demon has offered and grafting each stone that is
-  surely a step up (`stepUps`: its own kind, a higher tier, the shards
-  kept), priced in soul power and dust, which a climb's forecast does not
-  count, so a row short of them is out of reach; `upgradesOf`) is
+  hunt switched on, `WEIGH_HUNT`; never the Pentagram's stones or pacts
+  (the owner's call, 2026-12-19: the board and the pacts are weighed on
+  their own page, by its visions); `upgradesOf`) is
   imagined bought with its price unpaid (`imagine`, which a test holds equal
   to buying it) and ranked by worth, its gain over the wait until it can be
   paid (`costOf`, `waitFor` from what a climb brings) plus a climb
