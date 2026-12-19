@@ -2,7 +2,8 @@
 import { clearBitmapCache } from './render/bitmaps';
 import { installScenery } from './ui/scenery/install';
 import { setStoneRefinement } from './ui/scenery/pieces';
-import { setSpriteRefinement } from './ui/sprites';
+import { setActorRefinement, setSpriteRefinement } from './ui/sprites';
+import { setActorSheetOverrides } from './ui/actorSheetRegistry';
 import type { Graphics } from './settings';
 
 export type GraphicsMode = 'original' | 'refined';
@@ -13,6 +14,21 @@ export function graphicsModeOf(setting: Graphics): GraphicsMode {
 
 let selected: GraphicsMode = 'refined';
 const listeners = new Set<() => void>();
+let actorSheetRequest = 0;
+
+/** Enhanced sheets load lazily; changing back to Classic cancels any in-flight registry selection. */
+function loadActorSheets(enabled: boolean) {
+  const request = ++actorSheetRequest;
+  setActorSheetOverrides();
+  if (!enabled) return;
+  void import('./ui/actorSheetAssets').then(module => {
+    if (request !== actorSheetRequest) return;
+    setActorSheetOverrides(module.actorSheetOverrides());
+    for (const listener of listeners) listener();
+  }).catch(error => {
+    if (request === actorSheetRequest) console.warn('Enhanced actor sheets could not load; original sheets remain available.', error);
+  });
+}
 
 /** The playable game subscribes its UI; the standalone study needs no save store. */
 export function onGraphicsChange(listener: () => void): () => void {
@@ -35,18 +51,21 @@ export function loadTowerSelectionGraphics() {
 export function applyGraphicsMode(mode: GraphicsMode) {
   const changed = selected !== mode;
   selected = mode;
+  const actorsChanged = setActorRefinement(mode === 'refined');
+  if (actorsChanged) loadActorSheets(mode === 'refined');
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.graphics = mode;
+    if (mode === 'refined') document.documentElement.dataset.actorFinish = 'forged';
+    else delete document.documentElement.dataset.actorFinish;
     // Review scenes explicitly select the accepted baseline or this candidate.
     // Normal game entries use the expanded materials; no save setting changes.
     document.documentElement.dataset.roomMaterials ??= 'expanded';
     installScenery();
   }
   setStoneRefinement(mode === 'refined');
-  // The owner's call (2026-12-18): the Knight keeps his original sprite in both looks for now; the polished
-  // Knight (`knightRefinement`) stays in the code, off.
+  // The earlier Knight-only proposal stays off; Enhanced uses the approved complete actor treatment.
   setSpriteRefinement(false);
-  if (changed) {
+  if (changed || actorsChanged) {
     clearBitmapCache();
     for (const listener of listeners) listener();
   }

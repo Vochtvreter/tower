@@ -13,6 +13,7 @@ import hunterSheet from './upgrades/hero-hunter.png';
 import piecesSheet from './upgrades/pieces.png';
 import navSheet from './upgrades/nav.png';
 import { castCss } from './moonCast';
+import { actorSheetUrl } from './actorSheetRegistry';
 
 /** One frame of the big climber, in art pixels, and how many idle frames a row has. */
 export const FIGURE_W = 104;
@@ -90,7 +91,7 @@ export function figureLayers(classId: ClassId, worn: Record<Piece, number>, k: n
       width: `${fw}px`,
       height: `${fh}px`,
       imageRendering: 'pixelated',
-      backgroundImage: each(`url(${art.sheet})`),
+      backgroundImage: each(`url(${actorSheetUrl(art.sheet)})`),
       backgroundRepeat: 'no-repeat',
       backgroundSize: each(`${fw * FRAMES}px ${fh * art.rows.length}px`),
       backgroundPositionX: each('0px'),
@@ -124,7 +125,7 @@ export function pieceStyle(classId: ClassId, piece: Piece, look: number, k: numb
     flex: 'none',
     width: `${Math.round(cell.w * k)}px`,
     height: `${Math.round(cell.h * k)}px`,
-    background: `url(${piecesSheet}) no-repeat`,
+    background: `url(${actorSheetUrl(piecesSheet)}) no-repeat`,
     backgroundSize: `${Math.round(SHEET_W * k)}px ${Math.round(SHEET_H * k)}px`,
     backgroundPosition: `-${Math.round(look * cell.w * k)}px -${Math.round(cell.y * k)}px`,
     imageRendering: 'pixelated',
@@ -176,7 +177,7 @@ export function navIconStyle(classId: ClassId, which: 'char' | 'skills' | 'gear'
     display: 'block',
     width: `${size}px`,
     height: `${size}px`,
-    background: `url(${navSheet}) no-repeat`,
+    background: `url(${actorSheetUrl(navSheet)}) no-repeat`,
     backgroundSize: `${size * NAV_ICONS}px ${size}px`,
     backgroundPosition: `-${i * size}px 0`,
     imageRendering: 'pixelated',
