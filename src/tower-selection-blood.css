@@ -1,0 +1,12 @@
+/* Enhanced Blood Moon tower-picker illustrations: static SVG materials, loaded only when Towers opens. */
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-spire { --blood-illustration: url('./assets/refinement/blood-tower-spire.svg'); }
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-fangs { --blood-illustration: url('./assets/refinement/blood-tower-fangs.svg'); }
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-beacon { --blood-illustration: url('./assets/refinement/blood-tower-beacon.svg'); }
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-ziggurat { --blood-illustration: url('./assets/refinement/blood-tower-ziggurat.svg'); }
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-needle { --blood-illustration: url('./assets/refinement/blood-tower-needle.svg'); }
+html[data-graphics='refined'] .t-row > .t-shape.moonlit > :not(.lock-badge),
+html[data-graphics='refined'] .t-row > .t-shape.moonlit > :not(.lock-badge) * { visibility: hidden !important; filter: none !important; animation: none !important; box-shadow: none !important; }
+html[data-graphics='refined'] .t-row > .t-shape.moonlit::before { content: ''; position: absolute; z-index: 2; left: 50%; bottom: 0; width: 224px; height: 420px; transform: translateX(-50%); pointer-events: none; background: var(--blood-illustration) center bottom / 224px 420px no-repeat; image-rendering: auto; }
+html[data-graphics='refined'] .t-row > .t-shape.moonlit:has(> .lock-badge)::before { opacity: .46; }
+html[data-graphics='refined'] .t-row > .t-shape.moonlit > .lock-badge { z-index: 4; }
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-spire::after { content: ''; position: absolute; z-index: 3; left: 50%; bottom: 0; width: 224px; height: 420px; transform: translateX(-50%); pointer-events: none; background: url('./assets/refinement/blood-tower-spire-progress.svg') center bottom / 224px 420px no-repeat; clip-path: inset(calc(420px - var(--t-progress-height, 0px)) 0 0); image-rendering: auto; }

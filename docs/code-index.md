@@ -133,6 +133,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Types: `TabState`
 - **testSaves.ts** (19 lines): For tests: a save as it was written before progress became each climber's own (`OWN_SINCE`), to read back through `migrateSave`.
   - Exports: `sharedSave`
+- **tower-selection-blood.css** (12 lines): every style in the game. Sections, in order:
 - **tower-selection-refined.css** (15 lines): every style in the game. Sections, in order:
 - **tunes.ts** (381 lines): The music as data: a chord per bar, melodies on a 16-step grid, bass, arpeggio and drum patterns, and which tune fits the moment (`tuneFor`).
   - Exports: `STEPS`, `pitchClass`, `midi`, `frequency`, `chordTones`, `tuneSteps`, `stepSeconds`, `tuneFor`, `musicGain`, `moonTune`, `TUNES`
@@ -682,6 +683,7 @@ The rooms' and the tower map's scenery, painted once at startup.
 
 Tests:
 
+- **bloodSelector.test.ts**: Blood Moon selector art
 - **scenery.test.ts**: scenery
 - **selectorArt.test.ts**: approved tower picker illustrations
 
