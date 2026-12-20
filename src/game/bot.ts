@@ -318,8 +318,8 @@ export function manage(g: Game, pact = true) {
   }
 }
 
-/** The recipes the bot researches and brews: those that fight (`brewSpare`). */
-const BOT_BREWS = POTION_IDS.filter((id) => !['drops', 'gold', 'xp'].includes(POTIONS[id].gives));
+/** The recipes the bot researches and brews: those that fight (`brewSpare`), pale only (set two's pins count no moon form). */
+const BOT_BREWS = POTION_IDS.filter((id) => !POTIONS[id].pale && !['drops', 'gold', 'xp'].includes(POTIONS[id].gives));
 /** Potions the bot keeps on the shelf of each recipe, those brewing counted, before it stops brewing it. */
 const BOT_SHELF = 4;
 /** The share of its gold the bot spends on knowledge at the cap. */
