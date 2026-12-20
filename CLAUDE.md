@@ -1336,6 +1336,20 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`potionPowers`), so nine potions cannot stack one effect. A new addition
   is a row in `ADDITIONS` and its dial; size it well under a potion and
   measure it (`ISSUES.md` has the figures).
+  Moon forms (the owner's pick, 2026-12-20; alchemy.md A26): every recipe
+  has a moon form (`moonOf`, `paleOf`, `pale` on the recipe), `MOON_POTENCY`
+  as strong, brewed from the blood twins of its reagents and found by
+  researching them with the pale recipe known, or steeped from a pale bottle
+  (`steep`: the bottle and `STEEP_SHARE` of the twins, no knowledge). The two
+  forms share a mastery and never stack: the pale one waits while the moon
+  form works (`potionWaits`). The page shows a moon form only once the moon
+  has risen. The bot brews none (set two's pins count none): keep it so, or
+  measure set two again.
+  Each blood tower has its own rare, epic and legendary find too (A27): a
+  rare is an addition `ADD_BLOOD_RARE` its pale twin's, an epic teaches a
+  blood-only recipe (`BLOOD_IDS`, no moon form), a legendary a gift for the
+  moon's alchemy (`moonbrew`, `shelf`, `steep`, `mastery`, `condense`; ask
+  `shelfMax`, `condenseSeconds(c)`, `steepCost(id, c)`, never the constants).
   The alchemist's finds (the owner's go, 2026-12-16; alchemy.md A23 to A25):
   each first-set tower has a rare, an epic and a legendary find made for the
   alchemist alone (`FINDS` in `data/gear.ts`; no gear takes them, the rift
@@ -1366,7 +1380,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   which `step` and `payAbsence` both call; the absence pays the share of the
   stretch the potions cover with them and the rest without). Brews master a
   recipe (`masteryOf`). A recipe is brewed only once research has put it in
-  the climber's book (each material's research fills a gauge of three tiers a pass at a time, A26: its first
+  the climber's book (each material's research fills a gauge of three tiers a pass at a time, A28: its first
   tier full teaches, the later ones make what it teaches `RESEARCH_TIER_POTENCY` stronger; `researchTier`,
   `researchBonus`, `additionSize`: ask these, never the passes) (`known`, `research`, `discoveries`; a save from before
   the book keeps what it could brew then, `repairAlchemy`). What the potions give is `potionPowers`, read in

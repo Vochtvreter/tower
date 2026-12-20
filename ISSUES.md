@@ -203,6 +203,16 @@ own).
   the game holding 60 to 266 of each chest find; a brew takes one).
 - The blood towers' chest finds (the twins) are not additions and cannot
   be researched.
+- Moon forms (alchemy.md A26) are sized by a first guess (`MOON_POTENCY`
+  1.5, `STEEP_SHARE` 0.35, `STEEP_TIME` 0.25) and not measured in a climb.
+  The bot brews none, so set two's pins and the economy figures count
+  neither the forms nor the blood twins they take beside gear bands VI to X:
+  watch whether brewing them starves a band. Their bottles are the pale
+  bottle recoloured, no art of their own.
+- The blood towers' finds (alchemy.md A27) are sized by a first guess and
+  not measured in a climb; like the first set's they come only in the live
+  game, so no pin counts them. Their icons are the material shapes
+  recoloured, the five blood recipes' bottles the epic bottle recoloured.
 - The Research tab's journal starts empty on a save from before it; the
   materials of known recipes are counted as researched, others studied
   before then are not known.

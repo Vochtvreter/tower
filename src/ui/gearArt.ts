@@ -117,7 +117,11 @@ export function fitScale(classId: ClassId, piece: Piece, w: number, h: number): 
   return Math.min(w / cell.w, h / cell.h);
 }
 
-/** A piece at a look, `k` screen pixels to an art pixel. */
+/**
+ * A piece at a look, `k` screen pixels to an art pixel. Sheets are set with `backgroundImage`, never the
+ * `background` shorthand: Enhanced swaps the sheet's address after the first render, and a shorthand set again on
+ * its own put the size and place back to `auto`, so the box showed the whole sheet (two classes' icons at once).
+ */
 export function pieceStyle(classId: ClassId, piece: Piece, look: number, k: number): CSSProperties {
   const cell = CELLS[classId][piece];
   return {
@@ -125,7 +129,8 @@ export function pieceStyle(classId: ClassId, piece: Piece, look: number, k: numb
     flex: 'none',
     width: `${Math.round(cell.w * k)}px`,
     height: `${Math.round(cell.h * k)}px`,
-    background: `url(${actorSheetUrl(piecesSheet)}) no-repeat`,
+    backgroundImage: `url(${actorSheetUrl(piecesSheet)})`,
+    backgroundRepeat: 'no-repeat',
     backgroundSize: `${Math.round(SHEET_W * k)}px ${Math.round(SHEET_H * k)}px`,
     backgroundPosition: `-${Math.round(look * cell.w * k)}px -${Math.round(cell.y * k)}px`,
     imageRendering: 'pixelated',
@@ -177,7 +182,8 @@ export function navIconStyle(classId: ClassId, which: 'char' | 'skills' | 'gear'
     display: 'block',
     width: `${size}px`,
     height: `${size}px`,
-    background: `url(${actorSheetUrl(navSheet)}) no-repeat`,
+    backgroundImage: `url(${actorSheetUrl(navSheet)})`,
+    backgroundRepeat: 'no-repeat',
     backgroundSize: `${size * NAV_ICONS}px ${size}px`,
     backgroundPosition: `-${i * size}px 0`,
     imageRendering: 'pixelated',

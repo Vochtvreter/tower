@@ -6,6 +6,7 @@
  */
 
 import type { ScalarDial } from './dials';
+import { TWINS } from './gear';
 
 /**
  * What a potion strengthens: a stat by a share of it, skill damage (`spellPower`), or what the climb brings: the
@@ -37,6 +38,8 @@ export interface PotionDef {
   color: string;
   /** An epic find (`FINDS`) that alone teaches it: researching its reagents does not, researching the find does. */
   key?: string;
+  /** A moon form's pale recipe (`MOON_FORMS`): it is the same drink made stronger, from the blood twins of its reagents. */
+  pale?: PaleId;
 }
 
 /**
@@ -45,7 +48,7 @@ export interface PotionDef {
  * towers' on purpose (the owner's call): under the Blood Moon the climber goes back to the first set to gather them.
  * None is known at first: researching batches of materials discovers every recipe made of them (`research`).
  */
-export const POTIONS = {
+const PALE_POTIONS = {
   vigor: { name: 'Draught of Vigor', short: 'Vigor', kind: 'potion', gives: 'health', share: 0.12, tower: 'crooked', mats: { hide: 7 }, color: '#e0584f' },
   fury: { name: 'Fang Tonic', short: 'Fury', kind: 'potion', gives: 'power', share: 0.1, tower: 'fangs', mats: { fang: 9 }, color: '#f0a040' },
   shell: { name: 'Pearlshell Tincture', short: 'Shell', kind: 'tincture', gives: 'armor', share: 0.15, tower: 'beacon', mats: { shell: 4 }, color: '#6fb6e0' },
@@ -71,8 +74,60 @@ export const POTIONS = {
   eclipse: { name: 'Eclipse Elixir', short: 'Eclipse', kind: 'elixir', gives: 'power', also: 'skills', share: 0.07, tower: 'needle', mats: { glass: 6, stariron: 6 }, color: '#d0d0e8', key: 'voidheart' },
 } as const satisfies Record<string, PotionDef>;
 
-export type PotionId = keyof typeof POTIONS;
+/** A recipe of the first set's book. */
+export type PaleId = keyof typeof PALE_POTIONS;
+export const PALE_IDS = Object.keys(PALE_POTIONS) as PaleId[];
+/** A moon form's id: `bloodVigor` for `vigor`. */
+export type MoonId = `blood${Capitalize<PaleId>}`;
+export const moonOf = (id: PaleId): MoonId => `blood${id[0].toUpperCase()}${id.slice(1)}` as MoonId;
+
+/**
+ * The moon forms (the owner's call, 2026-12-20): under the Blood Moon every recipe has a stronger form, brewed from
+ * the blood twins of its reagents (`TWINS`), `MOON_POTENCY` times as strong; and a pale bottle on the shelf can be
+ * steeped into one with `STEEP_SHARE` of those twins (`steep` in `alchemy.ts`). A moon form is in the book once its
+ * pale recipe is and its twins are researched; the two forms of a recipe share their mastery, and while the moon
+ * form works the pale one waits, so they never stack.
+ */
+function moonForm(id: PaleId): PotionDef {
+  const def: PotionDef = PALE_POTIONS[id];
+  const mats: Record<string, number> = {};
+  for (const [m, n] of Object.entries(def.mats)) mats[TWINS[m] ?? m] = n;
+  // The pale colour run toward blood red.
+  const hex = (k: number) => parseInt(def.color.slice(1 + 2 * k, 3 + 2 * k), 16);
+  const mix = [0xc8, 0x1e, 0x2e].map((r, k) => Math.round(hex(k) * 0.55 + r * 0.45).toString(16).padStart(2, '0')).join('');
+  const { key: _key, ...rest } = def;
+  return { ...rest, name: `Blood ${def.name.replace(/^The /, '')}`, share: def.share, mats, color: `#${mix}`, pale: id, tower: def.tower === 'crooked' ? 'bloodspire' : `blood${def.tower}` };
+}
+
+/**
+ * The recipes only the blood towers' epic finds teach (the owner's ask, 2026-12-20; alchemy.md A27): each strengthens
+ * two things, brewed from its blood tower's commons. They have no moon form (they are of the moon already).
+ */
+const BLOOD_POTIONS = {
+  ruin: { name: 'Toll of Ruin', short: 'Ruin', kind: 'potion', gives: 'power', also: 'crit', share: 0.08, tower: 'bloodspire', mats: { bloodiron: 6, redwick: 4 }, color: '#e8556a', key: 'ruinbell' },
+  brood: { name: 'Brood Sight', short: 'Sight', kind: 'tincture', gives: 'speed', also: 'haste', share: 0.06, tower: 'bloodfangs', mats: { blacksinew: 6, thornfang: 5 }, color: '#b8d050', key: 'broodeye' },
+  drowned: { name: 'Drowned King’s Draught', short: 'King', kind: 'potion', gives: 'health', also: 'skills', share: 0.1, tower: 'bloodbeacon', mats: { barnacle: 3, tidegel: 3 }, color: '#40b8b0', key: 'drownedcrown' },
+  umbra: { name: 'Umbral Cordial', short: 'Umbra', kind: 'elixir', gives: 'xp', also: 'stones', share: 0.25, tower: 'bloodziggurat', mats: { redgold: 5, eclipsestone: 4 }, color: '#d8a040', key: 'eclipsemask' },
+  moonheart: { name: 'Moonheart Elixir', short: 'Heart', kind: 'elixir', gives: 'power', also: 'armor', share: 0.12, tower: 'bloodneedle', mats: { redglass: 6, moonsteel: 6 }, color: '#f07890', key: 'moonheart' },
+} as const satisfies Record<string, PotionDef>;
+export type BloodId = keyof typeof BLOOD_POTIONS;
+export const BLOOD_IDS = Object.keys(BLOOD_POTIONS) as BloodId[];
+export type PotionId = PaleId | MoonId | BloodId;
+
+/** Every recipe: the first set's, their moon forms in the same order, then the blood towers' own. */
+export const POTIONS = { ...PALE_POTIONS, ...Object.fromEntries(PALE_IDS.map((id) => [moonOf(id), moonForm(id)])), ...BLOOD_POTIONS } as unknown as Record<PotionId, PotionDef>;
 export const POTION_IDS = Object.keys(POTIONS) as PotionId[];
+export const MOON_IDS = POTION_IDS.filter((id) => POTIONS[id].pale) as MoonId[];
+/** The pale recipe of a moon form, or the recipe itself. */
+export const paleOf = (id: PotionId): PaleId => (POTIONS[id].pale ?? id) as PaleId;
+/** Whether a recipe is of the Blood Moon (a moon form, or a blood tower's own): what the Red Flame strengthens. */
+export const ofTheMoon = (id: PotionId): boolean => !!POTIONS[id].pale || id in BLOOD_POTIONS;
+/** A moon form is this many times as strong as its pale recipe. */
+export let MOON_POTENCY = 1.5;
+/** Steeping a pale bottle into its moon form takes this share of a moon brew's reagents (rounded up) and no knowledge. */
+export let STEEP_SHARE = 0.35;
+/** And this share of a brew's time at the still. */
+export let STEEP_TIME = 0.25;
 
 /**
  * Condensing one knowledge costs the experience of this many ordinary kills at the climber's frontier (its deepest
@@ -162,6 +217,8 @@ export let ADD_RARE_POWER = 0.1;
 export let ADD_RARE_ARMOR = 0.15;
 export let ADD_RARE_SPEED = 0.06;
 export let ADD_RARE_SKILLS = 0.15;
+/** A blood tower's rare find as an addition: its pale twin's kind, this many times as large. */
+export let ADD_BLOOD_RARE = 1.5;
 /**
  * How long a find takes (the owner's pick, 2026-12-16, "Scarce"): game hours of climbing in its tower on average,
  * each wait drawn evenly within `FIND_SPREAD` of that either way, so it never takes twice the average. Never shown
@@ -177,12 +234,25 @@ export const FIND_BATCH = 1;
  * What researching a legendary find gives, for good: another still, bottles that last longer, a faster still,
  * stronger potions, cheaper knowledge.
  */
-export type BoonKind = 'still' | 'lasts' | 'bellows' | 'potency' | 'thrift';
+export type BoonKind = 'still' | 'lasts' | 'bellows' | 'potency' | 'thrift' | 'moonbrew' | 'shelf' | 'steep' | 'mastery' | 'condense';
 export let BOON_LASTS = 0.25;
 export let BOON_BELLOWS = 0.25;
 export let BOON_POTENCY = 0.1;
 export let BOON_THRIFT = 0.5;
-export const BOONS: Record<string, BoonKind> = { firstflame: 'still', worldfang: 'lasts', abysspearl: 'bellows', suntear: 'potency', eclipseshard: 'thrift' };
+/**
+ * The blood towers' legendary finds give what the Blood Moon's alchemy wants: moon forms and the blood recipes
+ * stronger, a bigger shelf, steeping at half the twins and half the time, brews counted twice toward mastery, and
+ * knowledge made twice as fast.
+ */
+export let BOON_MOONBREW = 0.2;
+export let BOON_SHELF = 0.5;
+export let BOON_STEEP = 0.5;
+export let BOON_MASTERY = 2;
+export let BOON_CONDENSE = 1;
+export const BOONS: Record<string, BoonKind> = {
+  firstflame: 'still', worldfang: 'lasts', abysspearl: 'bellows', suntear: 'potency', eclipseshard: 'thrift',
+  redflame: 'moonbrew', bloodmaw: 'shelf', tideheart: 'steep', deadsun: 'mastery', lastlight: 'condense',
+};
 /** What an addition does: `lasts` lengthens the bottle, anything else is a share of that power while the bottle works. */
 export interface AdditionDef {
   gives: PotionGives | 'lasts';
@@ -200,6 +270,12 @@ export const ADDITIONS: Record<string, AdditionDef> = {
   ambergris: { gives: 'armor', size: () => ADD_RARE_ARMOR },
   sunresin: { gives: 'speed', size: () => ADD_RARE_SPEED },
   stardust: { gives: 'skills', size: () => ADD_RARE_SKILLS },
+  // The blood towers' rare finds: the pale rares' kinds, `ADD_BLOOD_RARE` as large.
+  weepash: { gives: 'xp', size: () => ADD_RARE_XP * ADD_BLOOD_RARE },
+  thornvenom: { gives: 'power', size: () => ADD_RARE_POWER * ADD_BLOOD_RARE },
+  redamber: { gives: 'armor', size: () => ADD_RARE_ARMOR * ADD_BLOOD_RARE },
+  blackresin: { gives: 'speed', size: () => ADD_RARE_SPEED * ADD_BLOOD_RARE },
+  reddust: { gives: 'skills', size: () => ADD_RARE_SKILLS * ADD_BLOOD_RARE },
 };
 export const ADDITION_IDS = Object.keys(ADDITIONS);
 /** Researches kept in the alchemist's journal. */
@@ -247,4 +323,13 @@ export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   BOON_BELLOWS: { family: 'alchemy', get: () => BOON_BELLOWS, set: (v) => (BOON_BELLOWS = v) },
   BOON_POTENCY: { family: 'alchemy', get: () => BOON_POTENCY, set: (v) => (BOON_POTENCY = v) },
   BOON_THRIFT: { family: 'alchemy', get: () => BOON_THRIFT, set: (v) => (BOON_THRIFT = v) },
+  ADD_BLOOD_RARE: { family: 'alchemy', get: () => ADD_BLOOD_RARE, set: (v) => (ADD_BLOOD_RARE = v) },
+  BOON_MOONBREW: { family: 'alchemy', get: () => BOON_MOONBREW, set: (v) => (BOON_MOONBREW = v) },
+  BOON_SHELF: { family: 'alchemy', get: () => BOON_SHELF, set: (v) => (BOON_SHELF = v) },
+  BOON_STEEP: { family: 'alchemy', get: () => BOON_STEEP, set: (v) => (BOON_STEEP = v) },
+  BOON_MASTERY: { family: 'alchemy', get: () => BOON_MASTERY, set: (v) => (BOON_MASTERY = v) },
+  BOON_CONDENSE: { family: 'alchemy', get: () => BOON_CONDENSE, set: (v) => (BOON_CONDENSE = v) },
+  MOON_POTENCY: { family: 'alchemy', get: () => MOON_POTENCY, set: (v) => (MOON_POTENCY = v) },
+  STEEP_SHARE: { family: 'alchemy', get: () => STEEP_SHARE, set: (v) => (STEEP_SHARE = v) },
+  STEEP_TIME: { family: 'alchemy', get: () => STEEP_TIME, set: (v) => (STEEP_TIME = v) },
 };

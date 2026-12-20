@@ -177,7 +177,44 @@ sold a whole set's levels at its door.
   is listed unknown in Research and has no line among the potions until it
   is found; Research lists what lasts. A find is told in a toast, and by the
   away notice with the other materials. No find time is shown anywhere.
-- **A26 (must).** Research tiers (the owner's ask, 2026-12-19): every
+- **A26 (must).** Moon forms (the owner's pick, 2026-12-20: "both: blood
+  brews and steeping"). Every recipe has a moon form (`bloodVigor` for
+  `vigor`; `MOON_IDS`, `moonOf`, `paleOf`; `pale` on the `PotionDef`),
+  `MOON_POTENCY` (1.5) times as strong, brewed like any recipe from the
+  blood twins of its reagents (`TWINS`) and a knowledge. It is found by
+  researching those twins once its pale recipe is in the book (`discoveries`;
+  the blood towers' twins a moon form takes are reagents, `researchMats`),
+  and an epic find's recipe has one too. A pale bottle on the shelf can be
+  steeped into its moon form (`steep`, `steepCost`, `steepProblem`): the
+  bottle, `STEEP_SHARE` of a moon brew's twins (rounded up), no knowledge,
+  `STEEP_TIME` of a brew's time at the still; a plain bottle is taken first
+  and an addition goes with the bottle. The two forms share one mastery
+  (`masteryOf`; a steeped bottle was counted when it was brewed pale) and
+  never stack: while the moon form works the pale one waits, its time
+  untouched (`potionWaits`), and goes on after. On the page a moon form's
+  line stands under its pale one on a blood-dark ground, with Steep beside
+  Brew, only once the Blood Moon has risen and the pale recipe is known; an
+  unknown one names its twins. Research lists the blood towers' twins under
+  the pale towers. The bot brews no moon form, so no pin moves.
+- **A27 (must).** The blood towers' finds (the owner's ask, 2026-12-20:
+  "make sure the blood towers also have rare epic and legendary materials").
+  Each blood tower has a rare, an epic and a legendary find of its own
+  (`FINDS`), on the same times and rules as the first set's (A23). A rare
+  is an addition of its pale twin's kind, `ADD_BLOOD_RARE` (1.5) as large.
+  An epic teaches a recipe of its own, of two effects, brewed from its blood
+  tower's commons (`BLOOD_IDS`: Toll of Ruin, power and crit; Brood Sight,
+  speed and skill haste; the Drowned King's Draught, health and skill
+  damage; the Umbral Cordial, experience and stones; the Moonheart Elixir,
+  power and armor); it has no moon form. A legendary gives something for
+  good that the first set's do not (`BOONS`): the Blood Moon's potions
+  (moon forms and these recipes, `ofTheMoon`) `BOON_MOONBREW` stronger, a
+  shelf `BOON_SHELF` bigger (`shelfMax`), steeping at `BOON_STEEP` less of
+  twins and time, brews counted `BOON_MASTERY` times toward mastery, and
+  knowledge made `BOON_CONDENSE` faster (`condenseSeconds(c)`). The page
+  lists the blood towers' additions, recipes and gifts only once the moon
+  has risen.
+
+- **A28 (must).** Research tiers (the owner's ask, 2026-12-19): every
   material has a research gauge in `RESEARCH_TIERS` (3) tiers. A research is
   one pass for each material in it; the first tier takes `RESEARCH_PASSES`
   (3) passes and each later one `RESEARCH_PASSES_STEP` (1) more (3, 4, 5).
@@ -197,13 +234,10 @@ sold a whole set's levels at its door.
   materials in again when a research ends, live and away. A save from
   before the tiers starts every material it studied, and the reagents of
   every recipe it knows, at tier I.
+  A blood tower's twins and finds that research takes have gauges too.
 
 ## Open questions
 
-- Should potions also come in a blood form (the blood towers' twins as
-  reagents, stronger)? Recommendation: not now. The owner asked for the first
-  set's materials and the warp back for them, and one recipe each keeps the
-  page small.
 - Meditation does not weigh potions yet (it weighs what is bought for good).
   A potion is a choice of the moment, and the page says what each gives.
   Worth adding as a row if players ask which to drink.
@@ -266,7 +300,19 @@ sold a whole set's levels at its door.
   Beacon: 20 rares (one about every 2 hours of climbing), the epic at hour
   22. Not measured: the lasting gifts, a whole game with all of it working,
   a find arriving in a browser (the wait is hours).
-- 2026-12-19, research tiers (A26) built on the owner's ask, with the Research
+- 2026-12-20: A26 built (moon forms and steeping). Checked: the test suite
+  (seven new tests), the bot's golden fingerprints against main, the page at
+  1420x800, an iPhone 13 upright and on its side with an audit save at the
+  Blood Beacon. Not measured: what a moon form is worth in a climb (sized as
+  half again a pale potion), whether the blood twins it takes run short
+  beside the gear's bands VI to X (the bot does not brew it, so the economy
+  figures do not count it).
+- 2026-12-20: A27 built (the blood towers' fifteen finds). Checked: the test
+  suite (870, six new), golden fingerprints against main (all 69 match:
+  finds never come for the bot), the Research tab and the lane with a save
+  given blood finds by hand. Not measured: what the five blood recipes and
+  five gifts are worth in a climb (sized beside the first set's).
+- 2026-12-19, research tiers (A28; merged after A26 and A27) built on the owner's ask, with the Research
   tab's gauges (a segment a tier on every material), tiers on the recipes,
   additions and journal, a found recipe that picks its reagents when
   pressed, a clear button, each pick's next pass, and Repeat; the alchemist

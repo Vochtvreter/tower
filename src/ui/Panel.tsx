@@ -8,7 +8,7 @@ import { lens } from './lens';
 import { AwayNotice } from './AwayNotice';
 import { POTION_ICON } from './potionArt';
 import { CLASSES, MEND_KILL, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, weightOf, xpToNext } from '../game/data';
-import { hero, hitHere, potionShare, potionWords, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
+import { hero, hitHere, potionShare, potionWaits, potionWords, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
 import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats, StatId } from '../game/types';
@@ -52,7 +52,8 @@ function PotionsWorking() {
   const box = useRef<HTMLDivElement>(null);
   useFrame(box);
   const a = hero(game).alchemy;
-  const on = POTION_IDS.filter((id) => (a?.active[id] ?? 0) > 0);
+  // A pale potion waiting while its moon form works is left out: it gives nothing until then.
+  const on = POTION_IDS.filter((id) => (a?.active[id] ?? 0) > 0 && !potionWaits(hero(game), id));
   return (
     <div ref={box} class="potions-on">
       {on.map((id) => {

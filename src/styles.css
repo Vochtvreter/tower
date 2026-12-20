@@ -2020,6 +2020,12 @@ button.alc-h-still:hover, .alc-h-still.sel { background: #1d1a3a; }
 .alc-item:first-child .alc-row { border-top-width: 2px; }
 .alc-row.shut { border-style: dashed; border-left-width: 6px; }
 .alc-row.open { background: #1b1838; }
+/* A moon form stands under its pale recipe, a step in, on a blood-dark ground (alchemy.md, A26). */
+.alc-row.alc-moon { background: #1d1124; }
+.alc-row.alc-moon.open { background: #26142c; }
+.alc-c-brew.two { flex-direction: column; justify-content: center; gap: 4px; }
+.alc-c-brew.two .upg-btn { width: 100%; }
+.upg-btn.alc-steep:not(.off) { border-color: #b8364a; color: #ff9aa8; }
 .alc-cell { min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border: 0; border-right: 2px solid #1f1b3c; background: none; color: inherit; font: inherit; }
 .alc-c-auto { justify-content: center; border-right: 0; }
 .alc-c-find { grid-column: span 5; border-right: 0; }
@@ -2390,6 +2396,7 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .alc-c-auto { grid-area: auto; }
 .portrait .alc-c-takes { grid-area: takes; }
 .portrait .alc-c-brew { grid-area: brew; }
+.portrait .alc-c-brew.two { flex-direction: column; align-self: center; }
 .portrait .alc-c-still { grid-area: still; }
 .portrait .alc-c-still::before, .portrait .alc-c-held::before { content: '▸'; color: var(--stone); font-size: 12px; }
 .portrait .alc-c-held { grid-area: held; justify-content: flex-end; }

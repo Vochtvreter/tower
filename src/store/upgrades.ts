@@ -12,7 +12,7 @@ import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
 import { fits, grindStones, put, putBetter, putWay, isStepUp, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, autoReroll, bind, dropRoll, keepRoll, reroll, seePacts, recut, setStone, stoneById, takeOut, undoGrind } from '../game/sim';
-import { brew, condense, condensable, drink, research, setAddition, setKeep, setRepeat } from '../game/sim';
+import { brew, condense, condensable, drink, research, steep, setAddition, setKeep, setRepeat } from '../game/sim';
 import { FINDS, MAT_NAME, POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
 import { heroStats, ruleHere, shownPower } from '../game/sim';
@@ -219,6 +219,21 @@ export function alchemyBrew(id: PotionId, n: number) {
       noteAlchemy('brew', { id, n: made });
       play('levelup');
       toast(made > 1 ? `${POTIONS[id].name} ×${made} set brewing` : `${POTIONS[id].name} set brewing`);
+    }
+  });
+}
+
+/** Steep up to `n` pale bottles of a recipe into its moon form `id` (fewer if the bottles, twins, shelf or still run out). */
+export function alchemySteep(id: PotionId, n: number) {
+  act(() => {
+    if (!game.save.classId) return;
+    const c = hero(game);
+    let made = 0;
+    while (made < n && steep(c, id)) made++;
+    if (made > 0) {
+      noteAlchemy('steep', { id, n: made });
+      play('levelup');
+      toast(made > 1 ? `${POTIONS[id].name} ×${made} set steeping` : `${POTIONS[id].name} set steeping`);
     }
   });
 }
