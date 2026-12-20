@@ -11,6 +11,8 @@ import {
   BAND_RANKS,
   BAND_RISE,
   BAND_SHARE,
+  BAND_SHARE_LATER,
+  setOf,
   BAND_SIZE,
   BAND_SIZE_SOFT,
   CAP_RARES,
@@ -369,7 +371,8 @@ function priceRank(classId: ClassId, line: LineDef, rank: number): RankCost {
   const lines = GEAR_LINES[classId];
   const weight = line.price;
   const sharers = lines.filter((l) => TOWER_MATS[TOWER_ORDER[k - 1]][l.role] === mat).reduce((a, l) => a + l.price, 0);
-  const base = (BAND_SHARE * (MAT_YIELD[classId][mat] ?? 0) * weight) / (sum * sharers);
+  const share = k > 1 && setOf(TOWER_ORDER[k - 1]) === 0 ? BAND_SHARE_LATER : BAND_SHARE;
+  const base = (share * (MAT_YIELD[classId][mat] ?? 0) * weight) / (sum * sharers);
   const gold = (BAND_GOLD[classId][k - 1] * weight) / (lines.reduce((a, l) => a + l.price, 0) * sum);
   const rare = TOWER_MATS[TOWER_ORDER[k - 1]].rare;
   return { mat, n: Math.max(1, Math.round(base * step)), gold: Math.round(gold * step), rare, rares: isCapstone(rank) ? CAP_RARES : 0 };

@@ -25,8 +25,8 @@ stall. An earlier merchant on the Gear page (PR 79, 2026-12-17) was never merged
   traded moves the price of what went down and what came up, drifting back over hours.
 - M6 (must) A sink: he pays less than he asks (`MERCHANT_PAYS`, `MERCHANT_ASKS`).
 - M7 (must) "New offers" sends him away for a while (`MERCHANT_AWAY_MINUTES` of game time), then a new stall.
-- M8 (must) His time and luck never touch a climb or a forecast. The bot deals with him as a player would
-  (`botMerchant`), so the pacing pins hold without the old auto-pay.
+- M8 (must) His time and luck never touch a climb or a forecast, and he is not part of the pacing (the owner,
+  2026-12-20: an active mechanic): the bot does not trade, and the first set's bands carry the old auto-pay.
 
 ## Progress log
 
@@ -47,3 +47,6 @@ stall. An earlier merchant on the Gear page (PR 79, 2026-12-17) was never merged
   42/45), the Hunter's Fangs level 13/12, the Spellwright's hunt +16.3% (band 15%).
 - 2026-12-20: luck check on other seeds (`--offset 100`): main breaks 4 pins there, the branch 7. Left unmerged by
   the validate-before-merge rule; the misses main does not share are in `ISSUES.md`.
+- 2026-12-20: owner: the merchant stays out of the pacing ("mostly idle" pacing kept in check; active play may speed
+  a player up). Bot trading off; set one's bands after the first at 70% of a climb's gather; Spellwright's Needle
+  band 15% less gold. Pacing: set one and both sets' totals hold; the Hunt 13 to 23% slow (ISSUES.md).

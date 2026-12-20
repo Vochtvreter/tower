@@ -6,21 +6,18 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
-## Pacing with the merchant (2026-12-20)
+## Pacing without the old pay in other towers' materials (2026-12-20)
 
-The Gear page's silent pay in other towers' materials is gone; the bot trades with the merchant instead
-(`botMerchant`; he pays 0.3 and asks 2x the usual price; not under the moon, where the bot's gold bought set two
-20 to 40% fast). The whole `npm run pacing` (project files, `merchant-tab/pacing-final.log`): 6 pins off, against
-none on main: the Knight's Needle level 28 (pin 30), Blood Spire levels 37 and 36 (pins 39, 38), the Knight's Blood
-Fangs level 42 (45), the Hunter's Fangs level 13 (12) and the Spellwright's hunt hours +16.3% (band 15%). Gear now
-carries a level or two that levels did. Not measured: a player who trades every visit, and a player trading under
-the moon (the bot does not). Pins not recorded (only on the owner's say).
-On other seeds (`--offset 100`, logs `merchant-tab/pacing-offset100-*.log`) main itself breaks 4 pins (Knight's
-Needle level 28, Knight's Blood Fangs level 42.5, Spellwright's hunt +15.7%, Hunter's Needle level 28.5), so those
-are luck. The branch there breaks 7; the ones main does not share on either seed set: the Knight's Blood Spire level
-37 (pin 39), the Hunter's Fangs level 13 (pin 12), the Spellwright's hunt (+16 and +21.5% against main's +15.7%), and
-on one set the Spellwright's Needle hours -12% and the Knight's Spire level 5.5. `npm run balance` fails one rule
-that main passes: the Knight's Needle has a floor taking 45% of the climb (line 40%; 40% with `WORTH_BEHIND` 0.35).
+The merchant is not part of the pacing (the owner's call); the bot does not trade. Set one's bands after the first
+take 70% of what a climb gathers (`BAND_SHARE_LATER`, was 90%) and the Spellwright's Needle band 15% less gold.
+`npm run pacing` (project files, `merchant-tab/`): every set-one pin holds (totals +0.9%, -2.7%, -3.3%) and every set
+two total holds, but four pins break. The Hunt runs slow: Knight +13.4%, Spellwright +23.5% and Hunter +15.4% (main
+on other seeds is about +16% for the Spellwright). Two single blood towers: the Spellwright's Blood Spire +80% and
+the Hunter's Blood Ziggurat +32%, with both sets' totals inside. Cause of the Hunt's slowness (`scripts/hunt.cjs`,
+Spellwright seed 1): she clears the Needle at level 29 (main 32), with gear carrying more and levels less, and her
+Hunt then clears each hunt later. Tried and dropped: dearer bands with less gold (0.8, levels fell further) and a
+dearer Needle band (0.95, the same). `npm run balance` fails one rule, the Knight's Needle wall at 40% on its line
+(main passes); 15% less gold for that band did not move it.
 
 ## The UI sweep: what was seen and left (2026-12-17)
 

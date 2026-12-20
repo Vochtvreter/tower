@@ -237,6 +237,14 @@ export let ASCEND_BAND = 5;
 /** A band's ranks cost this share of what the class gathers of the material on the way up its tower (`MAT_YIELD`). */
 export let BAND_SHARE = 0.9;
 /**
+ * The same share for the first set's bands after the first and its Ascended stretch. Lower since the owner's call
+ * of 2026-12-19, when a band came to be paid in its own tower's materials alone: earlier, later towers' commons paid
+ * for it one for one and earlier ones ten for one, and at 0.9 alone set one ran up to 18% slow (the Spellwright's
+ * Ziggurat 36%). The merchant is not part of the pacing (the owner: an active mechanic), so the bands carry it.
+ */
+export let BAND_SHARE_LATER = 0.7;
+
+/**
  * A line's first ranks cost these shares of their price (materials and
  * gold), so a new climber meets the gear in the first minutes: at the full
  * price the first rank came after ten. The rest of the first band pays for
@@ -285,8 +293,10 @@ export const BAND_GOLD: Record<ClassId, number[]> = {
   // Doubled since (the owner's call, 2026-12-13): sized from the bot, which never leaves, they ran short only for a
   // player at the game all day. One who checks in spends two to five times the game hours in a tower, so owned
   // every band and still held up to 2.7 times its gold (scripts/calendar.cjs --towers); doubled, that is 0.55.
+  // The Spellwright's Needle band is 15% under its measured worth since the old pay in other towers' materials went
+  // (2026-12-19): without it her Needle ran 13% slow on gold.
   knight: [16e3, 51.5e3, 44.6e3, 159e3, 307e3, 670e3, 1.11e6, 1.76e6, 1.8e6, 3.3e6],
-  spellwright: [18.4e3, 47.2e3, 58.4e3, 244e3, 411e3, 670e3, 1.11e6, 1.76e6, 1.95e6, 3.6e6],
+  spellwright: [18.4e3, 47.2e3, 58.4e3, 244e3, 350e3, 670e3, 1.11e6, 1.76e6, 1.95e6, 3.6e6],
   hunter: [17.2e3, 49.3e3, 51.5e3, 201e3, 359e3, 670e3, 1.11e6, 1.76e6, 1.87e6, 3.45e6],
 };
 /**
@@ -381,6 +391,7 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   BAND_RISE: { family: 'gear', get: () => BAND_RISE, set: (v) => (BAND_RISE = v) },
   ASCEND_BAND: { family: 'gear', get: () => ASCEND_BAND, set: (v) => (ASCEND_BAND = v) },
   BAND_SHARE: { family: 'gear', get: () => BAND_SHARE, set: (v) => (BAND_SHARE = v) },
+  BAND_SHARE_LATER: { family: 'gear', get: () => BAND_SHARE_LATER, set: (v) => (BAND_SHARE_LATER = v) },
   BAND_SIZE_SOFT: { family: 'gear', get: () => BAND_SIZE_SOFT, set: (v) => (BAND_SIZE_SOFT = v) },
   ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },

@@ -267,7 +267,7 @@ function waitsOn(c: Character, lineId: string): string | null {
  * towers' materials gone (the owner's call, 2026-12-19), the merchant is how a player turns old materials and gold
  * into what a rank is short of, and the pacing pins were set with that pay in them.
  */
-let usesMerchant = true;
+let usesMerchant = false;
 export function botUsesMerchant(on: boolean) {
   usesMerchant = on;
 }
