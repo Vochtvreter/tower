@@ -1336,6 +1336,15 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`potionPowers`), so nine potions cannot stack one effect. A new addition
   is a row in `ADDITIONS` and its dial; size it well under a potion and
   measure it (`ISSUES.md` has the figures).
+  Moon forms (the owner's pick, 2026-12-20; alchemy.md A26): every recipe
+  has a moon form (`moonOf`, `paleOf`, `pale` on the recipe), `MOON_POTENCY`
+  as strong, brewed from the blood twins of its reagents and found by
+  researching them with the pale recipe known, or steeped from a pale bottle
+  (`steep`: the bottle and `STEEP_SHARE` of the twins, no knowledge). The two
+  forms share a mastery and never stack: the pale one waits while the moon
+  form works (`potionWaits`). The page shows a moon form only once the moon
+  has risen. The bot brews none (set two's pins count none): keep it so, or
+  measure set two again.
   The alchemist's finds (the owner's go, 2026-12-16; alchemy.md A23 to A25):
   each first-set tower has a rare, an epic and a legendary find made for the
   alchemist alone (`FINDS` in `data/gear.ts`; no gear takes them, the rift

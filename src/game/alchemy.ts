@@ -7,10 +7,10 @@
 
 import {
   BAND_GOLD, BELLOWS_CHEST, BELLOWS_GOLD, BELLOWS_STEP, STILLS, BREW_QUEUE, BREW_SECONDS, BREW_SPEED, BREW_STILLS, CONDENSE_SECONDS, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
-  KNOW_SHELF, MAT_NAME, BOONS, BOON_BELLOWS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FINDS, FIND_BATCH, FIND_EPIC_HOURS, FIND_IDS, FIND_LEGEND_HOURS, FIND_RARE_HOURS, FIND_SPREAD, ADDITIONS, ADDITION_IDS, ADD_COST, JOURNAL_KEPT, RESEARCH_BATCH, RESEARCH_SECONDS, RESEARCH_SLOTS, SET_ONE_ORDER, TOWER_MATS, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
+  KNOW_SHELF, MOON_POTENCY, STEEP_SHARE, STEEP_TIME, SET_TWO_ORDER, moonOf, paleOf, MAT_NAME, BOONS, BOON_BELLOWS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FINDS, FIND_BATCH, FIND_EPIC_HOURS, FIND_IDS, FIND_LEGEND_HOURS, FIND_RARE_HOURS, FIND_SPREAD, ADDITIONS, ADDITION_IDS, ADD_COST, JOURNAL_KEPT, RESEARCH_BATCH, RESEARCH_SECONDS, RESEARCH_SLOTS, SET_ONE_ORDER, TOWER_MATS, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT,
   TOWERS, TOWER_ORDER, TOWER_TUNE, floorDepth, rewardSteps, tuningChanges,
 } from './data';
-import type { BoonKind, PotionDef, PotionGives, PotionId } from './data';
+import type { BoonKind, MoonId, PaleId, PotionDef, PotionGives, PotionId } from './data';
 import { randOf } from './random';
 import type { Alchemy, Character } from './types';
 
@@ -123,6 +123,12 @@ export function researchMats(): string[] {
       if (m && !out.includes(m)) out.push(m);
       if (kind === 'chest') out.push(...FIND_IDS.filter((f) => FINDS[f].tower === t));
     }
+    // Then the blood towers' twins that a moon form takes (only those: the rest teach nothing).
+    const used = new Set(POTION_IDS.flatMap((id) => (POTIONS[id].pale ? Object.keys(POTIONS[id].mats) : [])));
+    for (const t of SET_TWO_ORDER) for (const kind of ['offense', 'defense', 'swift', 'arcane', 'chest'] as const) {
+      const m = TOWER_MATS[t]?.[kind];
+      if (m && used.has(m) && !out.includes(m)) out.push(m);
+    }
     REAGENTS = out;
   }
   return REAGENTS;
@@ -130,12 +136,18 @@ export function researchMats(): string[] {
 
 /** The recipes not in `known` that are made only of `mats`: what researching them together discovers. */
 export function discoveries(known: readonly string[], mats: readonly string[]): PotionId[] {
-  return POTION_IDS.filter((id) => {
-    if (known.includes(id)) return false;
+  const found = POTION_IDS.filter((id) => {
+    if (known.includes(id) || POTIONS[id].pale) return false;
     const key = (POTIONS[id] as PotionDef).key;
     // A recipe an epic find teaches is found by the find alone, never by its reagents.
     return key ? mats.includes(key) : Object.keys(POTIONS[id].mats).every((m) => mats.includes(m));
   });
+  // A moon form is found by its twins once its pale recipe is in the book (or is found with them).
+  const book = [...known, ...found];
+  return [...found, ...POTION_IDS.filter((id) => {
+    const pale = POTIONS[id].pale;
+    return !!pale && !known.includes(id) && book.includes(pale) && Object.keys(POTIONS[id].mats).every((m) => mats.includes(m));
+  })];
 }
 
 /** How many of a material one research takes: a batch, or one of a find. */
@@ -155,7 +167,7 @@ export function researchProblem(c: Character, mats: readonly string[]): string |
   if (!set.length) return 'Choose the materials to research first.';
   if (set.length > RESEARCH_SLOTS) return `Research takes ${RESEARCH_SLOTS} batches at most.`;
   for (const m of set) {
-    if (!researchMats().includes(m)) return `${MAT_NAME[m] ?? m} is no reagent: research takes the first towers' common materials.`;
+    if (!researchMats().includes(m)) return `${MAT_NAME[m] ?? m} is no reagent: research takes the towers' common materials.`;
     if ((c.mats[m] ?? 0) < batchOf(m)) return FINDS[m] ? `You hold no ${MAT_NAME[m] ?? m}.` : `A batch is ${RESEARCH_BATCH} ${MAT_NAME[m] ?? m}.`;
   }
   return null;
@@ -396,13 +408,13 @@ export function stillLeft(c: Pick<Character, 'alchemy'>): number {
   const slots = still.slice(0, stills(c)).map((b) => b.left);
   for (let k = stills(c); k < still.length; k++) {
     const i = slots.indexOf(Math.min(...slots));
-    slots[i] += brewSeconds(c);
+    slots[i] += still[k].left;
   }
   return slots.length ? Math.max(...slots) : 0;
 }
 
 export function brewProblem(c: Character, id: PotionId): string | null {
-  if (!recipeOpen(c, id)) return alchemyOpen(c) ? 'Not in your book: research its materials to discover it.' : 'The alchemist comes once the first tower is cleared.';
+  if (!recipeOpen(c, id)) return !alchemyOpen(c) ? 'The alchemist comes once the first tower is cleared.' : POTIONS[id].pale ? `Not in your book: research the blood twins of its reagents, with ${POTIONS[paleOf(id)].name} in the book.` : 'Not in your book: research its materials to discover it.';
   const a = c.alchemy;
   if ((a?.shelf[id] ?? 0) + brewing(c, id) >= POTION_SHELF) return `The shelf keeps ${POTION_SHELF} of each, those brewing counted.`;
   if (brewing(c) >= BREW_QUEUE) return `The still takes ${BREW_QUEUE} brews at a time.`;
@@ -462,8 +474,57 @@ export function brew(c: Character, id: PotionId): boolean {
   return true;
 }
 
+/* ------------------------------------------------------------------ */
+/* Steeping a pale bottle into its moon form                            */
+/* ------------------------------------------------------------------ */
+
+/** What steeping one pale bottle into a moon form takes: the bottle, and a share of a moon brew's reagents. */
+export function steepCost(id: MoonId): { bottle: PaleId; mats: Record<string, number> } {
+  const mats: Record<string, number> = {};
+  for (const [m, n] of Object.entries(brewCost(id).mats)) mats[m] = Math.max(1, Math.ceil(n * STEEP_SHARE));
+  return { bottle: paleOf(id), mats };
+}
+
+/** Game seconds a steeping takes at the still. */
+export function steepSeconds(c?: Pick<Character, 'alchemy'>): number {
+  return brewSeconds(c) * STEEP_TIME;
+}
+
+export function steepProblem(c: Character, id: PotionId): string | null {
+  if (!POTIONS[id]?.pale) return 'Only a moon form is steeped.';
+  if (!recipeOpen(c, id)) return brewProblem(c, id);
+  const a = c.alchemy;
+  const cost = steepCost(id as MoonId);
+  if ((a?.shelf[cost.bottle] ?? 0) < 1) return `Steeping takes a ${POTIONS[cost.bottle].name} from the shelf.`;
+  if ((a?.shelf[id] ?? 0) + brewing(c, id) >= POTION_SHELF) return `The shelf keeps ${POTION_SHELF} of each, those brewing counted.`;
+  if (brewing(c) >= BREW_QUEUE) return `The still takes ${BREW_QUEUE} brews at a time.`;
+  for (const [m, n] of Object.entries(cost.mats)) if ((c.mats[m] ?? 0) < n) return `Steeping takes ${n} ${MAT_NAME[m] ?? m}.`;
+  return null;
+}
+
+/**
+ * Steep a pale bottle from the shelf into its moon form: the bottle and the twins are paid now, and it waits at the
+ * still like a brew, for a share of a brew's time. A plain bottle is taken first; one that carries an addition keeps it.
+ */
+export function steep(c: Character, id: PotionId): boolean {
+  if (steepProblem(c, id)) return false;
+  const a = alchemyOf(c);
+  const cost = steepCost(id as MoonId);
+  for (const [m, n] of Object.entries(cost.mats)) c.mats[m] -= n;
+  const pale = cost.bottle;
+  a.shelf[pale]--;
+  const t = a.infused?.[pale];
+  let plus: string | undefined;
+  if (t && infusedOf(c, pale) > a.shelf[pale]) {
+    plus = ADDITION_IDS.find((m) => (t[m] ?? 0) > 0);
+    if (plus && --t[plus] <= 0) delete t[plus];
+  }
+  a.still.push({ id, left: steepSeconds(c), ...(plus ? { plus } : {}), steep: true });
+  return true;
+}
+
 /** A brew done: onto the shelf, counted toward its recipe's mastery. */
-function brewed(c: Character, id: PotionId, plus?: string) {
+function brewed(c: Character, id: PotionId, plus?: string, steeped?: boolean) {
   const a = alchemyOf(c);
   if (plus && ADDITIONS[plus]) {
     const t = ((a.infused ??= {})[id] ??= {});
@@ -471,7 +532,8 @@ function brewed(c: Character, id: PotionId, plus?: string) {
   }
   const before = masteryOf(c, id);
   a.shelf[id] = (a.shelf[id] ?? 0) + 1;
-  a.brewed[id] = (a.brewed[id] ?? 0) + 1;
+  // A steeped bottle was counted when it was brewed pale.
+  if (!steeped) a.brewed[id] = (a.brewed[id] ?? 0) + 1;
   if (masteryOf(c, id) !== before) a.rev++;
 }
 
@@ -494,7 +556,7 @@ export function tickBrews(c: Character, dt: number) {
     for (let i = 0; i < Math.min(stills(c), still.length); ) {
       if (still[i].left <= 0) {
         const done = still.splice(i, 1)[0];
-        brewed(c, done.id as PotionId, done.plus);
+        brewed(c, done.id as PotionId, done.plus, done.steep);
       }
       else i++;
     }
@@ -508,7 +570,9 @@ export function masteryBrews(level: number): number {
 
 /** A recipe's mastery: how many of its levels the climber's brews have reached. */
 export function masteryOf(c: Pick<Character, 'alchemy'>, id: PotionId): number {
-  const n = c.alchemy?.brewed[id] ?? 0;
+  // The two forms of a recipe share their mastery.
+  const pale = paleOf(id);
+  const n = (c.alchemy?.brewed[pale] ?? 0) + (c.alchemy?.brewed[moonOf(pale)] ?? 0);
   let level = 0;
   while (level < MASTERY_MAX && n >= masteryBrews(level + 1)) level++;
   return level;
@@ -516,7 +580,7 @@ export function masteryOf(c: Pick<Character, 'alchemy'>, id: PotionId): number {
 
 /** What a potion of a recipe adds at the climber's mastery: a share of what it gives. */
 export function potionShare(c: Pick<Character, 'alchemy'>, id: PotionId): number {
-  return POTIONS[id].share * (1 + MASTERY_STEP * masteryOf(c, id)) * (hasBoon(c, 'potency') ? 1 + BOON_POTENCY : 1);
+  return POTIONS[id].share * (POTIONS[id].pale ? MOON_POTENCY : 1) * (1 + MASTERY_STEP * masteryOf(c, id)) * (hasBoon(c, 'potency') ? 1 + BOON_POTENCY : 1);
 }
 
 export function drinkProblem(c: Character, id: PotionId): string | null {
@@ -576,6 +640,8 @@ export function tickPotions(c: Character, dt: number) {
   const a = c.alchemy;
   if (!a) return;
   for (const id in a.active) {
+    // A pale potion waits while its moon form works: the two never stack, and the pale one is not wasted.
+    if (waiting(a, id)) continue;
     let remaining = dt;
     while (remaining > 0) {
       // Only spend time on effects that were active during this bottle.
@@ -604,6 +670,16 @@ export function tickPotions(c: Character, dt: number) {
   }
 }
 
+/** Whether a pale recipe's potion waits because its moon form works. */
+function waiting(a: Alchemy, id: string): boolean {
+  return !POTIONS[id as PotionId]?.pale && (a.active[moonOf(id as PaleId)] ?? 0) > 0;
+}
+
+/** Whether a working potion is held back by its moon form (for the page's words). */
+export function potionWaits(c: Pick<Character, 'alchemy'>, id: PotionId): boolean {
+  return !!c.alchemy && (c.alchemy.active[id] ?? 0) > 0 && waiting(c.alchemy, id);
+}
+
 /** What the potions working now give: a share of each stat, of skill damage, and of drops, gold and experience. All 0 with none. */
 export type PotionPowers = Record<PotionGives, number>;
 export const NO_POTIONS: PotionPowers = { health: 0, armor: 0, power: 0, speed: 0, skills: 0, drops: 0, gold: 0, xp: 0, stones: 0, crit: 0, haste: 0 };
@@ -618,7 +694,7 @@ export function potionPowers(c: Pick<Character, 'alchemy'>): PotionPowers {
   const powers = { ...NO_POTIONS };
   const plus = new Set<string>();
   for (const id of POTION_IDS) {
-    if (!((a.active[id] ?? 0) > 0)) continue;
+    if (!((a.active[id] ?? 0) > 0) || waiting(a, id)) continue;
     const def: PotionDef = POTIONS[id];
     powers[def.gives] += potionShare(c, id);
     if (def.also) powers[def.also] += potionShare(c, id);
@@ -681,7 +757,8 @@ export function repairAlchemy(c: Character) {
       if (typeof id === 'string' && (POTION_IDS as readonly string[]).includes(id)) {
         const plus = (b as { plus?: unknown }).plus;
         const left = Math.min(brewSeconds(), num((b as { left?: unknown }).left) || brewSeconds());
-        still.push(typeof plus === 'string' && ADDITIONS[plus] ? { id, left, plus } : { id, left });
+        const steep = (b as { steep?: unknown }).steep === true && !!POTIONS[id as PotionId].pale;
+        still.push({ id, left: steep ? Math.min(left, steepSeconds()) : left, ...(typeof plus === 'string' && ADDITIONS[plus] ? { plus } : {}), ...(steep ? { steep } : {}) });
       }
     }
   // The book: a save from before it (no `known`) keeps every recipe it could brew then, the first five whose tower

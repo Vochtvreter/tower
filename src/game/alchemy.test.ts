@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER, ADDITIONS, ADDITION_IDS, ADD_COST, ADD_LASTS, ADD_CRIT, ADD_GOLD, RESEARCH_BATCH, RESEARCH_SECONDS, SET_ONE_ORDER, TOWER_MATS, rarityOf, FINDS, FIND_IDS, BOONS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FIND_RARE_HOURS, FIND_EPIC_HOURS, FIND_SPREAD, ADD_RARE_POWER, POTION_IDS } from './data';
+import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER, ADDITIONS, ADDITION_IDS, ADD_COST, ADD_LASTS, ADD_CRIT, ADD_GOLD, RESEARCH_BATCH, RESEARCH_SECONDS, SET_ONE_ORDER, TOWER_MATS, rarityOf, FINDS, FIND_IDS, BOONS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FIND_RARE_HOURS, FIND_EPIC_HOURS, FIND_SPREAD, ADD_RARE_POWER, POTION_IDS, MOON_IDS, MOON_POTENCY, STEEP_SHARE, STEEP_TIME, TWINS, PALE_IDS, moonOf } from './data';
 import { tickAlchemy, tickFinds, findSeen, hasBoon, bottleSeconds, boonWords, stills, potionShare, recipeOpen, researchMats, batchOf, additionOf, additionWords, additionsWorking, infusedOf, knownAdditions, potionCover, setAddition, alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb } from './sim';
+import { steep, steepCost, steepProblem, steepSeconds, potionWaits } from './alchemy';
 import { payAbsence } from './absence';
 import { gainXp } from './run';
 import type { Character, Game } from './types';
@@ -638,6 +639,128 @@ describe('the alchemist’s finds', () => {
     expect(got).toBeLessThanOrEqual(Math.ceil(6 / (FIND_RARE_HOURS * (1 - FIND_SPREAD))));
     expect(c.mats.bellheart ?? 0).toBe(0);
     expect(FIND_EPIC_HOURS).toBeGreaterThan(6);
+  });
+});
+
+describe('the moon forms', () => {
+  /** The alchemist above with Vigor in the book, a few of its bottles and a pile of its blood twin. */
+  function moonlit(): Character {
+    const c = hero(alchemist());
+    c.mats.nighthide = 500;
+    c.alchemy!.know = 20;
+    for (let i = 0; i < 3; i++) made(c, 'vigor');
+    return c;
+  }
+
+  it('are one a recipe, from the blood twins of its reagents, stronger by MOON_POTENCY', () => {
+    expect(MOON_IDS.length).toBe(PALE_IDS.length);
+    for (const id of PALE_IDS) {
+      const moon = POTIONS[moonOf(id)];
+      expect(moon.pale).toBe(id);
+      expect(Object.keys(moon.mats).sort()).toEqual(Object.keys(POTIONS[id].mats).map((m) => TWINS[m]).sort());
+      // Every twin it takes can be researched.
+      for (const m of Object.keys(moon.mats)) expect(researchMats()).toContain(m);
+      expect(moon.key).toBeUndefined();
+    }
+    const c = moonlit();
+    alchemyOf(c).known!.push('bloodVigor');
+    expect(potionShare(c, 'bloodVigor')).toBeCloseTo(potionShare(c, 'vigor') * MOON_POTENCY);
+  });
+
+  it('are found by researching the twins, only with the pale recipe in the book', () => {
+    expect(discoveries([], ['nighthide'])).toEqual([]);
+    expect(discoveries(['vigor'], ['nighthide'])).toEqual(['bloodVigor']);
+    // Found with the pale recipe in the same research.
+    expect(discoveries([], ['hide', 'nighthide']).sort()).toEqual(['bloodVigor', 'vigor']);
+    // An epic find's recipe: the twins teach its moon form once the find has taught it.
+    expect(discoveries([], ['bloodiron', 'redwick'])).toEqual([]);
+    expect(discoveries(['keen'], ['bloodiron', 'redwick'])).toEqual(['bloodKeen']);
+    const c = moonlit();
+    expect(brewProblem(c, 'bloodVigor')).toMatch(/blood twins/);
+    research(c, ['nighthide']);
+    tickResearch(c, researchSeconds(1));
+    expect(recipeOpen(c, 'bloodVigor')).toBe(true);
+    expect(made(c, 'bloodVigor')).toBe(true);
+    expect(c.alchemy!.shelf.bloodVigor).toBe(1);
+  });
+
+  it('share their mastery with the pale recipe', () => {
+    const c = moonlit();
+    alchemyOf(c).known!.push('bloodVigor');
+    c.alchemy!.brewed = { vigor: MASTERY_FIRST - 1 };
+    expect(masteryOf(c, 'bloodVigor')).toBe(0);
+    made(c, 'bloodVigor');
+    expect(masteryOf(c, 'vigor')).toBe(1);
+    expect(masteryOf(c, 'bloodVigor')).toBe(1);
+  });
+
+  it('never stack with the pale form: the pale one waits while the moon form works, and goes on after', () => {
+    const c = moonlit();
+    alchemyOf(c).known!.push('bloodVigor');
+    made(c, 'bloodVigor');
+    drink(c, 'vigor');
+    const pale = potionPowers(c).health;
+    expect(pale).toBeCloseTo(potionShare(c, 'vigor'));
+    drink(c, 'bloodVigor');
+    expect(potionPowers(c).health).toBeCloseTo(potionShare(c, 'bloodVigor'));
+    expect(potionWaits(c, 'vigor')).toBe(true);
+    const left = c.alchemy!.active.vigor;
+    tickPotions(c, POTION_SECONDS / 2);
+    expect(c.alchemy!.active.vigor).toBe(left);
+    tickPotions(c, POTION_SECONDS / 2);
+    expect(c.alchemy!.active.bloodVigor).toBeUndefined();
+    expect(potionWaits(c, 'vigor')).toBe(false);
+    expect(potionPowers(c).health).toBeCloseTo(pale);
+  });
+
+  it('can be steeped from a pale bottle with a share of the twins, in a share of a brew’s time, no knowledge', () => {
+    const c = moonlit();
+    expect(steepProblem(c, 'vigor')).toMatch(/moon form/);
+    expect(steepProblem(c, 'bloodVigor')).toMatch(/blood twins/);
+    alchemyOf(c).known!.push('bloodVigor');
+    const cost = steepCost('bloodVigor');
+    expect(cost.bottle).toBe('vigor');
+    expect(cost.mats.nighthide).toBe(Math.ceil(POTIONS.bloodVigor.mats.nighthide * STEEP_SHARE));
+    expect(steepSeconds()).toBeCloseTo(brewSeconds() * STEEP_TIME);
+    const know = c.alchemy!.know;
+    const hide = c.mats.nighthide;
+    const brews = c.alchemy!.brewed.vigor;
+    expect(steep(c, 'bloodVigor')).toBe(true);
+    expect(c.alchemy!.shelf.vigor).toBe(2);
+    expect(c.alchemy!.know).toBe(know);
+    expect(c.mats.nighthide).toBe(hide - cost.mats.nighthide);
+    tickBrews(c, steepSeconds() - 1);
+    expect(c.alchemy!.shelf.bloodVigor ?? 0).toBe(0);
+    tickBrews(c, 1);
+    expect(c.alchemy!.shelf.bloodVigor).toBe(1);
+    // The bottle was counted toward mastery when it was brewed pale.
+    expect((c.alchemy!.brewed.vigor ?? 0) + (c.alchemy!.brewed.bloodVigor ?? 0)).toBe(brews);
+    c.alchemy!.shelf.vigor = 0;
+    expect(steepProblem(c, 'bloodVigor')).toMatch(/from the shelf/);
+  });
+
+  it('keep a pale bottle’s addition when it is steeped, taking a plain bottle first', () => {
+    const c = moonlit();
+    alchemyOf(c).known!.push('bloodVigor');
+    c.alchemy!.adds = ['wax'];
+    c.alchemy!.infused = { vigor: { wax: 1 } };
+    steep(c, 'bloodVigor');
+    expect(c.alchemy!.still.at(-1)!.plus).toBeUndefined();
+    steep(c, 'bloodVigor');
+    steep(c, 'bloodVigor');
+    expect(c.alchemy!.still.at(-1)!.plus).toBe('wax');
+    expect(infusedOf(c, 'vigor')).toBe(0);
+    tickBrews(c, steepSeconds() * 3);
+    expect(infusedOf(c, 'bloodVigor')).toBe(1);
+  });
+
+  it('keep a steeping through a save', () => {
+    const c = moonlit();
+    alchemyOf(c).known!.push('bloodVigor');
+    steep(c, 'bloodVigor');
+    repairAlchemy(c);
+    expect(c.alchemy!.still.at(-1)).toMatchObject({ id: 'bloodVigor', steep: true });
+    expect(c.alchemy!.known).toContain('bloodVigor');
   });
 });
 

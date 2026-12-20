@@ -6,6 +6,7 @@
  */
 
 import type { ScalarDial } from './dials';
+import { TWINS } from './gear';
 
 /**
  * What a potion strengthens: a stat by a share of it, skill damage (`spellPower`), or what the climb brings: the
@@ -37,6 +38,8 @@ export interface PotionDef {
   color: string;
   /** An epic find (`FINDS`) that alone teaches it: researching its reagents does not, researching the find does. */
   key?: string;
+  /** A moon form's pale recipe (`MOON_FORMS`): it is the same drink made stronger, from the blood twins of its reagents. */
+  pale?: PaleId;
 }
 
 /**
@@ -45,7 +48,7 @@ export interface PotionDef {
  * towers' on purpose (the owner's call): under the Blood Moon the climber goes back to the first set to gather them.
  * None is known at first: researching batches of materials discovers every recipe made of them (`research`).
  */
-export const POTIONS = {
+const PALE_POTIONS = {
   vigor: { name: 'Draught of Vigor', short: 'Vigor', kind: 'potion', gives: 'health', share: 0.12, tower: 'crooked', mats: { hide: 7 }, color: '#e0584f' },
   fury: { name: 'Fang Tonic', short: 'Fury', kind: 'potion', gives: 'power', share: 0.1, tower: 'fangs', mats: { fang: 9 }, color: '#f0a040' },
   shell: { name: 'Pearlshell Tincture', short: 'Shell', kind: 'tincture', gives: 'armor', share: 0.15, tower: 'beacon', mats: { shell: 4 }, color: '#6fb6e0' },
@@ -71,8 +74,44 @@ export const POTIONS = {
   eclipse: { name: 'Eclipse Elixir', short: 'Eclipse', kind: 'elixir', gives: 'power', also: 'skills', share: 0.07, tower: 'needle', mats: { glass: 6, stariron: 6 }, color: '#d0d0e8', key: 'voidheart' },
 } as const satisfies Record<string, PotionDef>;
 
-export type PotionId = keyof typeof POTIONS;
+/** A recipe of the first set's book. */
+export type PaleId = keyof typeof PALE_POTIONS;
+export const PALE_IDS = Object.keys(PALE_POTIONS) as PaleId[];
+/** A moon form's id: `bloodVigor` for `vigor`. */
+export type MoonId = `blood${Capitalize<PaleId>}`;
+export type PotionId = PaleId | MoonId;
+export const moonOf = (id: PaleId): MoonId => `blood${id[0].toUpperCase()}${id.slice(1)}` as MoonId;
+
+/**
+ * The moon forms (the owner's call, 2026-12-20): under the Blood Moon every recipe has a stronger form, brewed from
+ * the blood twins of its reagents (`TWINS`), `MOON_POTENCY` times as strong; and a pale bottle on the shelf can be
+ * steeped into one with `STEEP_SHARE` of those twins (`steep` in `alchemy.ts`). A moon form is in the book once its
+ * pale recipe is and its twins are researched; the two forms of a recipe share their mastery, and while the moon
+ * form works the pale one waits, so they never stack.
+ */
+function moonForm(id: PaleId): PotionDef {
+  const def: PotionDef = PALE_POTIONS[id];
+  const mats: Record<string, number> = {};
+  for (const [m, n] of Object.entries(def.mats)) mats[TWINS[m] ?? m] = n;
+  // The pale colour run toward blood red.
+  const hex = (k: number) => parseInt(def.color.slice(1 + 2 * k, 3 + 2 * k), 16);
+  const mix = [0xc8, 0x1e, 0x2e].map((r, k) => Math.round(hex(k) * 0.55 + r * 0.45).toString(16).padStart(2, '0')).join('');
+  const { key: _key, ...rest } = def;
+  return { ...rest, name: `Blood ${def.name.replace(/^The /, '')}`, share: def.share, mats, color: `#${mix}`, pale: id, tower: def.tower === 'crooked' ? 'bloodspire' : `blood${def.tower}` };
+}
+
+/** Every recipe: the first set's, then their moon forms in the same order. */
+export const POTIONS = { ...PALE_POTIONS, ...Object.fromEntries(PALE_IDS.map((id) => [moonOf(id), moonForm(id)])) } as unknown as Record<PotionId, PotionDef>;
 export const POTION_IDS = Object.keys(POTIONS) as PotionId[];
+export const MOON_IDS = POTION_IDS.filter((id) => POTIONS[id].pale) as MoonId[];
+/** The pale recipe of a moon form, or the recipe itself. */
+export const paleOf = (id: PotionId): PaleId => (POTIONS[id].pale ?? id) as PaleId;
+/** A moon form is this many times as strong as its pale recipe. */
+export let MOON_POTENCY = 1.5;
+/** Steeping a pale bottle into its moon form takes this share of a moon brew's reagents (rounded up) and no knowledge. */
+export let STEEP_SHARE = 0.35;
+/** And this share of a brew's time at the still. */
+export let STEEP_TIME = 0.25;
 
 /**
  * Condensing one knowledge costs the experience of this many ordinary kills at the climber's frontier (its deepest
@@ -228,4 +267,7 @@ export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   BOON_BELLOWS: { family: 'alchemy', get: () => BOON_BELLOWS, set: (v) => (BOON_BELLOWS = v) },
   BOON_POTENCY: { family: 'alchemy', get: () => BOON_POTENCY, set: (v) => (BOON_POTENCY = v) },
   BOON_THRIFT: { family: 'alchemy', get: () => BOON_THRIFT, set: (v) => (BOON_THRIFT = v) },
+  MOON_POTENCY: { family: 'alchemy', get: () => MOON_POTENCY, set: (v) => (MOON_POTENCY = v) },
+  STEEP_SHARE: { family: 'alchemy', get: () => STEEP_SHARE, set: (v) => (STEEP_SHARE = v) },
+  STEEP_TIME: { family: 'alchemy', get: () => STEEP_TIME, set: (v) => (STEEP_TIME = v) },
 };

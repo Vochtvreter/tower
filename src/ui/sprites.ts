@@ -245,6 +245,18 @@ export const ART: Record<string, Art> = {
   },
 };
 
+// The moon forms of the recipes (alchemy.md, A26): each bottle with a blood-red stopper, rose glass and its colour
+// run toward blood, named `potionBlood<Recipe>` beside `potion<Recipe>`.
+for (const [name, art] of Object.entries(ART)) {
+  if (!/^potion[A-Z]/.test(name) || name.startsWith('potionBlood')) continue;
+  const blood = (hex: string) => {
+    const k = (i: number) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
+    return `#${[0xc8, 0x1e, 0x2e].map((r, i) => Math.round(k(i) * 0.55 + r * 0.45).toString(16).padStart(2, '0')).join('')}`;
+  };
+  const layers = art.layers.map(([ink, path], i) => [i === 0 ? '#9c1828' : i === 1 ? '#e2c0c8' : i === 4 ? ink : blood(ink), path]) as Layers;
+  ART[`potionBlood${name.slice(6)}`] = { ...art, layers };
+}
+
 const cache = new Map<string, Refined>();
 let refinedGraphics = false;
 let refinedActors = false;

@@ -173,7 +173,7 @@ export interface Alchemy {
   /** Brews made of each recipe (its mastery). */
   brewed: Record<string, number>;
   /** The still: brews paid for and waiting, in order; the first is brewing, with `left` game seconds to go. */
-  still: { id: string; left: number; plus?: string }[];
+  still: { id: string; left: number; plus?: string; steep?: boolean }[];
   /** Bumped when a potion starts or ends or a mastery is reached, so `heroStats` notices. */
   rev: number;
 }
