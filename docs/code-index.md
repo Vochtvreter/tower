@@ -45,7 +45,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Types: `LiveAudio`
 - **beat.ts** (153 lines): Keeps the page's CSS animations and transitions in the frames the game draws: each is paused and set to its time by the game loop, the loops on a beat of `BEAT_HZ` a second and the rest in every frame drawn, so nothing in the page makes the browser draw a frame of its own (docs/graphics-performance.md).
   - Exports: `BEAT_HZ`, `keepTime`
-- **blood-world-refinement.css** (119 lines): every style in the game. Sections, in order:
+- **blood-world-refinement.css** (148 lines): every style in the game. Sections, in order:
 - **codex.ts** (147 lines): The Codex's facts, worked out from the game's own tables so they follow them with no upkeep: who lives in a tower and from which floor, a monster's usual numbers on a floor, what it is like in words, what it drops and how often, and which of them a climber has met.
   - Exports: `dwellers`, `codexTowers`, `seen`, `met`, `metCount`, `floorFor`, `figuresAt`, `traitsOf`, `moonMoveOf`, `dropLines`, `everyText`
   - Types: `Dweller`, `Figures`, `Trait`, `DropLine`

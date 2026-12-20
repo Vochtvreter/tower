@@ -117,3 +117,32 @@ html[data-graphics='refined'] .towers.blood-era .towers-ground {
 html[data-graphics='refined'] .towers.blood-era .t-glow {
   background: radial-gradient(ellipse at 50% 60%, rgba(244,86,103,.26), transparent 70%);
 }
+
+
+/* Five small transparent static engraving tiles give Blood Moon map stone
+   its own material identity, without replacing the native progress colours. */
+html[data-graphics='refined'] .tower-view.theme-spire.moonlit { --blood-map-tile: url('./assets/refinement/blood-map-spire.svg'); }
+html[data-graphics='refined'] .tower-view.theme-fangs.moonlit { --blood-map-tile: url('./assets/refinement/blood-map-fangs.svg'); }
+html[data-graphics='refined'] .tower-view.theme-beacon.moonlit { --blood-map-tile: url('./assets/refinement/blood-map-beacon.svg'); }
+html[data-graphics='refined'] .tower-view.theme-ziggurat.moonlit { --blood-map-tile: url('./assets/refinement/blood-map-ziggurat.svg'); }
+html[data-graphics='refined'] .tower-view.theme-needle.moonlit { --blood-map-tile: url('./assets/refinement/blood-map-needle.svg'); }
+html[data-graphics='refined'] .tower-view.moonlit .tower-grid .room.lit {
+  background-image: var(--blood-map-tile), var(--sc-m-lit);
+  background-size: 104px 28px, 104px 28px;
+}
+html[data-graphics='refined'] .tower-view.moonlit .tower-grid .room.dim:not(.beaten):not(.bridge) {
+  background-image: var(--blood-map-tile), var(--sc-m-dim);
+  background-size: 104px 28px, 104px 28px;
+}
+html[data-graphics='refined'] .tower-view.moonlit .tower-grid .room.dim.beaten:not(.bridge) {
+  background-image: var(--blood-map-tile), var(--sc-m-beaten);
+  background-size: 104px 28px, 104px 28px;
+}
+html[data-graphics='refined'] .tower-view.moonlit .tower-grid .room.current {
+  background-image: var(--blood-map-tile), var(--sc-m-here);
+  background-size: 104px 28px, 104px 28px;
+}
+html[data-graphics='refined'] .tower-view.moonlit .tower-grid .room.solid {
+  background-image: var(--blood-map-tile), var(--sc-m-solid);
+  background-size: 104px 28px, 100px 28px;
+}

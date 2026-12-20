@@ -14,6 +14,11 @@ import bloodRoomBeacon from '../../assets/refinement/blood-room-beacon.svg?raw';
 import bloodRoomZiggurat from '../../assets/refinement/blood-room-ziggurat.svg?raw';
 import bloodRoomNeedle from '../../assets/refinement/blood-room-needle.svg?raw';
 import bloodSky from '../../assets/refinement/blood-selector-sky.svg?raw';
+import bloodMapSpire from '../../assets/refinement/blood-map-spire.svg?raw';
+import bloodMapFangs from '../../assets/refinement/blood-map-fangs.svg?raw';
+import bloodMapBeacon from '../../assets/refinement/blood-map-beacon.svg?raw';
+import bloodMapZiggurat from '../../assets/refinement/blood-map-ziggurat.svg?raw';
+import bloodMapNeedle from '../../assets/refinement/blood-map-needle.svg?raw';
 import { SET_TWO_ORDER, TOWERS } from '../../game/data';
 
 const css = readFileSync(new URL('../../tower-selection-blood.css', import.meta.url), 'utf8');
@@ -22,6 +27,7 @@ const world = readFileSync(new URL('../../blood-world-refinement.css', import.me
 const entry = readFileSync(new URL('../../graphics-refinement.css', import.meta.url), 'utf8');
 const towerSelect = readFileSync(new URL('../TowerSelect.tsx', import.meta.url), 'utf8');
 const bloodRooms: Record<string, string> = { spire: bloodRoomSpire, fangs: bloodRoomFangs, beacon: bloodRoomBeacon, ziggurat: bloodRoomZiggurat, needle: bloodRoomNeedle };
+const mapTiles: Record<string, string> = { spire: bloodMapSpire, fangs: bloodMapFangs, beacon: bloodMapBeacon, ziggurat: bloodMapZiggurat, needle: bloodMapNeedle };
 const themes = SET_TWO_ORDER.map(id => TOWERS[id].theme);
 const art: Record<string, string> = { spire, fangs, beacon, ziggurat, needle, 'spire-progress': spireProgress };
 const file = (name: string) => art[name];
@@ -86,6 +92,19 @@ describe('Blood Moon selector art', () => {
     expect(world).toContain(".towers.blood-era .towers-inner::before");
     expect(world).toContain("blood-selector-sky.svg");
     expect(world).not.toMatch(/@keyframes|requestAnimationFrame/);
+  });
+
+  it('gives each Blood Moon climbing map an engraved static material without losing room-state layers', () => {
+    expect(Object.keys(mapTiles)).toEqual([...themes]);
+    for (const [theme, tile] of Object.entries(mapTiles)) {
+      expect(tile).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="104" height="28" viewBox="0 0 104 28"/);
+      expect(tile).not.toMatch(/<script|<foreignObject|<image|<animate|<set\b|onload=|javascript:|<filter\b/i);
+      expect(world).toContain(`--blood-map-tile: url('./assets/refinement/blood-map-${theme}.svg')`);
+    }
+    for (const state of ['lit', 'dim', 'beaten', 'here', 'solid']) {
+      expect(world).toContain(`var(--sc-m-${state})`);
+    }
+    expect(world).toContain('.tower-view.moonlit .tower-grid .room.current');
   });
 
 });
