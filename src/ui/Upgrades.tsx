@@ -50,6 +50,7 @@ import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastForBuild } from '../forecasting';
 import { DOCK_NAME, tabOfPage, act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, levelGains, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
+import { PlanGlyph, PlannerPage } from './UpgradesPlanner';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
@@ -280,6 +281,14 @@ function Body({ u }: { u: UpgradesView }) {
             <b class="upg-navname">Alchemist</b>
           </button>
         )}
+        {camp && alchemyOpen(c) && (
+          <button type="button" class={`upg-navbtn ${u.page === 'planner' ? 'on' : ''}`} aria-current={u.page === 'planner' ? 'page' : undefined} data-track="nav-planner" onClick={() => viewUpgrades((v) => (v.page = 'planner'))}>
+            <span class="upg-ico">
+              <PlanGlyph size={30} />
+            </span>
+            <b class="upg-navname">Plan</b>
+          </button>
+        )}
         {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
         {camp && c.penta && (
           <button
@@ -334,6 +343,7 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'hunt' && !huntShown(c) && <CharacterPage u={u} />}
         {u.page === 'pentagram' && <PentagramPage u={u} />}
         {u.page === 'alchemy' && <AlchemyPage />}
+        {u.page === 'planner' && <PlannerPage />}
       </main>
     </>
   );

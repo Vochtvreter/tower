@@ -18,7 +18,7 @@ export const DOCK_TABS: DockTab[] = ['climb', 'climber', 'camp', 'towers', 'code
 export const DOCK_NAME: Record<DockTab, string> = { climb: 'Climb', climber: 'Climber', camp: 'Camp', towers: 'Towers', codex: 'Codex' };
 
 /** The pages of the Upgrades window behind each tab, in the order its row shows them. Every page is in one. */
-export const DOCK_PAGES: Record<'climber' | 'camp', UpgradesPage[]> = { climber: ['char', 'skills', 'gear'], camp: ['rift', 'hunt', 'alchemy', 'pentagram'] };
+export const DOCK_PAGES: Record<'climber' | 'camp', UpgradesPage[]> = { climber: ['char', 'skills', 'gear'], camp: ['rift', 'hunt', 'alchemy', 'planner', 'pentagram'] };
 /** The Codex's pages in its own row: Tower lore is reached from the Towers tab. */
 export const CODEX_TABS: CodexTab[] = ['bestiary', 'handbook', 'materials'];
 export const CODEX_NAME: Record<CodexTab, string> = { bestiary: 'Bestiary', handbook: 'Handbook', towers: 'Tower lore', materials: 'Materials' };
@@ -31,7 +31,7 @@ export function tabOfPage(page: UpgradesPage): 'climber' | 'camp' {
 /** A page's name, as its row and the way back say it. */
 export function pageName(page: UpgradesPage): string {
   if (page === 'skills' && game.save.classId) return `${CLASSES[hero(game).classId].skillWord}s`;
-  return { char: 'Character', skills: 'Skills', gear: 'Gear', rift: 'Timewarp', hunt: 'The Hunt', alchemy: 'Alchemist', pentagram: 'Pentagram' }[page];
+  return { char: 'Character', skills: 'Skills', gear: 'Gear', rift: 'Timewarp', hunt: 'The Hunt', alchemy: 'Alchemist', pentagram: 'Pentagram', planner: 'Plan' }[page];
 }
 
 type Place = Pick<typeof ui, 'screen' | 'upgrades' | 'codex'>;
@@ -129,7 +129,7 @@ export function goBack() {
 export function pageOpen(page: UpgradesPage): boolean {
   const c = hero(game);
   if (page === 'hunt') return huntShown(c);
-  if (page === 'alchemy') return alchemyOpen(c);
+  if (page === 'alchemy' || page === 'planner') return alchemyOpen(c);
   if (page === 'pentagram') return !!c.penta;
   return true;
 }
