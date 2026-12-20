@@ -146,7 +146,7 @@ export interface Alchemy {
   /** Recipes in the book (discovered by research). Missing on a save from before the book: see `repairAlchemy`. */
   known?: string[];
   /** Research under way: the materials studied (one batch each) and the game seconds left. */
-  research?: { mats: string[]; left: number };
+  research?: { mats: string[]; left: number; more?: number };
   /** What the last research found (recipe ids; empty when it found nothing), until the next starts. */
   found?: string[];
   /** Every material ever put into research. Missing on a save from before the journal: see `repairAlchemy`. */
@@ -158,7 +158,11 @@ export interface Alchemy {
   finds?: { seed: number; due: Record<string, number>; n: number; last?: string };
   studied?: string[];
   /** The researches done, newest first (`JOURNAL_KEPT` at most): what was studied, the recipes and the additions it found. */
-  journal?: { mats: string[]; found: string[]; adds: string[] }[];
+  journal?: { mats: string[]; found: string[]; adds: string[]; up?: Record<string, number> }[];
+  /** Research passes each material has had: its gauge and tier (`researchTier`). Missing on a save from before the tiers: see `repairAlchemy`. */
+  passes?: Record<string, number>;
+  /** Research the same materials again when a research ends (`setRepeat`). */
+  repeat?: boolean;
   /** Additions known (chest materials researched, `ADDITIONS`). */
   adds?: string[];
   /** The addition set on a recipe: every brew of it takes that chest material too. */

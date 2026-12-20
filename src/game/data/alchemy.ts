@@ -167,9 +167,24 @@ export let CONDENSE_SECONDS = 1200;
  * a batch, and every recipe made only of the materials studied together is then known. Spent whether or not it finds
  * anything: what to put in is the player's guess, and the book's hints (each unknown recipe's kind and tower) help.
  */
-export let RESEARCH_BATCH = 10;
+export let RESEARCH_BATCH = 3;
 export let RESEARCH_SLOTS = 3;
-export let RESEARCH_SECONDS = 1800;
+export let RESEARCH_SECONDS = 600;
+/**
+ * Research tiers (the owner's ask, 2026-12-19): each material has a research gauge, filled a pass at a time (one
+ * research with it in), in `RESEARCH_TIERS` tiers. The first tier takes `RESEARCH_PASSES` passes and each later one
+ * `RESEARCH_PASSES_STEP` more (3, 4, 5); what a material teaches (its recipes, its addition, a find's gift) comes
+ * when its first tier is full. A rare find fills a tier a pass (one comes every two hours or so); an epic or a
+ * legendary find, which comes once, has one tier and one pass.
+ */
+export let RESEARCH_TIERS = 3;
+export let RESEARCH_PASSES = 3;
+export let RESEARCH_PASSES_STEP = 1;
+/**
+ * Each tier past the first of a recipe's reagents (counted on average over them) makes its potion this share
+ * stronger, and an addition's tier its addition: slightly, so tier III of every reagent is +15%, under two masteries.
+ */
+export let RESEARCH_TIER_POTENCY = 0.075;
 /** Condensed knowledge kept at most (what is condensing counted). */
 export let KNOW_SHELF = 60;
 /** A multiple on every recipe's reagent count. */
@@ -276,6 +291,10 @@ export const ALCHEMY_DIALS: Record<string, ScalarDial> = {
   RESEARCH_BATCH: { family: 'alchemy', get: () => RESEARCH_BATCH, set: (v) => (RESEARCH_BATCH = v) },
   RESEARCH_SLOTS: { family: 'alchemy', get: () => RESEARCH_SLOTS, set: (v) => (RESEARCH_SLOTS = v) },
   RESEARCH_SECONDS: { family: 'alchemy', get: () => RESEARCH_SECONDS, set: (v) => (RESEARCH_SECONDS = v) },
+  RESEARCH_TIERS: { family: 'alchemy', get: () => RESEARCH_TIERS, set: (v) => (RESEARCH_TIERS = v) },
+  RESEARCH_PASSES: { family: 'alchemy', get: () => RESEARCH_PASSES, set: (v) => (RESEARCH_PASSES = v) },
+  RESEARCH_PASSES_STEP: { family: 'alchemy', get: () => RESEARCH_PASSES_STEP, set: (v) => (RESEARCH_PASSES_STEP = v) },
+  RESEARCH_TIER_POTENCY: { family: 'alchemy', get: () => RESEARCH_TIER_POTENCY, set: (v) => (RESEARCH_TIER_POTENCY = v) },
   KNOW_SHELF: { family: 'alchemy', get: () => KNOW_SHELF, set: (v) => (KNOW_SHELF = v) },
   REAGENT_MULT: { family: 'alchemy', get: () => REAGENT_MULT, set: (v) => (REAGENT_MULT = v) },
   MASTERY_FIRST: { family: 'alchemy', get: () => MASTERY_FIRST, set: (v) => (MASTERY_FIRST = v) },

@@ -1075,7 +1075,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climber is made in the Upgrades window (`src/ui/Upgrades.tsx`,
   `src/ui/UpgradesGear.tsx`, `ui.upgrades` in the store): a full-stage
   window with Character, Skills and Gear behind the dock's Climber tab and
-  the Timewarp, the Hunt, the alchemist and the Pentagram behind its Camp
+  the alchemist, the Timewarp, the Hunt and the Pentagram behind its Camp
   tab, following the owner's design canvas (no empty pages for systems not
   built yet). Levels, points, training, ranks, alterations, gear ranks and
   tiers are all bought or placed on the spot, and the forecast at the foot
@@ -1380,7 +1380,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   which `step` and `payAbsence` both call; the absence pays the share of the
   stretch the potions cover with them and the rest without). Brews master a
   recipe (`masteryOf`). A recipe is brewed only once research has put it in
-  the climber's book (`known`, `research`, `discoveries`; a save from before
+  the climber's book (each material's research fills a gauge of three tiers a pass at a time, A28: its first
+  tier full teaches, the later ones make what it teaches `RESEARCH_TIER_POTENCY` stronger; `researchTier`,
+  `researchBonus`, `additionSize`: ask these, never the passes) (`known`, `research`, `discoveries`; a save from before
   the book keeps what it could brew then, `repairAlchemy`). What the potions give is `potionPowers`, read in
   `heroStats` (and the drinks for drops, gold and experience in
   `dropMaterials`, the kill and floor gold and `gainXp`) (the alchemy's `rev` is an input: bump it on any change to
