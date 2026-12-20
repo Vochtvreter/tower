@@ -6,10 +6,20 @@ import beacon from '../../assets/refinement/blood-tower-beacon.svg?raw';
 import ziggurat from '../../assets/refinement/blood-tower-ziggurat.svg?raw';
 import needle from '../../assets/refinement/blood-tower-needle.svg?raw';
 import spireProgress from '../../assets/refinement/blood-tower-spire-progress.svg?raw';
-import css from '../../tower-selection-blood.css?raw';
-import graphics from '../../graphics.ts?raw';
+// @ts-expect-error -- Vitest runs in Node; production TS intentionally omits Node typings.
+import { readFileSync } from 'node:fs';
+import bloodRoomSpire from '../../assets/refinement/blood-room-spire.svg?raw';
+import bloodRoomFangs from '../../assets/refinement/blood-room-fangs.svg?raw';
+import bloodRoomBeacon from '../../assets/refinement/blood-room-beacon.svg?raw';
+import bloodRoomZiggurat from '../../assets/refinement/blood-room-ziggurat.svg?raw';
+import bloodRoomNeedle from '../../assets/refinement/blood-room-needle.svg?raw';
 import { SET_TWO_ORDER, TOWERS } from '../../game/data';
 
+const css = readFileSync(new URL('../../tower-selection-blood.css', import.meta.url), 'utf8');
+const graphics = readFileSync(new URL('../../graphics.ts', import.meta.url), 'utf8');
+const world = readFileSync(new URL('../../blood-world-refinement.css', import.meta.url), 'utf8');
+const entry = readFileSync(new URL('../../graphics-refinement.css', import.meta.url), 'utf8');
+const bloodRooms: Record<string, string> = { spire: bloodRoomSpire, fangs: bloodRoomFangs, beacon: bloodRoomBeacon, ziggurat: bloodRoomZiggurat, needle: bloodRoomNeedle };
 const themes = SET_TWO_ORDER.map(id => TOWERS[id].theme);
 const art: Record<string, string> = { spire, fangs, beacon, ziggurat, needle, 'spire-progress': spireProgress };
 const file = (name: string) => art[name];
@@ -50,4 +60,20 @@ describe('Blood Moon selector art', () => {
     expect(css).toContain("blood-tower-spire-progress.svg");
     expect(css).toContain('clip-path: inset(calc(420px - var(--t-progress-height, 0px)) 0 0)');
   });
+  it('uses five richer Blood Moon room paintings behind original actors and architecture, never the ordinary set', () => {
+    expect(entry).toContain("@import './blood-world-refinement.css';");
+    expect(Object.keys(bloodRooms)).toEqual([...themes]);
+    for (const [theme, svg] of Object.entries(bloodRooms)) {
+      expect(svg).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="840" height="440" viewBox="0 0 840 440"/);
+      expect(svg).toContain('</svg>');
+      expect(svg).not.toMatch(/<script|<foreignObject|<image|<animate|<set\b|onload=|javascript:|<filter\b/i);
+      expect(world).toContain(`--blood-ornament: url('./assets/refinement/blood-room-${theme}.svg')`);
+    }
+    expect(world).toContain("html[data-graphics='refined'][data-room-materials='expanded'] .room-view");
+    expect(world).toContain("var(--room-light), var(--blood-ornament), var(--blood-ambient), var(--hybrid-wall)");
+    expect(world).not.toMatch(/requestAnimationFrame|@keyframes|backdrop-filter|will-change/);
+    expect(world).toContain(".tower-view.moonlit .tower-grid .room.current");
+    expect(world).toContain(".room-view.moonlit.type-bridge .bridge-sky");
+  });
+
 });

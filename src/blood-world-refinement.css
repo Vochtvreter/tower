@@ -1,0 +1,100 @@
+/* Blood Moon Enhanced environments: five painted, pre-rendered architectural overlays.
+   Static SVGs are layered behind the original props, characters, and UI. No canvas or animation added. */
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-spire.moonlit {
+  --blood-ornament: url('./assets/refinement/blood-room-spire.svg');
+  --blood-ambient: linear-gradient(90deg, rgba(20,8,24,.34), rgba(92,19,45,.13) 42%, rgba(12,5,21,.42));
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-fangs.moonlit {
+  --blood-ornament: url('./assets/refinement/blood-room-fangs.svg');
+  --blood-ambient: linear-gradient(90deg, rgba(8,19,27,.4), rgba(71,15,37,.14) 47%, rgba(9,12,24,.45));
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-beacon.moonlit {
+  --blood-ornament: url('./assets/refinement/blood-room-beacon.svg');
+  --blood-ambient: linear-gradient(90deg, rgba(11,17,28,.32), rgba(119,28,40,.12) 47%, rgba(13,13,28,.39));
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-ziggurat.moonlit {
+  --blood-ornament: url('./assets/refinement/blood-room-ziggurat.svg');
+  --blood-ambient: linear-gradient(90deg, rgba(28,11,15,.36), rgba(137,44,31,.10) 45%, rgba(27,11,22,.41));
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-needle.moonlit {
+  --blood-ornament: url('./assets/refinement/blood-room-needle.svg');
+  --blood-ambient: linear-gradient(90deg, rgba(14,5,25,.4), rgba(71,8,51,.1) 47%, rgba(8,4,22,.43));
+}
+
+/* The original wall material supplies depth; theme-specific static architecture,
+   fractures, glass and ritual details replace a flat red tint. Game objects are above the backing. */
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit:not(.type-bridge) .room-frame {
+  image-rendering: auto;
+  background-image: var(--room-light), var(--blood-ornament), var(--blood-ambient), var(--hybrid-wall);
+  background-size: 100% 100%, 840px 440px, 100% 100%, 840px 440px;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit.type-boss .room-frame {
+  background-image: linear-gradient(90deg, rgba(145,26,47,.12), transparent 35% 65%, rgba(145,26,47,.12)), var(--room-light), var(--blood-ornament), var(--blood-ambient), var(--hybrid-wall);
+  background-size: 100% 100%, 100% 100%, 840px 440px, 100% 100%, 840px 440px;
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit.type-treasure .room-frame {
+  background-image: linear-gradient(180deg, rgba(241,176,112,.04), transparent 55%), var(--room-light), var(--blood-ornament), var(--blood-ambient), var(--hybrid-wall);
+  background-size: 100% 100%, 100% 100%, 840px 440px, 100% 100%, 840px 440px;
+}
+/* Stronger contact at stone edges, still static and still within the existing elements. */
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit:not(.type-bridge) .ceiling {
+  box-shadow: inset 0 -3px 0 rgba(206,77,85,.28), 0 4px 0 rgba(7,3,14,.32);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit:not(.type-bridge) .floor {
+  box-shadow: inset 0 6px 0 rgba(187,58,79,.14), inset 0 17px 0 rgba(9,6,16,.12);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit:not(.type-bridge) .doorway {
+  box-shadow: inset 4px 0 0 rgba(166,73,83,.19), inset -5px 0 0 rgba(9,4,16,.54), 0 0 0 2px rgba(80,34,52,.28);
+}
+/* The sky on the zoomed-out Blood Moon climb changes dramatically, while
+   map cells, text, buttons, ladders and the playable position remain native. */
+html[data-graphics='refined'] .tower-view.moonlit {
+  --blood-halo: rgba(209,57,79,.25);
+  background: radial-gradient(ellipse at 42% 38%, rgba(219,61,83,.2), transparent 48%), linear-gradient(180deg, #0d0817 0%, #21101e 28%, #4b1b32 69%, #251021 100%);
+}
+html[data-graphics='refined'] .tower-view.theme-fangs.moonlit {
+  --blood-halo: rgba(119,69,105,.28);
+  background: radial-gradient(ellipse at 44% 34%, rgba(138,54,93,.22), transparent 53%), linear-gradient(180deg, #08121c 0%, #221426 45%, #47213a 76%, #111322 100%);
+}
+html[data-graphics='refined'] .tower-view.theme-beacon.moonlit {
+  --blood-halo: rgba(245,126,82,.22);
+  background: radial-gradient(ellipse at 49% 32%, rgba(220,90,81,.24), transparent 51%), linear-gradient(180deg, #0b1524 0%, #262132 44%, #622d43 73%, #211323 100%);
+}
+html[data-graphics='refined'] .tower-view.theme-ziggurat.moonlit {
+  --blood-halo: rgba(242,136,68,.22);
+  background: radial-gradient(ellipse at 54% 37%, rgba(247,119,62,.24), transparent 55%), linear-gradient(180deg, #1a101b 0%, #422333 44%, #793e43 79%, #241522 100%);
+}
+html[data-graphics='refined'] .tower-view.theme-needle.moonlit {
+  --blood-halo: rgba(206,54,124,.23);
+  background: radial-gradient(ellipse at 50% 25%, rgba(239,53,117,.2), transparent 53%), linear-gradient(180deg, #080611 0%, #170a24 40%, #3b143a 76%, #12091d 100%);
+}
+/* A static aura behind the entire climb; no overlay on the cells or effects. */
+html[data-graphics='refined'] .tower-view.moonlit .tower-body::before {
+  content: '';
+  position: absolute;
+  inset: -44px -55px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, var(--blood-halo) 0%, rgba(11,6,19,0) 69%);
+}
+/* Every map room keeps its own cleared, future, beaten, and current state.
+   Edge grading adds weight without replacing the state-specific wall art. */
+html[data-graphics='refined'] .tower-view.moonlit .tower-grid .room:not(.bridge) {
+  box-shadow: inset 0 3px 0 rgba(217,118,113,.18), inset -6px 0 0 rgba(14,5,21,.42), inset 0 -5px 0 rgba(9,5,19,.3);
+}
+html[data-graphics='refined'] .tower-view.moonlit .tower-grid .room.current {
+  box-shadow: inset 0 0 0 3px rgba(255,195,126,.38), inset 0 3px 0 rgba(255,216,156,.22);
+}
+/* Existing bridge geometry is retained, but its still sky now matches
+   the corrupted tower's architecture. */
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit.type-bridge .bridge-sky {
+  background-image: radial-gradient(ellipse at 58% 27%, rgba(227,54,83,.16), transparent 49%), linear-gradient(180deg, #100917 0%, #2d172a 46%, #793648 82%, #301527 100%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-beacon.moonlit.type-bridge .bridge-sky {
+  background-image: radial-gradient(ellipse at 49% 31%, rgba(231,104,72,.19), transparent 52%), linear-gradient(180deg, #0f1725 0%, #392435 47%, #9a4956 75%, #271b30 100%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-needle.moonlit.type-bridge .bridge-sky {
+  background-image: radial-gradient(ellipse at 50% 25%, rgba(230,52,114,.18), transparent 51%), linear-gradient(180deg, #090613 0%, #230d29 45%, #59213f 83%, #1b0b24 100%);
+}

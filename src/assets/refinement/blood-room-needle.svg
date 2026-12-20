@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="440" viewBox="0 0 840 440" role="img"><title>Blood Moon Starless Needle chamber architecture</title><defs>
+<linearGradient id="shade" x2="0.84" y2="1"><stop stop-color="#0e0915" stop-opacity=".92"/><stop offset=".45" stop-color="#1b0c1e" stop-opacity=".44"/><stop offset="1" stop-color="#100715" stop-opacity=".68"/></linearGradient>
+<linearGradient id="blackiron" x2="1" y2="0.18"><stop stop-color="#3b263e"/><stop offset=".34" stop-color="#795164"/><stop offset=".52" stop-color="#211426"/><stop offset="1" stop-color="#100d1c"/></linearGradient>
+<linearGradient id="bloodiron" x2="1" y2=".2"><stop stop-color="#d89a92"/><stop offset=".16" stop-color="#984058"/><stop offset=".55" stop-color="#48192f"/><stop offset="1" stop-color="#241123"/></linearGradient>
+<linearGradient id="stone" x2=".95" y2=".75"><stop stop-color="#9d7887"/><stop offset=".17" stop-color="#654259"/><stop offset=".7" stop-color="#251526"/><stop offset="1" stop-color="#100b19"/></linearGradient>
+<radialGradient id="aura"><stop stop-color="#ffceaa" stop-opacity=".4"/><stop offset=".24" stop-color="#fa5b6d" stop-opacity=".2"/><stop offset="1" stop-color="#ec284e" stop-opacity="0"/></radialGradient>
+<linearGradient id="ruby" x2=".8" y2=".85"><stop stop-color="#ffe2c4"/><stop offset=".22" stop-color="#ff7381"/><stop offset=".54" stop-color="#c8315a"/><stop offset="1" stop-color="#3a1436"/></linearGradient>
+<linearGradient id="moss" x2="1" y2=".5"><stop stop-color="#20222e"/><stop offset=".25" stop-color="#4e4b4c"/><stop offset="1" stop-color="#10121f"/></linearGradient>
+<pattern id="crackmesh" width="72" height="48" patternUnits="userSpaceOnUse"><path d="M0 24h72M28 0v24M62 24v24" stroke="#1b0a1e" stroke-width="2" fill="none"/><path d="M2 25h28M30 2v20M64 28v18" stroke="#e1aeaa" stroke-opacity=".23" stroke-width="1"/></pattern>
+</defs><rect x="0" y="0" width="840" height="440" fill="url(#shade)" opacity=".38"/><path d="M0 33h840" fill="none" stroke="#160e1b" stroke-width="24"/><path d="M0 36h840" stroke="#a57b86" stroke-opacity=".55" stroke-width="4"/><path d="M0 49h840" stroke="#6b3547" stroke-width="5"/><path d="M0 392h840" stroke="#160c17" stroke-width="18" opacity=".8"/><path d="M0 385h840" stroke="#8c4054" stroke-opacity=".55" stroke-width="3"/>
+<path d="M0 0h840v440H0Z" fill="#11091d" opacity=".12"/>
+<path d="M-20 440 78 0h69L36 440Z" fill="url(#blackiron)" opacity=".84"/><path d="M860 440 762 0h-70l112 440Z" fill="url(#blackiron)" opacity=".84"/>
+<path d="M140 0 210 440M701 0 634 440" stroke="#ca7daa" stroke-width="5" opacity=".63"/>
+<path d="M145 0 0 168 183 195 0 288 149 440M701 0 840 178 661 201 840 311 690 440" fill="none" stroke="#5b375b" stroke-width="9"/>
+<path d="M145 0 0 168 183 195 0 288 149 440M701 0 840 178 661 201 840 311 690 440" fill="none" stroke="#df94a5" stroke-width="2" opacity=".6"/>
+<path d="M272 34 403 132 338 256 444 357 572 225 518 103 618 33" fill="none" stroke="#300e32" stroke-width="17" opacity=".8"/>
+<path d="M272 34 403 132 338 256 444 357 572 225 518 103 618 33" fill="none" stroke="#c02d5b" stroke-width="6" opacity=".8"/>
+<path d="M326 28 417 79 498 20M344 374 421 335 496 393" fill="none" stroke="#d9b1d1" stroke-width="3" opacity=".46"/>
+<g opacity=".85"><path d="M150 22l19 23-19 36-18-31Z" fill="url(#ruby)" stroke="#291024" stroke-width="3"/><path d="M150 25v49" stroke="#ffe0cf" stroke-width="2"/><path d="M260 76l23 23-19 36-18-31Z" fill="url(#ruby)" stroke="#291024" stroke-width="3"/><path d="M260 79v49" stroke="#ffe0cf" stroke-width="2"/><path d="M370 130l19 23-19 36-18-31Z" fill="url(#ruby)" stroke="#291024" stroke-width="3"/><path d="M370 133v49" stroke="#ffe0cf" stroke-width="2"/><path d="M480 22l23 23-19 36-18-31Z" fill="url(#ruby)" stroke="#291024" stroke-width="3"/><path d="M480 25v49" stroke="#ffe0cf" stroke-width="2"/><path d="M590 76l19 23-19 36-18-31Z" fill="url(#ruby)" stroke="#291024" stroke-width="3"/><path d="M590 79v49" stroke="#ffe0cf" stroke-width="2"/><path d="M700 130l23 23-19 36-18-31Z" fill="url(#ruby)" stroke="#291024" stroke-width="3"/><path d="M700 133v49" stroke="#ffe0cf" stroke-width="2"/></g>
+<ellipse cx="420" cy="138" rx="106" ry="26" fill="none" stroke="#592345" stroke-width="14" opacity=".7"/>
+<ellipse cx="420" cy="138" rx="108" ry="27" fill="none" stroke="#ec527d" stroke-width="5" opacity=".88"/>
+<path d="M420 78 463 137 420 195 378 137Z" fill="url(#ruby)" stroke="#170c24" stroke-width="4"/>
+<path d="M420 87v98" stroke="#ffe6cb" stroke-width="2" opacity=".8"/>
+<g fill="#ffd2b8"><circle cx="314" cy="80" r="3"/><circle cx="564" cy="257" r="3"/><circle cx="281" cy="231" r="2"/><circle cx="519" cy="92" r="2"/></g></svg>
