@@ -32,7 +32,7 @@ export let WORTH_RARE = 14;
 export let WORTH_BOSS = 45;
 export let WORTH_CHEST = 3;
 /** A material is worth this share of itself for each tower its own lies behind the climber's newest. */
-export let WORTH_BEHIND = 0.35;
+export let WORTH_BEHIND = 0.6;
 /** A lot: how many of a common, a chest find, a rare and a boss drop one trade moves. */
 export let LOT_COMMON = 10;
 export let LOT_CHEST = 5;

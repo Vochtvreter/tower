@@ -6,19 +6,15 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
-## Set one's pacing with the merchant (2026-12-19)
+## Pacing with the merchant (2026-12-20)
 
 The Gear page's silent pay in other towers' materials is gone; the bot trades with the merchant instead
-(`botMerchant`, about once an hour; he pays 0.3 and asks 2 times the usual price). `npm run pacing --only one`:
-every class's set-one total is within 3.4% of its pin, but two pins are off: the Knight reaches the Needle's top at
-level 28 (pin 30, ±5% lets 29; main gave 29 the same day), and the Hunter's Ziggurat takes 12% less (his Needle 4%
-more). `npm run balance` passes every rule (at 3x it failed four, the gold-poor Knight falling behind). The hours of single towers move up to 8% between price
-settings with the same seeds: mostly seed luck. Not measured: a player who trades every visit (every 30 minutes),
-which the bot does not do. Pins not recorded (only on the owner's say).
-The whole `npm run pacing` at 2x (log in the project files, `merchant-tab/pacing-asks2.log`): 22 pins broken. The
-hunt runs 8 to 18% slower (the old pay let the Needle's commons stand in for the stretch past band V), and set two
-15 to 21% faster with levels 4 to 10 under their pins: under the moon the bot's gold buys each blood tower's own
-materials from him. Tried and dropped: selling only cleared towers' goods (set one then broke 8 pins).
+(`botMerchant`; he pays 0.3 and asks 2x the usual price; not under the moon, where the bot's gold bought set two
+20 to 40% fast). The whole `npm run pacing` (project files, `merchant-tab/pacing-final.log`): 6 pins off, against
+none on main: the Knight's Needle level 28 (pin 30), Blood Spire levels 37 and 36 (pins 39, 38), the Knight's Blood
+Fangs level 42 (45), the Hunter's Fangs level 13 (12) and the Spellwright's hunt hours +16.3% (band 15%). Gear now
+carries a level or two that levels did. Not measured: a player who trades every visit, and a player trading under
+the moon (the bot does not). `npm run balance` passes. Pins not recorded (only on the owner's say).
 
 ## The UI sweep: what was seen and left (2026-12-17)
 

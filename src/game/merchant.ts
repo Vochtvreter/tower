@@ -266,9 +266,10 @@ function newStall(c: Character): void {
     const pay = Math.max(1, Math.ceil((n * usualPrice(c, swapGet) * MERCHANT_SWAP) / usualPrice(c, give)));
     push('swap', swapGet, [{ mat: give, n: pay }], [{ mat: swapGet, n }], 1, lots(2, 3));
   }
-  // A find: a tower's rare or its boss's drop, one only and dear; sometimes asked partly in a material held.
+  // A find: a tower's rare, one only and dear; sometimes asked partly in a material held.
   // From the newest two towers he deals in: an old tower's rare is worth little by now.
-  const rareFrom = dealt.slice(-2).flatMap((t) => [TOWER_MATS[t].rare, ...(c.towers[t]?.cleared ? [TOWER_MATS[t].boss] : [])]);
+  // Never a boss's drop: that is won from the boss (a bought one skipped the farm for a piece's tier).
+  const rareFrom = dealt.slice(-2).map((t) => TOWER_MATS[t].rare);
   const findMat = rareFrom.find((mat) => want.includes(mat)) ?? pick(rareFrom);
   if (findMat) {
     const moodOf = 1.1 + r() * 0.5;

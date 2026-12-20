@@ -39,3 +39,9 @@ stall. An earlier merchant on the Gear page (PR 79, 2026-12-17) was never merged
   Set one at 2x: totals within 3.4% of the pins; 2 of 33 pins off (Knight's Needle level 28 for 30, main 29; the
   Hunter's Ziggurat hours -12% with his Needle +4%, seed luck between towers). Main the same day passes all 33.
   `npm run balance` at 2x: every rule passes, as on main.
+- 2026-12-20: whole pacing, step by step (logs in the project files, `merchant-tab/`). Bot trading under the moon made
+  set two 15 to 40% fast (late gold buys blood materials; pricing them 4x made it faster, by what he paid for spares);
+  without the bot trading there, set two holds. Bought boss drops skipped tier farms: he no longer sells them. Old
+  towers' goods keep more worth (`WORTH_BEHIND` 0.6). The bot looks in every visit while hunting. Final run: 6 pins
+  off, all small: levels one or two under (Knight's Needle 28/30, Blood Spire 37/39 and 36/38, Knight's Blood Fangs
+  42/45), the Hunter's Fangs level 13/12, the Spellwright's hunt +16.3% (band 15%).

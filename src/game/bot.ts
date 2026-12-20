@@ -63,6 +63,8 @@ import {
   knowPrice,
   setKeep,
   tickMerchant,
+  moonRisen,
+  huntShown,
   trade,
   tradeProblem,
   offerSides,
@@ -278,15 +280,17 @@ export function botUsesMerchant(on: boolean) {
  */
 /** How often the bot looks in at the stall, in minutes of climbing: a player who plays on does not meet every visit. */
 const BOT_LOOK_MINUTES = 60;
+/** While hunting, the bot meets every visit: the hunt's gold has little else to go to. */
+const BOT_HUNT_LOOK_MINUTES = 30;
 const sinceLook = new WeakMap<Character, number>();
 
-export function botMerchant(c: Character, seconds: number) {
+export function botMerchant(c: Character, seconds: number, every = BOT_LOOK_MINUTES) {
   if (!usesMerchant) return;
   tickMerchant(c, seconds);
   const m = c.merchant;
   const since = (sinceLook.get(c) ?? Infinity) + seconds;
   sinceLook.set(c, since);
-  if (!m || m.away > 0 || since < BOT_LOOK_MINUTES * 60) return;
+  if (!m || m.away > 0 || since < every * 60 || moonRisen(c)) return;
   sinceLook.set(c, 0);
   const needs = gearNeeds(c);
   const spare = (mat: string, n: number) => mat !== 'gold' && (c.mats[mat] ?? 0) - n >= (needs[mat] ?? 0);
@@ -307,6 +311,8 @@ export function botMerchant(c: Character, seconds: number) {
     want(next.mat, next.n);
     if (next.rares > 0) want(next.rare, next.rares);
   }
+  // While the Hunt is on, the gold of the next perks it wants stays in hand too.
+  const perkGold = !huntShown(c) ? 0 : perkWants(c).slice(0, 3).reduce((sum, id) => sum + perkPrice(id, perkRank(c, id) + 1).gold, 0);
   for (const o of m.offers) {
     if (o.kind !== 'sells' && o.kind !== 'swap' && o.kind !== 'find') continue;
     const need = short.get(o.mat);
@@ -314,7 +320,7 @@ export function botMerchant(c: Character, seconds: number) {
     while ((c.mats[o.mat] ?? 0) < need.n && !tradeProblem(c, o.id)) {
       const give = offerSides(c, o).give;
       const gold = give.find((s) => s.mat === 'gold')?.n ?? 0;
-      if (c.gold - gold < need.gold || !give.every((s) => s.mat === 'gold' || spare(s.mat, s.n))) break;
+      if (c.gold - gold < need.gold + perkGold || !give.every((s) => s.mat === 'gold' || spare(s.mat, s.n))) break;
       trade(c, o.id);
     }
   }
@@ -746,7 +752,7 @@ export function autohunt(g: Game, maxSeconds: number, tries = true): HuntResult 
     }
     // Buy what there is to buy, and note each thing.
     const before = { level: c.level, trained: c.trained, gear: gearRanks() };
-    botMerchant(c, t - lastLook);
+    botMerchant(c, t - lastLook, BOT_HUNT_LOOK_MINUTES);
     lastLook = t;
     manage(g);
     for (let i = before.level; i < c.level; i++) note('level', `level ${i + 1}`);

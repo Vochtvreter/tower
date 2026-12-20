@@ -1397,9 +1397,13 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   new stall. His clock runs in the game itself (`step` with `g.away`
   set, and `payAbsence`) and never in a forecast or a sample. The bot
   meets him as a player would (`botMerchant` in `bot.ts`, at the gate,
-  about once an hour of climbing, `BOT_LOOK_MINUTES`): it sells him what
-  the gear will never want and buys what a next rank is short of while
-  that rank's gold stays in hand. That stands in for the old silent pay
+  about once an hour of climbing, `BOT_LOOK_MINUTES`, every visit while
+  hunting): it sells him what the gear will never want and buys what a
+  next rank is short of while that rank's gold (and the next perks') stays
+  in hand. Not under the moon: there its late gold bought each blood
+  tower's own materials and set two ran 20 to 40% fast, so set two's pins
+  are without him (what a player gains there is unmeasured). He never
+  sells a boss's drop (a bought one skipped the farm for a tier). That stands in for the old silent pay
   in other towers' materials, so the pins read his prices: change
   `MERCHANT_ASKS`, `MERCHANT_PAYS` or the bot's rule against
   `npm run pacing` (`botUsesMerchant(false)` plays without him). Nothing on the Gear page points at him yet (the owner:
