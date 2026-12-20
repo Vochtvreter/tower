@@ -64,7 +64,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **graphics-refinement.css** (104 lines): every style in the game. Sections, in order:
 - **graphics-study.css** (130 lines): every style in the game. Sections, in order:
 - **graphics-study.tsx** (287 lines): A native, fixed-scene review of Tower's painted-material and pixel-character treatment.
-- **graphics.ts** (72 lines): Graphics selection changes presentation only, independently of saves.
+- **graphics.ts** (73 lines): Graphics selection changes presentation only, independently of saves.
   - Exports: `graphicsModeOf`, `onGraphicsChange`, `graphicsMode`, `loadTowerSelectionGraphics`, `applyGraphicsMode`
   - Types: `GraphicsMode`
 - **main.tsx** (22 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
@@ -133,6 +133,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Types: `TabState`
 - **testSaves.ts** (19 lines): For tests: a save as it was written before progress became each climber's own (`OWN_SINCE`), to read back through `migrateSave`.
   - Exports: `sharedSave`
+- **tower-selection-blood.css** (60 lines): every style in the game. Sections, in order:
 - **tower-selection-refined.css** (15 lines): every style in the game. Sections, in order:
 - **tunes.ts** (381 lines): The music as data: a chord per bar, melodies on a 16-step grid, bass, arpeggio and drum patterns, and which tune fits the moment (`tuneFor`).
   - Exports: `STEPS`, `pitchClass`, `midi`, `frequency`, `chordTones`, `tuneSteps`, `stepSeconds`, `tuneFor`, `musicGain`, `moonTune`, `TUNES`
@@ -683,6 +684,7 @@ The rooms' and the tower map's scenery, painted once at startup.
 
 Tests:
 
+- **bloodSelector.test.ts**: approved Blood Moon tower picker
 - **scenery.test.ts**: scenery
 - **selectorArt.test.ts**: approved tower picker illustrations
 
@@ -881,6 +883,7 @@ Notes and audits.
 
 - **ALL_ROOMS_REVIEW.md**: Tower: all rooms, before and after
 - **actor-graphics-performance.md**: Actor graphics: production evidence and reproduction
+- **blood-tower-graphics.md**: Approved Blood Moon tower illustrations
 - **drop-economy.md**: Drop economy: materials, drops and upgrade costs
 - **graphics-performance.md**: Graphics performance: what the game costs the tabs next to it
 - **held-regions-performance.md**: Cropped cached monster poses
