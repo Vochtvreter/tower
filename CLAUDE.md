@@ -97,19 +97,26 @@ move its lasting rules into this file and `README.md`.
   about four minutes on four cores; `--sweep off` skips the point-split sweeps
   and `--skills off` the skill-point sweeps.
 - `npm run pacing` (`scripts/pacing.cjs`) holds the game's pace against the
-  pins in `scripts/pacing/pins.json` (the owner's rule, 2026-12-13: before
-  the game's real numbers are retuned, and after every step of a retune,
-  everything must still fall within today's pacing): the bot plays set one
-  on 24 seeds, the hunt to the final boss on 4 and the blood towers 6 times
-  from each win, and each class's median hours a tower, level and hunt
-  hours must stay within its band (`BANDS`). It exits with 1
-  and names the pins broken. About an hour; `--only one` checks set one in
-  a few minutes, `--set` lays a tuning set over the dials. `--record`
-  rewrites the pins and is only for when the owner means the pacing to
-  change: never record to make a retune pass. Luck alone (`--offset 100`,
-  other seeds) moved set one's towers up to 9%, the hunt 5% and a blood
-  tower up to 23%, all inside the bands: so check a retune on the pins' own
-  seeds, and read a blood tower's hours with its set's total.
+  pacing function (`scripts/pacing/curve.ts`, `docs/specs/pacing-function.md`;
+  the owner's call, 2026-12-20, in place of the pins of 2026-12-13): what
+  the pace should be for the mostly idle player, made from the idle-game
+  research (each stage `growth` times the one before within a part, a reset
+  at each set, the same count of levels a stage, the wait for something new
+  growing with the stage). The bot plays set one on 24 seeds, the hunt to
+  the final boss on 4 and the blood towers 6 times from each win (game
+  hours at 1x: no warps, no merchant; active play may be faster, the idle
+  pace may not move), and each class's hours a stage, the jump from the
+  stage before, its level, its typical and longest wait for something new
+  and each set's total must lie in their bands. A figure misses only when
+  its whole 90% range (the seeds drawn again) is outside its band: luck is
+  printed as "unsure" and passes. What missed when the function came in is
+  in `scripts/pacing/known.json` (each in `ISSUES.md`) and passes while not
+  surely worse; moving towards the curve is always free. It exits with 1 on
+  a new miss. About 35 minutes; `--only one` checks set one in a minute,
+  `--set` lays a tuning set over the dials, `--json` keeps what was played
+  and `--measured` judges it again without playing. Retune the game onto
+  the curve, never the curve onto the game: its numbers and `known.json`
+  change only with the owner (`--keep-misses`).
 - `node scripts/calendar.cjs` plays the towers on a real calendar, which
   `npm run balance` does not: the days each tower takes a player at the game
   all day, one who checks in a few times a day with the tab open, and one
@@ -134,7 +141,7 @@ move its lasting rules into this file and `README.md`.
   helps, it does not unlock; each phase is tougher than the last, `tough`
   and `blow` in `FINAL_PHASES`, and the pressures without a keystone grow
   slowly: never make one a hard stop again; the Echo's `guard` is a fifth so
-  the win waits for Stillness, which set two's pins need: after changing
+  the win waits for Stillness, which set two's pacing needs: after changing
   when the boss falls, run the whole `npm run pacing`, not `--only hunt`). Rerun it after changing the boss's dials
   (`FINAL_*`, `TOLL_*`, `final.boss.*`, `final.phase.*`), the perks or the
   gear's top.
@@ -374,7 +381,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   retune, `docs/specs/retune.md`): a kill's grows gently with depth
   (`FLOOR_XP_GROWTH`) and every price in experience is times `xpWorth` of the
   climber's level (the table `XP_WORTH` in `data/classes.ts`, measured from
-  the bot's journeys and fitted to the pacing pins), so a level or a training
+  the bot's journeys and fitted to the pacing pins of the time), so a level or a training
   takes as long to earn as it did. A new price in experience must be times
   `xpWorth` too, and the table is changed only against `npm run pacing`. Gold
   is small the same way (`FLOOR_GOLD_GROWTH`; the floor reward through
@@ -385,8 +392,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   worth in each tower, for saves. Gold carried through a tower's door is
   worth more than it was, which pulled trainings early and levels late:
   the Beacon's and the Ziggurat's trainings are priced dearer for it. Size
-  a new gold price from what its tower pays now, and check it against the
-  pins. A level gives the class's growth in every
+  a new gold price from what its tower pays now, and check it against
+  `npm run pacing`. A level gives the class's growth in every
   stat (`growth` on the class, more each level by `GROWTH_CURVE`; `growthAt`)
   and one point (`POINTS_PER_LEVEL`). A point adds `POINT_SHARE` of its
   stat's whole total, growth and gear included, so a stat is
@@ -477,7 +484,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   stones, a pact) counts for more beside them. Set one and the hunt never
   read it. The blood towers' `life` and `BLOOD_FINAL_LIFE` are fitted to
   it: change `MOON_SLOW`, `MOON_SLOW_OF` or `MOON_FROM` only with them,
-  against set two's pins (`node scripts/pacing.cjs --keep-wins wins.json`
+  against set two's pacing (`node scripts/pacing.cjs --keep-wins wins.json`
   once, then `--wins wins.json` plays set two alone from those wins; the
   fit's sets and logs are in the project files, `big-numbers/`), and
   remeasure the Reborn (`scripts/bloodfinal.cjs`). Never shrink act two's
@@ -1075,7 +1082,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climber is made in the Upgrades window (`src/ui/Upgrades.tsx`,
   `src/ui/UpgradesGear.tsx`, `ui.upgrades` in the store): a full-stage
   window with Character, Skills and Gear behind the dock's Climber tab and
-  the alchemist, the plan, the Timewarp, the Hunt and the Pentagram behind its Camp
+  the alchemist, the Pentagram, the Timewarp, the Hunt and the plan behind its Camp
   tab, following the owner's design canvas (no empty pages for systems not
   built yet). Levels, points, training, ranks, alterations, gear ranks and
   tiers are all bought or placed on the spot, and the forecast at the foot
@@ -1305,7 +1312,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`countPlan`, around `step` and each leg of time away), never what is spent. The gate asks `planTower` before
   `onwardTower`: while followed, the climbs go to the first step's tower. It plays only with `g.away` set and in
   `payAbsence` (`payPlanned` splits the stretch where a trial run finishes the step), so forecasts, meditation, the
-  bot and the pins never follow it: keep it so (the pins measure the mostly idle player). More slots cost
+  bot and `npm run pacing` never follow it: keep it so (the pacing measures the mostly idle player). More slots cost
   experience (`slotPrice`: through `xpToNext`, so `xpWorth` is in it). What a tower gives is `towerGives` in
   `gear.ts`: a new drop shows in the picker with no upkeep.
 - The alchemist (`docs/specs/alchemy.md`, the owner's answer to the late
@@ -1353,7 +1360,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`steep`: the bottle and `STEEP_SHARE` of the twins, no knowledge). The two
   forms share a mastery and never stack: the pale one waits while the moon
   form works (`potionWaits`). The page shows a moon form only once the moon
-  has risen. The bot brews none (set two's pins count none): keep it so, or
+  has risen. The bot brews none (set two's pacing counts none): keep it so, or
   measure set two again.
   Each blood tower has its own rare, epic and legendary find too (A27): a
   rare is an addition `ADD_BLOOD_RARE` its pale twin's, an epic teaches a

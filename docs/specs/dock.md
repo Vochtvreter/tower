@@ -22,7 +22,7 @@ painted pages stay. A phone on its side only has to keep working (the owner's ca
   `layout.width` / `height` still mean the game. Only the class select has no dock.
 - D3. *Must.* One rule says which tab the player is on (`dockTab`), from `ui.screen`, `ui.upgrades` and
   `ui.codex`. The Upgrades window's pages are behind two tabs (`DOCK_PAGES`): Climber is Character, Skills
-  and Gear; Camp is the Timewarp, the Hunt, the alchemist and the Pentagram (each only once the climber has
+  and Gear; Camp is the alchemist, the Pentagram, the Timewarp and the Hunt (each only once the climber has
   it, `pageOpen`). The window's own row shows the pages of its tab. Tower lore stands behind Towers (the
   Towers screen's Lore button, `openLore`), not in the Codex's row.
 - D4. *Must.* A tab opens on the page of it last seen (`dockTo`); pressing the tab one is on changes

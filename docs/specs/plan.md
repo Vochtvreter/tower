@@ -20,7 +20,7 @@ hour of climbing there brings and how many the gear is short.
 
 ## Requirements
 
-- P1 (must) The plan is a page in Camp, after the alchemist, open once the alchemist is (`pageOpen('plan')`).
+- P1 (must) The plan is a page in Camp, last (after the owner's order: Alchemist, Pentagram, Timewarp, The Hunt), open once the alchemist is (`pageOpen('plan')`).
 - P2 (must) A step is a thing and a count. Things are every material a tower's monsters, boss and chests give
   (`towerGives` in `gear.ts`), and gold and experience (`PLAN_GOLD`, `PLAN_XP`). Only open towers, never a summit.
 - P3 (must) `PLAN_FREE_STEPS` (3) slots are free. The next costs `PLAN_STEP_PRICE` (half) of the climber's next
@@ -34,7 +34,7 @@ hour of climbing there brings and how many the gear is short.
   who would move on (`planTower`, asked before `onwardTower`). With no step left the Farm / Progress switch rules as
   before.
 - P6 (must) The plan plays only in the game itself (`g.away` set) and in time away. Forecasts, meditation, the bot
-  and tests never follow it, so the pacing pins (the mostly idle player) do not move.
+  and tests never follow it, so the pacing (`npm run pacing`, the mostly idle player) does not move.
 - P7 (must) Time away follows it (owner's call, my recommendation, 2026-12-20): `payAbsence` splits the stretch at
   the point a trial run says the step is done (`payPlanned`, at most `PLAN_LEGS_MAX` legs, none under `PLAN_LEG_MIN`
   seconds), enters the next step's tower and pays the rest there.
