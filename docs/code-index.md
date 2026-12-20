@@ -567,7 +567,7 @@ Preact components and the pixel art of figures and icons.
   - Types: `FloatPlace`, `Float`, `Floats`
 - **gate.tsx** (376 lines): The gate's controls, shared by the tower map's gate card and the room's gate bar (`room/Gate.tsx`): the start button with the countdown to the next climb, the boss, the hunt and the last climb's result in a few words (Meditate is in the top bar).
   - Exports: `resultTitle`, `awayNews`, `resultLine`, `ClimbButton`, `OnwardSwitch`, `HuntRow`, `BossButton`, `clearShown`, `ClearNews`, `LeaveAsk`, `PanelClear`, `nextTowerOf`, `clearOpened`, `How`
-- **gearArt.ts** (185 lines): The Upgrades window's pixel art as CSS backgrounds: the big climber wearing each piece at its look (one layer per piece, all stepping through the same eight idle frames), each piece alone at each look, and the window's nav icons.
+- **gearArt.ts** (191 lines): The Upgrades window's pixel art as CSS backgrounds: the big climber wearing each piece at its look (one layer per piece, all stepping through the same eight idle frames), each piece alone at each look, and the window's nav icons.
   - Exports: `FIGURE_W`, `FIGURE_H`, `FIGURES`, `figureLayers`, `LAST_LOOK`, `looksOf`, `fitScale`, `pieceStyle`, `moonTouch`, `moonRimFilter`, `moonRim`, `moonMark`, `navIconStyle`
   - Types: `Looks`
 - **goldTip.ts** (33 lines): The tip on the gold counters (the top bar's and the Upgrades window's): where the gold is earned and spent, and, worked out when the tip opens, how much of it the open gear ranks and the Hunt will take and how much is spare for the rift (`goldNeeds`, `openRanksGold`, `huntGold`), so gold that waits on materials does not read as gold with no use (playtest round 3, B3).
@@ -617,6 +617,7 @@ Tests:
 - **averages.test.ts**: the chart rolling average
 - **floats.test.ts**: floating numbers; a pack in the room
 - **gate.test.ts**: the gate after time away; the gate under the Blood Moon (playtest Blood Moon round 1)
+- **gearArt.test.ts**: sheet styles
 - **stage.test.ts**: computeLayout; the portrait layout; a tablet held upright; a phone on its side; the dock
 
 ## src/ui/actors/forged/
