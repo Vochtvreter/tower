@@ -1,6 +1,6 @@
 # The merchant
 
-Status: Built, not merged (2026-12-20): pacing misses left, see `ISSUES.md`. The lasting rules are in `CLAUDE.md` ("The merchant") and `README.md`.
+Status: Built (2026-12-20). The lasting rules are in `CLAUDE.md` ("The merchant") and `README.md`.
 
 ## The ask
 
@@ -50,3 +50,8 @@ stall. An earlier merchant on the Gear page (PR 79, 2026-12-17) was never merged
 - 2026-12-20: owner: the merchant stays out of the pacing ("mostly idle" pacing kept in check; active play may speed
   a player up). Bot trading off; set one's bands after the first at 70% of a climb's gather; Spellwright's Needle
   band 15% less gold. Pacing: set one and both sets' totals hold; the Hunt 13 to 23% slow (ISSUES.md).
+- 2026-12-20: main merged in (pacing function, Camp order). `npm run pacing` on the same seeds, bot not trading: set one
+  and the Hunt on the curve for all three classes; 6 figures miss (main: 8). Five are main's own (set two's levels and
+  the Knight's jumps and total); the sixth, the Spellwright's Beacon jump at 2.34x (band to 2.12x), is "unsure" on main
+  at 2.22x. `npm run balance`: no rule fails (main fails the Knight's Needle wall). Logs: project files,
+  `merchant-tab/pacing-fn-*.log`.

@@ -27,6 +27,12 @@ the curve, never away). Medians against the targets:
 
 Played figures and the full table: project files, `pacing-function/`.
 
+On main dc12f09 the same run gave 8 misses (the Hunter's set two total and the Knight's Blood Beacon now worse than
+known; the Knight's Blood Beacon and Blood Ziggurat jumps and the Spellwright's and Hunter's Blood Fangs levels new).
+With the merchant branch (2026-12-20) 6: those last five, plus the Spellwright's Beacon jump at 2.34x (band to
+2.12x; main 2.22x, unsure), from her Fangs 3% quicker and her Beacon 2% slower. Logs: project files,
+`merchant-tab/pacing-fn-*.log`.
+
 ## The UI sweep: what was seen and left (2026-12-17)
 
 Every screen was photographed at 48 window sizes from saves at six stages and read by a detector for clipped,

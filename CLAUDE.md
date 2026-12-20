@@ -1421,7 +1421,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   set, and `payAbsence`) and never in a forecast or a sample. He is not
   part of the pacing (the owner's call, 2026-12-20: he is an active
   mechanic, and active play may speed a player up; the mostly idle pace is
-  what the pins hold): the bot does not trade (`botMerchant` in `bot.ts`
+  what `npm run pacing` holds): the bot does not trade (`botMerchant` in `bot.ts`
   is off unless `botUsesMerchant(true)`, for measuring him). The first
   set's bands after the first take `BAND_SHARE_LATER` of what a climb
   gathers instead of `BAND_SHARE`, which carries what the old silent pay
