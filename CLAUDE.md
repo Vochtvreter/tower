@@ -1345,6 +1345,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   form works (`potionWaits`). The page shows a moon form only once the moon
   has risen. The bot brews none (set two's pins count none): keep it so, or
   measure set two again.
+  Each blood tower has its own rare, epic and legendary find too (A27): a
+  rare is an addition `ADD_BLOOD_RARE` its pale twin's, an epic teaches a
+  blood-only recipe (`BLOOD_IDS`, no moon form), a legendary a gift for the
+  moon's alchemy (`moonbrew`, `shelf`, `steep`, `mastery`, `condense`; ask
+  `shelfMax`, `condenseSeconds(c)`, `steepCost(id, c)`, never the constants).
   The alchemist's finds (the owner's go, 2026-12-16; alchemy.md A23 to A25):
   each first-set tower has a rare, an epic and a legendary find made for the
   alchemist alone (`FINDS` in `data/gear.ts`; no gear takes them, the rift

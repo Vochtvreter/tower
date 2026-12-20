@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER, ADDITIONS, ADDITION_IDS, ADD_COST, ADD_LASTS, ADD_CRIT, ADD_GOLD, RESEARCH_BATCH, RESEARCH_SECONDS, SET_ONE_ORDER, TOWER_MATS, rarityOf, FINDS, FIND_IDS, BOONS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FIND_RARE_HOURS, FIND_EPIC_HOURS, FIND_SPREAD, ADD_RARE_POWER, POTION_IDS, MOON_IDS, MOON_POTENCY, STEEP_SHARE, STEEP_TIME, TWINS, PALE_IDS, moonOf } from './data';
+import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER, ADDITIONS, ADDITION_IDS, ADD_COST, ADD_LASTS, ADD_CRIT, ADD_GOLD, RESEARCH_BATCH, RESEARCH_SECONDS, SET_ONE_ORDER, TOWER_MATS, rarityOf, FINDS, FIND_IDS, BOONS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FIND_RARE_HOURS, FIND_EPIC_HOURS, FIND_SPREAD, ADD_RARE_POWER, POTION_IDS, MOON_IDS, MOON_POTENCY, STEEP_SHARE, STEEP_TIME, TWINS, PALE_IDS, moonOf, SET_TWO_ORDER, BLOOD_IDS, ADD_BLOOD_RARE, BOON_MOONBREW, BOON_SHELF, BOON_STEEP, BOON_MASTERY, BOON_CONDENSE, POTION_SHELF } from './data';
 import { tickAlchemy, tickFinds, findSeen, hasBoon, bottleSeconds, boonWords, stills, potionShare, recipeOpen, researchMats, batchOf, additionOf, additionWords, additionsWorking, infusedOf, knownAdditions, potionCover, setAddition, alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb } from './sim';
-import { steep, steepCost, steepProblem, steepSeconds, potionWaits } from './alchemy';
+import { steep, steepCost, steepProblem, steepSeconds, potionWaits, shelfMax } from './alchemy';
 import { payAbsence } from './absence';
 import { gainXp } from './run';
 import type { Character, Game } from './types';
@@ -761,6 +761,69 @@ describe('the moon forms', () => {
     repairAlchemy(c);
     expect(c.alchemy!.still.at(-1)).toMatchObject({ id: 'bloodVigor', steep: true });
     expect(c.alchemy!.known).toContain('bloodVigor');
+  });
+});
+
+describe('the blood towers’ finds', () => {
+  it('are three a blood tower too, a rare, an epic and a legendary, each with a use of its own', () => {
+    const kinds = new Set<string>();
+    for (const t of SET_TWO_ORDER) {
+      const here = FIND_IDS.filter((m) => FINDS[m].tower === t);
+      expect(here.map((m) => rarityOf(m)), t).toEqual(['rare', 'epic', 'legendary']);
+      expect(ADDITIONS[here[0]], here[0]).toBeDefined();
+      const recipe = BLOOD_IDS.find((id) => POTIONS[id].key === here[1]);
+      expect(recipe, here[1]).toBeDefined();
+      expect(POTIONS[recipe!].tower).toBe(t);
+      // Brewed from its own blood tower's materials, each of which research takes.
+      for (const m of Object.keys(POTIONS[recipe!].mats)) expect(Object.values(TOWER_MATS[t])).toContain(m);
+      expect(boonWords(here[2]), here[2]).not.toBe('');
+      kinds.add(BOONS[here[2]]);
+      for (const m of here) expect(researchMats()).toContain(m);
+    }
+    // Five gifts unlike the first set's.
+    expect(kinds.size).toBe(5);
+    for (const m of FIND_IDS.filter((f) => SET_ONE_ORDER.includes(FINDS[f].tower))) if (BOONS[m]) expect(kinds.has(BOONS[m])).toBe(false);
+  });
+
+  it('make a rare an addition half again its pale twin’s', () => {
+    expect(ADDITIONS.thornvenom.gives).toBe(ADDITIONS.kingvenom.gives);
+    expect(ADDITIONS.thornvenom.size()).toBeCloseTo(ADDITIONS.kingvenom.size() * ADD_BLOOD_RARE);
+  });
+
+  it('come with climbing time in their blood tower', () => {
+    const c = hero(alchemist());
+    expect(tickFinds(c, 'bloodfangs', FIND_RARE_HOURS * 3600 * 2)).toMatchObject({ thornvenom: expect.any(Number) });
+    expect(c.mats.thornvenom).toBeGreaterThan(0);
+    expect(c.mats.kingvenom ?? 0).toBe(0);
+  });
+
+  it('teach a blood recipe by the epic alone', () => {
+    expect(discoveries([], ['bloodiron', 'redwick'])).not.toContain('ruin');
+    expect(discoveries([], ['ruinbell'])).toEqual(['ruin']);
+    expect(POTIONS.ruin.pale).toBeUndefined();
+  });
+
+  it('give lasting gifts: stronger moon potions, a bigger shelf, cheaper steeping, faster mastery and knowledge', () => {
+    const c = hero(alchemist());
+    const a = alchemyOf(c);
+    a.known!.push('bloodVigor', 'ruin');
+    const moon = potionShare(c, 'bloodVigor');
+    const ruin = potionShare(c, 'ruin');
+    const pale = potionShare(c, 'vigor');
+    const steepBefore = steepCost('bloodVigor', c).mats.nighthide;
+    const timeBefore = steepSeconds(c);
+    a.brewed = { vigor: MASTERY_FIRST / 2 };
+    expect(masteryOf(c, 'vigor')).toBe(0);
+    a.boons = ['redflame', 'bloodmaw', 'tideheart', 'deadsun', 'lastlight'];
+    expect(potionShare(c, 'bloodVigor')).toBeCloseTo(moon * (1 + BOON_MOONBREW) * (1 + MASTERY_STEP));
+    expect(potionShare(c, 'ruin')).toBeCloseTo(ruin * (1 + BOON_MOONBREW));
+    expect(potionShare(c, 'vigor')).toBeCloseTo(pale * (1 + MASTERY_STEP));
+    expect(shelfMax(c)).toBe(Math.round(POTION_SHELF * (1 + BOON_SHELF)));
+    expect(steepCost('bloodVigor', c).mats.nighthide).toBeLessThan(steepBefore);
+    expect(steepSeconds(c)).toBeCloseTo(timeBefore * (1 - BOON_STEEP));
+    expect(BOON_MASTERY).toBeGreaterThan(1);
+    expect(masteryOf(c, 'vigor')).toBe(1);
+    expect(condenseSeconds(c)).toBeCloseTo(condenseSeconds() / (1 + BOON_CONDENSE));
   });
 });
 

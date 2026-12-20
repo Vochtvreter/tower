@@ -10,10 +10,10 @@
 
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import { ADDITION_IDS, BELLOWS_STEP, RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MASTERY_STEP, MAT_NAME, POTIONS, POTION_SHELF, RARITIES, SET_ONE_ORDER, SET_TWO_ORDER, PALE_IDS, MOON_POTENCY, moonOf, paleOf, TOWER_MATS, TOWERS, rarityOf, ADD_COST, BOONS, FINDS } from '../game/data';
+import { ADDITION_IDS, BELLOWS_STEP, RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MASTERY_STEP, MAT_NAME, POTIONS, RARITIES, BLOOD_IDS, SET_ONE_ORDER, SET_TWO_ORDER, PALE_IDS, MOON_POTENCY, moonOf, paleOf, TOWER_MATS, TOWERS, rarityOf, ADD_COST, BOONS, FINDS } from '../game/data';
 import type { PotionDef, PotionId, Rarity } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
-import { additionOf, additionWords, additionsWorking, knownAdditions, potionCover, potionWords, upgradeCost, upgradeLevel, upgradeMax, upgradeProblem, brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen, batchOf, boonWords, bottleSeconds, findSeen, moonRisen, potionWaits, steepCost, steepProblem, steepSeconds } from '../game/sim';
+import { additionOf, additionWords, additionsWorking, knownAdditions, potionCover, potionWords, upgradeCost, upgradeLevel, upgradeMax, upgradeProblem, brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen, batchOf, boonWords, bottleSeconds, findSeen, shelfMax, moonRisen, potionWaits, steepCost, steepProblem, steepSeconds } from '../game/sim';
 import type { Character } from '../game/types';
 import { alchemyAddition, alchemyUpgrade, alchemyBrew, alchemySteep, alchemyResearch, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
@@ -81,16 +81,20 @@ const laneRecipes = (c: Character) =>
     const out: PotionId[] = !keyOf(id) || recipeOpen(c, id) ? [id] : [];
     if (moonRisen(c) && recipeOpen(c, id)) out.push(moonOf(id));
     return out;
-  });
+  }).concat(moonRisen(c) ? BLOOD_IDS.filter((id) => recipeOpen(c, id)) : []);
 /** The towers whose materials the Research tab lists: the blood towers too once the moon has risen. */
 const researchTowers = (c: Character) => (moonRisen(c) ? [...SET_ONE_ORDER, ...SET_TWO_ORDER] : SET_ONE_ORDER);
 /** A still's brew's whole time: a steeping's is shorter. */
 const fullTime = (c: Character, b: { steep?: boolean }) => (b.steep ? steepSeconds(c) : brewSeconds(c));
 /** The epic find that alone teaches a recipe, if one does. */
 const keyOf = (id: PotionId) => (POTIONS[id] as PotionDef).key;
-const BOON_IDS = Object.keys(BOONS);
+/** Whether a find (or what it teaches) is a blood tower's: shown only once the Blood Moon has risen. */
+const ofBlood = (m: string) => SET_TWO_ORDER.includes(FINDS[m]?.tower ?? '');
+/** The additions and the lasting gifts the page lists for this climber: the blood towers' only under the moon. */
+const additionsShown = (c: Character) => ADDITION_IDS.filter((m) => moonRisen(c) || !ofBlood(m));
+const boonsShown = (c: Character) => Object.keys(BOONS).filter((m) => moonRisen(c) || !ofBlood(m));
 /** The Research tab's recipes: every pale one, and under the Blood Moon every moon form. */
-const bookRecipes = (c: Character) => (moonRisen(c) ? PALE_IDS.flatMap((id): PotionId[] => [id, moonOf(id)]) : PALE_IDS);
+const bookRecipes = (c: Character): PotionId[] => (moonRisen(c) ? [...PALE_IDS.flatMap((id): PotionId[] => [id, moonOf(id)]), ...BLOOD_IDS] : PALE_IDS);
 /** "found/all" of the recipes the tab shows. */
 const bookCount = (c: Character) => {
   const book = bookRecipes(c);
@@ -141,7 +145,7 @@ function MakeButtons({ c }: { c: Character }) {
         class={`upg-btn alc-make ${one ? 'off' : 'amber'}`}
         data-track="alchemy-condense"
         {...guarded(one, () => alchemyCondense(1))}
-        {...tipProps('Make knowledge', one ?? `Pays ${fmt(price.xp)} experience and ${fmt(price.gold)} gold now. Ready in ${minutes(condenseSeconds())}, one at a time, at the gate and while you are away too. The price follows what a kill pays at the deepest floor you have reached.`)}
+        {...tipProps('Make knowledge', one ?? `Pays ${fmt(price.xp)} experience and ${fmt(price.gold)} gold now. Ready in ${minutes(condenseSeconds(c))}, one at a time, at the gate and while you are away too. The price follows what a kill pays at the deepest floor you have reached.`)}
       >
         Make 1
         <span class={c.xp < price.xp ? 'short' : ''}>
@@ -152,7 +156,7 @@ function MakeButtons({ c }: { c: Character }) {
         </span>
       </button>
       {can > 1 && (
-        <button type="button" class="upg-btn" data-track="alchemy-condense-all" onClick={() => alchemyCondense('all')} {...tipProps(`Make ${can}`, `As many as your experience, gold and the room allow: ${fmt(price.xp * can)} experience and ${fmt(price.gold * can)} gold, one ready every ${minutes(condenseSeconds())}.`)}>
+        <button type="button" class="upg-btn" data-track="alchemy-condense-all" onClick={() => alchemyCondense('all')} {...tipProps(`Make ${can}`, `As many as your experience, gold and the room allow: ${fmt(price.xp * can)} experience and ${fmt(price.gold * can)} gold, one ready every ${minutes(condenseSeconds(c))}.`)}>
           Make {can}
         </button>
       )}
@@ -166,7 +170,7 @@ function KnowLive({ c }: { c: Character }) {
   useFrame(box);
   const know = c.alchemy?.know ?? 0;
   const n = condensing(c);
-  const left = c.alchemy?.condenseLeft ?? condenseSeconds();
+  const left = c.alchemy?.condenseLeft ?? condenseSeconds(c);
   return (
     <span ref={box} class="alc-knowlive" style={ink(KNOW_INK)} aria-label={`${know} of ${KNOW_SHELF} knowledge`}>
       <span class="alc-num">
@@ -174,7 +178,7 @@ function KnowLive({ c }: { c: Character }) {
       </span>
       {n > 0 && (
         <span class="alc-prog">
-          <Fill share={1 - left / condenseSeconds()} />
+          <Fill share={1 - left / condenseSeconds(c)} />
           <span class="soft">{`+${n} · ${minutes(left)}`}</span>
         </span>
       )}
@@ -314,10 +318,10 @@ function HeldLive({ c, id }: { c: Character; id: PotionId }) {
   useFrame(box);
   const n = c.alchemy?.shelf[id] ?? 0;
   return (
-    <span ref={box} class="alc-cell alc-c-held" aria-label={`${n} of ${POTION_SHELF} on the shelf`}>
+    <span ref={box} class="alc-cell alc-c-held" aria-label={`${n} of ${shelfMax(c)} on the shelf`}>
       <Sprite name={ICON[id]} size={22} style={n ? undefined : { opacity: 0.28, filter: 'grayscale(1)' }} />
       <span class="alc-num">
-        <Capped n={n} used={n + brewing(c, id)} max={POTION_SHELF} />
+        <Capped n={n} used={n + brewing(c, id)} max={shelfMax(c)} />
       </span>
     </span>
   );
@@ -368,7 +372,7 @@ function Lane({ c, id, open, toggle }: { c: Character; id: PotionId; open: boole
   const def = POTIONS[id];
   const why = brewProblem(c, id);
   const kept = !!c.alchemy?.keep[id];
-  const full = (c.alchemy?.shelf[id] ?? 0) + brewing(c, id) >= POTION_SHELF;
+  const full = (c.alchemy?.shelf[id] ?? 0) + brewing(c, id) >= shelfMax(c);
   const nudge = !kept && (c.alchemy?.shelf[id] ?? 0) > 0 && !((c.alchemy?.active[id] ?? 0) > 0);
   const moon = !!def.pale;
   return (
@@ -443,7 +447,7 @@ function Opened({ c, id, toResearch }: { c: Character; id: PotionId; toResearch:
   const last = level > 0 ? masteryBrews(level) : 0;
   const set = additionOf(c, id);
   const known = knownAdditions(c);
-  const toFind = ADDITION_IDS.length - known.length;
+  const toFind = additionsShown(c).length - known.length;
   return (
     <div class="alc-open" style={ink(def.color)}>
       <div class="alc-strip">
@@ -609,9 +613,9 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
             ),
           )}
           <span class="upg-lbl alc-sub" tabIndex={0} {...tipProps('Additions', `What only a tower’s chests hold, and a tower’s rare find, can be researched too. Once found it can go into any potion’s brews, ${ADD_COST} a brew, for a second effect.`)}>
-            Additions <span class="soft">{`${adds.length}/${ADDITION_IDS.length}`}</span>
+            Additions <span class="soft">{`${adds.length}/${additionsShown(c).length}`}</span>
           </span>
-          {ADDITION_IDS.map((m) =>
+          {additionsShown(c).map((m) =>
             adds.includes(m) ? (
               <div key={m} class={`alc-rec rar-${rarityOf(m)}`} tabIndex={0} {...tipProps(MAT_NAME[m], `Found. A potion brewed with it ${additionSays(m)}.`)}>
                 <MatIcon mat={m} size={26} />
@@ -628,9 +632,9 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
             ),
           )}
           <span class="upg-lbl alc-sub" tabIndex={0} {...tipProps('Lasting', 'What researching a tower’s legendary find gives the alchemist for good.')}>
-            Lasting <span class="soft">{`${(a?.boons ?? []).length}/${BOON_IDS.length}`}</span>
+            Lasting <span class="soft">{`${(a?.boons ?? []).length}/${boonsShown(c).length}`}</span>
           </span>
-          {BOON_IDS.map((m) =>
+          {boonsShown(c).map((m) =>
             a?.boons?.includes(m) ? (
               <div key={m} class="alc-rec rar-legendary" tabIndex={0} {...tipProps(MAT_NAME[m], `Researched: ${boonWords(m)}, for good.`)}>
                 <MatIcon mat={m} size={26} />
@@ -829,7 +833,7 @@ export function AlchemyPage() {
               </span>
             </button>
             <div class="alc-head alc-h-shelf">
-              <span class="upg-lbl" tabIndex={0} {...tipProps('The shelf', `Potions brewed and not yet drunk. It keeps ${POTION_SHELF} of each, those brewing counted.`)}>
+              <span class="upg-lbl" tabIndex={0} {...tipProps('The shelf', `Potions brewed and not yet drunk. It keeps ${shelfMax(c)} of each, those brewing counted.`)}>
                 Shelf
               </span>
             </div>
