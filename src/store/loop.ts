@@ -6,7 +6,7 @@
  * player (time away, `away.ts`) and saves on leaving.
  */
 
-import { alchemyMade, firstBossFight, planStep, hero, idleAtGate, isAttempt, restRift, settleSpeed, spendWarp, statsAt, step, touchGate } from '../game/sim';
+import { alchemyBusy, alchemyMade, firstBossFight, hero, idleAtGate, isAttempt, planStep, restRift, settleSpeed, spendWarp, statsAt, step, tickAlchemy, touchGate } from '../game/sim';
 import { MAT_NAME, PLAN_GOLD, PLAN_XP, TOWERS } from '../game/data';
 import type { Run } from '../game/types';
 import { initAudio } from '../audio';
@@ -90,6 +90,20 @@ let sinceSave = 0;
 /** What the run looked like the last time sounds were worked out. */
 let heard = soundSnap(game);
 
+/** The alchemist's work for `elapsed` real seconds while the climbs are held (meditating, a scene): at 1x, as at the gate. */
+function workAtGate(elapsed: number) {
+  const c = hero(game);
+  if (!alchemyBusy(c)) return;
+  const made = alchemyMade(c);
+  tickAlchemy(c, elapsed);
+  if (alchemyMade(c) !== made) notifySoon();
+  sinceSave += elapsed;
+  if (sinceSave > 5) {
+    sinceSave = 0;
+    saveNow();
+  }
+}
+
 function advance() {
   const now = performance.now();
   // Time away is made up for by playing it only up to a point (store/away.ts pays for the rest).
@@ -114,6 +128,9 @@ function advance() {
   // While meditating the climber sits still at the gate: the next climb waits (the one thing that stops the climbs).
   if (ui.screen !== 'main' || !game.run || !live() || ui.meditation || ui.faceoff || ui.bloodMoon || ui.ending) {
     acc = 0;
+    // The alchemist works on at the gate whatever the climber does (`step` ticks it there too): research, the still
+    // and condensing do not wait for a climber who meditates or watches a scene (the owner found research stalled).
+    if (ui.screen === 'main' && game.run && live() && game.save.classId) workAtGate(elapsed);
     heard = soundSnap(game);
     redrawFrame(false, cameraStepped);
     return;
