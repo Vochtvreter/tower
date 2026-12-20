@@ -18,7 +18,7 @@ export const DOCK_TABS: DockTab[] = ['climb', 'climber', 'camp', 'towers', 'code
 export const DOCK_NAME: Record<DockTab, string> = { climb: 'Climb', climber: 'Climber', camp: 'Camp', towers: 'Towers', codex: 'Codex' };
 
 /** The pages of the Upgrades window behind each tab, in the order its row shows them. Every page is in one. */
-export const DOCK_PAGES: Record<'climber' | 'camp', UpgradesPage[]> = { climber: ['char', 'skills', 'gear'], camp: ['alchemy', 'rift', 'hunt', 'pentagram'] };
+export const DOCK_PAGES: Record<'climber' | 'camp', UpgradesPage[]> = { climber: ['char', 'skills', 'gear'], camp: ['alchemy', 'pentagram', 'rift', 'hunt'] };
 /** The Codex's pages in its own row: Tower lore is reached from the Towers tab. */
 export const CODEX_TABS: CodexTab[] = ['bestiary', 'handbook', 'materials'];
 export const CODEX_NAME: Record<CodexTab, string> = { bestiary: 'Bestiary', handbook: 'Handbook', towers: 'Tower lore', materials: 'Materials' };
