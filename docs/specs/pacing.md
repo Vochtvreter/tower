@@ -849,3 +849,9 @@ with S2, not after it.
   and 7.0, evening 13 and 11.5). The "biggest return" column cannot judge
   this: it reads 0.83 for nearly every player at every share, since the
   first night clears most of the first tower's six floors.
+- 2026-12-20: the pacing pins are replaced by the pacing function
+  ([pacing-function.md](pacing-function.md)): this spec's L1, L3, L4, R1
+  and R2 are now targets `npm run pacing` holds the bot against (set one
+  on a curve of 1.75 hours times 1.65 a tower, the hunt about 25 hours,
+  levels and the wait for something new growing as the curve does), with
+  luck counted, for the mostly idle player only.

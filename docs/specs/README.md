@@ -61,10 +61,15 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
   to nothing at 4, and the climber keeps climbing; a notice on coming back.
 - [retune.md](retune.md): the real numbers made as small as the shown ones:
   experience, gold, then health and damage, each step held inside the pacing
-  pins; what a shrink cannot keep.
+  pins of the time; what a shrink cannot keep.
 - [pacing.md](pacing.md): how long the game should last and what a session
   should feel like, measured on a real calendar for players at the game and
   away from it; a proposal, with the order to get there.
+- [pacing-function.md](pacing-function.md): the pace the game should have
+  for the mostly idle player, as a curve made from the idle-game research
+  (hours a stage, jumps, levels, the wait for something new), which
+  `npm run pacing` holds the bot against with luck counted; it replaced
+  the pacing pins.
 - [perks.md](perks.md): the Hunt, a tree of perks against the tainted:
   monsters that come up tainted in cleared towers drop trophies of their
   kind, and each perk names the trophies it takes; its keystones answer the
