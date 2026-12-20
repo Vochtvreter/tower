@@ -1,53 +1,6 @@
-/* Blood Moon Enhanced environments: five painted, pre-rendered architectural overlays.
-   Static SVGs are layered behind the original props, characters, and UI. No canvas or animation added. */
-html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-spire.moonlit {
-  --blood-ornament: url('./assets/refinement/blood-room-spire.svg');
-  --blood-ambient: linear-gradient(90deg, rgba(20,8,24,.34), rgba(92,19,45,.13) 42%, rgba(12,5,21,.42));
-}
-html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-fangs.moonlit {
-  --blood-ornament: url('./assets/refinement/blood-room-fangs.svg');
-  --blood-ambient: linear-gradient(90deg, rgba(8,19,27,.4), rgba(71,15,37,.14) 47%, rgba(9,12,24,.45));
-}
-html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-beacon.moonlit {
-  --blood-ornament: url('./assets/refinement/blood-room-beacon.svg');
-  --blood-ambient: linear-gradient(90deg, rgba(11,17,28,.32), rgba(119,28,40,.12) 47%, rgba(13,13,28,.39));
-}
-html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-ziggurat.moonlit {
-  --blood-ornament: url('./assets/refinement/blood-room-ziggurat.svg');
-  --blood-ambient: linear-gradient(90deg, rgba(28,11,15,.36), rgba(137,44,31,.10) 45%, rgba(27,11,22,.41));
-}
-html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-needle.moonlit {
-  --blood-ornament: url('./assets/refinement/blood-room-needle.svg');
-  --blood-ambient: linear-gradient(90deg, rgba(14,5,25,.4), rgba(71,8,51,.1) 47%, rgba(8,4,22,.43));
-}
-
-/* The original wall material supplies depth; theme-specific static architecture,
-   fractures, glass and ritual details replace a flat red tint. Game objects are above the backing. */
-html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit:not(.type-bridge) .room-frame {
-  image-rendering: auto;
-  background-image: var(--room-light), var(--blood-ornament), var(--blood-ambient), var(--hybrid-wall);
-  background-size: 100% 100%, 840px 440px, 100% 100%, 840px 440px;
-  background-position: 0 0;
-  background-repeat: no-repeat;
-}
-html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit.type-boss .room-frame {
-  background-image: linear-gradient(90deg, rgba(145,26,47,.12), transparent 35% 65%, rgba(145,26,47,.12)), var(--room-light), var(--blood-ornament), var(--blood-ambient), var(--hybrid-wall);
-  background-size: 100% 100%, 100% 100%, 840px 440px, 100% 100%, 840px 440px;
-}
-html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit.type-treasure .room-frame {
-  background-image: linear-gradient(180deg, rgba(241,176,112,.04), transparent 55%), var(--room-light), var(--blood-ornament), var(--blood-ambient), var(--hybrid-wall);
-  background-size: 100% 100%, 100% 100%, 840px 440px, 100% 100%, 840px 440px;
-}
-/* Stronger contact at stone edges, still static and still within the existing elements. */
-html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit:not(.type-bridge) .ceiling {
-  box-shadow: inset 0 -3px 0 rgba(206,77,85,.28), 0 4px 0 rgba(7,3,14,.32);
-}
-html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit:not(.type-bridge) .floor {
-  box-shadow: inset 0 6px 0 rgba(187,58,79,.14), inset 0 17px 0 rgba(9,6,16,.12);
-}
-html[data-graphics='refined'][data-room-materials='expanded'] .room-view.moonlit:not(.type-bridge) .doorway {
-  box-shadow: inset 4px 0 0 rgba(166,73,83,.19), inset -5px 0 0 rgba(9,4,16,.54), 0 0 0 2px rgba(80,34,52,.28);
-}
+/* Enhanced Blood Moon tower maps and tower-selection skyline only.
+   Room interiors deliberately keep the approved materials and native props.
+   Static scenery, no new animation, canvas painting, or game geometry. */
 /* The sky on the zoomed-out Blood Moon climb changes dramatically, while
    map cells, text, buttons, ladders and the playable position remain native. */
 html[data-graphics='refined'] .tower-view.moonlit {
