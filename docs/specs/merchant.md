@@ -1,6 +1,6 @@
 # The merchant
 
-Status: Done (2026-12-19). The lasting rules are in `CLAUDE.md` ("The merchant") and `README.md`.
+Status: Built, not merged (2026-12-20): pacing misses left, see `ISSUES.md`. The lasting rules are in `CLAUDE.md` ("The merchant") and `README.md`.
 
 ## The ask
 
@@ -45,3 +45,5 @@ stall. An earlier merchant on the Gear page (PR 79, 2026-12-17) was never merged
   towers' goods keep more worth (`WORTH_BEHIND` 0.6). The bot looks in every visit while hunting. Final run: 6 pins
   off, all small: levels one or two under (Knight's Needle 28/30, Blood Spire 37/39 and 36/38, Knight's Blood Fangs
   42/45), the Hunter's Fangs level 13/12, the Spellwright's hunt +16.3% (band 15%).
+- 2026-12-20: luck check on other seeds (`--offset 100`): main breaks 4 pins there, the branch 7. Left unmerged by
+  the validate-before-merge rule; the misses main does not share are in `ISSUES.md`.

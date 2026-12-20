@@ -14,7 +14,13 @@ The Gear page's silent pay in other towers' materials is gone; the bot trades wi
 none on main: the Knight's Needle level 28 (pin 30), Blood Spire levels 37 and 36 (pins 39, 38), the Knight's Blood
 Fangs level 42 (45), the Hunter's Fangs level 13 (12) and the Spellwright's hunt hours +16.3% (band 15%). Gear now
 carries a level or two that levels did. Not measured: a player who trades every visit, and a player trading under
-the moon (the bot does not). `npm run balance` passes. Pins not recorded (only on the owner's say).
+the moon (the bot does not). Pins not recorded (only on the owner's say).
+On other seeds (`--offset 100`, logs `merchant-tab/pacing-offset100-*.log`) main itself breaks 4 pins (Knight's
+Needle level 28, Knight's Blood Fangs level 42.5, Spellwright's hunt +15.7%, Hunter's Needle level 28.5), so those
+are luck. The branch there breaks 7; the ones main does not share on either seed set: the Knight's Blood Spire level
+37 (pin 39), the Hunter's Fangs level 13 (pin 12), the Spellwright's hunt (+16 and +21.5% against main's +15.7%), and
+on one set the Spellwright's Needle hours -12% and the Knight's Spire level 5.5. `npm run balance` fails one rule
+that main passes: the Knight's Needle has a floor taking 45% of the climb (line 40%; 40% with `WORTH_BEHIND` 0.35).
 
 ## The UI sweep: what was seen and left (2026-12-17)
 
