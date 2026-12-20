@@ -75,7 +75,7 @@ html[data-graphics='refined'] .tower-view.moonlit .tower-body::before {
   content: '';
   position: absolute;
   inset: -44px -55px;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   background: radial-gradient(ellipse at center, var(--blood-halo) 0%, rgba(11,6,19,0) 69%);
 }
