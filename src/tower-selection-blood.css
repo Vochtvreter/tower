@@ -1,0 +1,60 @@
+/* Approved Blood Moon picker illustrations. Static assets preserve the native layout, locks and floor-progress bands. */
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-spire {
+  --blood-tower-illustration: url('./assets/refinement/blood-tower-spire.webp');
+}
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-fangs {
+  --blood-tower-illustration: url('./assets/refinement/blood-tower-fangs.webp');
+}
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-beacon {
+  --blood-tower-illustration: url('./assets/refinement/blood-tower-beacon.webp');
+}
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-ziggurat {
+  --blood-tower-illustration: url('./assets/refinement/blood-tower-ziggurat.webp');
+}
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-needle {
+  --blood-tower-illustration: url('./assets/refinement/blood-tower-needle.webp');
+}
+
+/* Keep the native boxes for desktop and portrait geometry; replace only their art. */
+html[data-graphics='refined'] .t-row > .t-shape.moonlit > :not(.lock-badge),
+html[data-graphics='refined'] .t-row > .t-shape.moonlit > :not(.lock-badge) * {
+  visibility: hidden !important;
+  filter: none !important;
+  animation: none !important;
+  box-shadow: none !important;
+}
+
+html[data-graphics='refined'] .t-row > .t-shape.moonlit::before,
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-spire::after {
+  content: '';
+  position: absolute;
+  width: 224px;
+  height: 420px;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: var(--blood-tower-illustration) 0 0 / 100% 100% no-repeat;
+  image-rendering: auto;
+}
+
+html[data-graphics='refined'] .t-row > .t-shape.moonlit::before {
+  z-index: 0;
+}
+html[data-graphics='refined'] .t-row > .t-shape.moonlit:has(> .lock-badge)::before,
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-spire::before {
+  opacity: .46;
+}
+
+/* The existing height advances in 28px floor bands and reaches 420px on clear.
+   Non-overlapping copies keep the approved image's translucent edges exact. */
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-spire::before {
+  clip-path: inset(0 0 var(--t-progress-height, 0px) 0);
+}
+html[data-graphics='refined'] .t-row > .t-shape.moonlit.theme-spire::after {
+  z-index: 1;
+  clip-path: inset(calc(420px - var(--t-progress-height, 0px)) 0 0);
+}
+html[data-graphics='refined'] .t-row > .t-shape.moonlit > .lock-badge {
+  z-index: 4;
+}

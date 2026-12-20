@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "revision": "blood-moon-r3",
+  "status": "approved-for-pull-request",
+  "approvalDate": "2026-12-20",
+  "approvalSource": "Owner instruction in Tower conversation",
+  "ownerInstruction": "the towers themselves are good. open a pr",
+  "approvedScope": "Five textured hybrid Blood Moon tower illustrations on the tower-selection screen in Enhanced graphics.",
+  "excludedScope": [
+    "Climbing-map walls and decorative overlays",
+    "Climbing-map sky, aura and edge treatment",
+    "Selection-screen skyline",
+    "Room interiors",
+    "Gameplay, saves and progression"
+  ],
+  "reviewUrl": "https://tower-all-rooms-review.leaflessbluebird32.chatgpt.site/blood-moon/",
+  "runtimeBytes": 147680,
+  "decodedRgbaBytes": 1881600,
+  "assets": [
+    {
+      "theme": "spire",
+      "runtime": "src/assets/refinement/blood-tower-spire.webp",
+      "width": 224,
+      "height": 420,
+      "bytes": 31136,
+      "sha256": "36ca5959d6fcd1b473fd9dd49273e73e8318a42fa77e477eeda12f299436a3c8",
+      "source": "art/blood-towers/spire-source.png",
+      "sourceSha256": "d675205ddabe63ea37759510e6c2403fd62adc8ddf34a6c878629d6e94a356c4"
+    },
+    {
+      "theme": "fangs",
+      "runtime": "src/assets/refinement/blood-tower-fangs.webp",
+      "width": 224,
+      "height": 420,
+      "bytes": 34536,
+      "sha256": "319ed20c47d54ca4827c1ae41d3a2af8cacfb9f02fa65e1ccfe6dab20f2307b3",
+      "source": "art/blood-towers/fangs-source.png",
+      "sourceSha256": "71660c9f56bf602e08bb8c7176275f69d2049d816ace28fc698b7917ffbe1bab"
+    },
+    {
+      "theme": "beacon",
+      "runtime": "src/assets/refinement/blood-tower-beacon.webp",
+      "width": 224,
+      "height": 420,
+      "bytes": 27608,
+      "sha256": "454d958d76e87d2dbce9a79aaad3c804a84db1f10abf00c1a17c7ee215c111ff",
+      "source": "art/blood-towers/beacon-source.png",
+      "sourceSha256": "99bc45c3b6daab24795530a6c76cf72f9af73637e62f730cd28cf3d934bc1cea"
+    },
+    {
+      "theme": "ziggurat",
+      "runtime": "src/assets/refinement/blood-tower-ziggurat.webp",
+      "width": 224,
+      "height": 420,
+      "bytes": 32698,
+      "sha256": "292f5ee5c8850ae8c8c785e7819a16bea438eb25934318ce44847e1628aacfb0",
+      "source": "art/blood-towers/ziggurat-source.png",
+      "sourceSha256": "a542c82ae647ad7f3e6ace5ca088dbe229d068697543cf0d7690761ecc294c5b"
+    },
+    {
+      "theme": "needle",
+      "runtime": "src/assets/refinement/blood-tower-needle.webp",
+      "width": 224,
+      "height": 420,
+      "bytes": 21702,
+      "sha256": "f234ac769726c88eabb59dcd95e555539bed06c40775cc63b0ca8e4e3b7bc93f",
+      "source": "art/blood-towers/needle-source.png",
+      "sourceSha256": "a91c2caa268164f78821aea912c0392cbd24f8c3a301bab7d4467faaee60ceff"
+    }
+  ]
+}
