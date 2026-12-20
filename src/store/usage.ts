@@ -365,6 +365,13 @@ export function noteAlchemy(what: 'condense' | 'research' | 'brew' | 'steep' | '
   noteUsage('alchemy', { what, ...data, know: c.alchemy?.know ?? 0, gold_held: Math.round(c.gold), xp_held: Math.round(c.xp), ...progress() });
 }
 
+/** The farming plan: a step added, removed, moved or recounted, the plan followed or set aside, a slot unlocked. */
+export function notePlan(what: 'add' | 'remove' | 'move' | 'count' | 'on' | 'off' | 'unlock', data: UsageData = {}) {
+  if (!game.save.classId) return;
+  const p = hero(game).plan;
+  noteUsage('plan', { what, ...data, steps: p?.steps.length ?? 0, slots: p?.slots ?? 0, xp_held: Math.round(hero(game).xp), ...progress() });
+}
+
 /** The player is back after time away: how long, whether the game was closed, and what it brought. */
 export function noteBack(seconds: number, closed: boolean, gains: { xp: number; gold: number; climbs: number; trophies?: [string, number][]; best?: { floor: number } | null; cleared?: string[] }) {
   const trophies = (gains.trophies ?? []).reduce((t, [, n]) => t + n, 0);

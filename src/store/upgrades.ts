@@ -23,7 +23,9 @@ import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
 import { act } from './saving';
 import { game, heroStatsNow, ui } from './state';
 import { toast } from './tips';
-import { noteAlchemy, notePenta, noteRift } from './usage';
+import { noteAlchemy, notePenta, notePlan, noteRift } from './usage';
+import { addStep, moveStep, removeStep, setPlanOn, setStepCount, unlockStep } from '../game/sim';
+import { PLAN_GOLD, PLAN_XP, rarityOf } from '../game/data';
 import type { GearTab, PentaTab, UpgradesPage, UpgradesView } from './state';
 import { notifySoon } from './redraw';
 
@@ -673,4 +675,51 @@ export function pentaKeepRoll(id: PactId) {
 /** Go back to the pact's figures from before the reroll. */
 export function pentaDropRoll(id: PactId) {
   onPenta('drop-roll', (p) => dropRoll(p, id), { id }, `${PACTS[id].name} kept as it was`);
+}
+
+/* ------------------------------------------------------------------ */
+/* The farming plan                                                    */
+/* ------------------------------------------------------------------ */
+
+/** What a plan step farms, as the usage events name it: gold, experience, or a material's rarity (never the save's figures). */
+const planKind = (what: string) => (what === PLAN_GOLD || what === PLAN_XP ? what : rarityOf(what));
+
+/** Add a step at the end of the plan: `n` of `what` in `tower`. */
+export function planAdd(what: string, tower: string, n: number) {
+  act(() => {
+    if (game.save.classId && addStep(game, what, tower, n)) notePlan('add', { kind: planKind(what), tower, n });
+  });
+}
+
+export function planRemove(id: number) {
+  act(() => {
+    if (game.save.classId && removeStep(game, id)) notePlan('remove');
+  });
+}
+
+export function planMove(id: number, by: -1 | 1) {
+  act(() => {
+    if (game.save.classId && moveStep(game, id, by)) notePlan('move', { by });
+  });
+}
+
+export function planCount(id: number, n: number) {
+  act(() => {
+    if (game.save.classId && setStepCount(game, id, n)) notePlan('count', { n });
+  });
+}
+
+export function planFollow(on: boolean) {
+  act(() => {
+    if (!game.save.classId) return;
+    setPlanOn(game, on);
+    notePlan(on ? 'on' : 'off');
+  });
+}
+
+/** Pay experience for one more step. */
+export function planUnlock() {
+  act(() => {
+    if (game.save.classId && unlockStep(game)) notePlan('unlock');
+  });
 }

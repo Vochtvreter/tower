@@ -50,6 +50,7 @@ import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastForBuild } from '../forecasting';
 import { DOCK_NAME, tabOfPage, act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, levelGains, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
+import { PlanGlyph, PlanPage } from './UpgradesPlan';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
@@ -260,6 +261,15 @@ function Body({ u }: { u: UpgradesView }) {
             <b class="upg-navname">Alchemist</b>
           </button>
         )}
+        {/* The plan comes with the first clear, as the alchemist does: before it there is one tower to farm. */}
+        {camp && alchemyOpen(c) && (
+          <button type="button" class={`upg-navbtn ${u.page === 'plan' ? 'on' : ''}`} aria-current={u.page === 'plan' ? 'page' : undefined} data-track="nav-plan" onClick={() => viewUpgrades((v) => (v.page = 'plan'))}>
+            <span class="upg-ico">
+              <PlanGlyph size={30} />
+            </span>
+            <b class="upg-navname">Plan</b>
+          </button>
+        )}
         {camp && (
           <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>
             <span class="upg-ico upg-tw-ico">
@@ -335,6 +345,7 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'hunt' && !huntShown(c) && <CharacterPage u={u} />}
         {u.page === 'pentagram' && <PentagramPage u={u} />}
         {u.page === 'alchemy' && <AlchemyPage />}
+        {u.page === 'plan' && <PlanPage />}
       </main>
     </>
   );

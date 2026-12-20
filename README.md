@@ -212,7 +212,7 @@ you shop.
   change is smaller than the luck between one climb and the next.
 - **Upgrades.** The one place to change your climber: a window over the
   whole game, opened from the dock: five tabs always in view (Climb, Climber, Camp, Towers and the Codex, the game's reference for monsters, stats and materials), each with a mark when something
-  waits there. Climber is Character, Skills and Gear; Camp is the Timewarp, the Hunt, the alchemist and the Pentagram. **Character**: buy levels and place stat points,
+  waits there. Climber is Character, Skills and Gear; Camp is the alchemist, the plan, the Timewarp, the Hunt and the Pentagram. **Character**: buy levels and place stat points,
   next to the climber in their gear and what this visit has changed.
   **Skills** (or Spells): training, ranks and alterations. **Gear**: all
   three pieces at a glance, each piece with its looks and lines, and the
@@ -234,6 +234,12 @@ you shop.
   pauses it, and it burns only while the climb moves. A warp is an
   occasional treat, not the game's speed. Speed changes no outcome, only
   how soon it comes: forecasts and meditation count in game time.
+- **The plan.** Once the first tower is cleared, Camp's Plan page holds a
+  short list of steps: farm this many of a material (or gold, or
+  experience) in a tower you have opened, then this many of the next. While
+  it is followed the climbs go to the first step's tower, the next step
+  starts when it is done, and time away follows it too. Three steps are
+  free; each more costs experience, twice the one before, up to eight.
 - **The alchemist.** Once the first tower is cleared, the Upgrades window's
   Alchemist page condenses experience and gold into knowledge (priced from
   what a kill pays at the deepest floor you have reached; 20 minutes each,
