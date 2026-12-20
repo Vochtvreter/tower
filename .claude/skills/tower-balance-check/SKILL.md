@@ -17,4 +17,5 @@ description: "Use for any Tower balance, pacing or number change: simulate progr
 3. Apply the change and rerun with the same seeds.
 4. Compare: per-stage time, power steps between upgrades (no long flat stretches), away-time effect, and any overflow (crit/haste caps).
 5. Plot before/after progression graphs and save them under `/mnt/project-files/<topic>/`.
-6. Report the measured differences in plain numbers, and name what the sim cannot show (feel, real player choices).
+6. For a change that can move how long anything takes, run `npm run pacing` (the pacing function, docs/specs/pacing-function.md): no new miss, no known miss worse. Move the game onto the curve, never the curve onto the game.
+7. Report the measured differences in plain numbers, and name what the sim cannot show (feel, real player choices).

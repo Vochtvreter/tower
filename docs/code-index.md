@@ -32,6 +32,7 @@ and search for `export … <name>`.
 | The tower map | `src/ui/TowerView.tsx`, `src/ui/themes.ts` |
 | Layout and sizes | `src/ui/stage.ts`, `src/styles.css` |
 | Balance and progression checks | `src/game/progression.ts`, `src/game/bot.ts`, `scripts/balance.cjs` |
+| Pacing targets for the idle player, and the check against them | `scripts/pacing/curve.ts`, `scripts/pacing.cjs` + `scripts/pacing.ts`, `docs/specs/pacing-function.md` |
 | Pacing in real time: days by kind of player | `scripts/calendar.cjs` + `scripts/calendar.ts`, `docs/specs/pacing.md` |
 | Tuning dials, sweeps, class outliers | `src/game/tuning.ts` (the dials), `src/dials/` (the page that shows them), `scripts/tune.cjs` + `scripts/tune.ts` (runs), `docs/tuning-suite.md` |
 | Checks that every content table is complete | `src/content.test.ts`, `src/render/effects.test.ts`, `src/ui/scenery/scenery.test.ts` |
@@ -763,7 +764,7 @@ Tools run from the command line.
   - Exports: `PLAYERS`, `playCalendar`
   - Types: `Player`, `TowerLeg`, `CalendarResult`, `CalendarOptions`
 - **check-live.cjs** (93 lines): Loads a deployed copy of the game in a real browser and plays the first steps. Fails on any failed request, console error or missing screen. `notrack` keeps the check out of the usage data (docs/usage-tracking.md).
-- **code-index.cjs** (285 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
+- **code-index.cjs** (286 lines): Writes docs/code-index.md: every source file with what it is for (its leading comment), its size and what it exports; every test file with what it describes; the stylesheet's sections.
 - **deaths.cjs** (39 lines): Where climbs end in a tower: the balance bot plays each class up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
 - **deaths.ts** (51 lines): Where a class's climbs end in a tower, for scripts/deaths.cjs: the balance bot plays up to the tower and through it, and every climb that fell is counted by its room and by what struck last.
   - Exports: `deaths`
@@ -785,10 +786,10 @@ Tools run from the command line.
   - Exports: `SEED_STEP`, `GIVE_UP`, `hours`, `newClimber`, `climbTowers`
 - **lib.cjs** (148 lines): What the command-line scripts share: reading options and tuning sets, loading the game's TypeScript through Vite, running jobs on a pool of worker threads, the medians and Markdown tables their reports print, and the pinned luck the browser scripts play with.
 - **neighbours.cjs** (173 lines): What the game costs the rest of the machine while it runs next to something else: the Chrome processes' CPU, the busiest threads (above all the GPU process's VizCompositorThread, the display compositor every tab and window shares), and how a neighbouring page playing a video keeps its frames.
-- **pacing.cjs** (124 lines): The pacing pins (the owner's rule before any retune of the game's numbers: the game must pace as it did): the balance bot plays the whole game and its pace is held against the figures kept in scripts/pacing/pins.json.
-- **pacing.ts** (79 lines): The pacing pins' measuring side, for scripts/pacing.cjs: the balance bot plays the first set, the hunt to the final boss and the blood towers, and each is reduced to the few figures the pins hold (hours and levels).
+- **pacing.cjs** (205 lines): The pacing check (docs/specs/pacing-function.md): the balance bot plays the whole game as a mostly idle player would be paced (game hours at 1x, no warps, no merchant) and every stage is held against the pacing function in scripts/pacing/curve.ts: its hours, the jump from the stage before, the level it is left at, the typical wait between new things and the longest.
+- **pacing.ts** (93 lines): The pacing check's measuring side, for scripts/pacing.cjs: the balance bot plays the first set, the hunt to the final boss and the blood towers, and each stage is reduced to its hours, the level it was left at, and the moments something new came (a level, a skill point or rank, a gear rank or tier, a perk, a stone set, a new floor).
   - Exports: `pace`, `CLASS_IDS`, `SET_ONE_ORDER`, `SET_TWO_ORDER`
-  - Types: `PaceJob`, `PaceFigures`
+  - Types: `PaceJob`, `Stage`, `PaceFigures`
 - **package-room-overview.py** (52 lines): Lay out exact source-rendered still pairs; no art retouching or grading.
 - **package-room-review-pdf.py** (335 lines): Package native source-rendered room stills into a room-by-room approval PDF.
 - **room-still-runtime.ts** (17 lines): Source exports for the CPU still compositor; no browser, save or simulation.
@@ -868,8 +869,11 @@ Saves at three blood towers' doors, which `golden.cjs` fingerprints beside the b
 
 ## scripts/pacing/
 
-The pacing pins (`pins.json`): each class's median hours, levels and hunt hours as the game paced on the evening of 2026-12-13, which `pacing.cjs` holds a retune against.
+The pacing function (`curve.ts`, docs/specs/pacing-function.md) that `pacing.cjs` holds the bot's journeys against, and the misses known when it came in (`known.json`).
 
+- **curve.ts** (101 lines): The pacing function (docs/specs/pacing-function.md): what the game's pace should be for the mostly idle player, as targets for each stage (hours, the level it is left at, the wait between new things) and how far each may stray. scripts/pacing.cjs holds the bot's journeys against it.
+  - Exports: `PARTS`, `TOTAL_BAND`, `LEVEL_BAND`, `JUMP_LOW`, `JUMP_HIGH`, `GAP_PER_HOUR`, `GAP_BAND`, `LONGEST_GAP`, `targetOf`, `TARGETS`
+  - Types: `Part`, `Target`
 
 ## scripts/meditation-art/inputs/
 
@@ -920,6 +924,7 @@ Specs for features being built: requirements, open questions for the owner and a
 - **idle.md**: Time away: full earnings for a while, then fading, then none
 - **meditation-path.md**: Meditation: the path
 - **menu.md**: Menu and Codex
+- **pacing-function.md**: The pacing function: what the pace should be, not what it was
 - **pacing.md**: Pacing: how long the game lasts, and what a day of it feels like
 - **perks.md**: Perks: the Hunt
 - **retune.md**: The retune: real numbers as small as the shown ones

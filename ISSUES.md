@@ -6,6 +6,27 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## Set two is off the pacing function (2026-12-20)
+
+`npm run pacing` holds the game against the pacing function (`docs/specs/pacing-function.md`). On main 5372d10
+(24 seeds through set one, 4 hunts, 6 climbs of set two from each win) set one and the hunt are on the curve for
+all three classes; set two has 11 known misses, kept in `scripts/pacing/known.json` (a change may move them towards
+the curve, never away). Medians against the targets:
+
+- The classes are far apart: set two takes the Knight 103 game hours, the Spellwright 85 and the Demon Hunter 69
+  (target 84, band ±15%; the Hunter misses, the Knight is unsure).
+- The Blood Spire is 10.3 hours for the Knight and 4.4 for the Hunter (target 7, ±25%), and the Knight's Blood
+  Fangs is no longer than his Blood Spire (0.99x; target 1.45x, at least 1.20x).
+- The Knight's Blood Beacon is a wall: 21.3 hours (target 14.7), 2.3x his Blood Fangs.
+- The Hunter's Blood Ziggurat is shorter than his Blood Beacon: 13.1 hours (target 21.3), 0.90x.
+- Levels come late and then all at once: the Spellwright and the Hunter gain 2 levels in the Blood Spire (37,
+  target 40) and the Spellwright is at 46 after the Blood Beacon (target 50), while the Knight reaches the moon's cap
+  of 60 at the Blood Ziggurat's clear, a tower early (see also the level cap at the Blood Needle's door).
+- Unsure (outside the band, within luck): the Spellwright's Beacon is 2.23x her Fangs (band to 2.12x) and her
+  typical wait there 6.2 minutes (line 6.15).
+
+Played figures and the full table: project files, `pacing-function/`.
+
 ## The UI sweep: what was seen and left (2026-12-17)
 
 Every screen was photographed at 48 window sizes from saves at six stages and read by a detector for clipped,
