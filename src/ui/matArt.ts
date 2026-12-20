@@ -64,6 +64,22 @@ export const MAT_ART: Record<string, MatArt> = {
   stardust: art('prism', 'grayscale(1) brightness(1.5)'),
   voidheart: art('pearl', 'hue-rotate(60deg) saturate(2.5) brightness(.8)'),
   eclipseshard: art('glyph', 'sepia(1) hue-rotate(-50deg) saturate(7) brightness(.9)'),
+  // The blood towers' finds: new tints of the same shapes, ringed in the moon's dark red.
+  weepash: art('shell', 'grayscale(1) brightness(.9) drop-shadow(0 0 1px #a3142c)'),
+  ruinbell: art('glyph', 'hue-rotate(-60deg) saturate(2.4) brightness(1.1) drop-shadow(0 0 1px #a3142c)'),
+  redflame: art('prism', 'hue-rotate(-40deg) saturate(5) brightness(1.15) drop-shadow(0 0 1px #a3142c)'),
+  thornvenom: art('vial', 'hue-rotate(80deg) saturate(2.2) brightness(.9) drop-shadow(0 0 1px #a3142c)'),
+  broodeye: art('pearl', 'hue-rotate(30deg) saturate(2.4) brightness(1.2) drop-shadow(0 0 1px #a3142c)'),
+  bloodmaw: art('fang', 'sepia(1) hue-rotate(-60deg) saturate(7) brightness(.85) drop-shadow(0 0 1px #a3142c)'),
+  redamber: art('seal', 'hue-rotate(-20deg) saturate(1.4) brightness(1.1) drop-shadow(0 0 1px #a3142c)'),
+  drownedcrown: art('shell', 'hue-rotate(130deg) saturate(1.4) brightness(.8) drop-shadow(0 0 1px #a3142c)'),
+  tideheart: art('pearl', 'hue-rotate(-140deg) saturate(3) brightness(1.1) drop-shadow(0 0 1px #a3142c)'),
+  blackresin: art('vial', 'grayscale(.6) brightness(.6) drop-shadow(0 0 1px #a3142c)'),
+  eclipsemask: art('seal', 'hue-rotate(250deg) saturate(2) brightness(.8) drop-shadow(0 0 1px #a3142c)'),
+  deadsun: art('prism', 'sepia(1) hue-rotate(-10deg) saturate(3) brightness(.7) drop-shadow(0 0 1px #a3142c)'),
+  reddust: art('prism', 'sepia(1) hue-rotate(-40deg) saturate(4) brightness(1.2) drop-shadow(0 0 1px #a3142c)'),
+  moonheart: art('pearl', 'hue-rotate(-30deg) saturate(3) brightness(1.3) drop-shadow(0 0 1px #a3142c)'),
+  lastlight: art('glyph', 'grayscale(1) brightness(2) drop-shadow(0 0 1px #a3142c)'),
 };
 /**
  * The Blood Moon's twins (docs/specs/blood-moon.md, B10): the pale material's shape, stained red by the moon. The

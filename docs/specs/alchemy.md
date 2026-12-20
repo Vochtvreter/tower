@@ -197,6 +197,23 @@ sold a whole set's levels at its door.
   Brew, only once the Blood Moon has risen and the pale recipe is known; an
   unknown one names its twins. Research lists the blood towers' twins under
   the pale towers. The bot brews no moon form, so no pin moves.
+- **A27 (must).** The blood towers' finds (the owner's ask, 2026-12-20:
+  "make sure the blood towers also have rare epic and legendary materials").
+  Each blood tower has a rare, an epic and a legendary find of its own
+  (`FINDS`), on the same times and rules as the first set's (A23). A rare
+  is an addition of its pale twin's kind, `ADD_BLOOD_RARE` (1.5) as large.
+  An epic teaches a recipe of its own, of two effects, brewed from its blood
+  tower's commons (`BLOOD_IDS`: Toll of Ruin, power and crit; Brood Sight,
+  speed and skill haste; the Drowned King's Draught, health and skill
+  damage; the Umbral Cordial, experience and stones; the Moonheart Elixir,
+  power and armor); it has no moon form. A legendary gives something for
+  good that the first set's do not (`BOONS`): the Blood Moon's potions
+  (moon forms and these recipes, `ofTheMoon`) `BOON_MOONBREW` stronger, a
+  shelf `BOON_SHELF` bigger (`shelfMax`), steeping at `BOON_STEEP` less of
+  twins and time, brews counted `BOON_MASTERY` times toward mastery, and
+  knowledge made `BOON_CONDENSE` faster (`condenseSeconds(c)`). The page
+  lists the blood towers' additions, recipes and gifts only once the moon
+  has risen.
 
 ## Open questions
 
@@ -269,3 +286,8 @@ sold a whole set's levels at its door.
   half again a pale potion), whether the blood twins it takes run short
   beside the gear's bands VI to X (the bot does not brew it, so the economy
   figures do not count it).
+- 2026-12-20: A27 built (the blood towers' fifteen finds). Checked: the test
+  suite (870, six new), golden fingerprints against main (all 69 match:
+  finds never come for the bot), the Research tab and the lane with a save
+  given blood finds by hand. Not measured: what the five blood recipes and
+  five gifts are worth in a climb (sized beside the first set's).
