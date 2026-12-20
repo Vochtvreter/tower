@@ -13,12 +13,14 @@ import bloodRoomFangs from '../../assets/refinement/blood-room-fangs.svg?raw';
 import bloodRoomBeacon from '../../assets/refinement/blood-room-beacon.svg?raw';
 import bloodRoomZiggurat from '../../assets/refinement/blood-room-ziggurat.svg?raw';
 import bloodRoomNeedle from '../../assets/refinement/blood-room-needle.svg?raw';
+import bloodSky from '../../assets/refinement/blood-selector-sky.svg?raw';
 import { SET_TWO_ORDER, TOWERS } from '../../game/data';
 
 const css = readFileSync(new URL('../../tower-selection-blood.css', import.meta.url), 'utf8');
 const graphics = readFileSync(new URL('../../graphics.ts', import.meta.url), 'utf8');
 const world = readFileSync(new URL('../../blood-world-refinement.css', import.meta.url), 'utf8');
 const entry = readFileSync(new URL('../../graphics-refinement.css', import.meta.url), 'utf8');
+const towerSelect = readFileSync(new URL('../TowerSelect.tsx', import.meta.url), 'utf8');
 const bloodRooms: Record<string, string> = { spire: bloodRoomSpire, fangs: bloodRoomFangs, beacon: bloodRoomBeacon, ziggurat: bloodRoomZiggurat, needle: bloodRoomNeedle };
 const themes = SET_TWO_ORDER.map(id => TOWERS[id].theme);
 const art: Record<string, string> = { spire, fangs, beacon, ziggurat, needle, 'spire-progress': spireProgress };
@@ -74,6 +76,16 @@ describe('Blood Moon selector art', () => {
     expect(world).not.toMatch(/requestAnimationFrame|@keyframes|backdrop-filter|will-change/);
     expect(world).toContain(".tower-view.moonlit .tower-grid .room.current");
     expect(world).toContain(".room-view.moonlit.type-bridge .bridge-sky");
+  });
+
+  it('switches the full five-tower background when Blood Moon set II is selected', () => {
+    expect(bloodSky).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="1280" height="772" viewBox="0 0 1280 772"/);
+    expect(bloodSky).toContain('</svg>');
+    expect(bloodSky).not.toMatch(/<script|<foreignObject|<image|<animate|<set\b|onload=|javascript:|<filter\b/i);
+    expect(towerSelect).toContain("set > 1 ? 'blood-era' : ''");
+    expect(world).toContain(".towers.blood-era .towers-inner::before");
+    expect(world).toContain("blood-selector-sky.svg");
+    expect(world).not.toMatch(/@keyframes|requestAnimationFrame/);
   });
 
 });

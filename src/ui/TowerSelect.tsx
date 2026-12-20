@@ -297,7 +297,7 @@ export function TowerSelect() {
     return () => document.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <div class="screen towers">
+    <div class={`screen towers ${set > 1 ? 'blood-era' : ''}`}>
       {/* The way back is the dock's Climb tab (and Escape); this corner leads to what the Codex knows of the towers. */}
       <button type="button" class="btn small corner-back" data-track="towers-lore" onClick={openLore}>
         <Sprite name="folio" size={16} /> Lore

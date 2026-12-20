@@ -98,3 +98,22 @@ html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-b
 html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-needle.moonlit.type-bridge .bridge-sky {
   background-image: radial-gradient(ellipse at 50% 25%, rgba(230,52,114,.18), transparent 51%), linear-gradient(180deg, #090613 0%, #230d29 45%, #59213f 83%, #1b0b24 100%);
 }
+
+/* Opening Blood Moon set II changes the whole picker backdrop, not its controls. */
+html[data-graphics='refined'] .towers.blood-era .towers-body {
+  background: linear-gradient(180deg, #0b0814 0%, #21101f 35%, #54243a 70%, #1a101e 100%);
+}
+html[data-graphics='refined'] .towers.blood-era .towers-inner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url('./assets/refinement/blood-selector-sky.svg') 50% 50% / 1280px 772px no-repeat;
+}
+html[data-graphics='refined'] .towers.blood-era .towers-ground {
+  background: linear-gradient(180deg, #160b16 0%, #090711 100%);
+  border-top: 4px solid #874051;
+}
+html[data-graphics='refined'] .towers.blood-era .t-glow {
+  background: radial-gradient(ellipse at 50% 60%, rgba(244,86,103,.26), transparent 70%);
+}
