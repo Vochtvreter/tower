@@ -212,7 +212,7 @@ you shop.
   change is smaller than the luck between one climb and the next.
 - **Upgrades.** The one place to change your climber: a window over the
   whole game, opened from the dock: five tabs always in view (Climb, Climber, Camp, Towers and the Codex, the game's reference for monsters, stats and materials), each with a mark when something
-  waits there. Climber is Character, Skills and Gear; Camp is the Timewarp, the Hunt, the alchemist and the Pentagram. **Character**: buy levels and place stat points,
+  waits there. Climber is Character, Skills and Gear; Camp is the alchemist, the Pentagram, the Timewarp and the Hunt. **Character**: buy levels and place stat points,
   next to the climber in their gear and what this visit has changed.
   **Skills** (or Spells): training, ranks and alterations. **Gear**: all
   three pieces at a glance, each piece with its looks and lines, and the

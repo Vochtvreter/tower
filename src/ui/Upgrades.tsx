@@ -260,6 +260,23 @@ function Body({ u }: { u: UpgradesView }) {
             <b class="upg-navname">Alchemist</b>
           </button>
         )}
+        {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
+        {camp && c.penta && (
+          <button
+            type="button"
+            class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`}
+            aria-current={u.page === 'pentagram' ? 'page' : undefined}
+            onClick={showPentagram}
+            {...(pentaCalls(c.penta) ? tipProps('A better stone is in the pouch', 'A higher tier than the stone set where it fits, or a stone for an empty place. The page marks it and shows what setting it would change.') : {})}
+          >
+            <span class="upg-ico">
+              <PentaIcon size={34} lit={pentaCalls(c.penta)} />
+              {pentaCalls(c.penta) && <i class="upg-dot" aria-hidden="true" />}
+            </span>
+            <b class="upg-navname">Pentagram</b>
+            {pentaCalls(c.penta) && <span class="sr">A better stone is in the pouch</span>}
+          </button>
+        )}
         {camp && (
           <button type="button" class={`upg-navbtn ${u.page === 'rift' ? 'on' : ''}`} aria-current={u.page === 'rift' ? 'page' : undefined} onClick={showRift}>
             <span class="upg-ico upg-tw-ico">
@@ -279,23 +296,6 @@ function Body({ u }: { u: UpgradesView }) {
             </span>
             <b class="upg-navname">The Hunt</b>
             {perksReady(game) > 0 && <span class="sr">{perksReady(game) === 1 ? '1 perk ready' : `${perksReady(game)} perks ready`}</span>}
-          </button>
-        )}
-        {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
-        {camp && c.penta && (
-          <button
-            type="button"
-            class={`upg-navbtn ${u.page === 'pentagram' ? 'on' : ''}`}
-            aria-current={u.page === 'pentagram' ? 'page' : undefined}
-            onClick={showPentagram}
-            {...(pentaCalls(c.penta) ? tipProps('A better stone is in the pouch', 'A higher tier than the stone set where it fits, or a stone for an empty place. The page marks it and shows what setting it would change.') : {})}
-          >
-            <span class="upg-ico">
-              <PentaIcon size={34} lit={pentaCalls(c.penta)} />
-              {pentaCalls(c.penta) && <i class="upg-dot" aria-hidden="true" />}
-            </span>
-            <b class="upg-navname">Pentagram</b>
-            {pentaCalls(c.penta) && <span class="sr">A better stone is in the pouch</span>}
           </button>
         )}
         <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end, the average of many simulated climbs, and how far deeper (or shallower) it reaches since your last change, as the panel shows it. It moves with every upgrade you buy here; ≈ means the change is smaller than luck could make it.')}>

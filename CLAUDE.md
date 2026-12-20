@@ -1075,7 +1075,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climber is made in the Upgrades window (`src/ui/Upgrades.tsx`,
   `src/ui/UpgradesGear.tsx`, `ui.upgrades` in the store): a full-stage
   window with Character, Skills and Gear behind the dock's Climber tab and
-  the alchemist, the Timewarp, the Hunt and the Pentagram behind its Camp
+  the alchemist, the Pentagram, the Timewarp and the Hunt behind its Camp
   tab, following the owner's design canvas (no empty pages for systems not
   built yet). Levels, points, training, ranks, alterations, gear ranks and
   tiers are all bought or placed on the spot, and the forecast at the foot
