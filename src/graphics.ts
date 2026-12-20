@@ -44,6 +44,7 @@ export function graphicsMode(): GraphicsMode {
 export function loadTowerSelectionGraphics() {
   if (selected === 'refined' && typeof document !== 'undefined') {
     void import('./tower-selection-refined.css');
+    void import('./tower-selection-blood.css');
   }
 }
 

@@ -10,6 +10,7 @@ import { refine } from './pixel';
 import { climberRefinement } from './climberRefinement';
 import { monsterRefinement } from './monsterRefinement';
 import type { Layers, Refined } from './pixel';
+import { BLOOD_BOTTLES } from './potionArt';
 
 /** Source pixel art as [fill, path] layers on a square grid. */
 interface Art {
@@ -244,6 +245,25 @@ export const ART: Record<string, Art> = {
     ],
   },
 };
+
+// The moon forms of the recipes (alchemy.md, A26): each bottle with a blood-red stopper, rose glass and its colour
+// run toward blood, named `potionBlood<Recipe>` beside `potion<Recipe>`.
+for (const [name, art] of Object.entries(ART)) {
+  if (!/^potion[A-Z]/.test(name) || name.startsWith('potionBlood')) continue;
+  const blood = (hex: string) => {
+    const k = (i: number) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
+    return `#${[0xc8, 0x1e, 0x2e].map((r, i) => Math.round(k(i) * 0.55 + r * 0.45).toString(16).padStart(2, '0')).join('')}`;
+  };
+  const layers = art.layers.map(([ink, path], i) => [i === 0 ? '#9c1828' : i === 1 ? '#e2c0c8' : i === 4 ? ink : blood(ink), path]) as Layers;
+  ART[`potionBlood${name.slice(6)}`] = { ...art, layers };
+}
+// The blood towers' own recipes (alchemy.md, A27): the purple-stoppered bottle of an epic's recipe, in blood glass
+// and the recipe's colour.
+for (const [name, ink] of Object.entries(BLOOD_BOTTLES)) {
+  const base = ART.potionKeen;
+  const light = (hex: string) => `#${[0, 1, 2].map((i) => Math.min(255, Math.round(parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) * 0.6 + 255 * 0.4)).toString(16).padStart(2, '0')).join('')}`;
+  ART[name] = { ...base, layers: base.layers.map(([c, path], i) => [i === 1 ? '#e2c0c8' : i === 2 ? ink : i === 3 ? light(ink) : c, path]) as Layers };
+}
 
 const cache = new Map<string, Refined>();
 let refinedGraphics = false;

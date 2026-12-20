@@ -4,17 +4,18 @@
  * Brew, the still, the shelf, in use, Auto-drink) under the stations themselves as headings (knowledge, the still,
  * the shelf, in use); a pressed potion opens its mastery, Brew ×5, Drink one and its addition. Research is its own
  * tab: the recipes and additions found and unknown, the materials tower by tower in boxes of their rarity's colour
- * marked researched or never, and a journal of what each research found.
+ * marked researched or never, and a journal of what each research found. Under the Blood Moon each recipe's moon form
+ * stands under it, brewed from the blood twins or steeped from a pale bottle (alchemy.md, A26).
  */
 
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import { ADDITION_IDS, BELLOWS_STEP, RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MASTERY_STEP, MAT_NAME, POTIONS, POTION_IDS, POTION_SHELF, RARITIES, SET_ONE_ORDER, TOWER_MATS, TOWERS, rarityOf, ADD_COST, BOONS, FINDS } from '../game/data';
+import { ADDITION_IDS, BELLOWS_STEP, RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MASTERY_STEP, MAT_NAME, POTIONS, RARITIES, BLOOD_IDS, SET_ONE_ORDER, SET_TWO_ORDER, PALE_IDS, MOON_POTENCY, moonOf, paleOf, TOWER_MATS, TOWERS, rarityOf, ADD_COST, BOONS, FINDS, RESEARCH_TIER_POTENCY } from '../game/data';
 import type { PotionDef, PotionId, Rarity } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
-import { additionOf, additionWords, additionsWorking, knownAdditions, potionCover, potionWords, upgradeCost, upgradeLevel, upgradeMax, upgradeProblem, brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen, batchOf, boonWords, bottleSeconds, findSeen } from '../game/sim';
+import { additionOf, additionWords, additionsWorking, knownAdditions, potionCover, potionWords, upgradeCost, upgradeLevel, upgradeMax, upgradeProblem, brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen, batchOf, boonWords, bottleSeconds, findSeen, shelfMax, moonRisen, potionWaits, steepCost, steepProblem, steepSeconds, researchGauge, researchTier, researchBonus, recipeDepth } from '../game/sim';
 import type { Character } from '../game/types';
-import { alchemyAddition, alchemyUpgrade, alchemyBrew, alchemyResearch, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame } from '../store';
+import { alchemyAddition, alchemyUpgrade, alchemyBrew, alchemySteep, alchemyResearch, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame, alchemyRepeat } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
 import { Sprite } from './Sprite';
@@ -69,13 +70,36 @@ const givesOf = (c: Character, id: PotionId) => `+${pct(potionShare(c, id))} ${p
 /** A tower's name without its article, for a label. */
 const towerShort = (id: string | undefined) => (TOWERS[id ?? '']?.name ?? '').replace(/^The /, '');
 const matsOf = (id: PotionId) => Object.keys(POTIONS[id].mats);
-/** The first-set tower a material comes from. */
-const matTower = (mat: string) => FINDS[mat]?.tower ?? SET_ONE_ORDER.find((t) => Object.values(TOWER_MATS[t] ?? {}).includes(mat));
-/** The recipes the lane and the tab's count show: an epic find's recipe only once it is in the book. */
-const laneRecipes = (c: Character) => POTION_IDS.filter((id) => !keyOf(id) || recipeOpen(c, id));
+/** The tower a material comes from (a pale one, or a blood one for a twin). */
+const matTower = (mat: string) => FINDS[mat]?.tower ?? [...SET_ONE_ORDER, ...SET_TWO_ORDER].find((t) => Object.values(TOWER_MATS[t] ?? {}).includes(mat));
+/**
+ * The recipes the lane and the tab's count show: an epic find's recipe only once it is in the book, and under the
+ * Blood Moon each recipe's moon form under it once the pale recipe is in the book.
+ */
+const laneRecipes = (c: Character) =>
+  PALE_IDS.flatMap((id): PotionId[] => {
+    const out: PotionId[] = !keyOf(id) || recipeOpen(c, id) ? [id] : [];
+    if (moonRisen(c) && recipeOpen(c, id)) out.push(moonOf(id));
+    return out;
+  }).concat(moonRisen(c) ? BLOOD_IDS.filter((id) => recipeOpen(c, id)) : []);
+/** The towers whose materials the Research tab lists: the blood towers too once the moon has risen. */
+const researchTowers = (c: Character) => (moonRisen(c) ? [...SET_ONE_ORDER, ...SET_TWO_ORDER] : SET_ONE_ORDER);
+/** A still's brew's whole time: a steeping's is shorter. */
+const fullTime = (c: Character, b: { steep?: boolean }) => (b.steep ? steepSeconds(c) : brewSeconds(c));
 /** The epic find that alone teaches a recipe, if one does. */
 const keyOf = (id: PotionId) => (POTIONS[id] as PotionDef).key;
-const BOON_IDS = Object.keys(BOONS);
+/** Whether a find (or what it teaches) is a blood tower's: shown only once the Blood Moon has risen. */
+const ofBlood = (m: string) => SET_TWO_ORDER.includes(FINDS[m]?.tower ?? '');
+/** The additions and the lasting gifts the page lists for this climber: the blood towers' only under the moon. */
+const additionsShown = (c: Character) => ADDITION_IDS.filter((m) => moonRisen(c) || !ofBlood(m));
+const boonsShown = (c: Character) => Object.keys(BOONS).filter((m) => moonRisen(c) || !ofBlood(m));
+/** The Research tab's recipes: every pale one, and under the Blood Moon every moon form. */
+const bookRecipes = (c: Character): PotionId[] => (moonRisen(c) ? [...PALE_IDS.flatMap((id): PotionId[] => [id, moonOf(id)]), ...BLOOD_IDS] : PALE_IDS);
+/** "found/all" of the recipes the tab shows. */
+const bookCount = (c: Character) => {
+  const book = bookRecipes(c);
+  return `${book.filter((id) => recipeOpen(c, id)).length}/${book.length}`;
+};
 const RARITY_NAME: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
 const isAddition = (mat: string) => ADDITION_IDS.includes(mat);
 
@@ -121,7 +145,7 @@ function MakeButtons({ c }: { c: Character }) {
         class={`upg-btn alc-make ${one ? 'off' : 'amber'}`}
         data-track="alchemy-condense"
         {...guarded(one, () => alchemyCondense(1))}
-        {...tipProps('Make knowledge', one ?? `Pays ${fmt(price.xp)} experience and ${fmt(price.gold)} gold now. Ready in ${minutes(condenseSeconds())}, one at a time, at the gate and while you are away too. The price follows what a kill pays at the deepest floor you have reached.`)}
+        {...tipProps('Make knowledge', one ?? `Pays ${fmt(price.xp)} experience and ${fmt(price.gold)} gold now. Ready in ${minutes(condenseSeconds(c))}, one at a time, at the gate and while you are away too. The price follows what a kill pays at the deepest floor you have reached.`)}
       >
         Make 1
         <span class={c.xp < price.xp ? 'short' : ''}>
@@ -132,7 +156,7 @@ function MakeButtons({ c }: { c: Character }) {
         </span>
       </button>
       {can > 1 && (
-        <button type="button" class="upg-btn" data-track="alchemy-condense-all" onClick={() => alchemyCondense('all')} {...tipProps(`Make ${can}`, `As many as your experience, gold and the room allow: ${fmt(price.xp * can)} experience and ${fmt(price.gold * can)} gold, one ready every ${minutes(condenseSeconds())}.`)}>
+        <button type="button" class="upg-btn" data-track="alchemy-condense-all" onClick={() => alchemyCondense('all')} {...tipProps(`Make ${can}`, `As many as your experience, gold and the room allow: ${fmt(price.xp * can)} experience and ${fmt(price.gold * can)} gold, one ready every ${minutes(condenseSeconds(c))}.`)}>
           Make {can}
         </button>
       )}
@@ -146,7 +170,7 @@ function KnowLive({ c }: { c: Character }) {
   useFrame(box);
   const know = c.alchemy?.know ?? 0;
   const n = condensing(c);
-  const left = c.alchemy?.condenseLeft ?? condenseSeconds();
+  const left = c.alchemy?.condenseLeft ?? condenseSeconds(c);
   return (
     <span ref={box} class="alc-knowlive" style={ink(KNOW_INK)} aria-label={`${know} of ${KNOW_SHELF} knowledge`}>
       <span class="alc-num">
@@ -154,7 +178,7 @@ function KnowLive({ c }: { c: Character }) {
       </span>
       {n > 0 && (
         <span class="alc-prog">
-          <Fill share={1 - left / condenseSeconds()} />
+          <Fill share={1 - left / condenseSeconds(c)} />
           <span class="soft">{`+${n} · ${minutes(left)}`}</span>
         </span>
       )}
@@ -188,7 +212,7 @@ function Queue({ c }: { c: Character }) {
       {still.map((b, i) => (
         <span key={i} class={`alc-slot ${i < n ? 'now' : ''}`} style={ink(POTIONS[b.id as PotionId].color)}>
           <Sprite name={ICON[b.id as PotionId]} size={22} />
-          {i < n && <Fill share={1 - b.left / brewSeconds(c)} />}
+          {i < n && <Fill share={1 - b.left / fullTime(c, b)} />}
         </span>
       ))}
       {still.length === 0 && <span class="alc-slot" />}
@@ -240,7 +264,7 @@ function Takes({ c, id, open }: { c: Character; id: PotionId; open: () => void }
         </Chip>
         {chips}
         {plus ? (
-          <Chip plus short={plusHeld < ADD_COST} tip={[`Addition: ${MAT_NAME[plus]}`, `The potion ${additionSays(plus)}. Every brew takes ${ADD_COST} more. You hold ${fmt(c.mats[plus] ?? 0)}. Only from the chests of ${TOWERS[matTower(plus) ?? ''].name}.`]}>
+          <Chip plus short={plusHeld < ADD_COST} tip={[`Addition: ${MAT_NAME[plus]}`, `The potion ${additionSays(plus, c)}. Every brew takes ${ADD_COST} more. You hold ${fmt(c.mats[plus] ?? 0)}. Only from the chests of ${TOWERS[matTower(plus) ?? ''].name}.`]}>
             <MatIcon mat={plus} size={18} />
             {plusHeld < ADD_COST ? `${fmt(Math.max(0, plusHeld))}/${ADD_COST}` : ADD_COST}
           </Chip>
@@ -258,7 +282,7 @@ function Takes({ c, id, open }: { c: Character; id: PotionId; open: () => void }
 }
 
 /** What an addition does to a potion, after "The potion": "lasts 50% longer", "also gives +5% crit chance". */
-const additionSays = (mat: string) => (additionWords(mat).startsWith('+') ? `also gives ${additionWords(mat)}` : additionWords(mat));
+const additionSays = (mat: string, c: Character) => (additionWords(mat, c).startsWith('+') ? `also gives ${additionWords(mat, c)}` : additionWords(mat, c));
 
 /** The potion's brews at the still, drawn with the climb: how many, and the bar of the one brewing now. */
 function BrewingLive({ c, id }: { c: Character; id: PotionId }) {
@@ -274,7 +298,7 @@ function BrewingLive({ c, id }: { c: Character; id: PotionId }) {
           <b>{q}</b>
           {now ? (
             <>
-              <Fill share={1 - now.left / brewSeconds(c)} />
+              <Fill share={1 - now.left / fullTime(c, now)} />
               <span class="soft fs16">{minutes(now.left)}</span>
             </>
           ) : (
@@ -294,10 +318,10 @@ function HeldLive({ c, id }: { c: Character; id: PotionId }) {
   useFrame(box);
   const n = c.alchemy?.shelf[id] ?? 0;
   return (
-    <span ref={box} class="alc-cell alc-c-held" aria-label={`${n} of ${POTION_SHELF} on the shelf`}>
+    <span ref={box} class="alc-cell alc-c-held" aria-label={`${n} of ${shelfMax(c)} on the shelf`}>
       <Sprite name={ICON[id]} size={22} style={n ? undefined : { opacity: 0.28, filter: 'grayscale(1)' }} />
       <span class="alc-num">
-        <Capped n={n} used={n + brewing(c, id)} max={POTION_SHELF} />
+        <Capped n={n} used={n + brewing(c, id)} max={shelfMax(c)} />
       </span>
     </span>
   );
@@ -311,9 +335,18 @@ function WorkingLive({ c, id }: { c: Character; id: PotionId }) {
   const left = a?.active[id] ?? 0;
   const kept = !!a?.keep[id];
   const shelf = a?.shelf[id] ?? 0;
+  const waits = potionWaits(c, id);
   return (
-    <span ref={box} class={`alc-cell alc-c-use ${left > 0 ? 'on' : ''}`} style={ink(POTIONS[id].color)}>
-      {left > 0 ? (
+    <span ref={box} class={`alc-cell alc-c-use ${left > 0 && !waits ? 'on' : ''}`} style={ink(POTIONS[id].color)}>
+      {waits ? (
+        <span class="alc-use" tabIndex={0} {...tipProps('Waits', `${POTIONS[moonOf(paleOf(id))].name} works now: this one waits, with ${minutes(left)} left, and goes on when that runs out. The two never stack.`)}>
+          <span class="row upg-gap6">
+            <Fill share={left / bottleSeconds(c)} />
+            <span class="alc-time dim">{minutes(left)}</span>
+          </span>
+          <span class="alc-lasts">waits</span>
+        </span>
+      ) : left > 0 ? (
         <span class="alc-use">
           <span class="row upg-gap6">
             <Fill share={left / bottleSeconds(c)} />
@@ -339,10 +372,11 @@ function Lane({ c, id, open, toggle }: { c: Character; id: PotionId; open: boole
   const def = POTIONS[id];
   const why = brewProblem(c, id);
   const kept = !!c.alchemy?.keep[id];
-  const full = (c.alchemy?.shelf[id] ?? 0) + brewing(c, id) >= POTION_SHELF;
+  const full = (c.alchemy?.shelf[id] ?? 0) + brewing(c, id) >= shelfMax(c);
   const nudge = !kept && (c.alchemy?.shelf[id] ?? 0) > 0 && !((c.alchemy?.active[id] ?? 0) > 0);
+  const moon = !!def.pale;
   return (
-    <div class={`alc-row ${open ? 'open' : ''}`} style={ink(def.color)}>
+    <div class={`alc-row ${open ? 'open' : ''} ${moon ? 'alc-moon' : ''}`} style={ink(def.color)}>
       <button type="button" class="alc-cell alc-c-pot" aria-expanded={open} aria-label={`${def.name}, ${givesOf(c, id)}`} data-track="alchemy-row" onClick={toggle} {...tipProps(def.name, `While it works: ${givesOf(c, id)}. A bottle lasts ${minutes(bottleSeconds(c))} of climbing (never at the gate).`)}>
         <Sprite name={ICON[id]} size={36} />
         <span class="alc-eff">{givesOf(c, id)}</span>
@@ -351,10 +385,11 @@ function Lane({ c, id, open, toggle }: { c: Character; id: PotionId; open: boole
       <span class="alc-cell alc-c-takes">
         <Takes c={c} id={id} open={() => !open && toggle()} />
       </span>
-      <span class="alc-cell alc-c-brew">
+      <span class={`alc-cell alc-c-brew ${moon ? 'two' : ''}`}>
         <button type="button" class={`upg-btn ${why ? 'off' : 'amber'}`} data-track="alchemy-brew" {...guarded(why, () => alchemyBrew(id, 1))} {...tipProps(`Brew ${def.short}`, why ?? `Pays what it takes and puts one in the still: ready in ${minutes(brewSeconds(c))}, after what waits there.`)}>
           {full ? 'Shelf full' : brewing(c) >= BREW_QUEUE ? 'Still full' : 'Brew'}
         </button>
+        {moon && <SteepButton c={c} id={id} n={1} />}
       </span>
       <BrewingLive c={c} id={id} />
       <HeldLive c={c} id={id} />
@@ -380,23 +415,44 @@ function Lane({ c, id, open, toggle }: { c: Character; id: PotionId; open: boole
   );
 }
 
+/** Steep pale bottles into a moon form: what it takes is on its tip. */
+function SteepButton({ c, id, n }: { c: Character; id: PotionId; n: number }) {
+  const why = steepProblem(c, id);
+  const cost = steepCost(id as Parameters<typeof steepCost>[0]);
+  const takes = Object.entries(cost.mats).map(([m, k]) => `${k} ${MAT_NAME[m]} (${fmt(c.mats[m] ?? 0)} held)`).join(' and ');
+  return (
+    <button
+      type="button"
+      class={`upg-btn alc-steep ${why ? 'off' : ''}`}
+      data-track={n > 1 ? 'alchemy-steep-5' : 'alchemy-steep'}
+      {...guarded(why, () => alchemySteep(id, n))}
+      {...tipProps(
+        n > 1 ? `Steep ×${n}` : 'Steep',
+        why ?? `Turns a ${POTIONS[cost.bottle].name} from the shelf (${c.alchemy?.shelf[cost.bottle] ?? 0} held) into this one, ${MOON_POTENCY}× as strong, with ${takes}, no knowledge. Ready in ${minutes(steepSeconds(c))} at the still${n > 1 ? `, up to ${n}` : ''}.`,
+      )}
+    >
+      {n > 1 ? `Steep ×${n}` : 'Steep'}
+    </button>
+  );
+}
+
 /** A pressed potion's strips: its name and mastery, Brew ×5 and Drink one, and the addition its next brews get. */
 function Opened({ c, id, toResearch }: { c: Character; id: PotionId; toResearch: () => void }) {
   const def = POTIONS[id];
   const level = masteryOf(c, id);
-  const brewed = c.alchemy?.brewed[id] ?? 0;
+  const brewed = (c.alchemy?.brewed[paleOf(id)] ?? 0) + (c.alchemy?.brewed[moonOf(paleOf(id))] ?? 0);
   const why = brewProblem(c, id);
   const drinkWhy = drinkProblem(c, id);
   const next = level < MASTERY_MAX ? masteryBrews(level + 1) : null;
   const last = level > 0 ? masteryBrews(level) : 0;
   const set = additionOf(c, id);
   const known = knownAdditions(c);
-  const toFind = ADDITION_IDS.length - known.length;
+  const toFind = additionsShown(c).length - known.length;
   return (
     <div class="alc-open" style={ink(def.color)}>
       <div class="alc-strip">
         <b class="alc-name">{def.name}</b>
-        <span class="alc-mastery" tabIndex={0} {...tipProps(`Mastery ${level}`, `Every brew counts. Each ★ makes the potion ${pct(MASTERY_STEP)} of its strength stronger, up to ★${MASTERY_MAX}.`)}>
+        <span class="alc-mastery" tabIndex={0} {...tipProps(`Mastery ${level}`, `Every brew counts${moonRisen(c) ? ', of both its forms (a steeped bottle was counted when it was brewed)' : ''}. Each ★ makes the potion ${pct(MASTERY_STEP)} of its strength stronger, up to ★${MASTERY_MAX}.`)}>
           <span class="alc-star">★{level}</span>
           {next ? (
             <>
@@ -409,6 +465,7 @@ function Opened({ c, id, toResearch }: { c: Character; id: PotionId; toResearch:
           <button type="button" class={`upg-btn ${why ? 'off' : ''}`} data-track="alchemy-brew-5" {...guarded(why, () => alchemyBrew(id, 5))} {...tipProps(`Brew ${def.short} ×5`, why ?? `Up to five, as far as your knowledge, materials, the shelf and the still go: ${minutes(brewSeconds(c))} each.`)}>
             Brew ×5
           </button>
+          {def.pale && <SteepButton c={c} id={id} n={5} />}
           <button type="button" class={`upg-btn ${drinkWhy ? 'off' : ''}`} data-track="alchemy-drink" {...guarded(drinkWhy, () => alchemyDrink(id))} {...tipProps(`Drink ${def.short}`, drinkWhy ?? `Works for ${minutes(bottleSeconds(c))} of climbing more.`)}>
             Drink one
           </button>
@@ -421,9 +478,9 @@ function Opened({ c, id, toResearch }: { c: Character; id: PotionId; toResearch:
         {known.map((m) => {
           const on = set === m;
           return (
-            <button key={m} type="button" class={`alc-add ${on ? 'on' : ''}`} aria-pressed={on} data-track="alchemy-addition" onClick={() => alchemyAddition(id, on ? null : m)} {...tipProps(MAT_NAME[m], `The potion ${additionSays(m)}. Takes ${ADD_COST} a brew. You hold ${fmt(c.mats[m] ?? 0)}.`)}>
+            <button key={m} type="button" class={`alc-add ${on ? 'on' : ''}`} aria-pressed={on} data-track="alchemy-addition" onClick={() => alchemyAddition(id, on ? null : m)} {...tipProps(MAT_NAME[m], `The potion ${additionSays(m, c)}. Takes ${ADD_COST} a brew. You hold ${fmt(c.mats[m] ?? 0)}.`)}>
               <MatIcon mat={m} size={22} />
-              <span>{additionWords(m)}</span>
+              <span>{additionWords(m, c)}</span>
               <span class="dim fs15">{fmt(c.mats[m] ?? 0)}</span>
             </button>
           );
@@ -438,22 +495,31 @@ function Opened({ c, id, toResearch }: { c: Character; id: PotionId; toResearch:
   );
 }
 
-/** A recipe not yet found keeps its place among the potions, dashed, and leads to Research. */
+/**
+ * A recipe not yet found keeps its place among the potions, dashed, and leads to Research. A moon form not yet
+ * found names the twins that find it: the rule is plain (the blood twins of what its pale recipe takes).
+ */
 function Unknown({ id, toResearch }: { id: PotionId; toResearch: () => void }) {
   const def = POTIONS[id];
   return (
-    <div class="alc-row shut">
-      <span class="alc-cell alc-c-pot">
+    <div class={`alc-row shut ${def.pale ? 'alc-moon' : ''}`}>
+      <span class="alc-cell alc-c-pot" tabIndex={def.pale ? 0 : undefined} {...(def.pale ? tipProps(def.name, `The moon form of ${POTIONS[def.pale].name}, ${MOON_POTENCY}× as strong. Research ${matsOf(id).map((m) => MAT_NAME[m]).join(' and ')} to find it.`) : {})}>
         <Sprite name={ICON[id]} size={36} style={{ filter: 'brightness(0)', opacity: 0.5 }} />
-        <span class="alc-eff dim">Unknown {def.kind}</span>
+        <span class="alc-eff dim">{def.pale ? `Blood ${POTIONS[def.pale].short}` : `Unknown ${def.kind}`}</span>
       </span>
       <span class="alc-cell alc-c-takes">
         <span class="row upg-gap4">
-          {matsOf(id).map((m) => (
-            <span key={m} class="alc-chip dim">
-              ?
-            </span>
-          ))}
+          {matsOf(id).map((m) =>
+            def.pale ? (
+              <span key={m} class="alc-chip dim">
+                <MatIcon mat={m} size={18} />
+              </span>
+            ) : (
+              <span key={m} class="alc-chip dim">
+                ?
+              </span>
+            ),
+          )}
           <span class="dim fs16">{towerShort(def.tower)}</span>
         </span>
       </span>
@@ -489,47 +555,105 @@ function Researching({ c, icons }: { c: Character; icons?: boolean }) {
   );
 }
 
-const RESEARCH_TIP = `Pick up to ${RESEARCH_SLOTS} materials; a batch of ${RESEARCH_BATCH} of each is used up, or one of a rare, epic or legendary find. After ${minutes(researchSeconds(1))} each, every recipe made only of materials researched together is found; a chest find or a rare find teaches what it adds to a potion, an epic find a recipe of its own, a legendary find something that lasts. It goes on at the gate and while you are away.`;
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+const roman = (n: number) => ROMAN[n] ?? String(n);
 
-/** The Research tab: what is found and what is not, the materials to pick from, and the journal. */
+/**
+ * A material's research gauge: a segment a tier, the tiers done full, the next filling with its passes. Gold once
+ * researched in full.
+ */
+function Gauge({ c, m }: { c: Character; m: string }) {
+  const g = researchGauge(c, m);
+  return (
+    <span class={`alc-gauge ${g.tier >= g.top ? 'max' : ''}`} aria-hidden="true">
+      {Array.from({ length: g.top }, (_, i) => (
+        <span key={i} class="alc-seg">
+          <span class="alc-segin" style={{ transform: `scaleX(${i < g.tier ? 1 : i === g.tier && g.need ? g.into / g.need : 0})` }} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** What a material's research stands at, in words, for its tip. */
+function gaugeWords(c: Character, m: string): string {
+  const g = researchGauge(c, m);
+  const what = BOONS[m] ? 'its lasting gift' : FINDS[m]?.rarity === 'epic' ? 'the recipe it alone teaches' : isAddition(m) ? 'its addition' : 'the recipes made of it';
+  if (g.tier === 0) return `Research ${g.into}/${g.need} passes: a full first tier teaches ${what}.`;
+  if (g.top === 1) return 'Researched in full.';
+  const its = isAddition(m) ? 'its addition' : 'its potions';
+  const at = (t: number) => `+${pct(RESEARCH_TIER_POTENCY * (t - 1))}`;
+  const note = isAddition(m) ? '' : ' A recipe of two materials takes half of each one’s.';
+  if (g.tier >= g.top) return `Researched in full: tier ${roman(g.tier)}, ${its} ${at(g.tier)}.${note}`;
+  return `Tier ${roman(g.tier)} of ${roman(g.top)}${g.tier > 1 ? `, ${its} ${at(g.tier)}` : ''}. ${g.into}/${g.need} passes to tier ${roman(g.tier + 1)}: ${its} ${at(g.tier + 1)}.${note}`;
+}
+
+const RESEARCH_TIP = `Pick up to ${RESEARCH_SLOTS} materials; a batch of ${RESEARCH_BATCH} of each is used up, or one of a rare, epic or legendary find. Each research is one pass for every material in it, ${minutes(researchSeconds(1))} a material. Every material has a gauge of ${roman(3)} tiers that takes several passes to fill: once its first tier is full it teaches what it makes (a recipe once all its materials have a full first tier, an addition, a lasting gift), and each tier past the first makes those ${pct(RESEARCH_TIER_POTENCY)} stronger. It goes on at the gate and while you are away.`;
+
+/** The Research tab: what is found and what is not, the materials to pick from with their gauges, and the journal. */
 function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: string[]; setPicked: (p: string[]) => void; want: PotionId | null }) {
   const a = c.alchemy;
   const busy = !!a?.research;
-  const studied = a?.studied ?? [];
   const adds = knownAdditions(c);
-  const chosen = picked.filter((m) => (c.mats[m] ?? 0) >= batchOf(m));
+  const full = (m: string) => { const g = researchGauge(c, m); return g.tier >= g.top; };
+  const chosen = picked.filter((m) => (c.mats[m] ?? 0) >= batchOf(m) && !full(m));
   const why = researchProblem(c, chosen);
   const toggle = (m: string) => setPicked(picked.includes(m) ? picked.filter((x) => x !== m) : picked.length >= RESEARCH_SLOTS ? picked : [...picked, m]);
+  // A found recipe pressed picks its reagents that can go further and are held.
+  const pickRecipe = (id: PotionId) => setPicked(matsOf(id).filter((m) => !full(m) && (c.mats[m] ?? 0) >= batchOf(m)).slice(0, RESEARCH_SLOTS));
   const wantTower = want && !recipeOpen(c, want) ? POTIONS[want].tower : null;
   const rank = (m: string) => RARITIES.indexOf(rarityOf(m));
   const shown = RARITIES.filter((r) => researchMats().some((m) => rarityOf(m) === r));
+  const repeat = !!a?.repeat;
   return (
     <div class="alc-res">
       <div class="alc-col alc-col-found">
         <span class="upg-lbl">
-          Recipes <span class="soft">{`${knownRecipes(c).length}/${POTION_IDS.length}`}</span>
+          Recipes <span class="soft">{`${bookCount(c)}`}</span>
         </span>
         <div class="alc-scroll">
-          {POTION_IDS.map((id) =>
-            recipeOpen(c, id) ? (
-              <div key={id} class="alc-rec" style={ink(POTIONS[id].color)} tabIndex={0} {...tipProps(POTIONS[id].name, `Found. Made of ${matsOf(id).map((m) => MAT_NAME[m]).join(' and ')}.`)}>
-                <Sprite name={ICON[id]} size={30} />
-                <span class="alc-recname">{givesOf(c, id)}</span>
-                <span class="row upg-gap4">
-                  {matsOf(id).map((m) => (
-                    <MatIcon key={m} mat={m} size={20} />
-                  ))}
-                </span>
-              </div>
-            ) : (
+          {bookRecipes(c).map((id) => {
+            if (recipeOpen(c, id)) {
+              const bonus = researchBonus(c, id) - 1;
+              const further = matsOf(id).some((m) => !full(m));
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  class="alc-rec alc-recb"
+                  style={ink(POTIONS[id].color)}
+                  data-track="alchemy-research-recipe"
+                  disabled={busy || !further}
+                  onClick={() => pickRecipe(id)}
+                  {...tipProps(POTIONS[id].name, `Found. Made of ${matsOf(id).map((m) => `${MAT_NAME[m]} (tier ${roman(researchTier(c, m))})`).join(' and ')}.${bonus > 0 ? ` Research makes it ${pct(bonus)} stronger.` : ''} ${further ? 'Press to pick its materials for research.' : 'Its materials are researched in full.'}`)}
+                >
+                  <Sprite name={ICON[id]} size={30} />
+                  <span class="alc-recname">
+                    {givesOf(c, id)}
+                    {recipeDepth(c, id) > 0 && <small class="alc-recup">{`research +${pct(bonus)}`}</small>}
+                  </span>
+                  <span class="row upg-gap4">
+                    {matsOf(id).map((m) => (
+                      <span key={m} class="alc-recmat">
+                        <MatIcon mat={m} size={20} />
+                        <i class={full(m) ? 'max' : ''}>{roman(researchTier(c, m))}</i>
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              );
+            }
+            return (
               <div key={id} class={`alc-rec shut ${want === id ? 'want' : ''}`}>
                 <Sprite name={ICON[id]} size={30} style={{ filter: 'brightness(0)', opacity: 0.5 }} />
                 <span class="alc-recname dim">
-                  Unknown {POTIONS[id].kind}
+                  {POTIONS[id].pale ? `Blood ${POTIONS[POTIONS[id].pale!].short}` : `Unknown ${POTIONS[id].kind}`}
                   <small>{towerShort(POTIONS[id].tower)}</small>
                 </span>
                 <span class="row upg-gap4">
-                  {keyOf(id) ? (
+                  {POTIONS[id].pale ? (
+                    matsOf(id).map((m) => <MatIcon key={m} mat={m} size={20} />)
+                  ) : keyOf(id) ? (
                     <span class="alc-chip dim rar-epic" tabIndex={0} {...tipProps('Unknown recipe', `Taught by an epic find of ${TOWERS[POTIONS[id].tower]?.name}.`)}>
                       ?
                     </span>
@@ -542,16 +666,19 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
                   )}
                 </span>
               </div>
-            ),
-          )}
-          <span class="upg-lbl alc-sub" tabIndex={0} {...tipProps('Additions', `What only a tower’s chests hold, and a tower’s rare find, can be researched too. Once found it can go into any potion’s brews, ${ADD_COST} a brew, for a second effect.`)}>
-            Additions <span class="soft">{`${adds.length}/${ADDITION_IDS.length}`}</span>
+            );
+          })}
+          <span class="upg-lbl alc-sub" tabIndex={0} {...tipProps('Additions', `What only a tower’s chests hold, and a tower’s rare find, can be researched too. Once its first tier is full it can go into any potion’s brews, ${ADD_COST} a brew, for a second effect; each tier past the first makes that ${pct(RESEARCH_TIER_POTENCY)} stronger.`)}>
+            Additions <span class="soft">{`${adds.length}/${additionsShown(c).length}`}</span>
           </span>
-          {ADDITION_IDS.map((m) =>
+          {additionsShown(c).map((m) =>
             adds.includes(m) ? (
-              <div key={m} class={`alc-rec rar-${rarityOf(m)}`} tabIndex={0} {...tipProps(MAT_NAME[m], `Found. A potion brewed with it ${additionSays(m)}.`)}>
+              <div key={m} class={`alc-rec rar-${rarityOf(m)}`} tabIndex={0} {...tipProps(MAT_NAME[m], `Found. A potion brewed with it ${additionSays(m, c)}. ${gaugeWords(c, m)}`)}>
                 <MatIcon mat={m} size={26} />
-                <span class="alc-recname">{additionWords(m)}</span>
+                <span class="alc-recname">{additionWords(m, c)}</span>
+                <span class="alc-recmat">
+                  <i class={full(m) ? 'max' : ''}>{roman(researchTier(c, m))}</i>
+                </span>
               </div>
             ) : (
               <div key={m} class="alc-rec shut">
@@ -564,9 +691,9 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
             ),
           )}
           <span class="upg-lbl alc-sub" tabIndex={0} {...tipProps('Lasting', 'What researching a tower’s legendary find gives the alchemist for good.')}>
-            Lasting <span class="soft">{`${(a?.boons ?? []).length}/${BOON_IDS.length}`}</span>
+            Lasting <span class="soft">{`${(a?.boons ?? []).length}/${boonsShown(c).length}`}</span>
           </span>
-          {BOON_IDS.map((m) =>
+          {boonsShown(c).map((m) =>
             a?.boons?.includes(m) ? (
               <div key={m} class="alc-rec rar-legendary" tabIndex={0} {...tipProps(MAT_NAME[m], `Researched: ${boonWords(m)}, for good.`)}>
                 <MatIcon mat={m} size={26} />
@@ -596,8 +723,17 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
                 {RARITY_NAME[r]}
               </span>
             ))}
-            <span>
-              <i class="alc-tick">✓</i>researched
+            <span tabIndex={0} {...tipProps('Research tiers', RESEARCH_TIP)}>
+              <span class="alc-gauge alc-gauge-key" aria-hidden="true">
+                <span class="alc-seg">
+                  <span class="alc-segin" />
+                </span>
+                <span class="alc-seg">
+                  <span class="alc-segin" style={{ transform: 'scaleX(.5)' }} />
+                </span>
+                <span class="alc-seg" />
+              </span>
+              tiers
             </span>
             <span>
               <i class="alc-dot" />
@@ -606,7 +742,7 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
           </span>
         </div>
         <div class="alc-towers" role="group" aria-label="Materials to research">
-          {SET_ONE_ORDER.map((t) => (
+          {researchTowers(c).map((t) => (
             <div key={t} class={`alc-tw ${wantTower === t ? 'want' : ''}`}>
               <span class="alc-twname">{towerShort(t)}</span>
               <div class="alc-boxes">
@@ -616,9 +752,12 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
                   .map((m) => {
                     const held = c.mats[m] ?? 0;
                     const on = picked.includes(m);
-                    const done = studied.includes(m);
+                    const g = researchGauge(c, m);
+                    const never = !g.tier && !g.into;
+                    const done = g.tier >= g.top;
                     const batch = batchOf(m);
                     const find = FINDS[m];
+                    const going = a?.research?.mats.includes(m);
                     // A find never held keeps its place and its colour, and says nothing else of itself.
                     if (find && !findSeen(c, m))
                       return (
@@ -630,18 +769,19 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
                       <button
                         key={m}
                         type="button"
-                        class={`alc-mat rar-${rarityOf(m)} ${on ? 'on' : ''} ${done ? 'done' : 'new'}`}
+                        class={`alc-mat rar-${rarityOf(m)} ${on ? 'on' : ''} ${never ? 'new' : ''} ${done ? 'full' : ''} ${going ? 'going' : ''}`}
                         aria-pressed={on}
                         data-track="alchemy-research-mat"
-                        disabled={busy || (held < batch && !on)}
+                        disabled={busy || done || (held < batch && !on)}
                         onClick={() => toggle(m)}
-                        {...tipProps(MAT_NAME[m], `${RARITY_NAME[rarityOf(m)]}${find ? `, found now and then while climbing ${TOWERS[t]?.name}` : isAddition(m) ? ', only from chests' : ''}. ${done ? 'Researched before.' : 'Never researched.'} ${fmt(held)} held, ${batch > 1 ? `a batch is ${batch}` : 'research takes one'}.`)}
+                        {...tipProps(MAT_NAME[m], `${RARITY_NAME[rarityOf(m)]}${find ? `, found now and then while climbing ${TOWERS[t]?.name}` : isAddition(m) ? ', only from chests' : ''}. ${gaugeWords(c, m)} ${going ? 'Being researched now. ' : ''}${fmt(held)} held, ${batch > 1 ? `a batch is ${batch}` : 'research takes one'}.`)}
                       >
                         <span class="alc-matin">
                           <MatIcon mat={m} size={22} />
-                          <span class={held < batch ? 'alc-short' : ''}>{fmt(held)}</span>
+                          <span class={held < batch && !done ? 'alc-short' : ''}>{fmt(held)}</span>
                         </span>
-                        {done && <i class="alc-tick">✓</i>}
+                        {g.tier > 0 && <i class="alc-tier">{roman(g.tier)}</i>}
+                        <Gauge c={c} m={m} />
                       </button>
                     );
                   })}
@@ -655,13 +795,42 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
           ) : (
             <>
               <span class="row upg-gap4">
-                {Array.from({ length: RESEARCH_SLOTS }, (_, i) => (
-                  <span key={i} class="alc-pickslot">
-                    {picked[i] ? <MatIcon mat={picked[i]} size={24} /> : null}
-                  </span>
-                ))}
+                {Array.from({ length: RESEARCH_SLOTS }, (_, i) => {
+                  const m = picked[i];
+                  const g = m ? researchGauge(c, m) : null;
+                  const inner = (
+                    <>
+                      {m ? <MatIcon mat={m} size={24} /> : null}
+                      {g && g.need ? <small class={g.into + 1 >= g.need ? 'alc-next' : ''}>{`${g.into + 1}/${g.need}`}</small> : null}
+                    </>
+                  );
+                  // A pick is taken out with a press on its slot.
+                  return m ? (
+                    <button key={i} type="button" class="alc-pickslot set" data-track="alchemy-research-unpick" onClick={() => toggle(m)} {...tipProps(MAT_NAME[m], `This research is pass ${g && g.need ? `${g.into + 1} of ${g.need} towards tier ${roman(g.tier + 1)}` : ''}. Press to take it out.`)}>
+                      {inner}
+                    </button>
+                  ) : (
+                    <span key={i} class="alc-pickslot">
+                      {inner}
+                    </span>
+                  );
+                })}
               </span>
-              <span class="soft fs16">{chosen.length ? `${chosen.every((m) => batchOf(m) === RESEARCH_BATCH) ? `${RESEARCH_BATCH} of each · ` : ''}${minutes(researchSeconds(chosen.length))}` : `pick up to ${RESEARCH_SLOTS}`}</span>
+              {picked.length > 0 && (
+                <button type="button" class="upg-btn small alc-clear" data-track="alchemy-research-clear" aria-label="Clear the picks" onClick={() => setPicked([])} {...tipProps('Clear', 'Take every material out of the picks.')}>
+                  ✕
+                </button>
+              )}
+              <span class={`soft fs16 ${chosen.length ? '' : 'alc-gohint'}`}>
+                {chosen.length ? (
+                  <>
+                    {chosen.every((m) => batchOf(m) === RESEARCH_BATCH) && <span class="alc-each">{`${RESEARCH_BATCH} of each · `}</span>}
+                    {minutes(researchSeconds(chosen.length))}
+                  </>
+                ) : (
+                  `pick up to ${RESEARCH_SLOTS}`
+                )}
+              </span>
               <button
                 type="button"
                 class={`ml-auto upg-btn ${why ? 'off' : 'amber'}`}
@@ -670,16 +839,32 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
                   alchemyResearch(chosen);
                   setPicked([]);
                 })}
-                {...tipProps('Research', why ?? `Uses ${chosen.map((m) => `${batchOf(m)} ${MAT_NAME[m]}`).join(', ')} and takes ${minutes(researchSeconds(chosen.length))}. ${RESEARCH_TIP}`)}
+                {...tipProps('Research', why ?? `Uses ${chosen.map((m) => `${batchOf(m)} ${MAT_NAME[m]}`).join(', ')} and takes ${minutes(researchSeconds(chosen.length))}: one pass on each. ${RESEARCH_TIP}`)}
               >
                 Research
               </button>
             </>
           )}
+          <button
+            type="button"
+            class={`alc-sw ${repeat ? 'on' : ''}`}
+            style={ink(KNOW_INK)}
+            role="switch"
+            aria-checked={repeat}
+            aria-label="Repeat research"
+            data-track="alchemy-repeat"
+            onClick={() => alchemyRepeat(!repeat)}
+            {...tipProps('Repeat', repeat ? 'When a research ends, the same materials go in again, those you hold a batch of and that are not researched in full, while you watch and while you are away. Press to stop.' : 'When a research ends, put the same materials in again, as long as you hold a batch of each and they are not researched in full, while you watch and while you are away.')}
+          >
+            <i aria-hidden="true">
+              <b />
+            </i>
+            <span>Repeat</span>
+          </button>
         </div>
       </div>
       <div class="alc-col alc-col-log">
-        <span class="upg-lbl" tabIndex={0} {...tipProps('Journal', 'What each research studied and what it found, the newest first.')}>
+        <span class="upg-lbl" tabIndex={0} {...tipProps('Journal', 'What each research studied, the tiers it filled and what it found, the newest first.')}>
           Journal
         </span>
         <div class="alc-scroll">
@@ -692,6 +877,12 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
               </span>
               <span class="dim">▸</span>
               <span class="alc-logfound">
+                {Object.entries(e.up ?? {}).map(([m, t]) => (
+                  <span key={m} class="row upg-gap4 alc-logup">
+                    <MatIcon mat={m} size={18} />
+                    {`tier ${roman(t)}`}
+                  </span>
+                ))}
                 {e.found.map((id) => (
                   <span key={id} class="row upg-gap4" style={{ color: POTIONS[id as PotionId].color }}>
                     <Sprite name={ICON[id as PotionId]} size={22} />
@@ -700,10 +891,10 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
                 ))}
                 {e.adds.map((m) => (
                   <span key={m} class={`alc-logadd rar-${rarityOf(m)}`}>
-                    {BOONS[m] ? boonWords(m) : additionWords(m)}
+                    {BOONS[m] ? boonWords(m) : additionWords(m, c)}
                   </span>
                 ))}
-                {!e.found.length && !e.adds.length && <span class="dim">nothing</span>}
+                {!e.found.length && !e.adds.length && !e.up && <span class="dim">a pass</span>}
               </span>
             </div>
           ))}
@@ -738,7 +929,7 @@ export function AlchemyPage() {
           Potions
         </button>
         <button type="button" role="tab" aria-selected={tab === 'research'} data-track="alchemy-tab-research" onClick={() => toResearch(null)}>
-          Research <b>{`${known.length}/${POTION_IDS.length}`}</b>
+          Research <b>{bookCount(c)}</b>
           {tab !== 'research' && <Researching c={c} />}
         </button>
       </div>
@@ -765,7 +956,7 @@ export function AlchemyPage() {
               </span>
             </button>
             <div class="alc-head alc-h-shelf">
-              <span class="upg-lbl" tabIndex={0} {...tipProps('The shelf', `Potions brewed and not yet drunk. It keeps ${POTION_SHELF} of each, those brewing counted.`)}>
+              <span class="upg-lbl" tabIndex={0} {...tipProps('The shelf', `Potions brewed and not yet drunk. It keeps ${shelfMax(c)} of each, those brewing counted.`)}>
                 Shelf
               </span>
             </div>

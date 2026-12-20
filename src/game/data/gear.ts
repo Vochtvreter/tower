@@ -112,8 +112,8 @@ export function rarityOf(mat: string): Rarity {
 /**
  * The alchemist's finds (the owner's call, 2026-12-16: rarer drops made for the alchemist, so that the gear's rares
  * and boss drops keep their rates): a rare, an epic and a legendary one a first-set tower, found while climbing
- * there (`tickFinds` in `alchemy.ts`; how long a find takes is in `data/alchemy.ts` and never shown). They pay for
- * nothing in the gear and are no part of `TOWER_MATS`.
+ * there (`tickFinds` in `alchemy.ts`; how long a find takes is in `data/alchemy.ts` and never shown), and the same in
+ * each blood tower. They pay for nothing in the gear and are no part of `TOWER_MATS`.
  */
 export interface FindDef {
   tower: string;
@@ -125,6 +125,12 @@ export const FINDS: Record<string, FindDef> = {
   ambergris: { tower: 'beacon', rarity: 'rare' }, sirenscale: { tower: 'beacon', rarity: 'epic' }, abysspearl: { tower: 'beacon', rarity: 'legendary' },
   sunresin: { tower: 'ziggurat', rarity: 'rare' }, pharaohseal: { tower: 'ziggurat', rarity: 'epic' }, suntear: { tower: 'ziggurat', rarity: 'legendary' },
   stardust: { tower: 'needle', rarity: 'rare' }, voidheart: { tower: 'needle', rarity: 'epic' }, eclipseshard: { tower: 'needle', rarity: 'legendary' },
+  // The blood towers' own (the owner's ask, 2026-12-20; alchemy.md A27): a rare, an epic and a legendary each too.
+  weepash: { tower: 'bloodspire', rarity: 'rare' }, ruinbell: { tower: 'bloodspire', rarity: 'epic' }, redflame: { tower: 'bloodspire', rarity: 'legendary' },
+  thornvenom: { tower: 'bloodfangs', rarity: 'rare' }, broodeye: { tower: 'bloodfangs', rarity: 'epic' }, bloodmaw: { tower: 'bloodfangs', rarity: 'legendary' },
+  redamber: { tower: 'bloodbeacon', rarity: 'rare' }, drownedcrown: { tower: 'bloodbeacon', rarity: 'epic' }, tideheart: { tower: 'bloodbeacon', rarity: 'legendary' },
+  blackresin: { tower: 'bloodziggurat', rarity: 'rare' }, eclipsemask: { tower: 'bloodziggurat', rarity: 'epic' }, deadsun: { tower: 'bloodziggurat', rarity: 'legendary' },
+  reddust: { tower: 'bloodneedle', rarity: 'rare' }, moonheart: { tower: 'bloodneedle', rarity: 'epic' }, lastlight: { tower: 'bloodneedle', rarity: 'legendary' },
 };
 export const FIND_IDS = Object.keys(FINDS);
 
@@ -132,6 +138,9 @@ export const MAT_NAME: Record<string, string> = {
   gravedust: 'Grave Dust', bellheart: 'Bell Heart', firstflame: 'First Flame', kingvenom: 'King’s Venom', queenegg: 'Queen’s Egg', worldfang: 'World Fang',
   ambergris: 'Ambergris', sirenscale: 'Siren Scale', abysspearl: 'Abyssal Pearl', sunresin: 'Sun Resin', pharaohseal: 'Pharaoh’s Seal', suntear: 'Tear of the Sun',
   stardust: 'Stardust', voidheart: 'Void Heart', eclipseshard: 'Eclipse Shard',
+  weepash: 'Weeping Ash', ruinbell: 'Bell of Ruin', redflame: 'Red Flame', thornvenom: 'Thorn Venom', broodeye: 'Brood Eye', bloodmaw: 'Blood Maw',
+  redamber: 'Red Amber', drownedcrown: 'Drowned Crown', tideheart: 'Heart of the Tide', blackresin: 'Black Resin', eclipsemask: 'Eclipse Mask', deadsun: 'Dead Sun',
+  reddust: 'Red Stardust', moonheart: 'Moon Heart', lastlight: 'Last Light',
   iron: 'Iron', hide: 'Hide', gel: 'Gloom Gel', wick: 'Ghost Wick', lantern: 'Wraith Lantern', glyph: 'Bell Glyph',
   fang: 'Fang', granite: 'Granite Chip', sinew: 'Sinew', heartstone: 'Heartstone', broodsilk: 'Brood Silk',
   pearl: 'Pearl', shell: 'Shell', stormgel: 'Storm Gel', locket: 'Drowned Locket', lens: 'Beacon Lens',

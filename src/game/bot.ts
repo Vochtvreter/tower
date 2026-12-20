@@ -7,7 +7,7 @@
  */
 
 import { BLOOD_SUMMIT, CLASS_SKILLS, FINAL_PHASES, GEAR_LINES, PERKS, PERK_IDS, SKILLS, SUMMIT, TOWERS, TOWER_ORDER, SET_ONE_ORDER, alterationsOf, trainCost, xpToNext } from './data';
-import type { PactId, PerkId, SkillId } from './data';
+import type { PactId, PerkId, PotionId, SkillId } from './data';
 import { POTIONS, POTION_IDS, RESEARCH_BATCH } from './data';
 import {
   activateWarp,
@@ -52,6 +52,9 @@ import {
   alchemyOpen,
   discoveries,
   research,
+  researchTier,
+  passesTo,
+  passesOf,
   brew,
   brewCost,
   brewProblem,
@@ -390,8 +393,8 @@ export function manage(g: Game, pact = true) {
   }
 }
 
-/** The recipes the bot researches and brews: those that fight (`brewSpare`). */
-const BOT_BREWS = POTION_IDS.filter((id) => !['drops', 'gold', 'xp'].includes(POTIONS[id].gives));
+/** The recipes the bot researches and brews: those that fight (`brewSpare`), pale only (set two's pins count no moon form). */
+const BOT_BREWS = POTION_IDS.filter((id) => !POTIONS[id].pale && !['drops', 'gold', 'xp'].includes(POTIONS[id].gives));
 /** Potions the bot keeps on the shelf of each recipe, those brewing counted, before it stops brewing it. */
 const BOT_SHELF = 4;
 /** The share of its gold the bot spends on knowledge at the cap. */
@@ -422,8 +425,13 @@ function brewSpare(c: Character) {
   // them (with them the Hunter's all-speed split beat an even one, splits.test.ts).
   if (!c.alchemy?.research) {
     const known = c.alchemy?.known ?? [];
-    const next = BOT_BREWS.find((id) => discoveries(known, Object.keys(POTIONS[id].mats)).includes(id) && Object.keys(POTIONS[id].mats).every((m) => spare(m) >= RESEARCH_BATCH));
-    if (next) research(c, Object.keys(POTIONS[next].mats));
+    // A recipe is taught once each reagent's first tier is full: the bot researches those of a recipe it lacks that
+    // are not there yet, a pass at a time, and goes no further (the tiers past the first are a player's choice).
+    // It puts in every pass the first tier still takes at once, as a player with Repeat on does.
+    const lacking = (id: PotionId) => Object.keys(POTIONS[id].mats).filter((m) => researchTier(c, m) < 1);
+    const left = (id: PotionId) => Math.max(...lacking(id).map((m) => passesTo(m, 1) - passesOf(c, m)));
+    const next = BOT_BREWS.find((id) => discoveries(known, Object.keys(POTIONS[id].mats)).includes(id) && lacking(id).every((m) => spare(m) >= RESEARCH_BATCH * left(id)));
+    if (next) research(c, lacking(next).filter((m) => passesTo(m, 1) - passesOf(c, m) === left(next)), left(next));
   }
   for (const id of BOT_BREWS) {
     const cost = brewCost(id);

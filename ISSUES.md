@@ -6,18 +6,26 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
-## Pacing without the old pay in other towers' materials (2026-12-20)
+## Set two is off the pacing function (2026-12-20)
 
-The merchant is not part of the pacing (the owner's call); the bot does not trade. Set one's bands after the first
-take 70% of what a climb gathers (`BAND_SHARE_LATER`, was 90%) and the Spellwright's Needle band 15% less gold.
-`npm run pacing` (project files, `merchant-tab/`): every set-one pin holds (totals +0.9%, -2.7%, -3.3%) and every set
-two total holds, but four pins break. The Hunt runs slow: Knight +13.4%, Spellwright +23.5% and Hunter +15.4% (main
-on other seeds is about +16% for the Spellwright). Two single blood towers: the Spellwright's Blood Spire +80% and
-the Hunter's Blood Ziggurat +32%, with both sets' totals inside. Cause of the Hunt's slowness (`scripts/hunt.cjs`,
-Spellwright seed 1): she clears the Needle at level 29 (main 32), with gear carrying more and levels less, and her
-Hunt then clears each hunt later. Tried and dropped: dearer bands with less gold (0.8, levels fell further) and a
-dearer Needle band (0.95, the same). `npm run balance` fails one rule, the Knight's Needle wall at 40% on its line
-(main passes); 15% less gold for that band did not move it.
+`npm run pacing` holds the game against the pacing function (`docs/specs/pacing-function.md`). On main 5372d10
+(24 seeds through set one, 4 hunts, 6 climbs of set two from each win) set one and the hunt are on the curve for
+all three classes; set two has 11 known misses, kept in `scripts/pacing/known.json` (a change may move them towards
+the curve, never away). Medians against the targets:
+
+- The classes are far apart: set two takes the Knight 103 game hours, the Spellwright 85 and the Demon Hunter 69
+  (target 84, band ±15%; the Hunter misses, the Knight is unsure).
+- The Blood Spire is 10.3 hours for the Knight and 4.4 for the Hunter (target 7, ±25%), and the Knight's Blood
+  Fangs is no longer than his Blood Spire (0.99x; target 1.45x, at least 1.20x).
+- The Knight's Blood Beacon is a wall: 21.3 hours (target 14.7), 2.3x his Blood Fangs.
+- The Hunter's Blood Ziggurat is shorter than his Blood Beacon: 13.1 hours (target 21.3), 0.90x.
+- Levels come late and then all at once: the Spellwright and the Hunter gain 2 levels in the Blood Spire (37,
+  target 40) and the Spellwright is at 46 after the Blood Beacon (target 50), while the Knight reaches the moon's cap
+  of 60 at the Blood Ziggurat's clear, a tower early (see also the level cap at the Blood Needle's door).
+- Unsure (outside the band, within luck): the Spellwright's Beacon is 2.23x her Fangs (band to 2.12x) and her
+  typical wait there 6.2 minutes (line 6.15).
+
+Played figures and the full table: project files, `pacing-function/`.
 
 ## The UI sweep: what was seen and left (2026-12-17)
 
@@ -216,6 +224,16 @@ own).
   the game holding 60 to 266 of each chest find; a brew takes one).
 - The blood towers' chest finds (the twins) are not additions and cannot
   be researched.
+- Moon forms (alchemy.md A26) are sized by a first guess (`MOON_POTENCY`
+  1.5, `STEEP_SHARE` 0.35, `STEEP_TIME` 0.25) and not measured in a climb.
+  The bot brews none, so set two's pins and the economy figures count
+  neither the forms nor the blood twins they take beside gear bands VI to X:
+  watch whether brewing them starves a band. Their bottles are the pale
+  bottle recoloured, no art of their own.
+- The blood towers' finds (alchemy.md A27) are sized by a first guess and
+  not measured in a climb; like the first set's they come only in the live
+  game, so no pin counts them. Their icons are the material shapes
+  recoloured, the five blood recipes' bottles the epic bottle recoloured.
 - The Research tab's journal starts empty on a save from before it; the
   materials of known recipes are counted as researched, others studied
   before then are not known.
