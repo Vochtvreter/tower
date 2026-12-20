@@ -397,6 +397,11 @@ export function backAtGate() {
  * away (R2 ux T2: a hundred climbs away left the chart empty). Each is numbered on from the save's count.
  */
 export function recordAway(pay: AbsencePay) {
+  // A farming plan's absence is paid in legs, each in its own tower.
+  if (pay.legs) {
+    for (const leg of pay.legs) recordAway(leg);
+    return;
+  }
   const c = hero(game);
   const top = totalRooms(pay.towerId);
   let best = pay.reached;

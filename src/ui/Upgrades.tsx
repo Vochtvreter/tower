@@ -50,6 +50,7 @@ import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastForBuild } from '../forecasting';
 import { DOCK_NAME, tabOfPage, act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, levelGains, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
+import { PlanGlyph, PlanPage } from './UpgradesPlan';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
 import { goldTipProps } from './goldTip';
@@ -298,6 +299,15 @@ function Body({ u }: { u: UpgradesView }) {
             {perksReady(game) > 0 && <span class="sr">{perksReady(game) === 1 ? '1 perk ready' : `${perksReady(game)} perks ready`}</span>}
           </button>
         )}
+        {/* The plan comes with the first clear, as the alchemist does: before it there is one tower to farm. Last in Camp, after the owner's order. */}
+        {camp && alchemyOpen(c) && (
+          <button type="button" class={`upg-navbtn ${u.page === 'plan' ? 'on' : ''}`} aria-current={u.page === 'plan' ? 'page' : undefined} data-track="nav-plan" onClick={() => viewUpgrades((v) => (v.page = 'plan'))}>
+            <span class="upg-ico">
+              <PlanGlyph size={30} />
+            </span>
+            <b class="upg-navname">Plan</b>
+          </button>
+        )}
         <div class="upg-well upg-fc" {...tipProps('Next climb · forecast', 'Where your next climb is likely to end, the average of many simulated climbs, and how far deeper (or shallower) it reaches since your last change, as the panel shows it. It moves with every upgrade you buy here; ≈ means the change is smaller than luck could make it.')}>
           <span class="upg-lbl soft">Next climb · forecast</span>
           <Corner start={start} />
@@ -335,6 +345,7 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'hunt' && !huntShown(c) && <CharacterPage u={u} />}
         {u.page === 'pentagram' && <PentagramPage u={u} />}
         {u.page === 'alchemy' && <AlchemyPage />}
+        {u.page === 'plan' && <PlanPage />}
       </main>
     </>
   );

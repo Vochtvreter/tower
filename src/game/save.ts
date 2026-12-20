@@ -1,6 +1,6 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, isSummit, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER, canResumeRoom, TROPHIES, WARP_GAIN, WARP_MAX, WARP_START, xpWorth } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, isSummit, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER, canResumeRoom, TROPHIES, PLAN_FREE_STEPS, PLAN_GOLD, PLAN_MAX_STEPS, PLAN_XP, WARP_GAIN, WARP_MAX, WARP_START, xpWorth } from './data';
 import type {
   Character,
   ClassId,
@@ -9,6 +9,7 @@ import type {
   Deeds,
   Game,
   Piece,
+  Plan,
   Save,
   TowerProgress,
   PointId,
@@ -17,7 +18,7 @@ import type {
 import { PIECES, POINT_IDS } from './types';
 import { skillPointsSpent, tidySkills } from './skills';
 import { newCharacter, newRift, riftSeed, unspentPoints, levelCap, moonRisen } from './character';
-import { bandStart, maxRank } from './gear';
+import { bandStart, maxRank, towerGives } from './gear';
 import { GOLD, trophyOf } from './rift';
 import { givePenta, repairPenta } from './pentagram';
 import { repairAlchemy } from './alchemy';
@@ -232,9 +233,26 @@ function repairProgress(c: Character) {
   if (typeof c.newClear !== 'string' || !c.towers[c.newClear]?.cleared) delete c.newClear;
   repairAlchemy(c);
   repairDeeds(c);
+  repairPlan(c);
   if (c.climbed !== undefined && !(typeof c.climbed === 'number' && Number.isFinite(c.climbed) && c.climbed >= 0)) delete c.climbed;
   // Nor does the clear under the summit wait to be seen once the summit has fallen: it said the summit waits.
   if (moonRisen(c) && c.newClear === SUMMIT.requires) delete c.newClear;
+}
+
+/** A farming plan as saved, put right: steps of towers or things that no longer exist go, counts stay sane. */
+function repairPlan(c: Character) {
+  const p = c.plan as Plan | undefined;
+  if (p === undefined) return;
+  if (!isObject(p)) {
+    delete c.plan;
+    return;
+  }
+  const slots = Math.min(PLAN_MAX_STEPS, Math.max(PLAN_FREE_STEPS, Math.round(Number(p.slots)) || PLAN_FREE_STEPS));
+  const steps = (Array.isArray(p.steps) ? p.steps : [])
+    .filter((s) => isObject(s) && typeof s.what === 'string' && typeof s.tower === 'string' && Number(s.n) >= 1 && (s.what === PLAN_GOLD || s.what === PLAN_XP || towerGives(s.tower).includes(s.what)) && towerGives(s.tower).length > 0)
+    .slice(0, slots)
+    .map((s) => ({ id: Math.max(1, Math.round(Number(s.id)) || 1), what: s.what, n: Math.round(Number(s.n)), got: Math.max(0, Math.min(Math.round(Number(s.n)), Number(s.got) || 0)), tower: s.tower }));
+  c.plan = { steps, slots, on: p.on !== false, next: Math.max(Math.round(Number(p.next)) || 1, ...steps.map((s) => s.id + 1)), ...(Number(p.finished) > 0 ? { finished: Math.round(Number(p.finished)) } : {}) };
 }
 
 /** A climber's deeds as saved, put right: every counter a number, and a first clear only of a stage it has cleared. */

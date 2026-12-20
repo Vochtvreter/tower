@@ -33,7 +33,7 @@ export type WakeStep = 'asleep' | 'drawn' | 'shown' | 'stale' | 'redrawn';
 export type ProgressMetric = 'floor' | 'gold' | 'xp';
 
 /** The pages of the Upgrades window, and the gear page's tabs. */
-export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt' | 'pentagram' | 'alchemy';
+export type UpgradesPage = 'char' | 'skills' | 'gear' | 'rift' | 'hunt' | 'pentagram' | 'alchemy' | 'plan';
 /** The Codex's pages, and the window while it is open: the tower, monster and floor the Bestiary shows, the stat the Handbook explains. */
 export type CodexTab = 'bestiary' | 'handbook' | 'towers' | 'materials';
 export interface CodexView {

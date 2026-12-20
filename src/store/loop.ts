@@ -6,8 +6,8 @@
  * player (time away, `away.ts`) and saves on leaving.
  */
 
-import { alchemyBusy, alchemyMade, firstBossFight, hero, idleAtGate, isAttempt, restRift, settleSpeed, spendWarp, statsAt, step, tickAlchemy, touchGate } from '../game/sim';
-import { TOWERS } from '../game/data';
+import { alchemyBusy, alchemyMade, firstBossFight, hero, idleAtGate, isAttempt, planStep, restRift, settleSpeed, spendWarp, statsAt, step, tickAlchemy, touchGate } from '../game/sim';
+import { MAT_NAME, PLAN_GOLD, PLAN_XP, TOWERS } from '../game/data';
 import type { Run } from '../game/types';
 import { initAudio } from '../audio';
 import { drawnFrame, holdPreactWork, runEffects } from '../drawnFrame';
@@ -27,6 +27,9 @@ import { checkTip, toast, watchTouches } from './tips';
 import { stepMarks, stepVision, watchFinds, watchStones } from './upgrades';
 import { startUsageWatch, watchUsage } from './usage';
 import { MAX_AWAY, startAwayWatch, watchAway, watching } from './away';
+
+/** A plan step's thing in words. */
+const planWhat = (what: string) => (what === PLAN_GOLD ? 'gold' : what === PLAN_XP ? 'experience' : MAT_NAME[what] ?? what);
 
 /** A climb on its way out of its tower's first clear (not an attempt on the final boss). */
 function firstClear(run: Run): boolean {
@@ -148,6 +151,7 @@ function advance() {
   let changed = false;
   // What the alchemist finishes in these steps shows on the held pages too.
   const made = alchemyMade(hero(game));
+  const planDone = hero(game).plan?.finished ?? 0;
   while (acc >= DT && game.run) {
     if (budgeted && (++steps & 31) === 0 && performance.now() - now > CATCH_UP_BUDGET_MS) break;
     const dt = acc > CATCH_UP_AFTER ? CATCH_UP_DT : DT;
@@ -189,13 +193,21 @@ function advance() {
       // A climber who moves on has set off in the next tower (`onwardTower`): say so, since nobody pressed anything.
       if (before === 'gate' && game.run.towerId !== towerBefore) {
         ui.confirmTravel = null;
-        toast(`Moving on to ${TOWERS[game.run.towerId].name}.`, 'good', 5000);
+        const planned = planStep(hero(game));
+        toast(planned?.tower === game.run.towerId ? `Plan: farming ${planWhat(planned.what)} in ${TOWERS[game.run.towerId].name}.` : `Moving on to ${TOWERS[game.run.towerId].name}.`, 'good', 5000);
         saveNow();
         notify();
       }
     }
   }
   if (game.save.classId && alchemyMade(hero(game)) !== made) notifySoon();
+  // A step of the farming plan done: say so, and what comes next.
+  const plan = game.save.classId ? hero(game).plan : undefined;
+  if (plan && (plan.finished ?? 0) > planDone && plan.last) {
+    const next = plan.steps[0];
+    toast(`Plan: ${plan.last.n.toLocaleString('en-US')} ${planWhat(plan.last.what)} gathered.${next ? ` Next: ${planWhat(next.what)}.` : ' The plan is done.'}`, 'good', 6000);
+    notify();
+  }
   sinceSave += elapsed;
   if (sinceSave > 5) {
     sinceSave = 0;
