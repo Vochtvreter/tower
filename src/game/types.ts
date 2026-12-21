@@ -44,6 +44,28 @@ export type EffectId = keyof Effects;
 
 export type GearStats = Partial<Record<BonusStat, number>>;
 
+/** One step of a farming plan: gather `n` of `what` (a material, or 'gold' or 'xp') in `tower`; `got` so far. */
+export interface PlanStep {
+  id: number;
+  what: string;
+  n: number;
+  got: number;
+  tower: string;
+}
+/** A climber's farming plan (docs/specs/plan.md): the steps left, in order, and the slots it has. */
+export interface Plan {
+  steps: PlanStep[];
+  /** Steps the plan can hold: the free ones and those bought with experience. */
+  slots: number;
+  /** Followed: the climbs go where the first step needs them, and the steps are counted. */
+  on: boolean;
+  /** The next step's id. */
+  next: number;
+  /** The steps finished so far, counted, and the last of them, for the toast that says so. */
+  finished?: number;
+  last?: { what: string; n: number; tower: string };
+}
+
 export interface Character {
   classId: ClassId;
   name: string;
@@ -98,6 +120,8 @@ export interface Character {
    * the tower that clear opened (`onwardTower` in `run.ts`). Unset, it farms the tower it stands at.
    */
   onward?: boolean;
+  /** The farming plan (docs/specs/plan.md): steps of what to farm and how many, worked through in order (`plan.ts`). Missing until first used. */
+  plan?: Plan;
   /** The Pentagram (docs/specs/blood-moon.md, B16): given when the Blood Moon rises, kept for good (`pentagram.ts`). */
   penta?: Penta;
   /** The alchemist (docs/specs/alchemy.md): knowledge, the potions on the shelf and those working. Missing until first used. */

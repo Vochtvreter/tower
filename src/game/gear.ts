@@ -40,6 +40,7 @@ import {
   TOWER_SETS,
   trainCost,
   tuningChanges,
+  isSummit,
 } from './data';
 import type { EnemyType, LineDef, MatKind } from './data';
 import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats, Piece, Run } from './types';
@@ -694,6 +695,24 @@ export function dropsOf(towerId: string, type: string): [common?: string, rare?:
   const [common, rare] = DROPS[type as EnemyType] ?? [];
   if (!TOWERS[towerId]?.moon) return [common, rare];
   return [common && TWINS[common], rare && TWINS[rare]];
+}
+
+/**
+ * Every material a tower gives: what its monsters carry there (`dropsOf`: commons, rares, the boss's drop) and what
+ * only its chests hold, in the gear's order: commons, chest, rare, boss. What a farming plan can ask of it.
+ */
+export function towerGives(towerId: string): string[] {
+  const tower = TOWERS[towerId];
+  if (!tower || isSummit(towerId)) return [];
+  const mats = TOWER_MATS[towerId] ?? {};
+  const out = new Set<string>();
+  for (const type of new Set([...tower.pools.flatMap((p) => p.types), tower.boss])) for (const m of dropsOf(towerId, type)) if (m) out.add(m);
+  if (mats.chest) out.add(mats.chest);
+  const order = (m: string) => {
+    const kind = Object.entries(mats).find(([, v]) => v === m)?.[0];
+    return kind === 'boss' ? 4 : kind === 'rare' ? 3 : kind === 'chest' ? 2 : kind ? 0 : 1;
+  };
+  return [...out].sort((a, b) => order(a) - order(b));
 }
 
 /**

@@ -15,6 +15,7 @@ import { chestWords, openChest } from './chest';
 import { earnRate } from './away';
 import { alchemyBusy, tickAlchemy, tickFinds, tickPotions } from './alchemy';
 import { tickMerchant } from './merchant';
+import { countPlan, heldOf, planStep, planTower } from './plan';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, enterTower, onwardTower, seeClear, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
 import { echoBlow, enemyHits, heroDeals, lastRites, moonOnClimber, openWound, paceOf, sealCloses, sweep, stepPack, tickBleed, tickEnemy, tickPact, tickPoison, unholy, wearOff } from './combat';
 import { fireSkills, landEchoes } from './moves';
@@ -35,6 +36,7 @@ export { rand } from './random';
 export * from './save';
 export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, payAt, floorReward, ruleOf, attemptFinal, finalOpen, summitNow, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, setOnward, onwardTower, wardTop } from './run';
 export { seaMends } from './combat';
+export { addStep, addStepProblem, countPlan, heldOf, moveStep, planOf, planSlots, planStep, planTargets, planTower, removeStep, setPlanOn, setStepCount, slotPrice, unlockProblem, unlockStep } from './plan';
 export { levelUp, chooseClass, classProblem, newClassWaiting, seeClasses, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
 export * from './upgrades';
 
@@ -155,6 +157,14 @@ function stepFight(g: Game, run: Run, dt: number) {
 
 /** Advance the simulation by dt seconds (use small fixed steps). */
 export function step(g: Game, dt: number) {
+  // The farming plan counts what its first step gains in the step (`countPlan`): the climb only ever adds to it.
+  const planned = g.away !== undefined && g.save.classId ? planStep(hero(g)) : null;
+  const before = planned ? heldOf(hero(g), planned.what) : 0;
+  stepClimb(g, dt);
+  if (planned) countPlan(hero(g), planned.what, before);
+}
+
+function stepClimb(g: Game, dt: number) {
   const run = g.run;
   if (!run) return;
 
@@ -167,8 +177,10 @@ export function step(g: Game, dt: number) {
     if (!idleAtGate(g)) {
       run.timer -= dt;
       if (run.timer <= 0) {
-        // A climber who moves on sets off in the tower this one's clear opened; moving on answers the clear's card.
-        const next = onwardTower(g);
+        // The plan sends the climb where its first step farms (and holds a climber who would move on); without one, a
+        // climber who moves on sets off in the tower this one's clear opened. Either answers the clear's card.
+        const planned = planTower(g);
+        const next = planned === undefined ? onwardTower(g) : planned === run.towerId ? null : planned;
         if (next) {
           seeClear(g);
           enterTower(g, next);

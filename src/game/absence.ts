@@ -9,7 +9,8 @@
 import { TOWERS, isSummit } from './data';
 import type { Tally } from './forecast';
 import type { Character, Game, Save } from './types';
-import { climbedBefore } from './run';
+import { climbedBefore, enterTower } from './run';
+import { countPlan, heldOf, planStep } from './plan';
 import { merge, placeAt, simulate } from './forecast';
 import { bonusesAway, deedsOf, dropsOf, potionPowers, stills, alchemyBusy, tickAlchemy, tickFinds, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, tickMerchant, totalRooms, towerOpen } from './sim';
 
@@ -48,6 +49,8 @@ export interface AbsencePay {
   played: { depth: number; xp: number; gold: number; seconds: number }[];
   /** The tower they climbed. */
   towerId: string;
+  /** A farming plan's legs, each in its own tower, when the absence followed one (`payPlanned`); the rest sums them. */
+  legs?: AbsencePay[];
 }
 
 /** A whole number from a share of one: the part is a chance of one more. */
@@ -82,12 +85,68 @@ function binomial(g: Game, n: number, p: number): number {
  * Null when no climber was climbing (none chosen, or one that never set out).
  */
 export function payAbsence(g: Game, from: number, to: number): AbsencePay | null {
-  const pay = payClimbs(g, from, to);
+  const pay = g.save.classId && planStep(hero(g)) ? payPlanned(g, from, to) : payClimbs(g, from, to);
   // Work at the gate continues even before the first climb.
   if (!pay && g.save.classId && to > from && alchemyBusy(hero(g))) tickAlchemy(hero(g), to - from);
   // The merchant's time ran too: back after any absence, with one new stall.
   if (g.save.classId && to > from) tickMerchant(hero(g), to - from);
   return pay;
+}
+
+/** The steps of a plan an absence can work through: at most one a slot, and a leg each. */
+const PLAN_LEGS_MAX = 12;
+/** A leg is never shorter than this, so a step nearly done does not cost a sample for a few seconds. */
+const PLAN_LEG_MIN = 60;
+
+/**
+ * An absence while a farming plan is followed (docs/specs/plan.md): the climber farms where the first step asks, and
+ * when the step would be done part way, the stretch is split there and the rest goes to the next step, in its tower.
+ * Where a step ends is found on a copy (the stretch played whole, its gain of the step's thing measured), so the real
+ * legs are paid once each, by the same rule as any absence. Paid as one: the legs are kept for the climb history.
+ */
+function payPlanned(g: Game, from: number, to: number): AbsencePay | null {
+  const legs: AbsencePay[] = [];
+  let at = from;
+  for (let i = 0; i < PLAN_LEGS_MAX && at < to; i++) {
+    const c = hero(g);
+    const step = planStep(c);
+    if (!step) {
+      const pay = payClimbs(g, at, to);
+      if (pay) legs.push(pay);
+      break;
+    }
+    // The climber goes where the step farms, unless it waits on a summit's fight.
+    const here = g.run?.towerId ?? c.towerId;
+    if (step.tower !== here && !isSummit(here) && towerOpen(g, step.tower)) enterTower(g, step.tower);
+    const need = step.n - step.got;
+    const trial: Game = { ...g, save: structuredClone(g.save), run: structuredClone(g.run) };
+    const had = heldOf(hero(trial), step.what);
+    if (!payClimbs(trial, at, to)) break;
+    const gain = heldOf(hero(trial), step.what) - had;
+    const end = gain > need ? Math.min(to, at + Math.max(PLAN_LEG_MIN, ((to - at) * need) / gain)) : to;
+    const before = heldOf(c, step.what);
+    const pay = payClimbs(g, at, end);
+    if (!pay) break;
+    legs.push(pay);
+    countPlan(hero(g), step.what, before);
+    at = end;
+  }
+  if (!legs.length) return null;
+  if (legs.length === 1) return legs[0];
+  const out: AbsencePay = { ...legs[legs.length - 1], earning: 0, xp: 0, gold: 0, mats: {}, trophies: {}, climbs: 0, played: [], legs };
+  for (const leg of legs) {
+    out.earning += leg.earning;
+    out.xp += leg.xp;
+    out.gold += leg.gold;
+    out.climbs += leg.climbs;
+    out.played.push(...leg.played);
+    for (const [m, n] of Object.entries(leg.mats)) out.mats[m] = (out.mats[m] ?? 0) + n;
+    for (const [t, n] of Object.entries(leg.trophies)) out.trophies[t] = (out.trophies[t] ?? 0) + n;
+    for (const k of ['potions', 'chisels', 'stones', 'ground'] as const) if (leg[k]) out[k] = (out[k] ?? 0) + leg[k]!;
+    if (leg.reached !== undefined) out.reached = Math.max(out.reached ?? 0, leg.reached);
+    if (leg.cleared) out.cleared = true;
+  }
+  return out;
 }
 
 function payClimbs(g: Game, from: number, to: number): AbsencePay | null {

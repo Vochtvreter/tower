@@ -82,3 +82,6 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
   few upgrades in order, each weighed with the ones before it bought and
   paid, so it can be followed without meditating after every buy, and a
   tree of the top few options side by side. Its mockups are linked there.
+- [plan.md](plan.md): the farming plan in Camp, a list of "farm this many of
+  that" steps the climber works through, live and away; more steps cost
+  experience.

@@ -2214,6 +2214,60 @@ button.hunt-go:hover i { opacity: 1; }
 .btn.boss-waits { position: relative; border-color: #b0447e; }
 .boss-dot { position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; background: #ff5f9a; box-shadow: 0 0 0 2px #1a1426; }
 
+/* ---- the farming plan (ui/UpgradesPlan.tsx, docs/specs/plan.md): step cards beside "Add a step" ---- */
+.pl { --r-common: #8a8a98; --r-uncommon: #cfd6e4; --r-rare: #f0b040; --r-epic: #b07ef0; --r-legendary: #e0453a; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.pl-glyph { image-rendering: pixelated; flex: none; }
+.pl-xp { display: inline-block; width: 18px; height: 18px; background: var(--green); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); flex: none; }
+.pl-head { display: flex; align-items: center; gap: 14px; padding: 10px 14px; background: linear-gradient(90deg, #2a1f10, #171430 70%); border: 2px solid #5a4a20; flex: none; }
+.pl-say { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.pl-say .soft { font-size: 18px; }
+.pl-run { display: inline-flex; align-items: center; gap: 8px; padding: 6px 4px; background: none; border: 0; font-family: var(--pix); font-size: 10px; letter-spacing: 2px; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.pl-knob { width: 40px; height: 20px; border: 2px solid #262248; background: var(--night); position: relative; }
+.pl-knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; background: #8f89b3; }
+.pl-run.on { color: var(--green); }
+.pl-run.on .pl-knob { border-color: #2f5a2a; }
+.pl-run.on .pl-knob::after { left: auto; right: 2px; background: var(--green); }
+.pl-num { flex: none; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 12px; color: var(--muted); border: 2px solid var(--line); background: var(--night); }
+.pl-name { color: var(--r, var(--text)); }
+.pl .rar-common .pl-name, .pl .rar-common .pl-mname { color: var(--text); }
+.pl-bar { flex: 1; height: 10px; background: var(--night); border: 2px solid #262248; position: relative; overflow: hidden; }
+.pl-bar > i { position: absolute; inset: 0; background: var(--r, var(--amber)); transform-origin: left; will-change: transform; }
+.pl .rar-common .pl-bar > i { background: var(--amber); }
+.pl-count { font-size: 16px; color: var(--soft); white-space: nowrap; min-width: 60px; text-align: right; }
+.pl .ar { text-align: right; }
+.pl-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pl-steps { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
+.pl-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.pl-step { gap: 8px; padding: 10px 12px; }
+.pl-step.now { border-color: var(--amber); box-shadow: inset 4px 0 0 var(--amber); }
+.pl-top { align-items: center; }
+.pl-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; font-size: 19px; }
+.pl-amt { display: inline-flex; align-items: center; gap: 2px; }
+.pl-nudge { width: 20px; height: 20px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.pl-nudge:hover:not(:disabled) { color: var(--amber); }
+.pl-nudge:disabled { opacity: .3; cursor: default; }
+.pl-tools { display: inline-flex; gap: 4px; flex: none; }
+.pl-tools .upg-btn.sq { width: 28px; height: 28px; font-size: 12px; }
+.pl-prog { align-items: center; }
+.pl-free { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px dashed #4a4380; background: none; color: var(--muted); font-family: var(--body); font-size: 17px; text-align: left; cursor: pointer; }
+.pl-free:hover { border-color: var(--amber); }
+.pl-locked { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 2px dashed #2b2650; color: var(--muted); font-size: 17px; }
+.pl-locked.later { padding: 4px 12px; opacity: .6; }
+.pl-locked.next { border-color: #4a4380; }
+.pl .upg-btn .upg-xp { vertical-align: middle; }
+.pl-back { display: none; align-self: flex-start; }
+.pl-pick { gap: 8px; padding: 10px 12px; min-height: 0; flex: 1; overflow: hidden; }
+.pl-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.pl-tab { padding: 6px 10px; border: 2px solid var(--line); background: var(--night); color: var(--muted); font-family: var(--pix); font-size: 10px; letter-spacing: 1px; cursor: pointer; }
+.pl-tab.on { background: var(--amber); color: #1b1406; border-color: var(--amber-hi); }
+.pl-rowhead, .pl-prow { display: grid; grid-template-columns: minmax(0, 1.6fr) 56px 64px 76px 84px; gap: 8px; align-items: center; }
+.pl-rowhead { font-family: var(--pix); font-size: 9px; letter-spacing: 1px; color: var(--muted); padding: 0 6px; }
+.pl-rows { min-height: 0; overflow: hidden auto; scrollbar-width: thin; display: flex; flex-direction: column; }
+.pl-prow { padding: 5px 6px; font-size: 17px; border-bottom: 1px solid #221d44; }
+.pl-mname { color: var(--r, var(--text)); white-space: nowrap; overflow: hidden; min-width: 0; }
+.pl-short { color: #ff9aa2; }
+.pl-prow .upg-btn { padding: 5px 6px; }
+
 /* ---------------------------------------------------------------- touch screens (ux T16) */
 /* Small buttons get a bigger, invisible hit area on a touch screen: up to 6 design pixels round them, less where the scale already makes them big. */
 @media (pointer: coarse) {
@@ -2638,6 +2692,33 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .moonrise .face-name .btn { min-height: 54px; min-width: 200px; }
 /* The face-off on a phone: the boss's name sits a line under the climber's, since the two do not fit side by side (the Unsealed Reborn). */
 .portrait .face-side.right { top: 17%; }
+
+/* the farming plan on a phone: the steps, and "Add a step" in their place once a free step is tapped */
+.portrait .upg-main > .pl { height: auto; }
+.portrait .pl-head { padding: 8px; gap: 10px; }
+.portrait .pl-say .soft { font-size: 15px; }
+.portrait .pl-run { flex-direction: column; gap: 4px; font-size: 9px; min-height: 54px; }
+.portrait .pl-body { grid-template-columns: minmax(0, 1fr); }
+.portrait .pl-steps, .portrait .pl-rows { overflow: visible; }
+.portrait .pl:not(.picking) .pl-side { display: none; }
+.portrait .pl.picking .pl-steps { display: none; }
+.portrait .pl.picking .pl-back { display: inline-block; min-height: 54px; }
+.portrait .pl-step { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "num icon what what" "prog prog prog tools"; column-gap: 8px; row-gap: 6px; align-items: center; }
+.portrait .pl-top { display: contents; }
+.portrait .pl-top > .pl-num { grid-area: num; }
+.portrait .pl-top > :nth-child(2) { grid-area: icon; }
+.portrait .pl-what { grid-area: what; }
+.portrait .pl-name { display: block; }
+.portrait .pl-tools { grid-area: tools; }
+.portrait .pl-prog { grid-area: prog; }
+.portrait .pl-tools .upg-btn.sq { width: 44px; height: 44px; }
+.portrait .pl-nudge { width: 36px; height: 36px; font-size: 20px; }
+.portrait .pl-free, .portrait .pl-locked.next { min-height: 54px; }
+.portrait .pl-locked .upg-btn { min-height: 48px; }
+.portrait .pl-rowhead, .portrait .pl-prow { grid-template-columns: minmax(0, 1fr) 44px 52px 72px; }
+.portrait .pl-rowhead > :nth-child(3), .portrait .pl-prow > :nth-child(3) { display: none; }
+.portrait .pl-prow .upg-btn { min-height: 48px; }
+.portrait .pl-tab { min-height: 44px; flex: 1 0 30%; }
 
 /* ------------------------------------------------------------------
    A phone on its side (stage.ts, `side`): the portrait layout, with the

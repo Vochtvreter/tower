@@ -1077,8 +1077,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climber is made in the Upgrades window (`src/ui/Upgrades.tsx`,
   `src/ui/UpgradesGear.tsx`, `ui.upgrades` in the store): a full-stage
   window with Character, Skills and Gear behind the dock's Climber tab and
-  the alchemist, the merchant, the Pentagram, the Timewarp and the Hunt behind
-  its Camp tab (in that order: the owner's, 2026-12-19 and 2026-12-20), following the owner's design canvas (no empty pages for systems not
+  the alchemist, the merchant, the Pentagram, the Timewarp, the Hunt and the plan behind its
+  Camp tab (in that order: the owner's, 2026-12-19 and 2026-12-20), following the owner's design canvas (no empty pages for systems not
   built yet). Levels, points, training, ranks, alterations, gear ranks and
   tiers are all bought or placed on the spot, and the forecast at the foot
   of its menu moves with them. A new upgrade system is a page there, in one
@@ -1300,6 +1300,16 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   reads them. They count from when they were first kept (`since`), and the screen says so: a clear from before is
   part of one leg, "Before the record". A new counter is a field on `Deeds`, its repair in `repairDeeds` and a row
   in `counters`.
+- The farming plan (`docs/specs/plan.md`, the owner's ask, 2026-12-20; layout "the route"): Camp's Plan page
+  (`src/ui/UpgradesPlan.tsx`) holds the climber's steps (`c.plan`): farm this many of a material, gold or
+  experience in an open tower. Every rule is in `src/game/plan.ts`, numbers in `data/plan.ts` (family 'plan'), the
+  repair in `repairPlan` (`save.ts`). The first step counts what is gained of its thing from when it came to the top
+  (`countPlan`, around `step` and each leg of time away), never what is spent. The gate asks `planTower` before
+  `onwardTower`: while followed, the climbs go to the first step's tower. It plays only with `g.away` set and in
+  `payAbsence` (`payPlanned` splits the stretch where a trial run finishes the step), so forecasts, meditation, the
+  bot and `npm run pacing` never follow it: keep it so (the pacing measures the mostly idle player). More slots cost
+  experience (`slotPrice`: through `xpToNext`, so `xpWorth` is in it). What a tower gives is `towerGives` in
+  `gear.ts`: a new drop shows in the picker with no upkeep.
 - The alchemist (`docs/specs/alchemy.md`, the owner's answer to the late
   piles of experience and gold): every rule in `src/game/alchemy.ts`, numbers
   in `data/alchemy.ts` (family 'alchemy'), the page `src/ui/UpgradesAlchemy.tsx`.
