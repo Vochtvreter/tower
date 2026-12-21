@@ -1,9 +1,10 @@
 /**
  * The Upgrades window's Pentagram page (docs/specs/blood-moon.md, B16): the board is the page. The board as pixel art
  * on one small canvas (`render/pentagram.ts`) with what it gives, one panel for whatever is picked (a stone of the
- * pouch, a place, a dark line, the pacts, the vision, every better stone at once) and the pouch, sorted by what each
- * stone is to the board. Every change is shown on the board before it is made. Everything is done by the rules in
- * `game/pentagram.ts`.
+ * pouch, a place, a dark line, the vision, every better stone at once) and the pouch, sorted by what each stone is to
+ * the board. Every change is shown on the board before it is made. The pacts take the whole page, as an altar: a
+ * demon's portrait (`ui/pacts/`) or the moon's vision of the pacts (`render/pactVision.ts`), the five demons in a
+ * row, and its pacts beside them. Everything is done by the rules in `game/pentagram.ts`.
  */
 
 import type { ComponentChildren } from 'preact';
@@ -62,6 +63,8 @@ import type { LineFixes } from '../game/sim';
 import type { Pact, PactWeighed, Penta, Stone } from '../game/types';
 import { gainText, pactVisionShare, seekPactVision } from '../pactVision';
 import { addPainter, reducedMotion } from '../render/loop';
+import { DEMON_FACES, DEMON_FIGURES, SCENE_H, SCENE_W, scenePainter } from '../render/pactVision';
+import type { SceneView } from '../render/pactVision';
 import { PENTA_ART, PRISM_INK, SHARD_HI, SHARD_INK, SHARD_LO, STONE_INK, boardMood, boardPainter, placeBox, stoneArt } from '../render/pentagram';
 import type { BoardView } from '../render/pentagram';
 import { Sprite } from './Sprite';
@@ -73,7 +76,9 @@ import {
   pentaCarve,
   pentaClose,
   pentaDropRoll,
+  pentaDemon,
   pentaDropVision,
+  pentaGaze,
   pentaFix,
   pentaGrindThese,
   pentaKeepRoll,
@@ -1244,7 +1249,10 @@ function PactVisionHead({ p }: { p: Penta }) {
     </button>
   ) : null;
   const ask = (
-    <button type="button" class={`upg-btn small ${why ? 'off' : v ? '' : 'amber'}`} data-track="penta-pact-vision" {...guarded(why, seekPactVision)} {...tipProps('Which pact is best?', both(PACT_VISION_RULE, why))}>
+    <button type="button" class={`upg-btn small ${why ? 'off' : v ? '' : 'amber'}`} data-track="penta-pact-vision" {...guarded(why, () => {
+        pentaGaze();
+        seekPactVision();
+      })} {...tipProps('Which pact is best?', both(PACT_VISION_RULE, why))}>
       {v ? 'Again' : 'Vision'} · {fmt(visionCost(p))} soul
     </button>
   );
@@ -1291,143 +1299,227 @@ function PactVisionHead({ p }: { p: Penta }) {
 
 const armedBind = (id: PactId) => ui.upgrades?.arm?.id === `pact-bind:${id}`;
 
-/** The demons that have answered, each with its three pacts (bind one, reroll any), and those still to answer. */
-function Pacts({ p }: { p: Penta }) {
-  const awake = litCount(p) >= LINES.length;
-  const asleep = p.bound && !awake;
-  const boundPact = pactOf(p, p.bound);
-  const next = DEMONS[answered(p)];
+/** One pact on the altar: what it does, the vision's word on it, its rolls, Bind, Reroll and Auto-reroll, and a new roll on offer. */
+function PactRow({ p, id }: { p: Penta; id: PactId }) {
+  const asleep = p.bound && litCount(p) < LINES.length;
   const seen = pactVisionOf(p);
-  const gainOf = (id: PactId, offer: boolean) => (seen ? <PactGain row={seen.rows.find((r) => r.id === id && r.offer === offer)} best={seen.best} tower={seen.tower} climbs={seen.climbs} /> : null);
-  const row = (id: PactId) => {
-    const pact = pactOf(p, id)!;
-    const on = p.bound === id;
-    const bindWhy = bindProblem(p, id);
-    const rollWhy = rerollProblem(p, id);
-    const cost = bindCost(p, id);
-    const offer = offerOf(pact);
-    const autoWhy = autoRerollProblem(p, id);
-    const chance = upgradeChance(pact);
-    return (
-      <div key={id} class={`pg-pact ${on ? 'on' : ''}`}>
-        <div class="pg-pacttext" tabIndex={0} {...tipProps(PACTS[id].name, `${pactText(pact)}. ${pactRange(pact)}.`)}>
-          <b>{PACTS[id].name}</b>
-          <span class="fs16">{pactText(pact)}.</span>
-        </div>
-        {gainOf(id, false)}
-        <Rolls pact={pact} />
-        <div class="row pg-acts">
-          {on ? (
-            <span class="upg-lbl soft">{asleep ? 'Bound · asleep' : 'Bound'}</span>
-          ) : (
-            <button
-              type="button"
-              class={`upg-btn small ${bindWhy ? 'off' : armedBind(id) ? 'armed' : p.bound ? '' : 'amber'}`}
-              data-track={armedBind(id) ? 'pact-bind-confirm' : 'pact-bind'}
-              {...guarded(bindWhy, () => pressTwice(`pact-bind:${id}`, !!p.bound, () => pentaBind(id)))}
-              {...tipProps(
-                `Bind ${PACTS[id].name}`,
-                both(
-                  (p.bound ? `One pact is bound at a time: it takes the place of ${PACTS[p.bound].name}, whose figures are kept should you bind it again. ` : '') +
-                    (cost ? `Costs ${fmt(cost)} soul power.` : 'Binding is free.') +
-                    (p.bound ? (armedBind(id) ? ' Press again to bind it.' : ' The first press asks, the second binds it.') : ''),
-                  bindWhy,
-                ),
-              )}
-            >
-              {armedBind(id) ? `Replace ${PACTS[p.bound!].name}?` : `${p.bound ? 'Bind instead' : 'Bind'}${cost ? ` ${fmt(cost)}` : ''}`}
-            </button>
+  const gainOf = (offer: boolean) => (seen ? <PactGain row={seen.rows.find((r) => r.id === id && r.offer === offer)} best={seen.best} tower={seen.tower} climbs={seen.climbs} /> : null);
+  const pact = pactOf(p, id)!;
+  const on = p.bound === id;
+  const bindWhy = bindProblem(p, id);
+  const rollWhy = rerollProblem(p, id);
+  const cost = bindCost(p, id);
+  const offer = offerOf(pact);
+  const autoWhy = autoRerollProblem(p, id);
+  const chance = upgradeChance(pact);
+  return (
+    <div class={`pg-pact ${on ? 'on' : ''}`}>
+      <div class="pg-pacttext" tabIndex={0} {...tipProps(PACTS[id].name, `${pactText(pact)}. ${pactRange(pact)}.`)}>
+        <b>{PACTS[id].name}</b>
+        <span class="fs16">{pactText(pact)}.</span>
+      </div>
+      {gainOf(false)}
+      <Rolls pact={pact} />
+      <div class="row pg-acts">
+        {on ? (
+          <span class="upg-lbl soft">{asleep ? 'Bound · asleep' : 'Bound'}</span>
+        ) : (
+          <button
+            type="button"
+            class={`upg-btn small ${bindWhy ? 'off' : armedBind(id) ? 'armed' : p.bound ? '' : 'amber'}`}
+            data-track={armedBind(id) ? 'pact-bind-confirm' : 'pact-bind'}
+            {...guarded(bindWhy, () => pressTwice(`pact-bind:${id}`, !!p.bound, () => pentaBind(id)))}
+            {...tipProps(
+              `Bind ${PACTS[id].name}`,
+              both(
+                (p.bound ? `One pact is bound at a time: it takes the place of ${PACTS[p.bound].name}, whose figures are kept should you bind it again. ` : '') +
+                  (cost ? `Costs ${fmt(cost)} soul power.` : 'Binding is free.') +
+                  (p.bound ? (armedBind(id) ? ' Press again to bind it.' : ' The first press asks, the second binds it.') : ''),
+                bindWhy,
+              ),
+            )}
+          >
+            {armedBind(id) ? `Replace ${PACTS[p.bound!].name}?` : `${p.bound ? 'Bind instead' : 'Bind'}${cost ? ` ${fmt(cost)}` : ''}`}
+          </button>
+        )}
+        <button
+          type="button"
+          class={`upg-btn small ${rollWhy ? 'off' : ''}`}
+          data-track="pact-reroll"
+          {...guarded(rollWhy, () => pentaReroll(id))}
+          {...tipProps(
+            'Reroll',
+            both(
+              `Rolls its figures anew for ${fmt(rerollCost(id))} soul power and shows the new roll beside this one: keep whichever you like. ${pactRange(pact)}.` +
+                (offer ? ' Rerolling again replaces the roll on offer, not this one.' : ''),
+              rollWhy,
+            ),
           )}
-          <button
-            type="button"
-            class={`upg-btn small ${rollWhy ? 'off' : ''}`}
-            data-track="pact-reroll"
-            {...guarded(rollWhy, () => pentaReroll(id))}
-            {...tipProps(
-              'Reroll',
-              both(
-                `Rolls its figures anew for ${fmt(rerollCost(id))} soul power and shows the new roll beside this one: keep whichever you like. ${pactRange(pact)}.` +
-                  (offer ? ' Rerolling again replaces the roll on offer, not this one.' : ''),
-                rollWhy,
-              ),
-            )}
-          >
-            {`Reroll ${fmt(rerollCost(id))}`}
+        >
+          {`Reroll ${fmt(rerollCost(id))}`}
+        </button>
+        <button
+          type="button"
+          class={`upg-btn small ${autoWhy ? 'off' : ''}`}
+          data-track="pact-auto-reroll"
+          {...guarded(autoWhy, () => pentaAutoReroll(id))}
+          {...tipProps(
+            'Auto-reroll',
+            both(
+              `Rerolls for ${fmt(rerollCost(id))} soul power a roll until one is better in every figure than the roll above, then asks whether to keep it. ` +
+                `It stops after ${fmt(AUTO_REROLLS)} rolls or when soul power runs short. ` +
+                (chance > 0 ? `About one roll in ${fmt(Math.max(1, 1 / chance))} is better.` : ''),
+              autoWhy,
+            ),
+          )}
+        >
+          Auto-reroll
+        </button>
+      </div>
+      {offer && (
+        <div class="row pg-offer">
+          <span class="fs16" tabIndex={0} {...tipProps('The new roll', `${pactText(offer)}. ${pactRange(offer)}. Keep it, or go back to the roll above; nothing changes until you choose.`)}>
+            <span class="soft">New roll: </span>
+            {pactText(offer)}.
+          </span>
+          {gainOf(true)}
+          <button type="button" class="upg-btn small amber" data-track="pact-keep-roll" onClick={() => pentaKeepRoll(id)}>
+            Keep new
           </button>
-          <button
-            type="button"
-            class={`upg-btn small ${autoWhy ? 'off' : ''}`}
-            data-track="pact-auto-reroll"
-            {...guarded(autoWhy, () => pentaAutoReroll(id))}
-            {...tipProps(
-              'Auto-reroll',
-              both(
-                `Rerolls for ${fmt(rerollCost(id))} soul power a roll until one is better in every figure than the roll above, then asks whether to keep it. ` +
-                  `It stops after ${fmt(AUTO_REROLLS)} rolls or when soul power runs short. ` +
-                  (chance > 0 ? `About one roll in ${fmt(Math.max(1, 1 / chance))} is better.` : ''),
-                autoWhy,
-              ),
-            )}
-          >
-            Auto-reroll
+          <button type="button" class="upg-btn small" data-track="pact-drop-roll" onClick={() => pentaDropRoll(id)}>
+            Keep old
           </button>
         </div>
-        {offer && (
-          <div class="row pg-offer">
-            <span class="fs16" tabIndex={0} {...tipProps('The new roll', `${pactText(offer)}. ${pactRange(offer)}. Keep it, or go back to the roll above; nothing changes until you choose.`)}>
-              <span class="soft">New roll: </span>
-              {pactText(offer)}.
+      )}
+    </div>
+  );
+}
+
+/** Which demon offers a pact: its place in `DEMONS`. */
+const demonOf = (id: PactId) => DEMONS.findIndex((d) => d.pacts.includes(id));
+
+/** The moon's vision of the pacts as a scene on the altar (`render/pactVision.ts`), painted while the page is open. */
+function SceneCanvas({ view }: { view: SceneView }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const shown = useRef(view);
+  shown.current = view;
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d');
+    if (!ctx) return;
+    const painter = scenePainter();
+    return addPainter((now) => painter.paint(ctx, shown.current, now, reducedMotion()));
+  }, []);
+  return <canvas ref={ref} class="pg-scene" width={SCENE_W} height={SCENE_H} aria-hidden="true" />;
+}
+
+/**
+ * The pacts (the owner's pick of three designs, 2026-12-21: "the altar"): the page is the demons'. One stands on the
+ * altar, large, the five wait in a row under it, and its three pacts stand beside it. While the moon weighs the pacts,
+ * and after, until another demon is picked, the altar shows the vision: its eye sweeps the demons and holds on the pick.
+ */
+function Altar({ p, u }: { p: Penta; u: UpgradesView }) {
+  const n = answered(p);
+  const v = pactVisionOf(p);
+  const share = pactVisionShare(p);
+  const pick = v?.best ? demonOf(v.best.id) : -1;
+  const sel = n ? Math.min(n - 1, u.demon ?? (pick >= 0 ? pick : p.bound ? demonOf(p.bound) : n - 1)) : 0;
+  const gaze = !n || share != null || (!!u.gaze && !!v);
+  const d = DEMONS[sel];
+  const boundPact = pactOf(p, p.bound);
+  const asleep = p.bound && litCount(p) < LINES.length;
+  const next = DEMONS[n];
+  const lore = (i: number) =>
+    `A piece of the Unsealed: ${DEMONS[i].piece.replace(/^the Unsealed's /, 'its ')}. It answers a Pentagram whose every line is lit with every stone at tier ${TIER[DEMONS[i].tier]} or higher.`;
+  const scene: SceneView = { state: share != null ? 'seek' : v?.best && n ? 'show' : 'rest', pick: Math.max(0, pick), answered: n };
+  return (
+    <div class="pg-altar">
+      <div class="upg-card pg-altarcard">
+        <div class="row pg-pouchhead">
+          <span class="upg-lbl" tabIndex={0} {...tipProps('Pacts', `A demon answers when all twenty lines are lit and every stone is at its demon's tier (${TIER[DEMONS[0].tier]} for the first, ${TIER[DEMONS[DEMONS.length - 1].tier]} for the last). One pact is bound at a time, and it works only while all twenty lines are lit.`)}>
+            Pacts
+          </span>
+          <span class="pg-sp" />
+          <span class="pg-coin soul" tabIndex={0} {...tipProps('Soul power', 'From every kill in the blood towers: more in the later ones, twice from a boss. It rerolls pacts and pays for visions.')}>
+            <b>{fmt(p.soul ?? 0)}</b> soul
+          </span>
+          <CloseBtn />
+        </div>
+        <div class={`pg-altarstage ${gaze ? 'gaze' : ''}`} style={{ '--dc': d.color }}>
+          {gaze ? (
+            <SceneCanvas view={scene} />
+          ) : (
+            <>
+              <img class="pg-altarface" src={DEMON_FIGURES[sel]} alt="" draggable={false} />
+              <div class="pg-altarname" tabIndex={0} {...tipProps(`${d.name}, ${d.title}`, lore(sel))}>
+                <b style={{ color: d.color }}>{d.name}</b>
+                <span>{d.title}</span>
+              </div>
+              {v && (
+                <button type="button" class="pg-altareye" data-track="pact-gaze" aria-label="The moon's vision" onClick={pentaGaze} {...tipProps("The moon's vision", 'Shows the last vision of the pacts again.')}>
+                  <i />
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        <PactVisionHead p={p} />
+        <div class="pg-demons" role="tablist" aria-label="The demons">
+          {DEMONS.map((dd, i) => {
+            const open = i < n;
+            return (
+              <button
+                type="button"
+                key={dd.name}
+                role="tab"
+                aria-selected={open && !gaze && i === sel}
+                class={`pg-demontab ${open ? '' : 'shut'} ${open && !gaze && i === sel ? 'on' : ''}`}
+                style={{ '--dc': dd.color }}
+                data-track="pact-demon"
+                aria-disabled={!open}
+                onClick={() => open && pentaDemon(i)}
+                {...tipProps(open ? `${dd.name}, ${dd.title}` : 'Not yet answered', open ? lore(i) : `It answers when every stone is tier ${TIER[dd.tier]} and all twenty lines are lit.`)}
+              >
+                {open ? <img src={DEMON_FACES[i]} alt="" draggable={false} /> : <span class="pg-demonlock">{TIER[dd.tier]}</span>}
+                <span class="pg-demonname">{open ? dd.name : '?'}</span>
+                {open && p.bound && dd.pacts.includes(p.bound) && <i class="pg-demonseal" aria-label="Bound" />}
+                {open && i === pick && <i class="pg-demoneye" aria-label="The moon's pick" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div class="upg-card pg-pacts">
+        <span class="fs15">
+          {boundPact ? (
+            <>
+              <span class="soft">Bound: </span>
+              {PACTS[boundPact.id].name} · {pactText(boundPact)}
+            </>
+          ) : (
+            <span class="dim">None bound</span>
+          )}
+        </span>
+        {asleep && <span class="fs15 amber">The pact sleeps until all twenty lines are lit.</span>}
+        {n > 0 && (
+          <div class="pg-demon">
+            <span class="pix16b" style={{ color: d.color }} tabIndex={0} {...tipProps(`${d.name}, ${d.title}`, lore(sel))}>
+              {d.name} <span class="soft fs15">{d.title}</span>
             </span>
-            {gainOf(id, true)}
-            <button type="button" class="upg-btn small amber" data-track="pact-keep-roll" onClick={() => pentaKeepRoll(id)}>
-              Keep new
-            </button>
-            <button type="button" class="upg-btn small" data-track="pact-drop-roll" onClick={() => pentaDropRoll(id)}>
-              Keep old
-            </button>
+            {d.pacts.map((id) => (
+              <PactRow key={id} p={p} id={id} />
+            ))}
+          </div>
+        )}
+        {/* The next demon only, in one line (the Pacts label's tip gives the whole ladder): playtest Blood Moon round 2. */}
+        {next && (
+          <div class="pg-demon shut">
+            <span class="dim fs16">
+              Next: {next.name} answers when every stone is tier {TIER[next.tier]} and all twenty lines are lit.{' '}
+              {next.tier <= STONE_TIERS && SET_TWO_ORDER[next.tier - 1] ? `Tier ${TIER[next.tier]} stones drop in ${TOWERS[SET_TWO_ORDER[next.tier - 1]].name.replace(/^The /, 'the ')}.` : ''}
+            </span>
           </div>
         )}
       </div>
-    );
-  };
-  return (
-    <div class="upg-card pg-pacts">
-      <div class="row pg-pouchhead">
-        <span class="upg-lbl" tabIndex={0} {...tipProps('Pacts', `A demon answers when all twenty lines are lit and every stone is at its demon's tier (${TIER[DEMONS[0].tier]} for the first, ${TIER[DEMONS[DEMONS.length - 1].tier]} for the last). One pact is bound at a time, and it works only while all twenty lines are lit.`)}>
-          Pacts
-        </span>
-        <span class="pg-sp" />
-        <CloseBtn />
-      </div>
-      <span class="fs15">
-        {boundPact ? (
-          <>
-            <span class="soft">Bound: </span>
-            {PACTS[boundPact.id].name} · {pactText(boundPact)}
-          </>
-        ) : (
-          <span class="dim">None bound</span>
-        )}
-      </span>
-      {asleep && <span class="fs15 amber">The pact sleeps until all twenty lines are lit.</span>}
-      <PactVisionHead p={p} />
-      {DEMONS.slice(0, answered(p)).map((d) => (
-        <div key={d.name} class="pg-demon">
-          <span class="pix16b" style={{ color: d.color }} tabIndex={0} {...tipProps(`${d.name}, ${d.title}`, `A piece of the Unsealed: ${d.piece.replace(/^the Unsealed's /, 'its ')}. It answers a Pentagram whose every line is lit with every stone at tier ${d.tier} or higher.`)}>
-            {d.name} <span class="soft fs15">{d.title}</span>
-          </span>
-          {d.pacts.map(row)}
-        </div>
-      ))}
-      {/* The next demon only, in one line (the Pacts label's tip gives the whole ladder): playtest Blood Moon round 2. */}
-      {next && (
-        <div class="pg-demon shut">
-          <span class="dim fs16">
-            Next: {next.name} answers when every stone is tier {TIER[next.tier]} and all twenty lines are lit.{' '}
-            {next.tier <= STONE_TIERS && SET_TWO_ORDER[next.tier - 1] ? `Tier ${TIER[next.tier]} stones drop in ${TOWERS[SET_TWO_ORDER[next.tier - 1]].name.replace(/^The /, 'the ')}.` : ''}
-          </span>
-        </div>
-      )}
     </div>
   );
 }
@@ -1444,8 +1536,14 @@ export function PentagramPage({ u }: { u: UpgradesView }) {
   // Nothing better is left to set (the last one went in some other way): the panel is free again.
   if (kind === 'bulk' && !pre) kind = 'idle';
   const hand = kind === 'stone' ? picked : undefined;
+  if (kind === 'pact')
+    return (
+      <div class="pg pacting">
+        <Altar p={p} u={u} />
+      </div>
+    );
   return (
-    <div class={`pg ${kind === 'idle' ? '' : 'picking'} ${kind === 'pact' ? 'pacting' : ''}`}>
+    <div class={`pg ${kind === 'idle' ? '' : 'picking'}`}>
       <div class="upg-card pg-boardcard">
         <div class="row pg-boardhead">
           <span class="upg-lbl" tabIndex={0} {...tipProps('The Pentagram', BOARD_RULE)}>
@@ -1468,8 +1566,6 @@ export function PentagramPage({ u }: { u: UpgradesView }) {
             <BulkCard p={p} pre={pre} />
           ) : kind === 'vision' ? (
             <VisionCard p={p} u={u} pre={pre} />
-          ) : kind === 'pact' ? (
-            <Pacts p={p} />
           ) : kind === 'stone' && picked ? (
             <StoneCard p={p} s={picked} target={target} pre={pre} />
           ) : kind === 'line' ? (
@@ -1480,7 +1576,7 @@ export function PentagramPage({ u }: { u: UpgradesView }) {
             <IdleCard p={p} u={u} better={better} />
           )}
         </div>
-        {kind !== 'pact' && <Pouch p={p} u={u} kind={kind} picked={picked} better={better} />}
+        <Pouch p={p} u={u} kind={kind} picked={picked} better={better} />
       </div>
     </div>
   );

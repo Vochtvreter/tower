@@ -1266,7 +1266,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   ask, 2026-12-19) plays the climber's climbs where it stands with each pact and each roll on offer bound in turn
   and with none, on the same dice (`pactChoices`, `imaginePact`, `gainOver`), and keeps which took it deepest
   (`keepPactVision`, the board vision's price, paid when it lands; `pactVisionOf` drops rows whose figures are
-  gone); the Pacts panel names the pick and a figure on every row, and never binds without a press.
+  gone); the Pacts panel names the pick and a figure on every row, and never binds without a press. The pacts take the whole page as an altar (the owner's pick, 2026-12-21): one demon's
+  portrait large, the five in a row, its three pacts beside them, and while the vision weighs and after it, until a
+  demon is picked, the altar plays the moon's eye sweeping the demons and holding on the pick (`render/pactVision.ts`,
+  one small canvas while the page is open). The portraits are painted by `scripts/pact-art/demons.py` into
+  `src/ui/pacts/`: a new demon needs one there and in `DEMON_FACES` / `DEMON_FIGURES` (a test checks).
 - The Blood Moon's final boss (`docs/specs/blood-final.md`): the Unsealed
   Reborn, on a summit of its own over the Blood Needle (`BLOOD_SUMMIT`,
   `BLOOD_FINAL_BOSS`, `BLOOD_FINAL_DEPTH` in `data/`; dials `final.blood.*`).

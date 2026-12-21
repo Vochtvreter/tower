@@ -393,6 +393,24 @@ export function pentaSee(see: { place: number; id: number } | null) {
 }
 
 /** Give the Pentagram page's panel to the stones, the pacts or the vision; the pacts shown, every demon that answered has been seen (the eye's mark). */
+/** Put a demon on the Pacts page's altar (its place in `DEMONS`): the altar shows it rather than the vision. */
+export function pentaDemon(i: number) {
+  act(() => {
+    const u = ui.upgrades;
+    if (!u) return;
+    u.demon = i;
+    u.gaze = false;
+    u.arm = null;
+  });
+}
+
+/** The altar shows the moon's vision of the pacts: while it weighs them and after, until a demon is picked. */
+export function pentaGaze() {
+  act(() => {
+    if (ui.upgrades) ui.upgrades.gaze = true;
+  });
+}
+
 export function pentaTab(tab: PentaTab) {
   act(() => {
     const u = ui.upgrades;
