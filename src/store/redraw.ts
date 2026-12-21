@@ -40,8 +40,11 @@ function shownCharacter(c: Character) {
   const timers = (times: Record<string, number>) => Object.fromEntries(Object.entries(times).map(([id, t]) => [id, Math.ceil(t)]));
   const a = c.alchemy;
   const r = c.rift;
+  const m = c.merchant;
   return {
     ...c,
+    // The merchant's clock and the slow drift of his prices are not shown; his arrival and a price that moved are.
+    merchant: m && { ...m, seed: 0, away: m.away > 0, glut: Object.fromEntries(Object.entries(m.glut).map(([k, v]) => [k, Math.round(v * 100)])) },
     rift: { ...r, resting: r.resting.map(Math.ceil), running: r.running === null ? null : Math.ceil(r.running) },
     alchemy: a && {
       ...a,

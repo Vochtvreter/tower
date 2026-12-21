@@ -36,6 +36,7 @@ import {
   huntText,
   moonRisen,
   alchemyOpen,
+  merchantOpen,
   levelsReady,
   perksReady,
   firstBossFight,
@@ -50,6 +51,7 @@ import { BOON_IDS, STAT_IDS } from '../game/types';
 import { forecastFor, forecastForBuild } from '../forecasting';
 import { DOCK_NAME, tabOfPage, act, buyLevels, buyTrainings, changeCount, closeUpgrades, game, heroStatsNow, levelGains, saveShown, showPentagram, showRift, shownStat, tipProps, toast, ui, upgradesBack, useFrame, viewUpgrades } from '../store';
 import type { UpgradesPage, UpgradesView } from '../store';
+import { MerchantFace, MerchantPage } from './UpgradesMerchant';
 import { PlanGlyph, PlanPage } from './UpgradesPlan';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
@@ -261,6 +263,15 @@ function Body({ u }: { u: UpgradesView }) {
             <b class="upg-navname">Alchemist</b>
           </button>
         )}
+        {/* The merchant comes with the first clear too (`merchantOpen`). */}
+        {camp && merchantOpen(c) && (
+          <button type="button" class={`upg-navbtn ${u.page === 'merchant' ? 'on' : ''}`} aria-current={u.page === 'merchant' ? 'page' : undefined} data-track="nav-merchant" onClick={() => viewUpgrades((v) => (v.page = 'merchant'))}>
+            <span class="upg-ico">
+              <MerchantFace size={30} />
+            </span>
+            <b class="upg-navname">Merchant</b>
+          </button>
+        )}
         {/* The Pentagram comes with the Blood Moon, so it is never an empty page. */}
         {camp && c.penta && (
           <button
@@ -345,6 +356,7 @@ function Body({ u }: { u: UpgradesView }) {
         {u.page === 'hunt' && !huntShown(c) && <CharacterPage u={u} />}
         {u.page === 'pentagram' && <PentagramPage u={u} />}
         {u.page === 'alchemy' && <AlchemyPage />}
+        {u.page === 'merchant' && <MerchantPage />}
         {u.page === 'plan' && <PlanPage />}
       </main>
     </>

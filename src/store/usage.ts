@@ -365,6 +365,13 @@ export function noteAlchemy(what: 'condense' | 'research' | 'brew' | 'steep' | '
   noteUsage('alchemy', { what, ...data, know: c.alchemy?.know ?? 0, gold_held: Math.round(c.gold), xp_held: Math.round(c.xp), ...progress() });
 }
 
+/** The merchant: a lot traded (what went and came), or him sent away for new offers. */
+export function noteMerchant(what: 'trade' | 'away', data: UsageData = {}) {
+  if (!game.save.classId) return;
+  const c = hero(game);
+  noteUsage('merchant', { what, ...data, gold_held: Math.round(c.gold), ...progress() });
+}
+
 /** The farming plan: a step added, removed, moved or recounted, the plan followed or set aside, a slot unlocked. */
 export function notePlan(what: 'add' | 'remove' | 'move' | 'count' | 'on' | 'off' | 'unlock', data: UsageData = {}) {
   if (!game.save.classId) return;

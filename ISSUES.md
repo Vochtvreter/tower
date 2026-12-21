@@ -27,6 +27,12 @@ the curve, never away). Medians against the targets:
 
 Played figures and the full table: project files, `pacing-function/`.
 
+On main dc12f09 the same run gave 8 misses (the Hunter's set two total and the Knight's Blood Beacon now worse than
+known; the Knight's Blood Beacon and Blood Ziggurat jumps and the Spellwright's and Hunter's Blood Fangs levels new).
+With the merchant branch (2026-12-20) 6: those last five, plus the Spellwright's Beacon jump at 2.34x (band to
+2.12x; main 2.22x, unsure), from her Fangs 3% quicker and her Beacon 2% slower. Logs: project files,
+`merchant-tab/pacing-fn-*.log`.
+
 ## The UI sweep: what was seen and left (2026-12-17)
 
 Every screen was photographed at 48 window sizes from saves at six stages and read by a detector for clipped,
@@ -43,7 +49,7 @@ change: see its commit. Seen and not fixed, as each is a layout decision and not
 - On a screen wider than 2.1 to 1 the game is letterboxed on plain black.
 - Not checked: a real phone or tablet (Chromium's emulation only), Safari, a browser zoomed by its user or with a
   minimum font size, the final boss's fight and face-off, a first clear's card, the Blood Moon's rising, pacts
-  offered, and the merchant's parts of the Gear page (being reworked).
+  offered, and the merchant's page in Camp at the sweep's sizes (built after the sweep).
 
 ## Buying from meditation: what is left (2026-12-16)
 
@@ -451,8 +457,9 @@ What is left:
   the next band (7 at most, of 35 to 70), and on leaving a tower it owns 0%
   to 4% of the next band, but for the Beacon's, where it owns 17% (29% on
   the worst of 24 seeds): about one rank a line, paid with Fangs and Spire
-  commons at ten to one (`UP_PAY`), since the Beacon's band is the cheapest
-  in materials. Every band is half bought at about half of its tower and
+  commons at ten to one (`UP_PAY`, gone since 2026-12-19: a rank now takes
+  its own tower's material only, so this share should now be nearly 0%;
+  not yet remeasured), since the Beacon's band is the cheapest in materials. Every band is half bought at about half of its tower and
   bought out at 90% to 113% of the climb. Two things hold it: the next
   band is paid in the next tower's own materials, and its gold is what the
   next tower pays (the Fangs' band costs four times what the whole Spire
@@ -460,8 +467,7 @@ What is left:
   times the Beacon, the Needle's twice the Ziggurat), so a stock of old
   materials cannot buy it either. `RULES.aheadShare` fails the report when
   a typical seed leaves a tower owning more than 25% of the next band, and
-  `RULES.farmMinutes` warns when a farm is over an hour. If the Beacon's
-  17% is to go, a dearer `UP_PAY` into that band is the dial.
+  `RULES.farmMinutes` warns when a farm is over an hour.
 - **Climbers reach each tower a little weaker**, since the farm's
   experience and gold are gone, and the next tower's climb is longer for
   it. The set is about as long as it was (34.5 and 34.0 hours on 12 seeds,
@@ -600,9 +606,8 @@ waiting for a rank that will take it. What is left:
 - **The Spellwright's rares outpace her capstones in the middle towers.**
   She kills more of each rare monster than the Knight (Lockets 7 to 9 to his
   6 to 8, Sun Discs 11 to his 7), and her lines wait on materials, so a rare
-  stops her at under 3% of gates after the Fangs. They are spent later (an
-  earlier tower's rare pays a later band at `UP_PAY` to one, ten now, and the ranks
-  past the last band take 21 Fallen Stars a class), but in the Beacon and
+  stops her at under 3% of gates after the Fangs. Since 2026-12-19 no other band
+  takes them (a rank takes its own tower's rare only); the merchant buys them. In the Beacon and
   the Ziggurat she has no reason to farm one. Rares are per monster, not per
   class; a per-class `CAP_RARES` would fix it.
 - **Wraith Lanterns pile up for the Spellwright in the Needle**: wraiths

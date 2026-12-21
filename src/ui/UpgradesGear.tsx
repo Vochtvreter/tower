@@ -6,9 +6,9 @@
 
 import { shownPart } from '../game/sim';
 import { lens } from './lens';
-import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, UP_PAY, monsterName, statText } from '../game/data';
+import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, monsterName, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, payableFor, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
+import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
 import type { Character, EffectId, Game, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
@@ -101,7 +101,7 @@ function rareFrom(c: Character, line: LineDef, here: string): string | null {
   const next = nextRank(c, line.id);
   if (!id || id === here || !next || next.rank > pieceCap(c, line.piece)) return null;
   // Only the rare is short: the material and gold are there.
-  return canPay(c, next.band, line.role, next.up) >= next.n && hero(game).gold >= next.gold ? id : null;
+  return canPay(c, next.band, line.role) >= next.n && hero(game).gold >= next.gold ? id : null;
 }
 
 /** A piece's name and its word in a sentence. */
@@ -218,7 +218,7 @@ function affordableRanks(line: LineDef, limit = MAX_AT_ONCE): { n: number; to: n
       starves.push(`${other.name} ${left} ${left === 1 ? 'rank' : 'ranks'} (was ${was})`);
       continue;
     }
-    const has = nr.mat === own.mat ? canPay(after, nr.band, other.role, nr.up) : canPay(after, nr.band, 'rare', nr.up);
+    const has = nr.mat === own.mat ? canPay(after, nr.band, other.role) : canPay(after, nr.band, 'rare');
     const needs = nr.mat === own.mat ? nr.n : nr.rares;
     starves.push(`${other.name} short of ${MAT_NAME[own.mat]} (${fmt(has)} of ${fmt(needs)}; was ${was} ${was === 1 ? 'rank' : 'ranks'})`);
   }
@@ -245,14 +245,12 @@ function raise(c: Character, piece: Piece) {
 function LineCost({ c, line }: { c: Character; line: LineDef }) {
   const next = nextRank(c, line.id);
   if (!next) return <span class="dim fs17">Highest rank</span>;
-  // Earlier towers' materials pay only this rank of the band: the figure counts no more of them than it takes (round 4).
-  const can = payableFor(c, next, line.role, next.n);
-  const rareCan = payableFor(c, next, 'rare', next.rares);
+  const can = canPay(c, next.band, line.role);
+  const rareCan = canPay(c, next.band, 'rare');
   return (
-    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You can pay ${fmt(can)}: later towers' materials count one for one${next.up ? `, earlier towers' ${UP_PAY} for one, for this rank only` : `; earlier towers' pay only a band's first rank of a line`}. It drops in ${TOWERS[matInfo(next.mat)?.towerId ?? '']?.name ?? 'a tower'}.${next.rares ? ` Rank ${next.rank} is the last of its band, which also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]} (a later tower's rare will do).` : ''}`)}>
+    <span class="upg-cost" {...tipProps(MAT_NAME[next.mat], `${fmt(next.n)} ${MAT_NAME[next.mat]} and ${fmt(next.gold)} gold for rank ${next.rank}. You hold ${fmt(can)}. It drops in ${TOWERS[matInfo(next.mat)?.towerId ?? '']?.name ?? 'a tower'}.${next.rares ? ` Rank ${next.rank} is the last of its band, which also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}.` : ''}`)}>
       <MatIcon mat={next.mat} size={24} />
-      {/* ⇄: what can be paid counts other towers' materials too (ux T3); the tip says how. */}
-      <span class={`${can < next.n ? 'short' : ''} ${can > (c.mats[next.mat] ?? 0) ? 'upg-swap' : ''}`}>
+      <span class={can < next.n ? 'short' : ''}>
         {fmt(can)}/{fmt(next.n)}
       </span>
       {next.rares > 0 && (
@@ -397,8 +395,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const payable = (m: string) => {
     // A material can serve two lines in two roles (a common for one, a rare for another): the most any of them can pay (R2 ux T10).
     const pays = lines.map((l) => ({ l, nr: nextRank(c, l.id) })).filter(({ nr }) => nr?.mat === m || nr?.rare === m);
-    // Counted as the rows count it: earlier towers' materials only toward the one rank they may pay (round 4).
-    return pays.length ? Math.max(...pays.map(({ l, nr }) => (nr!.mat === m ? payableFor(c, nr!, l.role, nr!.n) : payableFor(c, nr!, 'rare', nr!.rares)))) : (c.mats[m] ?? 0);
+    return pays.length ? Math.max(...pays.map(({ l, nr }) => (nr!.mat === m ? canPay(c, nr!.band, l.role) : canPay(c, nr!.band, 'rare')))) : (c.mats[m] ?? 0);
   };
   const next = prog.tier + 1;
   const cost = prog.last ? null : costOf(next);
@@ -464,7 +461,6 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
               const info = matInfo(m);
               const held = c.mats[m] ?? 0;
               const can = payable(m);
-              const more = Math.max(0, can - held);
               const later = afterRaise.has(m);
               return (
                 // Where it drops is the next question after a cost that is short: the tower is named, and a click finds it in the
@@ -475,7 +471,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                   class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''} ${later ? 'upg-later' : ''}`}
                   data-track="mat-source"
                   onClick={() => viewUpgrades((v) => ((v.gear = 'bag'), Object.assign(v.bag, { q: MAT_NAME[m] ?? m, tower: 'all', kind: 'all', used: false, held: false, page: 0 })))}
-                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(can)} usable · ${fmt(held)} held.${later ? ' For the ranks the next raise opens.' : ''} ${dropsWhere(m)}${more > 0 ? ` ${fmt(more)} of it from other towers' materials: later ones count one for one, earlier ones ${UP_PAY} for one and only toward a line's first rank in a band.` : ''}${info?.towerId === here ? ' That is the tower you are at.' : ''} Click to find it in the Material bag.`)}
+                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(held)} held.${later ? ' For the ranks the next raise opens.' : ''} ${dropsWhere(m)}${info?.towerId === here ? ' That is the tower you are at.' : ''} Click to find it in the Material bag.`)}
                 >
                   <MatIcon mat={m} size={30} />
                   <span class="upg-col upg-min0">
@@ -485,8 +481,8 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                     {/* On its own line: beside the figure it was cut to "after the r…" (round 4, Nora). */}
                     <span class="dim fs15 clip">{MAT_NAME[m]}</span>
                     {/* Where the rest comes from, in words: "⇄" alone was read as nothing (playtest Blood Moon round 2). */}
-                    <span class={`dim fs15 clip ${more > 0 && !later ? 'upg-swap' : ''}`}>
-                      {later ? 'after the raise' : more > 0 ? `${compact(held)} held + ${compact(more)} traded` : info?.towerId === here ? 'from here' : towerOf(m)}
+                    <span class="dim fs15 clip">
+                      {later ? 'after the raise' : info?.towerId === here ? 'from here' : towerOf(m)}
                     </span>
                   </span>
                 </button>

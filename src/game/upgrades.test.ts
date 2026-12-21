@@ -186,9 +186,6 @@ describe('upgrades as data', () => {
     for (const [up, buy] of cases) {
       const g = atGate();
       rich(g);
-      // A later tower's material stands in for the first band's, as when buying.
-      const c = hero(g);
-      c.mats[TOWER_MATS.crooked.offense] = 1;
       const bought = copy(g.save);
       buy({ save: bought, run: null });
       const paid = copy(g.save);

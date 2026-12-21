@@ -12,7 +12,8 @@ import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
 import { fits, grindStones, put, putBetter, putWay, isStepUp, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, autoReroll, bind, dropRoll, keepRoll, reroll, seePacts, recut, setStone, stoneById, takeOut, undoGrind } from '../game/sim';
-import { brew, condense, condensable, drink, research, steep, setAddition, setKeep, setRepeat } from '../game/sim';
+import { alchemyOpen, brew, condense, condensable, drink, research, steep, setAddition, setKeep, setRepeat } from '../game/sim';
+import { offerSides, sendAway, trade } from '../game/sim';
 import { FINDS, MAT_NAME, POTIONS } from '../game/data';
 import type { PotionId } from '../game/data';
 import { heroStats, ruleHere, shownPower } from '../game/sim';
@@ -23,7 +24,7 @@ import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
 import { act } from './saving';
 import { game, heroStatsNow, ui } from './state';
 import { toast } from './tips';
-import { noteAlchemy, notePenta, notePlan, noteRift } from './usage';
+import { noteAlchemy, noteMerchant, notePenta, notePlan, noteRift } from './usage';
 import { addStep, moveStep, removeStep, setPlanOn, setStepCount, unlockStep } from '../game/sim';
 import { PLAN_GOLD, PLAN_XP, rarityOf } from '../game/data';
 import type { GearTab, PentaTab, UpgradesPage, UpgradesView } from './state';
@@ -70,7 +71,7 @@ export function openUpgrades(page?: UpgradesPage) {
     const want = page ?? lastPage.page;
     // The Pentagram is each climber's own: another climber may not have one.
     // And the Hunt's page is gone once its tree is whole (`huntShown`).
-    const shown: UpgradesPage = (want === 'pentagram' && !c.penta) || (want === 'hunt' && !huntShown(c)) ? 'char' : want;
+    const shown: UpgradesPage = (want === 'pentagram' && !c.penta) || (want === 'hunt' && !huntShown(c)) || ((want === 'merchant' || want === 'alchemy') && !alchemyOpen(c)) ? 'char' : want;
     ui.codex = null;
     ui.upgrades = {
       page: shown,
@@ -211,6 +212,30 @@ export function alchemyUpgrade(what: AlchemyUpgrade) {
 }
 
 /** Brew `n` potions of a recipe (fewer if the knowledge, reagent or shelf runs out). */
+/** Trade one lot of a merchant's offer. */
+export function merchantTrade(id: number) {
+  act(() => {
+    if (!game.save.classId) return;
+    const c = hero(game);
+    const o = c.merchant?.offers.find((x) => x.id === id);
+    if (!o) return;
+    const { give, get } = offerSides(c, o);
+    if (!trade(c, id)) return;
+    // What kind of trade and the gold it moved, never which materials (usage-tracking.md).
+    const gold = (sides: typeof give) => sides.reduce((n, s) => n + (s.mat === 'gold' ? s.n : 0), 0);
+    noteMerchant('trade', { kind: o.kind, gold: gold(get) - gold(give) });
+    play('levelup');
+  });
+}
+
+/** Send the merchant away: he comes back with new offers. */
+export function merchantNewOffers() {
+  act(() => {
+    if (!game.save.classId) return;
+    if (sendAway(hero(game))) noteMerchant('away');
+  });
+}
+
 export function alchemyBrew(id: PotionId, n: number) {
   act(() => {
     if (!game.save.classId) return;

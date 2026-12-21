@@ -12,7 +12,7 @@ import type { Character, Game, Save } from './types';
 import { climbedBefore, enterTower } from './run';
 import { countPlan, heldOf, planStep } from './plan';
 import { merge, placeAt, simulate } from './forecast';
-import { bonusesAway, deedsOf, dropsOf, potionPowers, stills, alchemyBusy, tickAlchemy, tickFinds, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, totalRooms, towerOpen } from './sim';
+import { bonusesAway, deedsOf, dropsOf, potionPowers, stills, alchemyBusy, tickAlchemy, tickFinds, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, tickMerchant, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -88,6 +88,8 @@ export function payAbsence(g: Game, from: number, to: number): AbsencePay | null
   const pay = g.save.classId && planStep(hero(g)) ? payPlanned(g, from, to) : payClimbs(g, from, to);
   // Work at the gate continues even before the first climb.
   if (!pay && g.save.classId && to > from && alchemyBusy(hero(g))) tickAlchemy(hero(g), to - from);
+  // The merchant's time ran too: back after any absence, with one new stall.
+  if (g.save.classId && to > from) tickMerchant(hero(g), to - from);
   return pay;
 }
 

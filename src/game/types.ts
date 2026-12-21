@@ -126,6 +126,8 @@ export interface Character {
   penta?: Penta;
   /** The alchemist (docs/specs/alchemy.md): knowledge, the potions on the shelf and those working. Missing until first used. */
   alchemy?: Alchemy;
+  /** The merchant (docs/specs/merchant.md): his stall, when he is back, and how the climber's trades moved his prices. Missing until he first comes. */
+  merchant?: Merchant;
   /** Game seconds this climber has spent climbing, live and away, counted since it was first kept (the act's ending shows it, blood-moon.md B22). Missing until the first climb ends. */
   climbed?: number;
   /** What this climber has done, for the end screen (`deedsOf` in character.ts): counted since it was first kept. Missing until the first. */
@@ -155,6 +157,42 @@ export interface Deeds {
 }
 
 /** A climber's alchemy (`alchemy.ts`): plain data, by recipe id (`POTIONS`). */
+/** One side of a trade: a material by id, or gold, and how many. */
+export interface TradeSide {
+  mat: string;
+  n: number;
+}
+
+/** What an offer is: he buys (gold for a material), sells (a material for gold), a swap, a rare find, or a clear-out. */
+export type OfferKind = 'buys' | 'sells' | 'swap' | 'find' | 'clear';
+
+/** One of the merchant's offers: a lot, how many lots are left, and the material whose price moves when it is traded. */
+export interface MerchantOffer {
+  id: number;
+  kind: OfferKind;
+  /** The material priced (what he buys or sells; for a swap, what you get). */
+  mat: string;
+  /** What the climber gives and gets for one lot. For `buys` and `sells` the gold is worked out from the price as it stands (`offerSides`). */
+  give: TradeSide[];
+  get: TradeSide[];
+  /** The visit's mood for `mat`: today's price against its usual price, before trading moved it. */
+  mood: number;
+  left: number;
+}
+
+/** The merchant of one climber (`merchant.ts`). Plain data, saved with the climber. */
+export interface Merchant {
+  /** His own luck, stepped by `randOf`, so a reload brings the same stall. */
+  seed: number;
+  /** Game seconds until he is back (0: he is here). */
+  away: number;
+  offers: MerchantOffer[];
+  /** How the climber's trades moved each material's price (1: not at all), drifting back to 1 (`MARKET_MEMORY_HOURS`). */
+  glut: Record<string, number>;
+  /** Visits so far. */
+  visits: number;
+}
+
 export interface Alchemy {
   /** Condensed knowledge held. */
   know: number;

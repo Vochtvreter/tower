@@ -61,8 +61,6 @@ import {
   lifeAt,
   TOWERS,
   TWIN_FANGS,
-  UP_PAY,
-  UP_PAY_RANKS,
   VENOM_TIME,
   AWAY_GRACE_MINUTES,
 } from './data';
@@ -82,7 +80,6 @@ import {
   bandsOpen,
   buyRank,
   canPay,
-  payableFor,
   dropMaterials,
   gearTotals,
   isPrize,
@@ -95,7 +92,7 @@ import {
   matInfo,
   maxRank,
   nextRank,
-  paidWith,
+  matFor,
   prizes,
   rankCost,
   rareEvery,
@@ -604,7 +601,7 @@ describe('gear', () => {
     const c = hero(g);
     const line = lineOf('knight', 'edge')!;
     const next = nextRank(c, 'edge')!;
-    expect(next).toEqual({ rank: 1, band: 1, up: true, ...rankCost('knight', line, 1) });
+    expect(next).toEqual({ rank: 1, band: 1, ...rankCost('knight', line, 1) });
     expect(next.mat).toBe('iron');
     expect(next.n).toBeGreaterThan(0);
     expect(next.gold).toBeGreaterThan(0);
@@ -675,47 +672,28 @@ describe('gear', () => {
     expect(c.ranks.edge).toBe(bandTop(1) + 1);
   });
 
-  it('takes a later tower\'s material one for one and an earlier tower\'s at a worse rate, its own first', () => {
-    expect(paidWith(1, 'offense').slice(0, 2)).toEqual([['iron', 1], ['fang', 1]]);
-    expect(paidWith(2, 'offense')[0]).toEqual(['fang', 1]);
-    expect(paidWith(2, 'offense').at(-1)).toEqual(['iron', UP_PAY]);
-    // An earlier tower's rare pays for a later band's at `UP_PAY` to one; a boss drop never does.
-    expect(paidWith(2, 'rare').at(-1)).toEqual(['lantern', UP_PAY]);
-    expect(paidWith(2, 'boss').some(([m]) => m === 'glyph')).toBe(false);
-    expect(paidWith(1, 'rare').slice(0, 2)).toEqual([['lantern', 1], ['heartstone', 1]]);
-
+  it('takes only its own tower\'s material for a rank: no other tower\'s stands in', () => {
+    expect(matFor(1, 'offense')).toBe('iron');
+    expect(matFor(2, 'offense')).toBe('fang');
     const g = atGate();
     const c = hero(g);
     hero(g).gold = 1e9;
-    // A first-band rank bought with the second tower's material alone.
+    // A first-band rank: a later tower's material does not pay for it.
     const first = nextRank(c, 'edge')!;
-    c.mats = { fang: first.n };
-    expect(canPay(c, 1, 'offense')).toBe(first.n);
+    c.mats = { fang: 1e6, iron: first.n - 1 };
+    expect(canPay(c, 1, 'offense')).toBe(first.n - 1);
+    expect(rankProblem(g, 'edge')).toMatch(/Iron/);
+    expect(buyRank(g, 'edge')).toBe(false);
+    c.mats.iron += 1;
     expect(buyRank(g, 'edge')).toBe(true);
-    expect(c.mats.fang).toBe(0);
-    // A second-band rank: its own material goes first, and the first tower's fills in at `UP_PAY` to one.
+    expect(c.mats).toEqual({ fang: 1e6, iron: 0 });
+    // A second-band rank: an earlier tower's material does not pay for it either.
     hero(g).towers.crooked.cleared = true;
     c.ranks.edge = bandTop(1);
     c.tiers.weapon = 1;
     const second = nextRank(c, 'edge')!;
     expect(second.mat).toBe('fang');
-    c.mats = { fang: 1, iron: (second.n - 1) * UP_PAY - 1 };
-    expect(canPay(c, 2, 'offense')).toBe(second.n - 1);
-    expect(rankProblem(g, 'edge')).toMatch(/Fang/);
-    c.mats.iron += 1 + 5;
-    // A big stock of the first tower's material shows as this one rank, never as a stock it will not pay (round 4).
-    const heap = { mats: { fang: 1, iron: 1e6 } };
-    expect(canPay(heap, 2, 'offense')).toBeGreaterThan(second.n);
-    expect(payableFor(heap, second, 'offense', second.n)).toBe(second.n);
-    expect(payableFor({ mats: { fang: 1e6 } }, second, 'offense', second.n)).toBe(1e6);
-    expect(buyRank(g, 'edge')).toBe(true);
-    expect(c.mats).toEqual({ fang: 0, iron: 5 });
-    // Past a line's first `UP_PAY_RANKS` ranks of a band, only its own tower's material (or a later one's) pays (round 3, B1).
-    c.ranks.edge = bandTop(1) + UP_PAY_RANKS;
-    const later = nextRank(c, 'edge')!;
-    expect(later.up).toBe(false);
-    c.mats = { iron: 1e6, fang: later.n - 1 };
-    expect(canPay(c, 2, 'offense', later.up)).toBe(later.n - 1);
+    c.mats = { iron: 1e6, fang: second.n - 1 };
     expect(rankProblem(g, 'edge')).toMatch(/Fang/);
     expect(buyRank(g, 'edge')).toBe(false);
     c.mats.fang += 1;
@@ -816,35 +794,36 @@ describe('gear', () => {
     expect(c.mats).toEqual({ hide: 1e6 - rankCost('knight', lineOf('knight', 'facing')!, 1).n });
   });
 
-  it('lets a later tower\'s rare pay for an earlier band\'s last rank, and asks for the band\'s own rare by name', () => {
+  it('takes its own band\'s rare for a band\'s last rank, and asks for it by name', () => {
     const g = atGate();
     const c = hero(g);
     hero(g).gold = 1e9;
     c.ranks = { balance: bandTop(1) - 1 };
     const first = nextRank(c, 'balance')!;
     c.mats = { [first.mat]: first.n, heartstone: 1 };
+    expect(buyRank(g, 'balance')).toBe(false);
+    c.mats.lantern = 1;
     expect(buyRank(g, 'balance')).toBe(true);
-    expect(c.mats.heartstone).toBe(0);
-    // The second tower's band wants that tower's rare; the first tower's stands in only at `UP_PAY` to one.
+    expect(c.mats).toMatchObject({ heartstone: 1, lantern: 0 });
+    // The second tower's band wants that tower's rare; the first tower's never stands in.
     hero(g).towers.crooked.cleared = true;
     c.ranks = { edge: bandTop(2) - 1 };
     c.tiers.weapon = 2;
     const late = nextRank(c, 'edge')!;
     expect(late.band).toBe(2);
-    c.mats = { [late.mat]: late.n, lantern: UP_PAY - 1 };
+    c.mats = { [late.mat]: late.n, lantern: 99 };
     expect(rankProblem(g, 'edge')).toMatch(new RegExp(MAT_NAME[TOWER_MATS.fangs.rare]));
     c.mats[TOWER_MATS.fangs.rare] = 1;
     expect(buyRank(g, 'edge')).toBe(true);
-    expect(c.mats).toMatchObject({ lantern: UP_PAY - 1, [TOWER_MATS.fangs.rare]: 0 });
+    expect(c.mats).toMatchObject({ lantern: 99, [TOWER_MATS.fangs.rare]: 0 });
     hero(g).towers.fangs.cleared = true;
     c.ranks.edge = bandTop(3) - 1;
     const third = nextRank(c, 'edge')!;
-    // A capstone is past the band's first rank, so an earlier tower's rare no longer stands in (round 3, B1).
-    c.mats = { [third.mat]: third.n, lantern: UP_PAY * 2 };
+    c.mats = { [third.mat]: third.n, lantern: 20 };
     expect(buyRank(g, 'edge')).toBe(false);
     c.mats[TOWER_MATS.beacon.rare] = 1;
     expect(buyRank(g, 'edge')).toBe(true);
-    expect(c.mats.lantern).toBe(UP_PAY * 2);
+    expect(c.mats.lantern).toBe(20);
   });
 
   it('raises a piece a tier with its tower\'s boss drops, making that piece\'s lines bigger', () => {
@@ -871,15 +850,17 @@ describe('gear', () => {
     expect(tierMult(c, 'weapon')).toBeCloseTo(1 + TIER_BONUS);
     expect(lineAt(c, edge, 4).stats.power!).toBeCloseTo(before.edge * (1 + TIER_BONUS), 0);
     expect(lineAt(c, facing, 4).stats.armor!).toBe(before.facing);
-    // The second tier is the second tower's: an earlier boss's drop does not pay for it, a later one's does.
+    // The second tier is the second tower's: no other boss's drop pays for it, earlier or later.
     c.mats.glyph = 9;
+    c.mats[TOWER_MATS.beacon.boss] = 9;
     expect(tierProblem(g, 'weapon')).toMatch(/Brood Silk/);
     expect(tierUp(g, 'weapon')).toBe(false);
-    c.mats[TOWER_MATS.beacon.boss] = TIER_BOSS;
-    // The same goes for what the chests hold: the Spire's wax never pays for the Fangs' tier, the Beacon's oil does.
+    c.mats.broodsilk = TIER_BOSS;
+    // The same goes for what the chests hold: neither the Spire's wax nor the Beacon's oil pays for the Fangs' tier.
     c.mats.wax = 99;
+    c.mats[TOWER_MATS.beacon.chest] = 99;
     expect(tierProblem(g, 'weapon')).toMatch(/Antivenom/);
-    c.mats[TOWER_MATS.beacon.chest] = TIER_CHEST;
+    c.mats.antivenom = TIER_CHEST;
     expect(tierUp(g, 'weapon')).toBe(true);
     expect(c.mats.wax).toBe(99);
     expect(c.tiers.weapon).toBe(2);

@@ -246,6 +246,14 @@ export let ASCEND_BAND = 5;
 /** A band's ranks cost this share of what the class gathers of the material on the way up its tower (`MAT_YIELD`). */
 export let BAND_SHARE = 0.9;
 /**
+ * The same share for the first set's bands after the first and its Ascended stretch. Lower since the owner's call
+ * of 2026-12-19, when a band came to be paid in its own tower's materials alone: earlier, later towers' commons paid
+ * for it one for one and earlier ones ten for one, and at 0.9 alone set one ran up to 18% slow (the Spellwright's
+ * Ziggurat 36%). The merchant is not part of the pacing (the owner: an active mechanic), so the bands carry it.
+ */
+export let BAND_SHARE_LATER = 0.7;
+
+/**
  * A line's first ranks cost these shares of their price (materials and
  * gold), so a new climber meets the gear in the first minutes: at the full
  * price the first rank came after ten. The rest of the first band pays for
@@ -294,8 +302,10 @@ export const BAND_GOLD: Record<ClassId, number[]> = {
   // Doubled since (the owner's call, 2026-12-13): sized from the bot, which never leaves, they ran short only for a
   // player at the game all day. One who checks in spends two to five times the game hours in a tower, so owned
   // every band and still held up to 2.7 times its gold (scripts/calendar.cjs --towers); doubled, that is 0.55.
+  // The Spellwright's Needle band is 15% under its measured worth since the old pay in other towers' materials went
+  // (2026-12-19): without it her Needle ran 13% slow on gold.
   knight: [16e3, 51.5e3, 44.6e3, 159e3, 307e3, 670e3, 1.11e6, 1.76e6, 1.8e6, 3.3e6],
-  spellwright: [18.4e3, 47.2e3, 58.4e3, 244e3, 411e3, 670e3, 1.11e6, 1.76e6, 1.95e6, 3.6e6],
+  spellwright: [18.4e3, 47.2e3, 58.4e3, 244e3, 350e3, 670e3, 1.11e6, 1.76e6, 1.95e6, 3.6e6],
   hunter: [17.2e3, 49.3e3, 51.5e3, 201e3, 359e3, 670e3, 1.11e6, 1.76e6, 1.87e6, 3.45e6],
 };
 /**
@@ -332,22 +342,6 @@ for (const yields of Object.values(MAT_YIELD)) for (const [pale, n] of Object.en
  */
 export let ASCEND_RANKS = 15;
 export let ASCEND_STEP = 0.04;
-/**
- * An earlier tower's material pays for a later band's rank at this many to
- * one (a later tower's pays earlier bands one for one). Dear on purpose: at
- * three to one a third of the next band was bought while farming the boss
- * before, and the band then ran out well before its own tower's top. What an
- * earlier tower leaves over is for the rift.
- */
-export let UP_PAY = 10;
-/**
- * How many of each line's first ranks in a band an earlier tower's material may pay for (`upPays`). Past
- * them a band's ranks take its own tower's materials or a later one's: at `UP_PAY` alone, a night farming
- * the tower just cleared bought 86% to 93% of the next band before the climber set foot in it, which broke
- * the owner's condition that a tier must not hand over the next band (round 3, B1). The ranks past the
- * last band have no tower ahead to skip and take what an earlier tower left over as before.
- */
-export let UP_PAY_RANKS = 1;
 /**
  * The rares a line's capstone takes: its last rank in a band (and every
  * `ASCEND_BAND`th rank past the last band) costs this many
@@ -406,13 +400,12 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   BAND_RISE: { family: 'gear', get: () => BAND_RISE, set: (v) => (BAND_RISE = v) },
   ASCEND_BAND: { family: 'gear', get: () => ASCEND_BAND, set: (v) => (ASCEND_BAND = v) },
   BAND_SHARE: { family: 'gear', get: () => BAND_SHARE, set: (v) => (BAND_SHARE = v) },
+  BAND_SHARE_LATER: { family: 'gear', get: () => BAND_SHARE_LATER, set: (v) => (BAND_SHARE_LATER = v) },
   BAND_SIZE_SOFT: { family: 'gear', get: () => BAND_SIZE_SOFT, set: (v) => (BAND_SIZE_SOFT = v) },
   ASCEND_RANKS: { family: 'gear', get: () => ASCEND_RANKS, set: (v) => (ASCEND_RANKS = v) },
   ASCEND_STEP: { family: 'gear', get: () => ASCEND_STEP, set: (v) => (ASCEND_STEP = v) },
   TIER_CHEST: { family: 'gear', get: () => TIER_CHEST, set: (v) => (TIER_CHEST = v) },
-  UP_PAY: { family: 'gear', get: () => UP_PAY, set: (v) => (UP_PAY = v) },
   MEND_KILL: { family: 'gear', get: () => MEND_KILL, set: (v) => (MEND_KILL = v) },
-  UP_PAY_RANKS: { family: 'gear', get: () => UP_PAY_RANKS, set: (v) => (UP_PAY_RANKS = v) },
   CAP_RARES: { family: 'gear', get: () => CAP_RARES, set: (v) => (CAP_RARES = v) },
   TIER_BOSS: { family: 'gear', get: () => TIER_BOSS, set: (v) => (TIER_BOSS = v) },
   TIER_BONUS: { family: 'gear', get: () => TIER_BONUS, set: (v) => (TIER_BONUS = v) },

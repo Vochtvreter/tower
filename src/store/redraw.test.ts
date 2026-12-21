@@ -17,6 +17,8 @@ describe('the visible save', () => {
       noteReached(game, c.towerId, 1, true);
       enterTower(game);
       beginClimb(game);
+      // The clear brings the merchant at the next step: let him come before the clocks are watched.
+      step(game, 1 / 60);
       const a = alchemyOf(c);
       a.active.fury = 5;
       const frame = () => {

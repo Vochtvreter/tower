@@ -323,15 +323,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   line's last rank in each band (and every `ASCEND_BAND`th past the last
   band: `isCapstone`) also takes
   `CAP_RARES` of its band's rare (`rankCost`, `rankProblem`, `buyRank`). A
-  later tower's material or rare pays for an earlier band one for one, an
-  earlier tower's common or rare for a later band at `UP_PAY` to one, and
-  only for a line's first `UP_PAY_RANKS` ranks of a band or a rank past the
-  last band (`upPays`; boss drops only pay their own band or earlier;
-  `paidWith`). `UP_PAY` is dear on purpose: when it was cheap, a third of
-  the next band was bought while farming the boss before, the band ran out
-  well before its tower's top and nothing was left to buy there; and even
-  at ten to one a night farming the tower just cleared bought nearly all of
-  the next band (playtest round 3), hence `UP_PAY_RANKS`. Drops
+  price takes its own tower's material and nothing else (`matFor`,
+  `canPay`, `payMats`; the owner's call, 2026-12-19: other towers'
+  materials no longer stand in unseen, which bought ranks the player was
+  "4/4" for holding none): a tier's boss drop and chest find too. Turning one
+  material into another is a trade with the merchant (below). Drops
   are `dropMaterials` (`DROPS` says what each monster carries; the commons'
   rates are the `DROP_*` dials and each rare's rate and pity is
   `RARE_EVERY`), and materials are the climber's own (`c.mats`). Gold per
@@ -573,8 +569,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   4:3 (a tablet on its side) is shown the tall scene (`RIFT_TALL=1` paints
   it into `src/ui/timewarp/tall/`; `tallPage` in `UpgradesRift.tsx`), so
   repaint both after changing the painter. The balance bot does not feed the rift unless asked
-  (`botFeedsRift`): what is spare could still have paid for a later band
-  (`UP_PAY`), so the report measures it beside the plain journeys, and
+  (`botFeedsRift`): the report measures it beside the plain journeys, and
   `scripts/calendar.cjs` counts the warps each kind of player gets.
 - Time away (`docs/specs/idle.md`): a climber left alone earns as play does
   for `AWAY_GRACE_MINUTES`, then `AWAY_SHARE` of it (a half; the owner's
@@ -1082,8 +1077,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climber is made in the Upgrades window (`src/ui/Upgrades.tsx`,
   `src/ui/UpgradesGear.tsx`, `ui.upgrades` in the store): a full-stage
   window with Character, Skills and Gear behind the dock's Climber tab and
-  the alchemist, the Pentagram, the Timewarp, the Hunt and the plan behind its Camp
-  tab, following the owner's design canvas (no empty pages for systems not
+  the alchemist, the merchant, the Pentagram, the Timewarp, the Hunt and the plan behind its
+  Camp tab (in that order: the owner's, 2026-12-19 and 2026-12-20), following the owner's design canvas (no empty pages for systems not
   built yet). Levels, points, training, ranks, alterations, gear ranks and
   tiers are all bought or placed on the spot, and the forecast at the foot
   of its menu moves with them. A new upgrade system is a page there, in one
@@ -1413,6 +1408,37 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   A pact's reroll is an offer (`Pact.offer`) the player keeps or drops.
   `scripts/calendar.cjs` reports the biggest return (the most of a set one
   absence and the session after it moved a climber): keep it small.
+- The merchant (`docs/specs/merchant.md`; the owner's design, 2026-12-19): a
+  page of its own in Camp (`src/ui/UpgradesMerchant.tsx`, "the stall": a card
+  an offer), every rule in `src/game/merchant.ts`, numbers in
+  `data/merchant.ts` (family 'merchant'). He comes with the first clear
+  (`merchantOpen`) and deals in the materials of every tower the climber has
+  set foot in (`dealtTowers`), never one ahead, so he cannot hand over the
+  next band. A material's usual price (`usualPrice`) is the gold its own
+  band's middle rank asks a material, its rare, boss drop and chest find
+  `WORTH_*` commons, times `WORTH_BEHIND` for each tower behind the newest
+  the climber has entered. A visit (`newStall`, on his own luck, `randOf(m)`) brings
+  `MERCHANT_OFFERS` offers of five kinds (he buys, he sells, a swap, a rare
+  find, a clear-out), leaning to what the climber holds in plenty and what
+  its next ranks and tiers are short of, each with a mood from `MOOD_LOW`
+  to `MOOD_HIGH`. He pays `MERCHANT_PAYS` of today's price and asks
+  `MERCHANT_ASKS`: the gap is the gold and item sink (the owner's ask). Each
+  lot traded moves the price of what went (`SELL_STEP` down) and what came
+  (`BUY_STEP` up) in `m.glut`, which drifts back over
+  `MARKET_MEMORY_HOURS` (`tickMerchant`). "New offers" sends him away
+  `MERCHANT_AWAY_MINUTES` of game time (`sendAway`) and he comes back with a
+  new stall. His clock runs in the game itself (`step` with `g.away`
+  set, and `payAbsence`) and never in a forecast or a sample. He is not
+  part of the pacing (the owner's call, 2026-12-20: he is an active
+  mechanic, and active play may speed a player up; the mostly idle pace is
+  what `npm run pacing` holds): the bot does not trade (`botMerchant` in `bot.ts`
+  is off unless `botUsesMerchant(true)`, for measuring him). The first
+  set's bands after the first take `BAND_SHARE_LATER` of what a climb
+  gathers instead of `BAND_SHARE`, which carries what the old silent pay
+  in other towers' materials gave the idle pace. He never sells a boss's
+  drop (a bought one skipped the farm for a tier). Nothing on the Gear page points at him yet (the owner:
+  "we will add it properly later"). The usage record says a trade's kind and
+  the gold it moved, never the materials.
 - Treasure chests (`docs/specs/chests.md`): a room's chest is rolled on a
   loot table (`CHEST_TABLE` in `data/chests.ts`, family 'chest') by its one
   owner, `openChest` in `chest.ts`, in the loot phase on the room's own luck
