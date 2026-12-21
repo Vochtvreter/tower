@@ -55,3 +55,5 @@ stall. An earlier merchant on the Gear page (PR 79, 2026-12-17) was never merged
   the Knight's jumps and total); the sixth, the Spellwright's Beacon jump at 2.34x (band to 2.12x), is "unsure" on main
   at 2.22x. `npm run balance`: no rule fails (main fails the Knight's Needle wall). Logs: project files,
   `merchant-tab/pacing-fn-*.log`.
+- 2026-12-21 (the owner): each offer is traded once (no lots left to count), and what the climber holds of each
+  thing shows on the card ("you have N", red on the side it gives when short), not only in a tip.

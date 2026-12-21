@@ -3048,6 +3048,9 @@ button.cx-drop:not(:disabled) { cursor: pointer; } button.cx-drop:not(:disabled)
 .mm-thing { display: inline-flex; align-items: center; gap: 5px; font-size: 21px; min-width: 0; white-space: nowrap; }
 .mm-thing b { color: var(--text); }
 .mm-thing .mm-name { color: var(--r, var(--soft)); overflow: hidden; text-overflow: ellipsis; }
+.mm-thingwrap { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.mm-held { font-size: 14px; color: var(--dim); padding-left: 31px; }
+.mm-held.short { color: var(--red); }
 .portrait .upg-main > .mm { height: auto; }
 .portrait .mm-head { gap: 8px 10px; padding: 8px; }
 .portrait .mm-say { flex: 1; }
