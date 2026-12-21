@@ -166,7 +166,7 @@ export interface TradeSide {
 /** What an offer is: he buys (gold for a material), sells (a material for gold), a swap, a rare find, or a clear-out. */
 export type OfferKind = 'buys' | 'sells' | 'swap' | 'find' | 'clear';
 
-/** One of the merchant's offers: a lot, how many lots are left, and the material whose price moves when it is traded. */
+/** One of the merchant's offers: a lot, whether it is still there (each is traded once; older saves may hold more), and the material whose price moves when it is traded. */
 export interface MerchantOffer {
   id: number;
   kind: OfferKind;

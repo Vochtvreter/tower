@@ -226,12 +226,12 @@ function newStall(c: Character): void {
   const plain = goods.filter((mat) => kindOf(mat) !== 'rare' && kindOf(mat) !== 'boss');
   const value = (mat: string) => (c.mats[mat] ?? 0) * usualPrice(c, mat);
   const mood = () => MOOD_LOW + r() * (MOOD_HIGH - MOOD_LOW);
-  const lots = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
   const used = new Set<string>();
   const offers: MerchantOffer[] = [];
-  const push = (kind: OfferKind, mat: string, give: TradeSide[], get: TradeSide[], moodOf: number, left: number) => {
+  // Each offer is traded once (the owner's call, 2026-12-21): a stall is a handful of single deals, not a shop.
+  const push = (kind: OfferKind, mat: string, give: TradeSide[], get: TradeSide[], moodOf: number) => {
     used.add(`${kind}|${mat}`);
-    offers.push({ id: m.visits * 100 + offers.length, kind, mat, give, get, mood: moodOf, left });
+    offers.push({ id: m.visits * 100 + offers.length, kind, mat, give, get, mood: moodOf, left: 1 });
   };
   // Weighted by what is held, so he mostly buys what the climber has plenty of.
   const weighted = (xs: string[]) => {
@@ -241,8 +241,8 @@ function newStall(c: Character): void {
     for (const x of xs) if ((at -= value(x)) <= 0) return x;
     return xs[xs.length - 1];
   };
-  const buys = (mat: string) => push('buys', mat, [{ mat, n: lotOf(mat) }], [], mood(), lots(3, 6));
-  const sells = (mat: string) => push('sells', mat, [], [{ mat, n: lotOf(mat) }], mood(), lots(2, 4));
+  const buys = (mat: string) => push('buys', mat, [{ mat, n: lotOf(mat) }], [], mood());
+  const sells = (mat: string) => push('sells', mat, [], [{ mat, n: lotOf(mat) }], mood());
   const surplus = plain.filter((mat) => (c.mats[mat] ?? 0) >= lotOf(mat));
   const want = wants(c, new Set(dealt));
   const frontier = dealt[dealt.length - 1];
@@ -264,7 +264,7 @@ function newStall(c: Character): void {
     const give = weighted(swapFrom);
     const n = lotOf(swapGet);
     const pay = Math.max(1, Math.ceil((n * usualPrice(c, swapGet) * MERCHANT_SWAP) / usualPrice(c, give)));
-    push('swap', swapGet, [{ mat: give, n: pay }], [{ mat: swapGet, n }], 1, lots(2, 3));
+    push('swap', swapGet, [{ mat: give, n: pay }], [{ mat: swapGet, n }], 1);
   }
   // A find: a tower's rare, one only and dear; sometimes asked partly in a material held.
   // From the newest two towers he deals in: an old tower's rare is worth little by now.
@@ -277,13 +277,13 @@ function newStall(c: Character): void {
     const part = surplus.length && r() < 0.4 ? weighted(surplus) : null;
     const partN = part ? Math.ceil((gold * 0.4) / (usualPrice(c, part) * MERCHANT_PAYS)) : 0;
     const give: TradeSide[] = part && partN >= 2 ? [{ mat: 'gold', n: niceGold(gold * 0.6) }, { mat: part, n: partN }] : [{ mat: 'gold', n: niceGold(gold) }];
-    push('find', findMat, give, [{ mat: findMat, n: 1 }], moodOf, 1);
+    push('find', findMat, give, [{ mat: findMat, n: 1 }], moodOf);
   }
   // A clear-out: everything held of up to three old towers' commons, at once and cheap.
   const old = plain.filter((mat) => matInfo(mat)?.towerId !== frontier && kindOf(mat) !== 'chest' && (c.mats[mat] ?? 0) > 0).sort((a, b) => value(b) - value(a)).slice(0, 3);
   if (old.length) {
     const gold = old.reduce((s, mat) => s + (c.mats[mat] ?? 0) * usualPrice(c, mat) * glutOf(m, mat) * MERCHANT_PAYS * MERCHANT_CLEAR, 0);
-    push('clear', old[0], old.map((mat) => ({ mat, n: c.mats[mat] ?? 0 })), [{ mat: 'gold', n: niceGold(gold) }], MERCHANT_CLEAR, 1);
+    push('clear', old[0], old.map((mat) => ({ mat, n: c.mats[mat] ?? 0 })), [{ mat: 'gold', n: niceGold(gold) }], MERCHANT_CLEAR);
   }
   // The rest: more variety, anything of the towers he deals in, bought or sold.
   for (let tries = 0; offers.length < MERCHANT_OFFERS && tries < 40; tries++) {
