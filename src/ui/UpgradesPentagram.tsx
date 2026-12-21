@@ -63,7 +63,7 @@ import type { LineFixes } from '../game/sim';
 import type { Pact, PactWeighed, Penta, Stone } from '../game/types';
 import { gainText, pactVisionShare, seekPactVision } from '../pactVision';
 import { addPainter, reducedMotion } from '../render/loop';
-import { DEMON_FACES, DEMON_FIGURES, SCENE_H, SCENE_W, scenePainter } from '../render/pactVision';
+import { DEMON_FACES, DEMON_FIGURES, SCENE_H, SCENE_W, sceneHeight, scenePainter } from '../render/pactVision';
 import type { SceneView } from '../render/pactVision';
 import { PENTA_ART, PRISM_INK, SHARD_HI, SHARD_INK, SHARD_LO, STONE_INK, boardMood, boardPainter, placeBox, stoneArt } from '../render/pentagram';
 import type { BoardView } from '../render/pentagram';
@@ -1407,7 +1407,19 @@ function SceneCanvas({ view }: { view: SceneView }) {
     const ctx = ref.current?.getContext('2d');
     if (!ctx) return;
     const painter = scenePainter();
-    return addPainter((now) => painter.paint(ctx, shown.current, now, reducedMotion()));
+    // as tall as the stage asks, so the scene fills a tall stage too; the new height is set in a drawn frame
+    const stage = ctx.canvas.parentElement;
+    let want = stage ? sceneHeight(stage.clientWidth, stage.clientHeight) : SCENE_H;
+    const watch = stage && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => (want = sceneHeight(stage.clientWidth, stage.clientHeight))) : null;
+    if (stage) watch?.observe(stage);
+    const stop = addPainter((now) => {
+      if (ctx.canvas.height !== want) ctx.canvas.height = want;
+      painter.paint(ctx, shown.current, now, reducedMotion());
+    });
+    return () => {
+      stop();
+      watch?.disconnect();
+    };
   }, []);
   return <canvas ref={ref} class="pg-scene" width={SCENE_W} height={SCENE_H} aria-hidden="true" />;
 }

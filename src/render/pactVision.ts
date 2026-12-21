@@ -2,8 +2,9 @@
  * The vision of the pacts as a scene (the owner's pick of three designs, 2026-12-21: "the altar"): the Blood Moon hangs
  * shut and cracked over the five demons on their plinths; while the vision weighs the pacts its eye opens, veins tear
  * across the sky and its gaze sweeps the demons that answered one by one; when it lands, the gaze holds on the demon
- * whose pact it picked. Drawn from `../ui/pacts/` (scripts/pact-art) on one small canvas, 240x135 art pixels scaled up
- * without smoothing, a few times a second and only while the Pacts page is open.
+ * whose pact it picked. Drawn from `../ui/pacts/` (scripts/pact-art) on one small canvas, 240 art pixels wide and as tall
+ * as its stage asks (135 at the least, more sky over the moon and a longer gaze down to the demons on a tall stage, so
+ * the scene fills it: `sceneHeight`), scaled up without smoothing, a few times a second and only while the page is open.
  */
 
 import { DEMONS } from '../game/data';
@@ -18,11 +19,16 @@ import sahnka from '../ui/pacts/sahnka.png';
 import veshFace from '../ui/pacts/vesh-bg.png';
 import vesh from '../ui/pacts/vesh.png';
 
-/** The scene's size in art pixels. */
+/** The scene's width in art pixels, and its height on a stage no taller than wide by 16:9. */
 export const SCENE_W = 240;
 export const SCENE_H = 135;
+/** The tallest the scene grows, in art pixels. */
+const SCENE_MAX_H = 300;
 const W = SCENE_W;
-const H = SCENE_H;
+/** The scene's height in art pixels for a stage of this size (CSS pixels): what fills it, between 135 and 300. */
+export function sceneHeight(w: number, h: number): number {
+  return w > 0 && h > 0 ? Math.max(SCENE_H, Math.min(SCENE_MAX_H, Math.round((W * h) / w))) : SCENE_H;
+}
 /** Frames painted a second: the art moves in whole pixels. */
 const FPS = 12;
 /** Seconds the eye takes to open. */
@@ -59,7 +65,17 @@ const line = (x0: number, y0: number, x1: number, y1: number, c: string) => { x0
 const path = (pts: number[][], ox: number, oy: number, upto: number, c: string, tip?: string) => { for (let i = 1; i < Math.min(pts.length, upto); i++) line(ox + pts[i - 1][0], oy + pts[i - 1][1], ox + pts[i][0], oy + pts[i][1], i === upto - 1 && tip ? tip : c); };
 
 const EYE = { cx: 120, cy: 40, r: 31, hw: 21, hh: 9.5 };
-const LAND = 116;
+/** Laid out for the canvas's height (`layout`): the ground, the extra sky over the moon, the height. */
+let LAND = 116;
+let SKY = 0;
+let H = SCENE_H;
+/** Lays the scene out for a canvas this tall: the moon comes down by a third of the extra height, the ground by all of it. */
+function layout(h: number) {
+  H = h;
+  SKY = Math.round((h - SCENE_H) / 3);
+  EYE.cy = 40 + SKY;
+  LAND = 116 + h - SCENE_H;
+}
 const XS = [32, 76, 120, 164, 208];
 const COLS = DEMONS.map((d) => d.color);
 const CRATERS: [number, number, number][] = [[-16, -14, 5], [14, -18, 3], [19, 11, 6], [-20, 12, 4], [3, 22, 3], [-6, -24, 3], [-26, -3, 2]];
@@ -95,16 +111,17 @@ function sprites(img: HTMLImageElement): Sprite {
   return { lit, sil };
 }
 
-const BACK: Record<number, HTMLCanvasElement> = {};
+const BACK: Record<string, HTMLCanvasElement> = {};
 function backdrop(awake: number): HTMLCanvasElement {
-  if (BACK[awake]) return BACK[awake];
+  const key = `${awake}|${H}`;
+  if (BACK[key]) return BACK[key];
   const c = document.createElement('canvas'); c.width = W; c.height = H; const keep = g; g = c.getContext('2d')!;
   const { cx, cy, r } = EYE;
   const sky = awake ? ['#040107', '#07020a', '#0c030e', '#130412', '#1d0515', '#2b0719', '#3f0a1d', '#5a0e21', '#7a1426'] : ['#030106', '#050208', '#08030b', '#0c040f', '#120513', '#190617', '#22071a'];
   for (let y = 0; y < LAND + 2; y++) for (let x = 0; x < W; x++) {
     const d = Math.hypot(x - cx, (y - cy) * 1.12) - r;
     const halo = Math.pow(Math.max(0, 1 - d / (awake ? 70 : 46)), awake ? 2.2 : 2.6);
-    const low = Math.pow(Math.max(0, (y - 60) / (LAND - 58)), 2) * (awake ? 0.3 : 0.14);
+    const low = Math.pow(Math.max(0, (y - 60 - SKY) / (LAND - 58 - SKY)), 2) * (awake ? 0.3 : 0.14);
     P(x, y, pick(sky, halo * 0.92 + low + (hash(x >> 1, y >> 1) - 0.5) * 0.05, x, y));
   }
   const moon = awake ? ['#1c030a', '#32050f', '#4e0816', '#6e0c1c', '#931224', '#b81a2e', '#d6303c'] : ['#14030a', '#22040d', '#360611', '#4e0816', '#680b1b', '#821022', '#9a1628'];
@@ -127,7 +144,7 @@ function backdrop(awake: number): HTMLCanvasElement {
     for (let i = 0; i < 5; i++) P(x - 8 + i * 4, LAND - 1, awake ? '#5a1626' : '#2a1220');
   }
   g = keep;
-  return (BACK[awake] = c);
+  return (BACK[key] = c);
 }
 
 function frame(ctx: Ctx, t: number, state: SceneView['state'], e: number, o: SceneView, figs: (Sprite | null)[]) {
@@ -142,11 +159,11 @@ function frame(ctx: Ctx, t: number, state: SceneView['state'], e: number, o: Sce
   if (state === 'seek') { const span = n > 1 ? XS[n - 1] - XS[0] : 0; tx = XS[0] + span * (0.5 - 0.5 * Math.cos(t * 1.4)); }
   if (state === 'show') tx = XS[o.pick];
   const look = (tx - cx) / 90;
-  if (!awake) for (let i = 0; i < 30; i++) { const x = Math.floor(hash(i, 3) * W), y = Math.floor(hash(i, 9) * 70); if (Math.hypot(x - cx, y - cy) > r + 6 && Math.floor(t * 1.5 + hash(i, 5) * 9) % 6) P(x, y, hash(i, 2) > 0.75 ? '#a88a98' : '#4a3444'); }
+  if (!awake) for (let i = 0; i < 30; i++) { const x = Math.floor(hash(i, 3) * W), y = Math.floor(hash(i, 9) * (70 + SKY)); if (Math.hypot(x - cx, y - cy) > r + 6 && Math.floor(t * 1.5 + hash(i, 5) * 9) % 6) P(x, y, hash(i, 2) > 0.75 ? '#a88a98' : '#4a3444'); }
   if (awake) VEINS.forEach((v, k) => { const m = state === 'show' ? v.length : Math.min(v.length, 2 + Math.floor(((t * 5 + k * 3.7) % 9) * 2)); const hot = state === 'seek' && Math.floor(t * 7 + k * 2) % 5 === 0; path(v, cx, cy, m, hot ? '#ff3a48' : '#6a1024', hot ? '#ffb0a0' : '#a01c30'); });
   if (awake) { const p = Math.floor(beat * 14); if (p < 9) ring(cx, cy, r + 2 + p * 2, (r + 2 + p * 2) / 1.12, ['#c8243a', '#a01c30', '#8a1628', '#6a1024', '#55101f', '#3f0a1d', '#2b0719', '#1d0515', '#130412'][p]); }
   ring(cx, cy, r + 1, r + 1, awake ? (thump ? '#ff5a4a' : '#a01c30') : '#2a0610');
-  for (let k = 0; k < 3; k++) { const y = [10, 27, 70][k], len = [70, 96, 110][k]; const x0 = ((t * [3, -2, 2.4][k] + k * 97) % (W + len * 2) + W + len * 2) % (W + len * 2) - len; for (let x = 0; x < len; x++) { const X = Math.round(x0 + x); if (X < 0 || X >= W) continue; const f = Math.sin((x / len) * Math.PI); const hh = Math.round(f * (2.2 + 1.3 * Math.sin(x * 0.21 + k * 2)) + hash(x >> 2, k) * 1.2); for (let y2 = -hh; y2 <= hh + 1; y2++) { const edge = y2 === -hh || y2 === hh + 1; if (!edge || ((X + y2) & 1)) P(X, y + y2, y2 === -hh && !edge ? '#0c030e' : '#040107'); } if (awake && hh > 1 && (X & 1)) P(X, y - hh - 1, '#3f0a1d'); } }
+  for (let k = 0; k < 3; k++) { const y = [10 + SKY, 27 + SKY, 70 + SKY + Math.round((LAND - 116 - SKY) / 2)][k], len = [70, 96, 110][k]; const x0 = ((t * [3, -2, 2.4][k] + k * 97) % (W + len * 2) + W + len * 2) % (W + len * 2) - len; for (let x = 0; x < len; x++) { const X = Math.round(x0 + x); if (X < 0 || X >= W) continue; const f = Math.sin((x / len) * Math.PI); const hh = Math.round(f * (2.2 + 1.3 * Math.sin(x * 0.21 + k * 2)) + hash(x >> 2, k) * 1.2); for (let y2 = -hh; y2 <= hh + 1; y2++) { const edge = y2 === -hh || y2 === hh + 1; if (!edge || ((X + y2) & 1)) P(X, y + y2, y2 === -hh && !edge ? '#0c030e' : '#040107'); } if (awake && hh > 1 && (X & 1)) P(X, y - hh - 1, '#3f0a1d'); } }
   const glow = awake ? (thump ? '#ffb070' : '#ff5a2a') : '#0c0206';
   CRACKS.forEach((cr, k) => { const m = awake ? cr.length : Math.max(2, Math.ceil(cr.length * 0.6)); path(cr, cx, cy, m, awake ? '#5a0a10' : '#0c0206'); if (awake) path(cr, cx, cy, Math.max(2, Math.ceil(m * (0.45 + 0.25 * Math.sin(t * 2 + k)))), glow); });
   // the eye
@@ -237,6 +254,7 @@ export function scenePainter(): ScenePainter {
   return {
     paint(ctx, view, now, still) {
       if (t0 < 0) t0 = now;
+      const h = ctx.canvas.height;
       const figs = figuresNow();
       const ready = figs.filter(Boolean).length;
       const t = (now - t0) / 1000;
@@ -245,13 +263,14 @@ export function scenePainter(): ScenePainter {
         if (was === 'rest' || was === '' || view.state === 'rest') since = t;
         was = view.state;
       }
-      const sig = `${view.state}|${view.pick}|${view.answered}|${ready}`;
+      const sig = `${view.state}|${view.pick}|${view.answered}|${ready}|${h}`;
       const f = Math.floor(t * FPS);
       if (still ? sig === shown : f === frameAt && sig === shown) return;
       frameAt = f;
       shown = sig;
       const e = view.state === 'rest' ? 0 : still ? 1 : Math.min(1, (t - since) / OPENING);
       ctx.imageSmoothingEnabled = false;
+      layout(h);
       frame(ctx, still ? 3 : t, view.state, e, view, figs);
     },
   };
