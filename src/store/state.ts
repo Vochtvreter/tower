@@ -73,6 +73,10 @@ export interface UpgradesView {
   carve?: number;
   /** What the Pentagram page's panel shows: whatever is picked among the stones, the demons' pacts, or the vision (the board's own meditation). */
   pentaTab: PentaTab;
+  /** The demon on the Pacts page's altar (its place in `DEMONS`); missing for the moon's pick, the bound pact's or the newest. */
+  demon?: number;
+  /** The altar shows the moon's vision of the pacts rather than a demon: from asking it until a demon is picked. */
+  gaze?: boolean;
   /** How far a vision's search has come (0 to 1) while it runs; missing when none does. */
   seeking?: number;
   /** The line a shard under the pointer (or in focus) faces, drawn stronger on the board; missing for none. */

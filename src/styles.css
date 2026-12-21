@@ -1957,6 +1957,31 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pg-offer > .pg-vgain { align-self: center; }
 .pg-pacttext { display: flex; flex-direction: column; gap: 2px; }
 .pg-pacttext b { font-weight: normal; color: #ffd0c8; font-size: 17px; }
+/* The pacts are the demons' page (the owner's pick, 2026-12-21, "the altar"): one demon large on the altar, the five in a row under it, its pacts beside it; the moon's vision plays on the altar. */
+.upg-main > .pg.pacting { display: block; min-height: 0; }
+.pg-altar { height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
+.pg .upg-card.pg-altarcard { min-height: 0; gap: 10px; padding: 12px 14px; background: radial-gradient(ellipse 120% 60% at 50% 0, #2a0a14 0, #100b16 70%); }
+.pg-altarstage { position: relative; flex: 1; min-height: 180px; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse 55% 50% at 50% 42%, color-mix(in srgb, var(--dc) 22%, #0a0610), #060308 72%); border: 3px solid var(--pgline); box-shadow: 0 0 0 3px var(--pgink); container-type: size; }
+.pg-altarstage.gaze { background: #030106; }
+.pg-altarface { width: min(256px, 64cqh); height: min(256px, 64cqh); margin-top: -12cqh; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--dc) 40%, transparent)); image-rendering: pixelated; image-rendering: crisp-edges; }
+.pg-altarname { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 17px; color: var(--soft); }
+.pg-altarname b { font-family: var(--pix); font-size: 18px; letter-spacing: 3px; text-transform: uppercase; }
+.pg-altareye { position: absolute; top: 8px; right: 8px; width: 36px; height: 26px; padding: 0; display: grid; place-items: center; background: var(--pgink); border: 2px solid var(--pgline); cursor: pointer; }
+.pg-altareye:hover { border-color: #a43cff; }
+.pg-altareye i, .pg-demoneye { width: 16px; height: 9px; border-radius: 50%; background: #ffb84a; box-shadow: 0 0 0 2px #2a0610, 0 0 8px #ff5a2a; position: relative; }
+.pg-altareye i::after, .pg-demoneye::after { content: ''; position: absolute; left: 7px; top: 0; width: 2px; height: 9px; background: #120206; }
+.pg-scene { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges; }
+.pg-demons { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pg-demontab { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px 4px; background: var(--pgink); border: 2px solid var(--pgline); color: var(--soft); font: inherit; font-size: 15px; cursor: pointer; }
+.pg-demontab img, .pg-demonlock { width: 64px; height: 64px; image-rendering: pixelated; image-rendering: crisp-edges; }
+.pg-demontab:hover:not(.shut) { border-color: var(--dc); }
+.pg-demontab.on { border-color: var(--dc); color: var(--text); box-shadow: 0 0 12px color-mix(in srgb, var(--dc) 45%, transparent); }
+.pg-demontab.shut { color: var(--pgmuted); cursor: default; }
+.pg-demontab:focus-visible { outline: 2px solid var(--dc); outline-offset: 2px; }
+.pg-demonname { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-demonlock { display: grid; place-items: center; font-family: var(--pix); font-size: 14px; color: #5a4a58; background: repeating-linear-gradient(45deg, #0b0610 0 4px, #120a16 4px 8px); }
+.pg-demonseal { position: absolute; top: 5px; left: 5px; width: 10px; height: 10px; background: var(--blood); transform: rotate(45deg); box-shadow: 0 0 6px var(--blood); }
+.pg-demoneye { position: absolute !important; top: 6px; right: 6px; }
 .pg-rolls { display: grid; gap: 3px; }
 .pg-roll { display: grid; grid-template-columns: 7ch minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .pg-roll > i { display: block; height: 6px; background: var(--pgline); overflow: hidden; }
@@ -2521,6 +2546,16 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .pg-sw { min-height: 54px; }
 .portrait .pg-fixes { max-height: none; }
 .portrait .pg-mini { grid-template-columns: repeat(auto-fill, 54px); }
+.portrait .upg-main > .pg.pacting { display: block; }
+.portrait .pg-altar { height: auto; display: flex; flex-direction: column; gap: 10px; }
+.portrait .pg .upg-card.pg-altarcard { padding: 8px 10px; gap: 8px; }
+.portrait .pg-altarstage { flex: none; height: 210px; }
+.portrait .pg-altarcard > .pg-demons { order: 1; } .portrait .pg-altarcard > .pg-vhead, .portrait .pg-altarcard > .pg-seek { order: 2; }
+.portrait .pg-altarstage.gaze { height: auto; aspect-ratio: 240 / 135; }
+.portrait .pg-altareye { width: 54px; height: 44px; }
+.portrait .pg-demons { gap: 4px; }
+.portrait .pg-demontab { min-height: 54px; font-size: 13px; }
+.portrait .pg-demontab img, .portrait .pg-demonlock { width: 48px; height: 48px; }
 /* Skills: the list, then the chosen skill. */
 .portrait .upg-skills { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .portrait .upg-skrow { padding: 4px 6px 4px 0; }
@@ -2745,6 +2780,11 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait.side .pg-gives { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .portrait.side .pg-cardwrap.open:not(.pact) { order: 0; position: static; margin: 0; box-shadow: none; }
 .portrait.side .pg-cardwrap.open:not(.pact) .pg-card { max-height: none; border-width: 2px; }
+.portrait.side .upg-main > .pg.pacting { display: block; }
+.portrait.side .pg-altar { display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+.portrait.side .pg-altarstage { height: 170px; }
+.portrait.side .pg-demontab img, .portrait.side .pg-demonlock { width: 32px; height: 32px; }
+.portrait.side .pg-demontab { min-height: 0; padding: 3px 1px; font-size: 11px; }
 .portrait.side .upg-skills, .portrait.side .upg-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 /* The Timewarp on its side: as in the wide layout, the scene fills the page and the gauge and cravings float over its dark corner. */
 .portrait.side .upg-main:has(> .tw) { overflow: hidden; }

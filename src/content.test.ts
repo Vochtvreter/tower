@@ -40,6 +40,8 @@ import { moonMark, moonRim, moonTouch } from './ui/gearArt';
 import { PIECES } from './game/types';
 import type { Piece } from './game/types';
 import { TUNES } from './tunes';
+import { DEMONS } from './game/data';
+import { DEMON_FACES, DEMON_FIGURES } from './render/pactVision';
 import type { TuneId } from './tunes';
 import { ART } from './ui/sprites';
 import { MAT_ART } from './ui/matArt';
@@ -349,5 +351,11 @@ describe('the main screen under a full-screen scene', () => {
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').filter((r) => r.includes('.main-wrap'));
     expect(rules.length).toBeGreaterThan(0);
     for (const r of rules) expect(r).not.toMatch(/content-visibility/);
+  });
+
+  it('gives every demon of the pacts a portrait and a figure for the vision (scripts/pact-art)', () => {
+    expect(DEMON_FACES).toHaveLength(DEMONS.length);
+    expect(DEMON_FIGURES).toHaveLength(DEMONS.length);
+    for (const src of [...DEMON_FACES, ...DEMON_FIGURES]) expect(src).toBeTruthy();
   });
 });
