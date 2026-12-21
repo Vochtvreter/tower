@@ -1410,7 +1410,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   absence and the session after it moved a climber): keep it small.
 - The merchant (`docs/specs/merchant.md`; the owner's design, 2026-12-19): a
   page of its own in Camp (`src/ui/UpgradesMerchant.tsx`, "the stall": a card
-  an offer), every rule in `src/game/merchant.ts`, numbers in
+  an offer, each traded once, with what the climber holds of each thing on the
+  card itself: the owner's calls, 2026-12-21), every rule in `src/game/merchant.ts`, numbers in
   `data/merchant.ts` (family 'merchant'). He comes with the first clear
   (`merchantOpen`) and deals in the materials of every tower the climber has
   set foot in (`dealtTowers`), never one ahead, so he cannot hand over the

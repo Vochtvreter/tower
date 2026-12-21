@@ -1,6 +1,6 @@
 /**
  * The merchant's page in Camp (docs/specs/merchant.md; the owner's pick, 2026-12-19: "the stall"): one card an offer,
- * what you give and what you get, its price against the usual one, why, and the lots left; "New offers" sends him
+ * what you give and what you get, its price against the usual one, why, each traded once; "New offers" sends him
  * away a while. Every figure comes from `merchant.ts`; the page only says it.
  */
 
@@ -26,20 +26,34 @@ export function MerchantFace({ size, gone }: { size: number; gone?: boolean }) {
 const towerName = (mat: string) => (TOWERS[matInfo(mat)?.towerId ?? '']?.name ?? '').replace(/^The /, '');
 const minutesLeft = (s: number) => `${Math.max(1, Math.ceil(s / 60))} min`;
 
-function Thing({ s }: { s: TradeSide }) {
+/** What the climber holds of a thing, on the card itself (the owner's call, 2026-12-21: not only in a tip); red on
+ * the side it gives when it holds too little. */
+function Held({ s, give }: { s: TradeSide; give: boolean }) {
+  const c = hero(game);
+  const held = s.mat === 'gold' ? c.gold : (c.mats[s.mat] ?? 0);
+  return <span class={`mm-held ${give && held < s.n ? 'short' : ''}`}>you have {fmt(held)}</span>;
+}
+
+function Thing({ s, give }: { s: TradeSide; give: boolean }) {
   if (s.mat === 'gold')
     return (
-      <span class="mm-thing">
-        <Coin size={20} />
-        <b>{fmt(s.n)}</b>
-        <span class="dim">gold</span>
+      <span class="mm-thingwrap">
+        <span class="mm-thing">
+          <Coin size={20} />
+          <b>{fmt(s.n)}</b>
+          <span class="dim">gold</span>
+        </span>
+        {give && <Held s={s} give={give} />}
       </span>
     );
   return (
-    <span class={`mm-thing rar-${rarityOf(s.mat)}`} tabIndex={0} {...tipProps(MAT_NAME[s.mat] ?? s.mat, `From ${TOWERS[matInfo(s.mat)?.towerId ?? '']?.name ?? 'a tower'}. You hold ${fmt(hero(game).mats[s.mat] ?? 0)}.`)}>
-      <MatIcon mat={s.mat} size={26} />
-      <b>{fmt(s.n)}</b>
-      <span class="mm-name">{MAT_NAME[s.mat] ?? s.mat}</span>
+    <span class="mm-thingwrap">
+      <span class={`mm-thing rar-${rarityOf(s.mat)}`} tabIndex={0} {...tipProps(MAT_NAME[s.mat] ?? s.mat, `From ${TOWERS[matInfo(s.mat)?.towerId ?? '']?.name ?? 'a tower'}.`)}>
+        <MatIcon mat={s.mat} size={26} />
+        <b>{fmt(s.n)}</b>
+        <span class="mm-name">{MAT_NAME[s.mat] ?? s.mat}</span>
+      </span>
+      <Held s={s} give={give} />
     </span>
   );
 }
@@ -63,7 +77,7 @@ function Mood({ o, vs }: { o: MerchantOffer; vs: number }) {
   if (pct < 5) return <span class="mm-mood even">usual price</span>;
   const good = o.kind === 'buys' ? vs > 1 : vs < 1;
   return (
-    <span class={`mm-mood ${good ? 'good' : 'bad'}`} tabIndex={0} {...tipProps('Supply and demand', 'Against what it usually goes for. Each lot you sell him lowers what he pays for the next; each lot you buy raises what he asks. Prices drift back over the hours.')}>
+    <span class={`mm-mood ${good ? 'good' : 'bad'}`} tabIndex={0} {...tipProps('Supply and demand', 'Against what it usually goes for. What you sell him goes for less in his next offers, and what you buy from him for more. Prices drift back over the hours.')}>
       {vs > 1 ? '▲' : '▼'} {pct}% {vs > 1 ? 'over' : 'under'} usual
     </span>
   );
@@ -84,7 +98,7 @@ function OfferCard({ c, o }: { c: Character; o: MerchantOffer }) {
         <div class="mm-side">
           <span class="upg-lbl soft">You give</span>
           {give.map((s) => (
-            <Thing key={s.mat} s={s} />
+            <Thing key={s.mat} s={s} give />
           ))}
         </div>
         <span class="mm-arrow" aria-hidden="true">
@@ -93,14 +107,13 @@ function OfferCard({ c, o }: { c: Character; o: MerchantOffer }) {
         <div class="mm-side">
           <span class="upg-lbl soft">You get</span>
           {get.map((s) => (
-            <Thing key={s.mat} s={s} />
+            <Thing key={s.mat} s={s} give={false} />
           ))}
         </div>
       </div>
       <span class="dim fs14">{why(o, vs)}</span>
       <div class="row upg-gap6 mm-foot">
-        <span class="dim fs14">{out ? 'Sold out' : o.left > 1 ? `${o.left} lots left` : 'One left'}</span>
-        <button
+                <button
           type="button"
           class={`upg-btn small ml-auto ${problem ? 'off' : 'amber'}`}
           disabled={!!problem}

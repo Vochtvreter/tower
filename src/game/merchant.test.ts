@@ -70,9 +70,8 @@ describe('the merchant', () => {
     expect(c.mats[buys.mat]).toBe(before.mat - first.give[0].n);
     expect(c.gold).toBe(before.gold + first.get[0].n);
     expect(buys.left).toBe(before.left - 1);
-    // He has more of it now: he pays less for the next lot.
+    // He has more of it now: he pays less for it at his next offers.
     expect(vsUsual(m, buys)).toBeCloseTo(before.vs * (1 - SELL_STEP));
-    expect(offerSides(c, buys).get[0].n).toBeLessThanOrEqual(first.get[0].n);
     const sells = m.offers.find((o) => o.kind === 'sells')!;
     const was = vsUsual(m, sells);
     expect(trade(c, sells.id)).toBe(true);
@@ -88,8 +87,11 @@ describe('the merchant', () => {
     expect(tradeProblem(c, sells.id)).toMatch(/gold/);
     expect(trade(c, sells.id)).toBe(false);
     c.gold = 1e9;
-    while (sells.left > 0) expect(trade(c, sells.id)).toBe(true);
+    // Each offer is traded once (the owner's call, 2026-12-21).
+    expect(c.merchant!.offers.every((o) => o.left === 1)).toBe(true);
+    expect(trade(c, sells.id)).toBe(true);
     expect(tradeProblem(c, sells.id)).toMatch(/Sold out/);
+    expect(trade(c, sells.id)).toBe(false);
   });
 
   it('goes away for new offers and comes back with a new stall; what trading moved drifts back', () => {
