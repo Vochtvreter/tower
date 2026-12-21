@@ -436,8 +436,8 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
   - Types: `MoonPose`
 - **moonRoom.ts** (200 lines): What moves in a rebuilt blood tower's room (the owner's design page "The Blood Moon", rooms): dust turning in the shaft of moonlight, blood dripping from the ceiling, cages swinging on their chains and the lights circling the rune on the floor.
   - Exports: `moonRoomFx`
-- **pactVision.ts** (258 lines): The vision of the pacts as a scene (the owner's pick of three designs, 2026-12-21: "the altar"): the Blood Moon hangs shut and cracked over the five demons on their plinths; while the vision weighs the pacts its eye opens, veins tear across the sky and its gaze sweeps the demons that answered one by one; when it lands, the gaze holds on the demon whose pact it picked.
-  - Exports: `SCENE_W`, `SCENE_H`, `DEMON_FIGURES`, `DEMON_FACES`, `scenePainter`
+- **pactVision.ts** (277 lines): The vision of the pacts as a scene (the owner's pick of three designs, 2026-12-21: "the altar"): the Blood Moon hangs shut and cracked over the five demons on their plinths; while the vision weighs the pacts its eye opens, veins tear across the sky and its gaze sweeps the demons that answered one by one; when it lands, the gaze holds on the demon whose pact it picked.
+  - Exports: `SCENE_W`, `SCENE_H`, `sceneHeight`, `DEMON_FIGURES`, `DEMON_FACES`, `scenePainter`
   - Types: `SceneView`, `ScenePainter`
 - **pentagram.ts** (1226 lines): The Pentagram's board and its stones as pixel art, after the owner's design page "The Blood Moon": a disc of worn black stone with a band of runes, a carved groove for each of the twenty lines and an iron socket for each place; star-cut stones whose four shards are crystals of their colours aimed along their lines; lit lines that burn red (the board never shows which colours met); and a blood eclipse at its heart that opens an eye when all twenty are lit.
   - Exports: `PENTA_ART`, `SHARD_INK`, `SHARD_HI`, `SHARD_LO`, `PRISM_INK`, `STONE_GLYPH`, `STONE_INK`, `TIER_METAL`, `placeBox`, `stoneArt`, `boardMood`, `boardPainter`
@@ -546,7 +546,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `HuntPage`
 - **UpgradesMerchant.tsx** (183 lines): The merchant's page in Camp (docs/specs/merchant.md; the owner's pick, 2026-12-19: "the stall"): one card an offer, what you give and what you get, its price against the usual one, why, each traded once; "New offers" sends him away a while.
   - Exports: `MerchantFace`, `MerchantPage`
-- **UpgradesPentagram.tsx** (1583 lines): The Upgrades window's Pentagram page (docs/specs/blood-moon.md, B16): the board is the page.
+- **UpgradesPentagram.tsx** (1595 lines): The Upgrades window's Pentagram page (docs/specs/blood-moon.md, B16): the board is the page.
   - Exports: `pentaCalls`, `tierSource`, `tierOdds`, `PentaIcon`, `PentagramPage`
 - **UpgradesPlan.tsx** (294 lines): The Plan page in Camp (docs/specs/plan.md; the owner's pick, 2026-12-20: "the route"): the farming plan's steps as numbered cards with the locked ones under them, and beside them "Add a step", a tab a tower with what it gives, what is held, how many come an hour and how many the gear is still short of.
   - Exports: `PlanGlyph`, `PlanPage`
