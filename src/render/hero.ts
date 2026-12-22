@@ -719,11 +719,6 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
   g.restore();
 }
 
-/**
- * Paint the climber. `g` maps one unit to one design pixel of the authored
- * space with its origin at the room's top-left; `px` is device pixels per
- * authored pixel.
- */
 /** Move `g` to the climber's box and through its walk, climb, arrival or fall, dimming `tint` as the move does. */
 function placeHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, tint: Tint) {
   g.translate(HERO_BOX.x, HERO_BOX.y);
@@ -746,6 +741,11 @@ export function heroPlace(g: CanvasRenderingContext2D, l: HeroLook, now: number)
   return tint.o;
 }
 
+/**
+ * Paint the climber. `g` maps one unit to one design pixel of the authored
+ * space with its origin at the room's top-left; `px` is device pixels per
+ * authored pixel.
+ */
 export function drawHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: number, still: boolean) {
   const { rig, speed } = l;
   const size = HERO_BOX.size;

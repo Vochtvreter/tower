@@ -78,13 +78,6 @@ const LOOPS: Record<string, string> = Object.fromEntries(
   Object.entries(import.meta.glob<string>('./upgrades/loops/*.webp', { eager: true, query: '?url', import: 'default' })).map(([path, url]) => [path.replace(/^.*\/|\.webp$/g, ''), url]),
 );
 
-/** The XP glyph and the coin, as the design draws them beside costs. */
-
-/**
- * The corner's forecast: where the next climb ends, named as the build bar names it ("F4 · Vestry"), and how
- * far that moved since the window opened, in rooms (R2-B1: a room's share read 96% → 10% as a drop when the
- * climb had gone a room deeper). While the change is still weighed the forecast from the opening stays up.
- */
 /** What a bare percentage in the corner's change counts: the share of climbs that clear, the health a sure clear keeps, or a share of a room. */
 function unitOf(now: Forecast, start: Forecast): string {
   if (now.clears === now.climbs && start.clears === start.climbs) return ' health';
@@ -92,6 +85,11 @@ function unitOf(now: Forecast, start: Forecast): string {
   return isSummit(now.towerId) ? ' of its health' : ' of a room';
 }
 
+/**
+ * The corner's forecast: where the next climb ends, named as the build bar names it ("F4 · Vestry"), and how
+ * far that moved since the window opened, in rooms (R2-B1: a room's share read 96% → 10% as a drop when the
+ * climb had gone a room deeper). While the change is still weighed the forecast from the opening stays up.
+ */
 function Corner({ start }: { start: Forecast | null }) {
   // The panel's pair (playtest Blood Moon round 2: the corner and the panel read 85% and 80% at once): the forecast
   // now against the build before the last change, the headline held while the new one is still weighed.

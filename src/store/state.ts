@@ -52,14 +52,14 @@ export type BagSort = 'tower' | 'name' | 'held';
 /** How meditation's answer is ordered: the most gain a minute waited, the soonest had, or the biggest gain. */
 export type MeditationSort = 'value' | 'soon' | 'big';
 
+/** What the Pentagram page's panel is given over to: the stones (whatever is picked), the demons' pacts, or the vision. The page has no tab bar. */
+export type PentaTab = 'stones' | 'pacts' | 'vision';
+
 /**
  * The Upgrades window while it is open: which page and tab, what the gear
  * pages preview, the material bag's filters, and what the climber was like
  * when it opened (for "what this visit has changed").
  */
-/** What the Pentagram page's panel is given over to: the stones (whatever is picked), the demons' pacts, or the vision. The page has no tab bar. */
-export type PentaTab = 'stones' | 'pacts' | 'vision';
-
 export interface UpgradesView {
   page: UpgradesPage;
   gear: GearTab;
@@ -128,15 +128,6 @@ export function storage(): SaveStorage | null {
   }
 }
 
-/**
- * Something that stops the game and covers it until the player deals with it.
- * While one is up the climb stands still and nothing is saved.
- * - `newer`: the stored save is from a newer version of the game; this copy must not touch it.
- * - `broken`: the stored save could not be read. It is backed up (`backupKey`) or, if even that failed, left in place.
- * - `elsewhere`: another tab is playing (see tabLock.ts).
- * - `crash`: the game hit an error it cannot go on from.
- */
-/** What a long absence brought (docs/specs/idle.md, A6): seconds away, the window, and what was earned. */
 /** What the usage data notes as a climb sets off (store/usage.ts): when, whether it hunts, and the forecast known then. */
 export interface ClimbSetOff {
   /** By the wall clock, in ms. */
@@ -145,6 +136,7 @@ export interface ClimbSetOff {
   forecast: Forecast | null;
 }
 
+/** What a long absence brought (docs/specs/idle.md, A6): seconds away, the window, and what was earned. */
 export interface AwayNotice {
   id: number;
   seconds: number;
@@ -176,6 +168,14 @@ export interface AwayNotice {
   allMats?: boolean;
 }
 
+/**
+ * Something that stops the game and covers it until the player deals with it.
+ * While one is up the climb stands still and nothing is saved.
+ * - `newer`: the stored save is from a newer version of the game; this copy must not touch it.
+ * - `broken`: the stored save could not be read. It is backed up (`backupKey`) or, if even that failed, left in place.
+ * - `elsewhere`: another tab is playing (see tabLock.ts).
+ * - `crash`: the game hit an error it cannot go on from.
+ */
 export type Notice =
   | { kind: 'newer'; raw: string }
   | { kind: 'broken'; raw: string; backupKey: string | null }
@@ -280,15 +280,14 @@ export const ui = {
   /** The tower whose climbs the progress chart shows, or null for the one the climber is at. */
   progressTower: null as string | null,
   tip: null as Tip | null,
-  /** A short message over the stage for `ms`; a big one (a tower's first clear) in the stage's middle. */
-  /** `upg`: said while the Upgrades window was open, so it goes when the window closes. */
+  /** A short message over the stage for `ms`; a big one (a tower's first clear) in the stage's middle. `upg`: said while the Upgrades window was open, so it goes when the window closes. */
   toast: null as { id: number; text: string; tone: 'good' | 'bad'; ms: number; big: boolean; upg: boolean } | null,
   /** What the time away brought, shown for a few seconds on coming back (store/away.ts), or null. */
   away: null as AwayNotice | null,
   confirmReset: false,
-  /** The tower the player asked to travel to, waiting for them to say yes (mid-climb the climb ends there), or null. */
   /** Which set of towers the Towers screen shows once the Blood Moon has risen (1 the first five, 2 the blood towers); null for the one the climber stands in. */
   towersSet: null as number | null,
+  /** The tower the player asked to travel to, waiting for them to say yes (mid-climb the climb ends there), or null. */
   confirmTravel: null as string | null,
   /** A class picked on the class select mid-climb: the first press asks, as travelling does (the climb would end). */
   confirmClass: null as ClassId | null,

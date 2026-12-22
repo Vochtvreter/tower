@@ -156,7 +156,6 @@ export interface Deeds {
   at: Record<string, [climbed: number, level: number]>;
 }
 
-/** A climber's alchemy (`alchemy.ts`): plain data, by recipe id (`POTIONS`). */
 /** One side of a trade: a material by id, or gold, and how many. */
 export interface TradeSide {
   mat: string;
@@ -194,6 +193,7 @@ export interface Merchant {
   visits: number;
 }
 
+/** A climber's alchemy (`alchemy.ts`): plain data, by recipe id (`POTIONS`). */
 export interface Alchemy {
   /** Condensed knowledge held. */
   know: number;
@@ -212,7 +212,6 @@ export interface Alchemy {
   research?: { mats: string[]; left: number; more?: number };
   /** What the last research found (recipe ids; empty when it found nothing), until the next starts. */
   found?: string[];
-  /** Every material ever put into research. Missing on a save from before the journal: see `repairAlchemy`. */
   /** The lasting gifts of the legendary finds researched (find ids, `BOONS`). */
   boons?: string[];
   /** The finds this climber has ever held (shown as "?" until then). */
@@ -420,7 +419,6 @@ export interface Save {
   runCount: number;
   speed: number;
   seed: number;
-  /** Start the next climb automatically after a short wait at the gate. */
   /** The last climbs, oldest first, at most `CLIMBS_KEPT` for each class in each tower. */
   climbs: ClimbRecord[];
   /** The climb that was underway when the game last saved, if one was: written by the page as it saves, read once as it loads. */

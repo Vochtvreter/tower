@@ -1,6 +1,6 @@
 /**
  * Progression checks for `npm run balance` and the progression tests: the bot's
- * journeys through every tower, the point-split, skill-row and power sweeps, the
+ * journeys through every tower, the point-split, skill-point and power sweeps, the
  * `RULES` they are judged by and the report.
  */
 
@@ -27,18 +27,18 @@ import { BOON_IDS, STAT_IDS } from './types';
  *   tower and its top floor), the climber's points are spread in every split
  *   in quarters and each split is forecast. This is how stat changes are
  *   judged (CLAUDE.md, "Stats").
- * - Skill-row sweeps. At the same checkpoints, the other skill of every row of
- *   the tree the bot has chosen in is tried in place of its choice. Judged by
- *   depth and by XP per minute together, since depth alone undervalues offense
- *   (faster kills level faster).
+ * - Skill-point sweeps. At the same checkpoints, one more thing bought with
+ *   skill points is tried: a rank in each of the five skills, each alteration
+ *   not yet learned. Judged by depth and by XP per minute together, since depth
+ *   alone undervalues offense (faster kills level faster).
  *
  * `progressionChecks` turns both into findings against `RULES`. Everything
  * here is plain data and DOM-free, so the test, the CLI
- * (`scripts/balance.mjs`) and its workers all share it. Classes and towers
+ * (`scripts/balance.cjs`) and its workers all share it. Classes and towers
  * come from the data, so a new one is covered without touching this file.
  */
 
-/** Re-exported for `scripts/balance.mjs`, which reads it from this module. */
+/** Re-exported for `scripts/balance.cjs`, which reads it from this module. */
 export { CLASS_IDS };
 
 /** Game time a tower may take before a journey gives up on it. */
@@ -762,7 +762,6 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const towerName = (id: string) => TOWERS[id].name;
 const className = (id: ClassId) => CLASSES[id].name;
 
-/** Rule by rule, what is wrong with the curves and the sweeps. */
 /** Measurements beyond the journeys and sweeps: where the power comes from. */
 export interface Extras {
   power?: PowerSweep[];
@@ -777,6 +776,7 @@ export interface Extras {
   dumps?: Sweep[];
 }
 
+/** Rule by rule, what is wrong with the curves and the sweeps. */
 export function progressionChecks(journeys: Journey[], sweeps: Sweep[] = [], classIds: ClassId[] = CLASS_IDS, skillSweeps: SkillSweep[] = [], extras: Extras = {}): Finding[] {
   const found: Finding[] = [];
   const add = (f: Finding) => found.push(f);
@@ -967,7 +967,6 @@ function table(head: string[], rows: (string | number)[][]): string {
   return [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 }
 
-/** The whole report as Markdown: findings first, then the curves, then the sweeps. */
 /**
  * The rift beside the plain journeys (R17): the same seeds played with the bot
  * feeding every craving it can spare and running each warp at 4x as soon as
@@ -998,6 +997,7 @@ function riftSection(plain: LegSummary[], fed: LegSummary[]): string[] {
   ];
 }
 
+/** The whole report as Markdown: findings first, then the curves, then the sweeps. */
 export function progressionReport(journeys: Journey[], sweeps: Sweep[], findings: Finding[], skillSweeps: SkillSweep[] = [], extras: Extras = {}): string {
   const out: string[] = [];
   const seeds = [...new Set(journeys.map((j) => j.seed))];

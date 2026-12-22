@@ -818,7 +818,6 @@ export function floatSize(kind: string): number {
   return (FLOAT_STYLE[kind] ?? FLOAT_STYLE.dmg).size;
 }
 
-/** How far a floating number of `kind` has risen `t` seconds after it started (design pixels, up is negative). */
 /**
  * How far under its anchor a floating number of `kind` reaches at most over its life, design pixels: its backing's
  * bottom (the box is scaled about its middle) with the start's drop and the pop counted (round 4: a crit anchored
@@ -842,6 +841,7 @@ export function floatReach(kind: string): number {
 const FLOAT_BELOW = 6;
 const reaches = new Map<string, number>();
 
+/** How far a floating number of `kind` has risen `t` seconds after it started (design pixels, up is negative). */
 export function floatRise(kind: string, t: number): number {
   return play(kind === 'crit' ? CRIT_RISE : RISE, t, 1)?.y ?? 0;
 }

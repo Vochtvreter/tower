@@ -258,7 +258,6 @@ function pointsText(ids: PointId[]): string {
   return ids.map((p) => STAT_INFO[p].name).join(' / ');
 }
 
-/** A time guessed ahead, rounded up so it never promises less than it takes: "≈ 45 s", "≈ 2 min". */
 /** A guess of a meditation's length, rounded up, as a span over a minute: "≈ 6-8 min" (a single figure read as a promise). */
 const aboutTime = (secs: number) => {
   if (secs < 50) return `${Math.ceil(secs / 5) * 5} s`;
@@ -292,10 +291,10 @@ function Ask({ title, text }: { title: string; text: string }) {
   );
 }
 
-/** The canvas the scene is painted on: the art's own size, scaled up to cover the stage. */
 /** Held upright, how far down the answer starts: the scene shows as a band across the top. */
 const PORTRAIT_BAND = 150;
 
+/** The canvas the scene is painted on: the art's own size, scaled up to cover the stage. */
 function SceneCanvas({ classId, deep, moon }: { classId: ClassId; deep: boolean; moon: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const deepRef = useRef(deep);

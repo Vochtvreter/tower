@@ -24,7 +24,6 @@ export function fmt(n: number): string {
   return WHOLE.format(Math.round(n));
 }
 
-/** A large number to three figures: 20,349 as 20.3k. */
 /**
  * A tip's title, broken only between its parts (" · "), never inside one: "Moon-touched" broke at its hyphen
  * (playtest round 3, Ada: "MOON- / TOUCHED · DRINK").
@@ -41,6 +40,7 @@ function tipTitle(title: string) {
       ));
 }
 
+/** A large number to three figures: 20,349 as 20.3k. */
 export function compact(n: number): string {
   const a = Math.abs(Math.round(n));
   if (a < 10000) return fmt(a);

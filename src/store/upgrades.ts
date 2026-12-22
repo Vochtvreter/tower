@@ -211,7 +211,6 @@ export function alchemyUpgrade(what: AlchemyUpgrade) {
   });
 }
 
-/** Brew `n` potions of a recipe (fewer if the knowledge, reagent or shelf runs out). */
 /** Trade one lot of a merchant's offer. */
 export function merchantTrade(id: number) {
   act(() => {
@@ -236,6 +235,7 @@ export function merchantNewOffers() {
   });
 }
 
+/** Brew `n` potions of a recipe (fewer if the knowledge, reagent or shelf runs out). */
 export function alchemyBrew(id: PotionId, n: number) {
   act(() => {
     if (!game.save.classId) return;
@@ -392,7 +392,6 @@ export function pentaSee(see: { place: number; id: number } | null) {
   viewUpgrades((u) => (u.see = see));
 }
 
-/** Give the Pentagram page's panel to the stones, the pacts or the vision; the pacts shown, every demon that answered has been seen (the eye's mark). */
 /** Put a demon on the Pacts page's altar (its place in `DEMONS`): the altar shows it rather than the vision. */
 export function pentaDemon(i: number) {
   act(() => {
@@ -411,6 +410,7 @@ export function pentaGaze() {
   });
 }
 
+/** Give the Pentagram page's panel to the stones, the pacts or the vision; the pacts shown, every demon that answered has been seen (the eye's mark). */
 export function pentaTab(tab: PentaTab) {
   act(() => {
     const u = ui.upgrades;

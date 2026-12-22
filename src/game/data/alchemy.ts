@@ -9,11 +9,11 @@ import type { ScalarDial } from './dials';
 import { TWINS } from './gear';
 
 /**
- * What a potion strengthens: a stat by a share of it, skill damage (`spellPower`), or what the climb brings: the
- * chance of a common drop (`drops`), the gold of kills and floors (`gold`), the experience gained (`xp`), the
- * chance a kill under the Blood Moon drops a stone of power (`stones`).
+ * What a potion, or an addition to one, strengthens: a stat by a share of it, skill damage (`skills`), or what the
+ * climb brings: the chance of a common drop (`drops`), the gold of kills and floors (`gold`), the experience gained
+ * (`xp`), the chance a kill under the Blood Moon drops a stone of power (`stones`). `crit` (a share of a hit's
+ * chance, 0.05 = five points) and `haste` (skills come sooner) are what an addition or a recipe's second effect gives.
  */
-/** What a potion, or an addition to one, strengthens. `crit` (a share of a hit's chance, 0.05 = five points) and `haste` (skills come sooner) come only from additions. */
 export type PotionGives = 'health' | 'armor' | 'power' | 'speed' | 'skills' | 'drops' | 'gold' | 'xp' | 'stones' | 'crit' | 'haste';
 
 /** What the recipe book calls a drink (the owner's words): only its name, each works the same way. */

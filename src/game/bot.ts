@@ -266,14 +266,19 @@ function waitsOn(c: Character, lineId: string): string | null {
 }
 
 /**
- * Whether the bot deals with the merchant (`botMerchant`). On by default: with the Gear page's silent pay in other
- * towers' materials gone (the owner's call, 2026-12-19), the merchant is how a player turns old materials and gold
- * into what a rank is short of, and the pacing pins were set with that pay in them.
+ * Whether the bot deals with the merchant (`botMerchant`). Off unless a script asks, to measure him: he is an
+ * active mechanic, and the pacing is held for the mostly idle player (the owner's call, 2026-12-20).
  */
 let usesMerchant = false;
 export function botUsesMerchant(on: boolean) {
   usesMerchant = on;
 }
+
+/** How often the bot looks in at the stall, in minutes of climbing: a player who plays on does not meet every visit. */
+const BOT_LOOK_MINUTES = 60;
+/** While hunting, the bot meets every visit: the hunt's gold has little else to go to. */
+const BOT_HUNT_LOOK_MINUTES = 30;
+const sinceLook = new WeakMap<Character, number>();
 
 /**
  * The bot at the merchant's stall, as a player who looks in about once an hour (`BOT_LOOK_MINUTES`): his clock runs for the game seconds
@@ -281,12 +286,6 @@ export function botUsesMerchant(on: boolean) {
  * will never want (held beyond `gearNeeds`), then takes his offers of what a line's next rank is short of while
  * the gold that rank asks stays in hand, and, when he was here, sends him away for a new stall.
  */
-/** How often the bot looks in at the stall, in minutes of climbing: a player who plays on does not meet every visit. */
-const BOT_LOOK_MINUTES = 60;
-/** While hunting, the bot meets every visit: the hunt's gold has little else to go to. */
-const BOT_HUNT_LOOK_MINUTES = 30;
-const sinceLook = new WeakMap<Character, number>();
-
 export function botMerchant(c: Character, seconds: number, every = BOT_LOOK_MINUTES) {
   if (!usesMerchant) return;
   tickMerchant(c, seconds);

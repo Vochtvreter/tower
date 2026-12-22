@@ -336,9 +336,9 @@ const MOON_RIM = 'rgba(255, 96, 112, 1)';
 const RIM_REACH = 1;
 /** Frozen: a rim of frost round the silhouette, over any other outline. */
 const ICE_EDGE = 'rgba(214, 242, 255, 1)';
-/** Each chained drop-shadow (3px right, left and up) also shadows the ones before it, so the corners fill in too. */
 /** How far the outline reaches, design pixels: every offset is this, nothing or minus this. */
 const EDGE_REACH = 3;
+/** Each chained drop-shadow (3px right, left and up) also shadows the ones before it, so the corners fill in too. */
 export const EDGE_OFFSETS: [number, number][] = [
   [3, -3],
   [-3, -3],
