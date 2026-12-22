@@ -63,6 +63,19 @@ export function enemyLeftOf(e: { boss?: boolean; elite?: boolean }, slot = 0, co
   return ENEMY_MID + slot * packGap(count) - enemySizeOf(e) / 2;
 }
 
+const runs = new WeakMap<Run, number>();
+let runsSeen = 0;
+
+/**
+ * The room as one scene, which slides in when this changes: a new room, or a new run. A run is made at its gate and
+ * lasts until the climb ends, so nothing moves as the climber sets off: the climb starts in the room it stands in.
+ */
+export function sceneKeyOf(run: Run): string {
+  let id = runs.get(run);
+  if (id === undefined) runs.set(run, (id = ++runsSeen));
+  return `${id}-${run.floor}-${run.room}`;
+}
+
 /** The enemies standing in the room, front first: the one being fought and the pack behind it. */
 export function foesOf(run: Run): Enemy[] {
   return run.enemy ? [run.enemy, ...(run.pack ?? [])] : [];

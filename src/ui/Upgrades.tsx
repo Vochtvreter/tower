@@ -40,6 +40,7 @@ import {
   levelsReady,
   perksReady,
   firstBossFight,
+  isAttempt,
   rankGain,
   levelCap,
   leastStat,
@@ -94,7 +95,18 @@ function Corner({ start }: { start: Forecast | null }) {
   // The panel's pair (playtest Blood Moon round 2: the corner and the panel read 85% and 80% at once): the forecast
   // now against the build before the last change, the headline held while the new one is still weighed.
   const { value: now, before } = forecastForBuild();
-  if (!now) return <span class="fs18">…</span>;
+  if (!now)
+    return (
+      <>
+        <span class="fs18 upg-fc-at">
+          …
+          <i class="bb-room" aria-hidden="true" />
+        </span>
+        <span class="fs16 upg-fc-diff" aria-hidden="true">
+          {'\u00a0'}
+        </span>
+      </>
+    );
   const d = before ? reachDiff(now, before) : null;
   const moved = d && d.diff !== '=' && before !== now;
   const shown = moved && d.diff === '…' ? before! : now;
@@ -196,8 +208,9 @@ function LiveStrip() {
         <span class="upg-live-room">{idleAtGate(game) ? 'Waiting to climb' : 'The next climb sets off in a moment'}</span>
       </div>
     );
+  const boss = run.phase !== 'dead' && firstBossFight(run);
   return (
-    <div ref={box} class={`upg-live ${run.phase}`} role="status" aria-label={`${head}, floor ${run.floor + 1}`}>
+    <div ref={box} class={`upg-live ${run.phase} ${boss ? 'boss' : ''}`} role="status" aria-label={`${head}, floor ${run.floor + 1}`}>
       <span class="upg-lbl">{head}</span>
       <span class="upg-live-room">
         Floor {run.floor + 1} · {currentRoom(run).name}
@@ -205,14 +218,14 @@ function LiveStrip() {
       <span class="dim">{c.name}</span>
       <Bar value={run.hp} max={max} color="#e5484d" class="upg-live-bar" />
       {/* A tower's boss on the way to its first clear: one press closes the window to watch it (round 4 ux T6). */}
-      {firstBossFight(run) ? (
+      {boss ? (
         <button type="button" class="upg-btn small amber upg-live-watch" data-track="watch-boss" onClick={closeUpgrades}>
           {run.enemy!.name} · watch ›
         </button>
       ) : null}
       {run.enemy && (
         <>
-          <span class="dim upg-live-foe">{run.enemy.name}</span>
+          {!boss && <span class="dim upg-live-foe">{run.enemy.name}</span>}
           <Bar value={run.enemy.hp} max={run.enemy.maxHp} color={foeBarColor(run.enemy)} class="upg-live-bar" />
         </>
       )}
@@ -335,17 +348,18 @@ function Body({ u }: { u: UpgradesView }) {
         ) : (
           <button
             type="button"
-            class={`upg-btn small upg-med ${ui.meditateNext ? 'amber' : ''}`}
+            class={`upg-btn small upg-med ${ui.meditateNext ? 'amber long' : isAttempt(game.run) ? 'long' : ''}`}
             data-track="upgrades-meditate-next"
             aria-pressed={ui.meditateNext}
             onClick={meditateFromUpgrades}
             {...tipProps(ui.meditateNext ? 'Meditating at the gate' : 'Meditate at the gate', ui.meditateNext ? 'When this climb ends, this window closes and you sit down to meditate. Press again to take it back.' : 'Press to sit down as soon as this fight ends; it goes on until then.')}
           >
-            {ui.meditateNext ? '✓ Meditate after climb' : 'Meditate after climb'}
+            {/* A fall or the victory banner is over in a moment: the words stay as they are for it. */}
+            {ui.meditateNext ? '✓ Meditate after climb' : isAttempt(game.run) ? 'Meditate after climb' : 'Meditate'}
           </button>
         )}
       </nav>
-      <main class="upg-main">
+      <main class="upg-main" key={u.page}>
         {u.page === 'char' && <CharacterPage u={u} />}
         {u.page === 'skills' && <SkillsPage u={u} />}
         {u.page === 'gear' && <GearPage u={u} />}

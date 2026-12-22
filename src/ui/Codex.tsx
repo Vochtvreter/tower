@@ -470,7 +470,7 @@ function MaterialsPage() {
                 const kind = kindIn(id, m);
                 const known = open || (c.mats[m] ?? 0) > 0;
                 const from = droppersOf(m);
-                const source = kind === 'chest' ? 'only in its treasure chests' : from.map((x) => (dwellers(id).some((d) => d.type === x && !met(c, id, d)) ? '? ? ?' : nameIn(id, x))).join(', ');
+                const source = kind === 'chest' ? 'only in its treasure chests' : from.map((x) => (dwellers(id).some((d) => d.type === x && !met(c, id, d)) ? '?\u00a0?\u00a0?' : nameIn(id, x))).join(', ');
                 return (
                   <button type="button" key={m} class={`cx-drop rar-${rarityOf(m)} ${known ? '' : 'un'}`} disabled={!known || !from.length} data-track="codex-material" onClick={() => from[0] && codexMonster(from[0], id)}>
                     <span class={known ? '' : 'cx-shade'}>
