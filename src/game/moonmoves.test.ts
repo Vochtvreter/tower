@@ -1,16 +1,16 @@
 // Moon moves (docs/specs/blood-moon.md, B8): every monster has one, only the moon-touched use them, and each does
 // what its words say. And the classes that join later: when each is shown, may be played and is news.
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, GORE_DROPLET, MOON_MOVES, MOON_NAMES, SET_ONE_ORDER, SET_TWO_ORDER, STAGES, SUMMIT, TOWERS } from './data';
-import { beginClimb, chooseClass, classProblem, classesShown, enterTower, findClass, hero, newClassWaiting, newGame, seeClasses, skillText, statsAt } from './sim';
+import { CLASS_SKILLS, ENEMIES, GORE_DROPLET, MOON_MOVES, MOON_NAMES, SET_ONE_ORDER, SET_TWO_ORDER, STAGES, SUMMIT, TOWERS } from './data';
+import { beginClimb, chooseClass, classProblem, classesShown, enterTower, findClass, hero, newClassWaiting, newGame, seeClasses, skillText, statsAt, step } from './sim';
 import { enterRoom } from './run';
 import { enemyHits, heroDeals, moveOf, stepPack, stunFor, sweep } from './combat';
-import type { Enemy, Game } from './types';
+import type { ClassId, Enemy, Game } from './types';
 
-/** A knight who has beaten the final boss, in the first room with a monster on a tower's floor (0-based). */
-function fight(towerId: string, floor = 0): Game {
+/** A climber (a knight if not said) who has beaten the final boss, in the first room with a monster on a tower's floor (0-based). */
+function fight(towerId: string, floor = 0, classId: ClassId = 'knight'): Game {
   const g = newGame(11);
-  chooseClass(g, 'knight');
+  chooseClass(g, classId);
   for (const id of [...SET_ONE_ORDER, ...SET_TWO_ORDER]) hero(g).towers[id].cleared = true;
   hero(g).towers[SUMMIT.id].cleared = true;
   enterTower(g, towerId);
@@ -182,9 +182,9 @@ describe('moon moves', () => {
 
 describe('the Eclipse, the act\'s last fight (blood-moon.md, B21)', () => {
   /** A knight in the Blood Needle's boss room, at the Eclipse. */
-  function eclipse(): Game {
+  function eclipse(classId: ClassId = 'knight'): Game {
     const id = SET_TWO_ORDER.at(-1)!;
-    const g = fight(id);
+    const g = fight(id, 0, classId);
     const run = g.run!;
     run.floor = TOWERS[id].floors.length - 1;
     run.room = TOWERS[id].floors[run.floor].rooms.findIndex((r) => r.type === 'boss');
@@ -262,6 +262,22 @@ describe('the Eclipse, the act\'s last fight (blood-moon.md, B21)', () => {
     sweep(g, run, statsAt(g), 0.0001);
     expect(e.moved).toBe(2);
     expect(statsAt(g).maxHp - run.hp).toBe(Math.max(1, Math.round(statsAt(g).maxHp * n.drop)));
+  });
+
+  it('is not laid down behind its shards by the peel whose own hit sent it there', () => {
+    const g = eclipse('clown');
+    const run = g.run!;
+    const e = run.enemy!;
+    hero(g).skills.push('seltzer');
+    e.hp = Math.floor(e.maxHp * MOON_MOVES.eclipse.n.below) + 1;
+    e.timer = 1e9;
+    run.swing = -1e9;
+    for (const id of CLASS_SKILLS.clown) run.cds[id] = id === 'peel' ? 0 : 1e9;
+    for (let i = 0; i < 100 && !run.acts.length; i++) step(g, 0.05);
+    expect(run.acts.map((a) => a.kind)).toEqual(['seltzer']);
+    expect(run.enemy?.type).toBe('glass');
+    expect(run.pack?.[0]).toBe(e);
+    expect([e.stun, e.down ?? 0, e.slow]).toEqual([0, 0, 0]);
   });
 
   it('is no other tower\'s: the pale Needle\'s Eclipse has no moon move', () => {

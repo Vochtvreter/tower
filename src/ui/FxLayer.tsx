@@ -232,7 +232,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   }
   // A blow swung blind through custard goes wide, and wipes its eyes: what is in them after it is a new pie's (thrown
   // in the same frame, at speed).
-  const wide = newFoe && !!e?.wary;
+  const wide = newFoe && e?.swung === 'wide';
   const creamedFor = s.blindAt !== null && e === s.front && (wide || !e?.blind) ? now - s.blindAt : 0;
   if (!e?.blind) s.blindAt = null;
   else if (s.blindAt === null || wide || e !== s.front) s.blindAt = now;

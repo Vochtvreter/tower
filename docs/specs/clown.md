@@ -46,6 +46,7 @@ If you play the game and would rather find him yourself, stop reading.
   faces both summits.
 - **C5 (Must)** Slippery, not tough: health and armor near the Demon Hunter's,
   damage between his and the Knight's. He lives by the blows that miss him.
+  (His numbers do not keep to it from the Beacon on: `ISSUES.md`.)
 - **C6 (Must)** Three pieces, each with four looks after the plain one, and
   seven lines: the Squeaky Mallet (Bonk: power; Bounce: speed; Punchline: crit),
   the Bicycle Horn (Honk: his gags hit harder; Timing: they come back sooner)
@@ -103,6 +104,19 @@ If you play the game and would rather find him yourself, stop reading.
   Character page says so, as it does for the Spellwright's armor. His health in
   the fights' table (`REAL_HEALTH`) makes up for it.
 - His own numbers are in `SKILL_NUMBERS` and the class tables like everyone's.
+
+## Seeing him on purpose
+
+At those odds nobody can wait for him to look at a change. In development only
+(`npm run dev`), set off on a climb and give the browser's console:
+
+```js
+const s = await import('/src/store.ts');
+s.ui.peek = { at: performance.now(), x: 0.5, caught: false, acts: 0 }; s.notify();
+```
+
+He comes up as if the roll had been won, and a click finds him as ever. (The built
+game's modules have no such names, so there the roll stays the only way, C2.)
 
 ## Calls made without the owner
 

@@ -20,7 +20,7 @@ interface FoeFigureProps {
   type: string;
   size: number;
   label?: string;
-  /** State words: `windup`, `alt`, `elite`, `tainted`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`, the moon's `charging` and `stone`, and the clown's `creamed`, `wide` (its last blow missed through custard) and `slipped`. */
+  /** State words: `windup`, `alt`, `elite`, `tainted`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`, the moon's `charging` and `stone`, and the clown's `creamed`, `wide` (its last blow missed through custard), `startled` (it came down on his cushion) and `slipped`. */
   state?: string;
   /** `attack` or `attack-b`; it starts over whenever `actId` changes. */
   act?: string | null;
@@ -83,7 +83,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   if (actId !== s.actId) {
     s.actId = actId;
     look.actAt = act ? now : null;
-    s.startledAt = act && words.includes('stunned') ? now : null;
+    s.startledAt = act && words.includes('startled') ? now : null;
     // It wiped its face with a blow that went wide: what is there now is a new pie's.
     if (words.includes('wide')) s.creamAt = null;
   }

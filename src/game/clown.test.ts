@@ -2,7 +2,7 @@
 // an enraged blow, quiet the final boss's own rules). That he is a secret is checked with the classes that join later
 // (moonmoves.test.ts) and with the saves (persist.test.ts).
 import { describe, expect, it } from 'vitest';
-import { CLASS_SKILLS, FINAL_PHASES, RAGE_BREAKS, SEAR_TIME, SET_ONE_ORDER, alterationsOf, classMoves } from './data';
+import { CLASS_SKILLS, FINAL_PHASES, MOON_MOVES, RAGE_BREAKS, SEAR_TIME, SET_ONE_ORDER, alterationsOf, classMoves } from './data';
 import { attemptFinal, beginClimb, chooseClass, enterTower, hero, heroStats, newGame, ranked, rankOf, skillCooldown, skillNumbers, statsAt, step } from './sim';
 import { enemyHits, heroDeals } from './combat';
 import type { Enemy, Game, Run } from './types';
@@ -90,6 +90,21 @@ describe('the clown', () => {
       return once.run.hp < hp;
     });
     expect(blows).toEqual([false, true, true]);
+  });
+
+  it('Custard Pie: a moon move made in the place of the blow after a miss is not drawn as a second one', () => {
+    const { g, run, e } = onStage(['custard']);
+    // The Void Eye's every third turn is its Stare, which it begins in the place of a blow.
+    Object.assign(e, { type: 'eye', moon: true, blows: MOON_MOVES.eye.n.every - 2 });
+    play(g, 'custard');
+    enemyHits(g, run, statsAt(g));
+    expect([words(run).filter((w) => w === 'Missed').length, e.swung, e.wary]).toEqual([1, 'wide', true]);
+    play(g, 'custard');
+    enemyHits(g, run, statsAt(g));
+    expect([e.charging, e.swung, e.blind]).toEqual([true, undefined, true]);
+    expect(words(run).filter((w) => w === 'Missed')).toHaveLength(1);
+    // The rule is about blows, and that was none: the next one still finds him.
+    expect(e.wary).toBe(true);
   });
 
   it('Encore: a second pie half a second behind the first, at a share of it', () => {
@@ -285,10 +300,12 @@ describe('the clown', () => {
     expect(run.cushion).toBe(false);
     expect(run.acts.at(-1)!.kind).toBe('cushion');
     expect(e.stun).toBeCloseTo(n.cushionStun, 1);
+    expect(e.swung).toBe('cushion');
     run.hp = 1e9;
     e.stun = 0;
     const plain = mean(Array.from({ length: 100 }, () => ((run.hp = 1e9), (e.age = 0), enemyHits(g, run, statsAt(g)), 1e9 - run.hp)));
     expect(soft / plain).toBeLessThan(0.85);
+    expect(e.swung).toBeUndefined();
   });
 
   it('leaves the cushion for whoever steps up next, and behind him when the room is won', () => {

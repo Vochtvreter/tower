@@ -59,7 +59,7 @@ export interface HeroPart {
   loose?: string[];
 }
 
-/** Something the climber has only while it makes one move: the pie in the clown's hand, the peel he slips on. */
+/** Something the climber has only while it makes one move: the pie in the clown's hand, and the peel. */
 export interface HeroProp {
   /** The move, named as in `acts`. */
   on: string;
@@ -71,15 +71,11 @@ export interface HeroProp {
   clip: Clip;
   /** Carried on the arm, as a part's `swing`. */
   swing?: Clip;
-  /** Drawn behind the climber instead of in front. */
-  behind?: boolean;
-  /** Stays where it is while the body moves (see HeroPart.loose). */
-  loose?: boolean;
 }
 
 export interface HeroRig {
   parts: HeroPart[];
-  /** What it holds or trips over during one move. */
+  /** What it holds in front of it during one move. */
   props?: HeroProp[];
   /** Pivot of the whole-body layers (.hs-all, .hs-idle). */
   pivot: Pivot;
@@ -1062,23 +1058,6 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
   g.save();
   apply(g, run(l.act ? rig.acts[l.act] : undefined, actT, speed), rig.pivot, size, tint);
   apply(g, sway, rig.pivot, size, tint);
-  // what he holds or trips over only in this move (its outline is left out: it is gone in a moment)
-  const props = (behind: boolean) => {
-    if (edge || !l.act || !rig.props) return;
-    for (const p of rig.props) {
-      const pose = p.on === l.act && !!p.behind === behind ? run(p.clip, actT, speed) : null;
-      if (!pose) continue;
-      const t: Tint = { ...(p.loose ? rootTint : tint) };
-      g.save();
-      if (p.loose) g.setTransform(place);
-      apply(g, run(p.swing, actT, speed), p.at, size, t);
-      apply(g, pose, p.at, size, t);
-      g.translate((p.at[0] - p.size / 2) * size, (p.at[1] - p.size / 2) * size);
-      drawPart(g, p.art, p.size * size, px, t, 'plain', null);
-      g.restore();
-    }
-  };
-  props(true);
   // parts in front during a move, or while guarding, draw last
   // (data-act stays on after a move ends, so the part stays in front until the next move)
   const front = (p: HeroPart) => !!p.front && ((l.act !== null && p.front.acts.includes(l.act)) || (p.front.bulwark && l.bulwark));
@@ -1116,7 +1095,20 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
     else drawPart(g, art, size, px, t, 'plain', null);
     g.restore();
   }
-  props(false);
+  // what he holds only in this move, in front of all of him (its outline is left out: it is gone in a moment)
+  if (rig.props && l.act && !edge) {
+    for (const p of rig.props) {
+      const pose = p.on === l.act ? run(p.clip, actT, speed) : null;
+      if (!pose) continue;
+      const t: Tint = { ...tint };
+      g.save();
+      apply(g, run(p.swing, actT, speed), p.at, size, t);
+      apply(g, pose, p.at, size, t);
+      g.translate((p.at[0] - p.size / 2) * size, (p.at[1] - p.size / 2) * size);
+      drawPart(g, p.art, p.size * size, px, t, 'plain', null);
+      g.restore();
+    }
+  }
   g.restore();
 }
 

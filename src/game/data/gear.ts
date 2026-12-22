@@ -293,8 +293,8 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
   spellwright: [2.5, 2.65, 3.7, 2.88, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6],
   hunter: [2.6, 3.4, 3.2, 2.7, 2.85, 3.0, 3.0, 3.0, 3.0, 3.0],
   // The Clown starts frail, so his first bands are big, and his Needle's is small: every one of his timed gags echoes
-  // there. His blood bands (VI to X) grow from that small one, so they are bigger than the others' (what is still off
-  // in his second act is in ISSUES.md).
+  // there. His blood bands (VI to X) grow from that small one, so they are bigger than the Knight's and the Demon
+  // Hunter's (what is still off in his second act is in ISSUES.md).
   clown: [3.6, 4.4, 3.75, 2.84, 2.16, 3.5, 3.6, 3.7, 4.0, 3.3],
 };
 /**
@@ -347,9 +347,10 @@ export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
     iron: 143, hide: 141, gel: 64, wick: 85, fang: 186, sinew: 188, granite: 151, pearl: 61,
     shell: 68, stormgel: 45, scarab: 195, linen: 188, sunstone: 176, glass: 280, voidsilk: 226, stariron: 279,
   },
-  // Fitted with the bot, not measured from what he gathers: between the Knight's and the Demon Hunter's, with Iron, Hide
-  // and Storm Gel a tenth under that (the Spire's boss farm waited on them) and the Needle's 30% over it (all his timed
-  // gags echo there, and at the middle its climb ran a quarter quick).
+  // Fitted with the bot, not measured from what he gathers: between the Knight's and the Demon Hunter's, with Iron and
+  // Hide a tenth under that (the Spire's boss farm waited on them), Storm Gel 15% under it (at the middle his
+  // Beacon ran long) and the Needle's 30% over it (all his timed gags echo there, and at the middle its climb ran a
+  // quarter quick).
   clown: {
     iron: 125, hide: 126, gel: 63, wick: 82, fang: 188, sinew: 198, granite: 159, pearl: 49,
     shell: 65, stormgel: 36, scarab: 168, linen: 166, sunstone: 147, glass: 330, voidsilk: 275, stariron: 325,

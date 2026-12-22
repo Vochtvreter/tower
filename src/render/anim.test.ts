@@ -210,14 +210,35 @@ describe('what the clown does to an enemy', () => {
     }
   });
 
-  it('takes one down that slips on its way in, while it is still coming', () => {
-    const rig = FOE_RIGS.mummy;
-    const l = { ...newLook(rig, 128, 0, 'mummy'), slipAt: 0, stunned: true };
-    const enters = (rig.enter!.dur + rig.enter!.delay) * 1000;
-    expect(enters).toBeGreaterThan(SLIP_LANDS * 1000);
-    const { enter, slip } = wholePose(l, enters - 1);
-    expect(enter).not.toBeNull();
-    expect(slip!.rot).toBeCloseTo(lying(rig, 'mummy', 128).rot, 0);
+  it('takes one down that slips on its way in as it would one that stood, at any speed', () => {
+    for (const [type, rig] of Object.entries(FOE_RIGS)) {
+      const size = foeLook(type).size ?? 128;
+      const { rot, x, y } = lying(rig, type, size);
+      const enters = (rig.enter!.dur + rig.enter!.delay) * 1000;
+      for (const speed of [1, 2, 4]) {
+        const name = `${type} at ${speed}x`;
+        // the peel is thrown the moment it comes in
+        const l = { ...newLook(rig, size, 0, type), speed, slipAt: 0, stunned: true };
+        const lands = (SLIP_LANDS * 1000) / speed;
+        // it comes in as ever until its feet go from under it
+        const early = lands / 4;
+        expect(wholePose(l, early).enter, name).toEqual(wholePose({ ...l, slipAt: null }, early).enter);
+        // from its landing on, the way in has nothing left of it: it lies as one that slipped where it stood
+        for (const t of [lands + 0.01, Math.max(enters - 1, lands + 0.01), enters + 1]) expect(wholePose(l, t).enter, name).toBeNull();
+        const { slip } = wholePose(l, lands + 400 / speed);
+        for (const [is, was] of [[slip!.rot, rot], [slip!.x, x], [slip!.y, y]]) expect(is, name).toBeCloseTo(was, 9);
+        // nor does it come back when it gets up before it would have been in
+        expect(wholePose({ ...l, upAt: lands + 1 }, lands + 2).enter, name).toBeNull();
+        // and nothing jumps on the way down: no step of a hundredth of the fall turns or moves the whole of it far
+        let was: { rot: number; x: number; y: number } | null = null;
+        for (let i = 0; i <= 200; i++) {
+          const { enter, slip: s } = wholePose(l, early + ((lands * 1.6 - early) * i) / 200);
+          const is = { rot: (enter?.rot ?? 0) + s!.rot, x: (enter?.x ?? 0) + s!.x, y: (enter?.y ?? 0) + s!.y };
+          if (was) for (const k of ['rot', 'x', 'y'] as const) expect(Math.abs(is[k] - was[k]), `${name} ${k} ${i}`).toBeLessThan(k === 'rot' ? 12 : 0.12);
+          was = is;
+        }
+      }
+    }
   });
 
   it('hands how an enemy stood on to the figure that falls in its place, wherever in the pack it was', () => {

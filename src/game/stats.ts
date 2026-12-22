@@ -461,7 +461,7 @@ function skillWords(skillId: string, stats: HeroStats, heft: number, rank: numbe
     case 'cannon':
       return `Every ${cd}: fire yourself from a cannon for ${pct(at('cannon'))} power.`;
     case 'cushion':
-      return `You land on a whoopee cushion: the next blow of the fight lands on it, at ${n.cushion === 0.5 ? 'half' : pct(n.cushion)} strength, and the noise stuns the enemy for ${sec(n.cushionStun)}.`;
+      return `You land on a whoopee cushion: the next blow of the fight lands on it, at ${n.cushion === 0.5 ? 'half' : pct(n.cushion)} strength, and the noise stuns the enemy for ${sec(n.cushionStun)} (not one just out of a stun).`;
     default:
       // Every skill needs a case above: a new one left out does not compile.
       return unhandled(id, '');

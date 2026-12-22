@@ -593,6 +593,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
     e.swings = (e.swings ?? 0) + 1;
     run.packSeq = (run.packSeq ?? 0) + 1;
   }
+  if (e.swung) e.swung = undefined;
   // A moon-touched monster's move (blood-moon.md, B8): it takes this blow's place, or goes with it.
   const moon = moonBlow(g, run, e);
   if (moon === 'instead' || run.phase !== 'fight') return;
@@ -655,6 +656,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
   if (misled || (e.blind && unstoppable)) e.blind = false;
   if (misled || e.wary) e.wary = misled;
   if (misled) {
+    e.swung = 'wide';
     pushFx(run, 'hero', 'block', 'Missed');
     return;
   }
@@ -700,6 +702,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
     run.cushion = false;
     taken = Math.max(1, Math.round(taken * n.cushion));
     stunFor(e, n.cushionStun);
+    e.swung = 'cushion';
     pushAct(run, 'cushion');
     pushFx(run, 'hero', 'block', 'Pfffft!');
   }

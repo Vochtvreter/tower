@@ -444,7 +444,6 @@ function CharacterPage({ u }: { u: UpgradesView }) {
   const need = capped ? 0 : xpToNext(c.level);
   const problem = levelProblem(c);
   const left = unspentPoints(c);
-  // The one stat a class may have its own share for (`pointShare`), against the usual share the heading names.
   const rule = TOWERS[game.run?.towerId ?? hero(game).towerId]?.rule;
   // The Ziggurat weighs the points: the heaviest stat counts more, the lightest less.
   const scales = rule === 'weighing' ? weighedStats(c.points) : null;

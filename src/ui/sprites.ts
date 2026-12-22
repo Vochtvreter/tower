@@ -81,7 +81,6 @@ const CLOWN_INK: Record<string, string> = {
   R: '#a02c3a',
   X: '#5c1626',
   t: '#3fe0c5',
-  s: '#1f8f8a',
   e: '#8be05c',
   E: '#3f8f3c',
   g: '#c2c05a',
@@ -96,8 +95,12 @@ const CLOWN_INK: Record<string, string> = {
   k: '#2f2b52',
   K: '#1b1832',
 };
-const clownArt = (size: number, rows: string[]): Art => ({ size, layers: plainLayers(fromRows(size, rows, CLOWN_INK)) });
-const clownProp = (size: number, rows: string[]): Art => ({ size, layers: plainLayers(fromRows(size, rows, CLOWN_INK)), plain: true });
+/** Put together the first time it is drawn, as a figure is (`later` in lantern.ts): most players never meet him. */
+function clownArt(size: number, rows: string[], plain = false): Art {
+  let layers: Layers | undefined;
+  return { size, plain, get layers() { return (layers ??= plainLayers(fromRows(size, rows, CLOWN_INK))); } };
+}
+const clownProp = (size: number, rows: string[]) => clownArt(size, rows, true);
 const CLOWN_SPRITES: Record<string, Art> = {
   /* what he throws, drives and trips over (`clownProp`) */
   pie: clownProp(12, [

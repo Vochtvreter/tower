@@ -305,8 +305,9 @@ function cream(e: Enemy) {
   if (!e.final) e.sear = Math.max(e.sear ?? 0, SEAR_TIME);
 }
 
-/** Banana Peel's slip: a stun, with the enemy down for as long as it holds; and with Seltzer Spray a slow that starts as it gets up (or at once, when the stun does not take). `share` is 1, or an echo's part. */
+/** Banana Peel's slip: a stun, with the enemy down for as long as it holds; and with Seltzer Spray a slow that starts as it gets up (or at once, when the stun does not take). Not one that the peel's own hit has felled, or sent behind its shards (the Eclipse). `share` is 1, or an echo's part. */
 function slip(k: Cast, e: Enemy, share: number) {
+  if (k.run.enemy !== e) return;
   const stun = ranked(k.stats.ranks, 'peelStun') * share;
   const down = stunFor(e, stun);
   if (down) e.down = stun;

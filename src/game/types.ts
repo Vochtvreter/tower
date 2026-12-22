@@ -474,6 +474,11 @@ export interface Enemy {
   blind?: boolean;
   /** Its last blow missed through custard, so its next one does not, whatever is in its eyes: never two misses in a row. */
   wary?: boolean;
+  /**
+   * How its last swing ended, when a gag had it end some other way than on the climber, for the room to draw: wide of
+   * him through custard, or on his whoopee cushion. (A moon move made in a blow's place is a swing too, and neither.)
+   */
+  swung?: 'wide' | 'cushion';
   /** Seconds left lying where it slipped on a Banana Peel, taking more from everything. The stun does the holding. */
   down?: number;
   /** Health mended and not yet shown, so the floating number comes once a second. */

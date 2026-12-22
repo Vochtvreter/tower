@@ -1,5 +1,5 @@
 /** Native actor catalogs and renderer exports for offline asset reproduction and approval checks; never imported by the game. */
-import { CLASS_IDS, ENEMIES, SUMMITS, finalOf } from '../src/game/data';
+import { CLASSES, CLASS_IDS, ENEMIES, SUMMITS, finalOf } from '../src/game/data';
 import { PIECES } from '../src/game/types';
 import { MONSTER_PARTS, climberLook, lookPart, moonArt } from '../src/ui/lantern';
 import { ART } from '../src/ui/sprites';
@@ -28,8 +28,10 @@ export const MONSTER_CATALOG = [
     return { id: type, type, moon: !!tower.moon, boss: true, final: true, size: enemySizeOf({ type, boss: true }) };
   }),
 ];
-export const CLIMBER_CATALOG = CLASS_IDS.map(id => ({ id, parts: HERO_RIGS[id].parts.map(part => part.art), uniformLooks: Array.from({ length: 10 }, (_, worn) => climberLook(id, { weapon: worn, offhand: worn, armor: worn })) }));
-const gearKeys = CLASS_IDS.flatMap(id => PIECES.flatMap(piece => Array.from({ length: 10 }, (_, worn) => worn).flatMap(worn => HERO_RIGS[id].parts.map(part => part.art).filter(part => {
+/** The climbers the approval covers: the secret one came after it, and waits for the owner's eye by himself (docs/specs/clown.md, Q2). */
+const COVERED = CLASS_IDS.filter(id => CLASSES[id].joins !== 'found');
+export const CLIMBER_CATALOG = COVERED.map(id => ({ id, parts: HERO_RIGS[id].parts.map(part => part.art), uniformLooks: Array.from({ length: 10 }, (_, worn) => climberLook(id, { weapon: worn, offhand: worn, armor: worn })) }));
+const gearKeys = COVERED.flatMap(id => PIECES.flatMap(piece => Array.from({ length: 10 }, (_, worn) => worn).flatMap(worn => HERO_RIGS[id].parts.map(part => part.art).filter(part => {
   const base = { weapon: 0, offhand: 0, armor: 0 };
   return lookPart(part, { ...base, [piece]: 1 }) !== lookPart(part, base);
 }).map(part => lookPart(part, { weapon: 0, offhand: 0, armor: 0, [piece]: worn })))));

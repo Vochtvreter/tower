@@ -1,7 +1,7 @@
 /** The class select screen: each class on a pedestal, showing off its moves, with what its climber has earned so far. */
 
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
-import { BLOOD_FINAL_BOSS, BLOOD_SUMMIT, CLASSES, CLASS_IDS, CLASS_SKILLS, FINAL_BOSS, SKILLS, STAT_INFO, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
+import { BLOOD_FINAL_BOSS, BLOOD_SUMMIT, CLASSES, CLASS_SKILLS, FINAL_BOSS, SKILLS, STAT_INFO, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
 import type { Character, ClassId } from '../game/types';
 import { PIECES, STAT_IDS } from '../game/types';
 import { game, go, pickClass, tipProps, ui } from '../store';
@@ -27,7 +27,7 @@ function useShowcase(classId: ClassId, welcome: boolean): { act: string | null; 
         setN(1);
         timer = setInterval(() => setN((v) => v + 1), 1700);
       },
-      welcome ? 1000 : 700 + 800 * CLASS_IDS.indexOf(classId),
+      welcome ? 1000 : 700 + 800 * classesShown(game.save).indexOf(classId),
     );
     return () => {
       clearTimeout(start);

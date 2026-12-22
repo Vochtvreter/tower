@@ -21,6 +21,12 @@ owner's, so `npm run pacing` exits with 1 for him:
   parting them takes a rule that all climbers share.
 - The second final boss falls to him (`scripts/bloodfinal.cjs` from four of those clears, 30 h at most each) after 7.0,
   15.8 and 23.4 h of the Blood Needle with his whole board, and once not at all; with an empty board never.
+- On the sheet he is not the light climber the spec's C5 asks for. At the same level, ranks and points as the others he
+  has the most health and does the most damage a second of the four from the Beacon's door on: at the Ziggurat's 494 and
+  306 (the Demon Hunter 383 and 230, the Spellwright 364 and 203, the Knight 337 and 172). From the Beacon's door to the
+  Needle's he stands 1.3 to 1.6 times the blows the Knight does, before any of them misses him. His class's own numbers
+  are near the Demon Hunter's; his tables in the fights (`REAL_HEALTH.clown`, `REAL_POWER.clown`: fitted to the pacing's
+  hours and to nothing else) and his first gear bands are not.
 - Not measured: his drops and gold tower by tower (`MAT_YIELD.clown` was fitted to his pace, not counted), the worth of
   each gag and alteration by itself, and the calendar.
 
@@ -30,21 +36,32 @@ Not tried, or seen and left:
   judged by their loudness and their spectrograms.
 - The peek was tried on Chromium's emulated phones and tablet, never on a real one.
 - What he costs a machine with a GPU is not measured. Without one, on a processor slowed four times (`scripts/bench.cjs
-  --only room`, the Blood Spire at 4x), the room draws about 29 frames a second with him and 32 with the Knight: he is
-  60 drawings a frame against 45. Seltzer Spray is the dearest effect in the room, about twice the dearest of the other
-  climbers', for under a second. The peek keeps the frames in step (counted as `scripts/frame-steps.cjs` does).
+  --only room`, the Blood Spire at 4x), the room draws about 30 frames a second with him as with the Knight (two runs of
+  each: 29 and 32 with him, 32 and 29 with the Knight), though he is 60 drawings a frame against 45. Seltzer Spray makes
+  the most drawings of any effect (27 in its busiest frame, 12 the most of the others') but takes no more time than
+  theirs. The peek keeps the frames in step (counted as `scripts/frame-steps.cjs` does).
 - His Upgrades and meditation pictures are painted once, so both graphics settings show the same ones
   (`actorSheetAuthoring.ts` and the `build-actor-*` scripts do not know him). The owner looks at them first (the spec's
   Q2).
 - With four cards on the class select a pedestal is 300 wide: the tip of the Knight's sword and of the mallet leave its
   frame for 3 to 5 of the 49 frames of a lunge (a little with three cards too).
 - A save the game cannot read loses who was found, though its backup still says so.
-- He adds 31 kB to the script every player loads (gzipped; 26 of it before the first picture), and his nine loops on the
-  Gags page weigh 5.4 MB (the other climbers' 21 weigh 7.1), each loaded when its gag is looked at. A player who has not
-  met him loads none of his pictures.
+- He adds 31 kB to the script every player loads (gzipped; 26 of it before the first picture), and his nine loops on
+  the Gags page weigh 5.4 MB (the other climbers' 21 weigh 7.1), each loaded when its gag is looked at. A player who
+  has not met him loads none of his picture files (his menu icon and five small meditation pictures, 5 kB in all, ride
+  in that script).
 - The Demon Hunter's loops were recorded while real time leaked into the recorder's clock, and play up to three times
   too fast (his shots come about every 5 frames, not 14). `scripts/upgrades-art/loops.cjs` is right now; the approved
   loops were left as they are.
+
+## The Eclipse keeps a stun it withdrew with (the secret climber's review, 2026-12-22)
+
+When a stun is on the Crimson Eclipse as it withdraws behind its shards (`withdraw` in `combat.ts`), nothing of it wears
+off there: `stepPack` leaves a withdrawn enemy before `wearOff`. Shield Bash, Glacial Tomb (its ice too) and Flash of the
+Cross all do it when their own hit is the one that sends it back: 1.25, 2.75 and 1.6 seconds were all still there after
+30 seconds behind the shards, on `main` without the secret climber. So it stands there under its stars, or in ice, for
+the whole phase, and steps up again with the rest of the stun to serve. Clearing it in `withdraw` (as its slip and the
+custard are) is a line, but takes those moments from every climber's last fight, which was sized with them.
 
 ## A long climb history makes every save large, and Chrome then writes it late (code audit, 2026-12-22)
 

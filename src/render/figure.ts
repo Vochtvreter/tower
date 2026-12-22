@@ -450,11 +450,25 @@ export function wholePose(l: FoeLook, now: number): WholePose {
   const slip = slipPose(l, now);
   const flat = dying && slip !== null && l.upAt == null;
   return {
-    enter: dying ? run(flat ? slipClips(l).end : rig.die, since(l.dyingAt, now), speed) : run(rig.enter, since(l.enterAt, now), speed),
+    enter: dying ? run(flat ? slipClips(l).end : rig.die, since(l.dyingAt, now), speed) : comingIn(l, now),
     enterPivot: flat ? floorOf(l) : (rig.enterPivot ?? rig.pivot),
     slip,
     flat,
   };
+}
+
+/**
+ * The way in, which lets go of a figure that slips as it comes, as its feet go from under it, and for good: a mummy still
+ * turning up on to its feet would be turned over by the slip as well, on to its head.
+ */
+function comingIn(l: FoeLook, now: number): Pose | null {
+  const pose = run(l.rig.enter, since(l.enterAt, now), l.speed);
+  if (!pose || l.slipAt == null) return pose;
+  const off = (since(l.slipAt, now)! * l.speed - SLIP_WAIT) / (SLIP_LANDS - SLIP_WAIT);
+  if (off <= 0) return pose;
+  if (off >= 1) return null;
+  const to = (from: number, rest: number) => from + (rest - from) * off;
+  return { ...pose, x: to(pose.x, 0), y: to(pose.y, 0), rot: to(pose.rot, 0), skew: to(pose.skew, 0), sx: to(pose.sx, 1), sy: to(pose.sy, 1), o: to(pose.o, 1), b: to(pose.b, 1), glow: to(pose.glow, 0), gray: to(pose.gray, 0) };
 }
 
 /** Custard on its face, in the monster's own pixels, going where the part it landed on goes. */

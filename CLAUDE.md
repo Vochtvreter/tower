@@ -783,7 +783,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   climber's plate and shadow both read it. The ward and Bulwark auras are
   drawn where the climber stands (`heroPlace` in `hero.ts`), so they walk,
   climb and fall with it. A rig may also carry what only one move shows
-  (`props`: the pie in his hand, the peel underfoot), little squares while it
+  (`props`: the pie in his hand, or the peel), little squares while it
   stands (`idleBits`), a part that goes its own way in a move (`loose`: a hat
   left hanging in the air) and a part's own flinch (`hurt`). An outline is
   baked as an image for every size a part is drawn at, so a part that turns
