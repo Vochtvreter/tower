@@ -9,6 +9,7 @@ import { toned } from './bitmaps';
 import type { Tone } from './bitmaps';
 import { apply, drawPart } from './figure';
 import type { Tint } from './figure';
+import { graphicsBack, whenGraphicsLost } from './kept';
 
 /**
  * Effects drawn on a canvas: slashes, bolts, rings, sparks, numbers. An
@@ -127,6 +128,7 @@ function dropGlyphs() {
   glyphs.clear();
   glyphCount = 0;
 }
+whenGraphicsLost(dropGlyphs);
 
 /**
  * Paint and measure all text afresh: the page's fonts have come in. On a slow connection the first numbers float
@@ -177,6 +179,7 @@ function glyph(set: Map<string, Glyph>, ch: string, paint: TextPaint, h: number,
     }
     c.fillStyle = toned(paint.color, tone);
     c.fillText(ch, 0, 0);
+    img.oncontextrestored = graphicsBack;
     gl = { img, w };
     set.set(ch, gl);
     glyphCount++;

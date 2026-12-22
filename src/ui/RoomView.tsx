@@ -52,6 +52,8 @@ export function RoomView() {
   const hasLadder = run.room === floor.rooms.length - 1 && run.floor < tower.floors.length - 1;
   const sceneKey = sceneKeyOf(game.save.runCount, run);
   const defeated = enemiesDown(run);
+  // The chest opens once its guards are down, not as the climber falls to one.
+  const chestOpen = run.phase !== 'fight' && (run.phase !== 'dead' || defeated === run.roomTotal);
   const tolls = useRef<HTMLDivElement>(null);
   const zoom = ui.layout.roomZoom;
   const attempt = isAttempt(run);
@@ -75,8 +77,8 @@ export function RoomView() {
             <SceneLayer>
               <div class={`tolls ${run.phase === 'dead' ? 'dead' : ''}`} ref={tolls}>
                 <div class="scene" key={sceneKey}>
-                  <Keep deps={[sceneKey, room.type, tower.theme, run.phase === 'fight', hasLadder, changeCount()]}>
-                    <RoomScenery tower={tower} room={room} floor={run.floor} hasLadder={hasLadder} chestOpen={run.phase !== 'fight'} />
+                  <Keep deps={[sceneKey, room.type, tower.theme, chestOpen, hasLadder, changeCount()]}>
+                    <RoomScenery tower={tower} room={room} floor={run.floor} hasLadder={hasLadder} chestOpen={chestOpen} />
                   </Keep>
                   {/* The blood moon's light: a shaft from high up and its pool on the floor where the fight stands (static). */}
                   {tower.moon && !rebuilt && <div class="moonlight" aria-hidden="true" />}

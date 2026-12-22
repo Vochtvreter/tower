@@ -482,9 +482,12 @@ function buildPrint(c: Character): string {
   return (h >>> 0).toString(36);
 }
 
-/** The player has seen the first clear the gate shows, and stays: the strip goes. */
-export function dismissClear() {
-  act(() => seeClear(game));
+/** The player has seen the first clear the gate shows: the strip goes. `stay`: they chose to farm on here, so the climber no longer moves on by itself. */
+export function dismissClear(stay = false) {
+  act(() => {
+    seeClear(game);
+    if (stay) setOnward(game, false);
+  });
 }
 
 /** The player thought better of travelling mid-climb. */

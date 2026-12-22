@@ -19,13 +19,13 @@ const ALL: Milestone[] = [
   { id: 'moonfall', title: 'The moon is coming down', text: `With the Blood Needle cleared, ${BLOOD_FINAL_BOSS.name} takes shape on its summit. Face it from this gate or the Towers screen. Nothing locks the fight: a burning Pentagram and its pact are the power that wins it.` },
   { id: 'final', title: `${FINAL_BOSS.name} has fallen`, text: 'Its power pours up into the moon and stains it red. The Blood Moon has begun.' },
   { id: 'beneath', title: 'The seal is broken', text: 'With the last warden down, something is rising through the Needle. Face it with the new button here at the gate, or from the Towers screen, as often as you like.' },
-  { id: 'trophy', title: 'First trophy', text: 'The tainted leave trophies of their kind. They buy the perks of the Hunt, a new page in Upgrades.' },
-  { id: 'cleared', title: 'First tower cleared', text: 'The boss is down and every floor is yours. Left alone, your climber now earns an hour longer before it tires, and so for every tower cleared. The Hunt button at this gate now sends your climbs after the tainted.' },
+  { id: 'trophy', title: 'First trophy', text: 'The tainted leave trophies of their kind. They buy the perks of the Hunt, a new page in Camp.' },
+  { id: 'cleared', title: 'First tower cleared', text: 'The boss is down and every floor is yours. Left alone, your climber now earns an hour longer before it tires, and so for every tower cleared.' },
   { id: 'elite', title: 'First elite beaten', text: 'Elites pay three times the experience and four times the gold.' },
   { id: 'treasure', title: 'First treasure room', text: 'Every chest holds gold.' },
   { id: 'reward', title: 'First climb reward', text: 'From floor 2 up, every climb pays gold for the floor you reach.' },
-  { id: 'level', title: 'Experience for a level', text: 'Buy level 2 in Upgrades: a level gives growth in every stat and a stat point. The same experience, with gold, also trains skill points.' },
-  { id: 'loot', title: 'First materials found', text: 'Monsters drop what your gear is raised with. Spend it on your three pieces in Upgrades, on the Gear page.' },
+  { id: 'level', title: 'Experience for a level', text: 'Buy level 2 under Climber: a level gives growth in every stat and a stat point. The same experience, with gold, also trains skill points.' },
+  { id: 'loot', title: 'First materials found', text: 'Monsters drop what your gear is raised with. Spend it on your three pieces under Climber, on the Gear page.' },
 ];
 
 /** Only one is shown after a climb, so the gate card stays short; the rest wait for a later climb that earns them again. */

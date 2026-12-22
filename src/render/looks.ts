@@ -21,6 +21,10 @@ export interface FoeLook {
   plate?: [number, number];
   /** Height of the stun stars, as a share of its width from its top (usually 4px above it). */
   stars?: number;
+  /** Where the ice and the flames on it stand, as a share of its height from the top, when its art ends above its box's foot (a flyer's). */
+  feet?: number;
+  /** Where the flames on it stand, when its body is held up off its feet (the same share; its `feet` if left out). */
+  fire?: number;
   /** Its box in design pixels, when it is not the usual for its kind (`enemySizeOf`): a whole multiple of its art's grid. */
   size?: number;
   /** Another enemy whose attack effect it borrows: bites look like claw marks, stone fists like a club. */
@@ -34,21 +38,24 @@ export const SLIP = 98;
 
 export const FOE_LOOKS: Partial<Record<EnemyType, FoeLook>> = {
   slime: { plate: [0.8, 10], stars: 0.32, slip: 165 },
-  bat: { lift: 54, plate: [0.96, 6], stars: 0.2, slip: 172 },
+  bat: { lift: 54, plate: [0.96, 6], stars: 0.2, feet: 0.7, slip: 172 },
   spider: { attackLike: 'bat', slip: 180 },
   serpent: { attackLike: 'bat', slip: 150 },
-  matriarch: { attackLike: 'bat', slip: 180 },
+  matriarch: { attackLike: 'bat', fire: 0.62, slip: 180 },
   gargoyle: { attackLike: 'bones' },
   crab: { slip: 180 },
   scarab: { slip: 180 },
+  // its corona reaches past its box, further as it rears up to call the moon: the plate stands over all of it
+  eclipse: { plate: [1, 46], fire: 0.83 },
 };
 
 /**
  * The final bosses' looks: they are kept out of the enemy table, so they are named by the figure they wear. The
- * Unsealed Reborn is a third bigger than a boss (its 64 grid at a boss's five pixels), and what is being done to it
- * is written at its brow, since its horns reach the top of the room.
+ * Unsealed Reborn is a third bigger than a boss (its 64 grid at a boss's five pixels). Its horns reach the top of
+ * the room, so what is being done to it is written on its plate over the room, as the Unsealed's is (`BossPlate`).
  */
 const FINAL_LOOKS: Record<string, FoeLook> = {
+  unsealed: { fire: 0.83 },
   reborn: { size: 320, plate: [0.84, 0], stars: 0.12 },
 };
 

@@ -518,7 +518,7 @@ function ResultBody({ r }: { r: RunResult }) {
       )}
       {r.final && r.outcome !== 'cleared' && r.towerId !== BLOOD_SUMMIT.id && !huntOpen(c) && <span class="muted fs14">Hunt the tainted in a cleared tower: their trophies buy what answers each phase.</span>}
       {r.final && r.outcome !== 'cleared' && r.towerId !== BLOOD_SUMMIT.id && huntShown(c) && (
-        <button type="button" class="chore" onClick={() => openUpgrades('hunt')} {...tipProps('The Hunt', 'An attempt pays nothing. What beats the boss is bought with trophies, on the Hunt page in Upgrades: each keystone answers one of its phases.')}>
+        <button type="button" class="chore" onClick={() => openUpgrades('hunt')} {...tipProps('The Hunt', 'An attempt pays nothing. What beats the boss is bought with trophies, on the Hunt page in Camp: each keystone answers one of its phases.')}>
           <Sprite name="grave" size={20} />
           <span>Its answers are in the Hunt</span>
           <i aria-hidden="true">›</i>

@@ -19,7 +19,7 @@ export type TowerRule = 'stacking' | 'mending' | 'weighing' | 'echoes';
 export const TOWER_RULES: Record<TowerRule, { name: string; text: string }> = {
   stacking: { name: 'Stacking venom', text: 'Poison stacks: up to 3 bites at once, each running its own course. A parried bite leaves no poison, nor does one that is dodged, blocked or warded.' },
   mending: { name: 'The sea mends', text: 'Enemies regain 5% of their health every second, unless they are seared by Ember Glyph or a Hallowed Bolt, burning or wounded by Rend.' },
-  weighing: { name: 'The Weighing', text: 'The scales weigh your stat points: the stat with the most points counts 25% more, and every stat with the fewest counts 25% less. A tie for most tips nothing, and an even split is left as it is.' },
+  weighing: { name: 'The Weighing', text: 'The scales weigh your stat points: the stat with the most points counts 25% more, and every stat with the fewest counts 25% less. In a tie for most neither counts more, and an even split is left as it is.' },
   echoes: { name: 'Echoes', text: 'Every skill on a timer echoes a moment later at full strength: the same damage, stun, slow, ward or heal again. Skills that come with hits (Cleave, Storm Canto) and skills that never fire do not.' },
 };
 

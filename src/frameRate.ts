@@ -33,6 +33,8 @@ export interface FrameGate {
   drawsAt(now: number): boolean;
   /** Draw at most this many frames a second from now on. */
   setRate(fps: number): void;
+  /** Draw the very next frame the screen asks for, whatever is due: the page has just shown again what a window covered. */
+  drawNext(): void;
 }
 
 /**
@@ -51,12 +53,18 @@ export function frameGate(fps: number = MOTION_FPS[DEFAULT_MOTION], drainMs: num
   /** How often the screen asks for a frame, smoothed. */
   let tick = gap;
   let drainedAt = -Infinity;
+  let wanted = false;
   return {
     drawsAt(now) {
       if (now === askedAt) return answer;
       const since = now - askedAt;
       if (since > 0 && since < 100) tick += (since - tick) / 8;
       askedAt = now;
+      if (wanted) {
+        wanted = false;
+        due = now + gap;
+        return (answer = true);
+      }
       // How early a frame may come and still be drawn. Screen frames do not divide the gap evenly
       // (a 144 Hz screen's come every 6.9 ms), so a frame a little early is drawn and the next due
       // time moves on by a whole gap: over a second that still makes the rate.
@@ -76,6 +84,9 @@ export function frameGate(fps: number = MOTION_FPS[DEFAULT_MOTION], drainMs: num
       gap = 1000 / rate;
       due = -Infinity;
       tick = gap;
+    },
+    drawNext() {
+      wanted = true;
     },
   };
 }

@@ -87,7 +87,7 @@ export function FoeSpot({ uid }: { uid?: number }) {
     // and a moon-touched monster's move (QA systems 2.6).
     <div ref={box} {...(e.final ? {} : foeTip(e))} {...(e.final ? {} : { role: 'button', 'data-track': 'room-enemy', onClick: () => toMonster(e.type, run.towerId) })} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''} ${slot ? 'behind' : ''} ${slot % 2 ? 'raised' : ''} ${foes.length > 1 ? 'in-pack' : ''}`} style={liftStyle(e.type, e, slot, foes.length)}>
       <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
-        {/* The final boss's name and health are the plate over the room (`BossPlate`): only what is being done to it shows here. */}
+        {/* The final boss's name, its health and what is being done to it are the plate over the room (`BossPlate`). */}
         {!e.final && (
           <>
             <div class="row-between plate-text shadowed">
@@ -105,10 +105,10 @@ export function FoeSpot({ uid }: { uid?: number }) {
             )}
           </>
         )}
-        {status.length > 0 && <div class="plate-text shadowed status-tag">{status.join(' · ')}</div>}
+        {!e.final && status.length > 0 && <div class="plate-text shadowed status-tag">{status.join(' · ')}</div>}
       </div>
       <div class="shadow" style={css({ width: size * 0.8, ...shadowStyle(e.type) })} />
-      <FoeFigure type={e.type} size={size} label={e.name} slot={slot} {...moves} />
+      <FoeFigure type={e.type} size={size} label={e.name} slot={slot} count={foes.length} {...moves} />
     </div>
   );
 }

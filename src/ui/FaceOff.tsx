@@ -56,7 +56,7 @@ export function FaceOff() {
   const summit = f.summit ?? SUMMIT.id;
   const boss = finalOf(summit)?.boss ?? FINAL_BOSS;
   const record = hero(game).towers[summit];
-  const best = record?.attempts ? `Best so far: ${Math.floor((record.share ?? 0) * 100)}% of its health, phase ${record.phase ?? 1} of ${FINAL_PHASES.length}.` : 'No one has faced it yet.';
+  const best = record?.attempts ? `Best so far: ${Math.floor((record.share ?? 0) * 100)}% of its health, phase ${record.phase ?? 1} of ${FINAL_PHASES.length}.` : 'You have not faced it yet.';
   const words = WORDS[beat];
   return (
     <div class={`faceoff ${vs ? 'vs' : 'play'}`} role="dialog" aria-label={`Facing ${boss.name}`} onClick={vs ? undefined : skipFaceoff} data-track="faceoff-skip">

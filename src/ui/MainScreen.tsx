@@ -3,7 +3,8 @@
  * the top bar, the management panel, tooltip and toast.
  */
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { drawGate } from '../frameRate';
 import { TOWERS } from '../game/data';
 import { climbing, hero, isAttempt } from '../game/sim';
 import { changeCount, doRetreat, game, setCamera, tipProps, ui } from '../store';
@@ -37,7 +38,7 @@ function Hud() {
         {tower.numeral ? `Tower ${tower.numeral} · ${tower.name}` : tower.name}
       </div>
       <div class="hud-right">
-        <div class="hud-gold" {...goldTipProps('Earned from enemies, chests and the reward at the end of every climb. Spend it in Upgrades: on raising your gear and on training.')}>
+        <div class="hud-gold" {...goldTipProps('Earned from enemies, chests and the reward at the end of every climb. Spend it under Climber: on raising your gear and on training.')}>
           <Coin size={18} />
           <span key={hero(game).gold} class="gold-pop">
             {/* Short on a phone, where the top bar has no room for millions (round 5: Pia's Settings went off its edge). */}
@@ -111,6 +112,11 @@ export function MainScreen() {
   // a zoom that comes due meanwhile has finished out of sight, not when the window closes.
   // The Codex covers it too.
   const covered = !!ui.upgrades || !!ui.codex;
+  // The frame in which a window over it closes is drawn, whatever is due: skipped (a screen faster than the game's
+  // rate, light motion), it would show the canvas as the window found it, with the figures of a room long left.
+  useLayoutEffect(() => {
+    if (!covered) drawGate.drawNext();
+  }, [covered]);
   return (
     <div class={`screen main ${covered ? 'covered' : ''}`}>
       {/* The top bar shows the gold and the run's settings: it only redraws when one of them changes. */}

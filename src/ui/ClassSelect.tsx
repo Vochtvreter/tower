@@ -1,6 +1,6 @@
 /** The class select screen: each class on a pedestal, showing off its moves, with what its climber has earned so far. */
 
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { BLOOD_FINAL_BOSS, BLOOD_SUMMIT, CLASSES, CLASS_IDS, CLASS_SKILLS, FINAL_BOSS, SKILLS, STAT_INFO, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
 import type { Character, ClassId } from '../game/types';
 import { PIECES, STAT_IDS } from '../game/types';
@@ -138,6 +138,14 @@ function ClassCard({ classId }: { classId: ClassId }) {
 
 export function ClassSelect() {
   const shown = classesShown(game.save);
+  const back = !!game.save.classId && !!game.run;
+  // Escape goes back, as on the Towers screen, where there is a climb to go back to; Settings over this screen closes first.
+  useLayoutEffect(() => {
+    if (!back) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !ui.settingsOpen && !ui.notice && go('main');
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [back]);
   return (
     <div class="screen class-select wall">
       <div class="hall-floor" />
@@ -151,7 +159,7 @@ export function ClassSelect() {
           <ClassCard classId={id} key={id} />
         ))}
       </div>
-      {game.save.classId && game.run && (
+      {back && (
         <button type="button" class="btn back" onClick={() => go('main')}>
           Back to the tower
         </button>

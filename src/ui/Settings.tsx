@@ -149,11 +149,14 @@ function Usage() {
   );
 }
 
+/** Brings the question into view: the window's last row grows by it, under the fold on a laptop. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
+
 /** Switching to the other class, and starting over. Only once a class is chosen. */
 function Climber() {
   if (!game.save.classId) return null;
   return (
-    <div class="setting">
+    <div class="setting" ref={ui.confirmReset ? intoView : undefined}>
       <div class="setting-text">
         <h2 id="setting-climber">Climber</h2>
         {ui.confirmReset && <div class="muted">Erase every climber, their gear and every tower cleared? This cannot be undone.</div>}
@@ -164,7 +167,8 @@ function Climber() {
             <button type="button" class="btn small danger" onClick={resetProgress}>
               Erase everything
             </button>
-            <button type="button" class="btn small" onClick={() => look(() => { ui.confirmReset = false; })}>
+            {/* As wide as the button that asked, so it stands where that one stood: a second press there keeps everything. */}
+            <button type="button" class="btn small reset-spot" onClick={() => look(() => { ui.confirmReset = false; })}>
               Keep
             </button>
           </>
@@ -174,7 +178,7 @@ function Climber() {
               {newClassWaiting(game.save) && <i class="upg-dot" aria-hidden="true" />}
               Change class
             </button>
-            <button type="button" class="btn small danger-line" onClick={() => look(() => { ui.confirmReset = true; })}>
+            <button type="button" class="btn small danger-line reset-spot" onClick={() => look(() => { ui.confirmReset = true; })}>
               Reset all progress
             </button>
           </>
@@ -207,6 +211,9 @@ export function SettingsButton({ label }: { label?: boolean }) {
   );
 }
 
+/** The last press landed beside the window: a drag out of it (text selected in a pasted save) ends in a click there too, and must not close it. */
+let pressedBeside = false;
+
 /** The settings window. Open on any screen; the climb keeps going behind it. */
 export function SettingsWindow() {
   const open = ui.settingsOpen;
@@ -219,7 +226,7 @@ export function SettingsWindow() {
   }, [open]);
   if (!open) return null;
   return (
-    <div class="settings-back" onClick={(e) => e.target === e.currentTarget && closeSettings()}>
+    <div class="settings-back" onPointerDown={(e) => (pressedBeside = e.target === e.currentTarget)} onClick={(e) => pressedBeside && e.target === e.currentTarget && closeSettings()}>
       <section class="settings" role="dialog" aria-modal="true" aria-label="Settings">
         <header class="settings-head">
           <h1>Settings</h1>

@@ -9,7 +9,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { AUTO_REROLLS, BIG_STONES, DEMONS, LINES, PACTS, PLACES, POUCH_CAP, PRISM, SET_TWO_ORDER, SMALL_STONES, STONE_BASE, STONE_DROP, STONE_LINE, STONE_TIERS, STONES, TOWERS } from '../game/data';
+import { an, AUTO_REROLLS, BIG_STONES, DEMONS, LINES, PACTS, PLACES, POUCH_CAP, PRISM, SET_TWO_ORDER, SMALL_STONES, STONE_BASE, STONE_DROP, STONE_LINE, STONE_TIERS, STONES, TOWERS } from '../game/data';
 import type { PactId, StoneKind } from '../game/data';
 import {
   answered,
@@ -456,7 +456,7 @@ function Board({ p, u, kind, hand, target, pre, better }: { p: Penta; u: Upgrade
             onClick={() => pentaTap(i, can)}
             {...tipProps(
               name,
-              (s ? setTip(p, s, i) : place.kind ? `Empty. Only a ${STONES[place.kind].name} sits here.` : 'Empty. Any small stone sits on a crossing.') +
+              (s ? setTip(p, s, i) : place.kind ? `Empty. Only ${an(STONES[place.kind].name)} sits here.` : 'Empty. Any small stone sits on a crossing.') +
                 (can && target !== i ? ` Tap to aim the ${STONES[hand!.kind].name} here.` : !hand && waits.has(i) ? ' A better stone waits in the pouch.' : ''),
             )}
           >
@@ -834,7 +834,7 @@ function BulkCard({ p, pre }: { p: Penta; pre: Preview }) {
 
 /** The words of the vision's tip: what it weighs and what it costs. */
 const VISION_RULE =
-  'The moon shows the best way it finds to lay the stones you hold, set and in the pouch: higher tiers and more lines lit, and with a pact bound all twenty lines first. A crossing keeps the kind of stone it holds. It costs soul power every time, whatever it finds, a tier of your highest stone more each tier; laying what it shows is free.';
+  'The moon shows the best way it finds to lay the stones you hold, set and in the pouch: higher tiers and more lines lit, and with a pact bound all twenty lines first. A crossing keeps the kind of stone it holds. It costs soul power every time, whatever it finds, more for each tier of your highest stone; laying what it shows is free.';
 
 /** The vision: the board's own meditation. Pay soul power, see the best arrangement found on the board, lay it or let it go. */
 function VisionCard({ p, u, pre }: { p: Penta; u: UpgradesView; pre: Preview | null }) {
@@ -1372,7 +1372,7 @@ function PactRow({ p, id }: { p: Penta; id: PactId }) {
             both(
               `Rerolls for ${fmt(rerollCost(id))} soul power a roll until one is better in every figure than the roll above, then asks whether to keep it. ` +
                 `It stops after ${fmt(AUTO_REROLLS)} rolls or when soul power runs short. ` +
-                (chance > 0 ? `About one roll in ${fmt(Math.max(1, 1 / chance))} is better.` : ''),
+                (chance > 2 / 3 ? 'Most rolls are better.' : chance > 0 ? `About one roll in ${fmt(1 / chance)} is better.` : ''),
               autoWhy,
             ),
           )}

@@ -68,7 +68,10 @@ export function clearShare(f: Forecast): number {
 /** Where a forecast's climbs end, in words: a floor and its room, how often it clears, or the boss's health taken. */
 export function reachText(f: Forecast): string {
   // An attempt on the final boss has no floors: its depth is the summit's one room plus the share of the boss's health taken.
-  if (isSummit(f.towerId)) return f.clears > 0 ? `Wins ${clearShare(f)}% of attempts` : `Takes ${Math.floor(Math.min(1, Math.max(0, f.depth - 1)) * 100)}% of its health`;
+  if (isSummit(f.towerId)) {
+    if (f.clears === f.climbs) return 'Wins every attempt';
+    return clearsShown(f) ? `Wins ${clearShare(f)}% of attempts` : `Takes ${Math.floor(Math.min(1, Math.max(0, f.depth - 1)) * 100)}% of its health`;
+  }
   // The health a sure clear keeps is the thin bar under it (`roomShare`) and its tip: in words it ran under Upgrades (round 4).
   if (f.clears === f.climbs) return 'Clears every climb';
   if (clearsShown(f)) return `Clears ${clearShare(f)}% of climbs`;
@@ -222,7 +225,9 @@ export function readings(f: Forecast, than?: Forecast): Reading[] {
       health: head.clears === head.climbs,
       dim: head !== f,
       ...reach,
-      hint: `${diffSentence(reach.diff, f, than)}Where your next climb is likely to end: the average of ${f.climbs} simulated climbs with exactly this build. For a room, the small bar is how much of it gets beaten.${f.clears === f.climbs ? ` Every simulated climb cleared the tower; the green bar is the health left after the boss. ${healthLeft(f)}` : ''}${sometimes}${close}`,
+      hint: isSummit(f.towerId)
+        ? `${diffSentence(reach.diff, f, than)}How an attempt is likely to go with exactly this build: ${f.clears} of ${f.climbs} simulated attempts won.${close}`
+        : `${diffSentence(reach.diff, f, than)}Where your next climb is likely to end: the average of ${f.climbs} simulated climbs with exactly this build. For a room, the small bar is how much of it gets beaten.${f.clears === f.climbs ? ` Every simulated climb cleared the tower; the green bar is the health left after the boss. ${healthLeft(f)}` : ''}${sometimes}${close}`,
     },
     {
       id: 'time',

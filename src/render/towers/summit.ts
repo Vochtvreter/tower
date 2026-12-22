@@ -190,8 +190,8 @@ const reborn: FoeRig = {
         [1, { sx: 0, o: 0 }],
       ]),
     },
-    hand('rebornClawFront', [0.331, 0.325], 0.3, 0.1, 4),
-    hand('rebornHandFront', [0.472, 0.7], 0.5, 0.04, 3),
+    hand('rebornClawFront', [0.331, 0.325], 0.02, 0.1, 4),
+    hand('rebornHandFront', [0.472, 0.7], 0.05, 0.04, 3),
     {
       art: 'rebornSeals',
       pivot: HEART,

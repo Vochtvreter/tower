@@ -33,7 +33,7 @@ import {
   TRANSMUTE_COST,
   tuningChanges,
 } from './data';
-import { AUTO_REROLLS, DEMONS, PACTS, PACT_BIND, PACT_REROLL, SOUL_BOSS, SOUL_PER_TIER, TIDE_MAX, VISION_SOUL } from './data';
+import { an, AUTO_REROLLS, DEMONS, PACTS, PACT_BIND, PACT_REROLL, SOUL_BOSS, SOUL_PER_TIER, TIDE_MAX, VISION_SOUL } from './data';
 import type { BigStone, PactId, StoneKind } from './data';
 import type { Character, Game, Pact, PactChoice, PactVision, PactWeighed, Penta, Run, Stone } from './types';
 import { STAT_IDS } from './types';
@@ -910,7 +910,7 @@ export function setProblem(p: Penta, place: number, id: number): string | null {
   const s = stoneById(p, id);
   if (!s) return 'That stone is gone.';
   if (place < 0 || place >= PLACES.length) return 'There is no such place.';
-  if (!fits(place, s.kind)) return PLACES[place].kind ? `Only a ${STONES[PLACES[place].kind as BigStone].name} sits on this point.` : 'Only a small stone sits on a crossing.';
+  if (!fits(place, s.kind)) return PLACES[place].kind ? `Only ${an(STONES[PLACES[place].kind as BigStone].name)} sits on this point.` : 'Only a small stone sits on a crossing.';
   if (p.board[place] === id) return 'It is set there already.';
   return null;
 }
@@ -1382,7 +1382,9 @@ export function putBetter(p: Penta, lights: Iterable<readonly [number, number]> 
     if (!way || boardWorth(way.after).worth <= boardWorth(p).worth + 1e-9) continue;
     if (way.graft ? graft(p, place, id) : setStone(p, place, id)) n++;
   }
-  for (const [id, place] of lights) {
+  // The highest tier first, then the oldest, whatever order they were weighed in.
+  const tierOf = (id: number) => stoneById(p, id)?.tier ?? 0;
+  for (const [id, place] of [...lights].sort((a, b) => tierOf(b[0]) - tierOf(a[0]) || a[0] - b[0])) {
     if (place < 0 || placeOf(p, id) >= 0 || setProblem(p, place, id)) continue;
     if (litAfterSet(p, place, id) > litCount(p) && setStone(p, place, id)) n++;
   }

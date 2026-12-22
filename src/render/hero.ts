@@ -185,7 +185,7 @@ const knight: HeroRig = {
         cheer: loop(0.5, [[0, { y: 0, rot: 0 }], [0.5, { y: 0.03, rot: -4 }], [1, { y: 0, rot: 0 }]]),
       },
       // dropped as he goes over, and it skids
-      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.55, { x: -0.05, y: 0.34, rot: 76 }], [0.75, { x: -0.07, y: 0.31, rot: 66 }], [1, { x: -0.08, y: 0.34, rot: 70 }]]),
+      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.55, { x: 0.22, y: 0.34, rot: 166 }], [0.75, { x: 0.23, y: 0.31, rot: 156 }], [1, { x: 0.2, y: 0.34, rot: 160 }]]),
       acts: {
         attack: tuck(0.42, 0.36),
         'attack-b': tuck(0.42, 0.36),
@@ -216,7 +216,7 @@ const knight: HeroRig = {
         cheer: loop(0.5, [[0, { y: -0.14, rot: -12 }], [0.5, { y: -0.3, rot: -2 }], [1, { y: -0.14, rot: -12 }]]),
       },
       // sent spinning, and it bounces once
-      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.45, { x: -0.1, y: -0.7, rot: -260 }], [0.8, { x: -0.42, y: -0.3, rot: -455 }], [0.9, { x: -0.45, y: -0.37, rot: -462 }], [1, { x: -0.46, y: -0.34, rot: -470 }]]),
+      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.45, { x: -0.1, y: -0.7, rot: -260 }], [0.8, { x: -0.42, y: -0.3, rot: -345 }], [0.9, { x: -0.45, y: -0.37, rot: -352 }], [1, { x: -0.46, y: -0.34, rot: -360 }]]),
       acts: {
         // In the hand, on top of the arm's swing: cocked up and back over the helm on the wind-up, snapped
         // through the hit (the blade reads as the arm's angle plus this), carried past it.
@@ -417,7 +417,7 @@ const spellwright: HeroRig = {
         cheer: loop(0.36, [[0, { y: -0.3, rot: -16, s: 1.15 }], [0.5, { y: -0.36, rot: 16, s: 1.15 }], [1, { y: -0.3, rot: -16, s: 1.15 }]]),
       },
       // tumbles away, pages flapping
-      fallen: once(0.9, 'ease-in', [[0, { x: 0 }], [0.4, { x: 0.1, y: -0.5, rot: 120 }], [0.8, { x: -0.24, y: -0.6, rot: 250, sx: 0.7 }], [1, { x: -0.3, y: -0.64, rot: 300 }]]),
+      fallen: once(0.9, 'ease-in', [[0, { x: 0 }], [0.4, { x: 0.1, y: -0.5, rot: 120 }], [0.8, { x: -0.08, y: -0.6, rot: 250, sx: 0.7 }], [1, { x: -0.12, y: -0.64, rot: 300 }]]),
       acts: {
         attack: flip(-0.12, -16, 0.03),
         'attack-b': flip(0.05, 15, 0.04),
@@ -572,7 +572,7 @@ const hunter: HeroRig = {
         cheer: loop(0.5, [[0, { y: -0.18, rot: -6, s: 1.1 }], [0.5, { y: -0.26, rot: 6, s: 1.15 }], [1, { y: -0.18, rot: -6, s: 1.1 }]]),
       },
       // knocked out of his hand, end over end
-      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.45, { x: -0.14, y: -0.5, rot: -200 }], [0.85, { x: -0.3, y: 0.3, rot: -330 }], [1, { x: -0.32, y: 0.34, rot: -350 }]]),
+      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.45, { x: -0.14, y: -0.5, rot: -200 }], [0.85, { x: 0.41, y: 0.8, rot: -330 }], [1, { x: 0.435, y: 0.89, rot: -350 }]]),
       acts: {
         // the blessed bolt: the Cross flares as the bolt leaves
         hallowed: move(0.5, 'ease-out', [[0, { s: 1.2, b: 2.6, glow: 12 }], [0.4, { s: 1.05, b: 1.4, glow: 6, ease: SETTLE }], [1, { s: 1, b: 1 }]], '#ffe9a8'),
@@ -600,7 +600,7 @@ const hunter: HeroRig = {
         cheer: loop(0.5, [[0, { y: -0.1, rot: -30 }], [0.5, { y: -0.2, rot: -40 }], [1, { y: -0.1, rot: -30 }]]),
       },
       // flung away, and it skids
-      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.5, { x: 0.12, y: -0.4, rot: 160 }], [0.85, { x: 0.3, y: 0.32, rot: 260 }], [1, { x: 0.32, y: 0.34, rot: 270 }]]),
+      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.5, { x: 0.12, y: -0.4, rot: 160 }], [0.85, { x: 0, y: -0.46, rot: 260 }], [1, { x: -0.01, y: -0.51, rot: 270 }]]),
       acts: {
         attack: kick(0),
         'attack-b': kick(-6),

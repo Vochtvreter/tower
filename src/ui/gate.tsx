@@ -6,10 +6,11 @@
 
 import { useRef } from 'preact/hooks';
 import { BLOOD_SUMMIT, ENEMIES, FINAL_BOSS, FINAL_PHASES, LINES, PERKS, PERK_IDS, SET_TWO_ORDER, SUMMIT, TOWERS, TOWER_ORDER, finalOf, monsterName } from '../game/data';
-import { bloodMoon, bossWaits, climbing, finalOpen, litCount, summitNow, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, towerOpen, trophyHome } from '../game/sim';
+import { bloodMoon, bossWaits, climbing, finalOpen, litCount, summitNow, hasKeystone, hero, huntOpen, huntProblem, idleAtGate, perkOpen, perkPath, perkRank, perkTrophyWords, tierCostWords, towerOpen, trophyHome } from '../game/sim';
 import type { RunResult } from '../game/types';
 import { attemptBoss, cancelTravel, chooseOnward, game, dismissClear, startClimb, tipProps, toggleHunt, travel, ui, useFrame } from '../store';
 import { forecastFor } from '../forecasting';
+import { clearShare, clearsShown } from './ForecastView';
 import { css } from './css';
 import { Sprite } from './Sprite';
 
@@ -149,7 +150,7 @@ export function HuntRow({ short }: { short?: boolean } = {}) {
       aria-pressed={on}
       data-track="hunt"
       onClick={toggleHunt}
-      {...tipProps(on ? 'Hunting the tainted' : 'Hunt the tainted', `For the final boss at the Needle's summit: the Hunt's perks act only against the tainted and that boss. Your climbs here seek out the tainted: far stronger, no common materials, a trophy each for the Hunt's perks (Upgrades, The Hunt${huntOpen(hero(game)) ? '' : ', once you hold a trophy'}). ${huntFeeds(id)}`)}
+      {...tipProps(on ? 'Hunting the tainted' : 'Hunt the tainted', `For the final boss at the Needle's summit: the Hunt's perks act only against the tainted and that boss. Your climbs here seek out the tainted: far stronger, no common materials, a trophy each for the Hunt's perks (Camp, The Hunt${huntOpen(hero(game)) ? '' : ', once you hold a trophy'}). ${huntFeeds(id)}`)}
     >
       <Sprite name="grave" size={short ? 14 : 18} />
       {on ? 'Hunting' : 'Hunt'}
@@ -232,16 +233,16 @@ export function ClearNews({ small = false, id = clearShown(), panel = false, bar
   // Honest about how often the climbs win (round 4: Nora's "Stay · farm" ended 41 climbs at the top floor).
   const f = forecastFor(null);
   const wins = f && f.towerId === id ? f.clears / f.climbs : null;
-  const often = wins !== null && wins < 0.5 ? ` Your climbs beat ${boss} about ${Math.round(wins * 100)}% of the time; each win drops one.` : '';
+  const often = wins !== null && wins < 0.5 ? ` Your climbs beat ${boss} about ${f && clearsShown(f) ? clearShare(f) : Math.round(wins * 100)}% of the time.` : '';
   const stayTip = waits.waiting
     ? `Puts this away. The climbs go on in this tower to beat ${boss}: each win drops what raises one more piece.${often}`
-    : 'Puts this away. The climbs go on farming this tower either way; the Towers screen takes you on any time.';
+    : 'Puts this away. The climbs go on farming this tower; the Towers screen takes you on any time.';
   // The pieces in words that add up (round 4: "2 pieces still wait (0 of 3 raised)" left the drop in hand out).
   const inHand = waits.pieces - waits.raised - waits.waiting;
   // Stay and Travel weigh the same (playtest round 3: a bright Stay was clicked meaning to travel); while pieces wait,
   // Stay says what staying is for.
   const stay = (
-    <button type="button" class="btn small" data-track="held-stay" onClick={dismissClear} {...tipProps('Stay here', stayTip)}>
+    <button type="button" class="btn small" data-track="held-stay" onClick={() => dismissClear(!!next)} {...tipProps('Stay here', stayTip)}>
       {!next ? 'OK' : waits.waiting ? 'Stay · farm' : 'Stay'}
     </button>
   );
@@ -260,7 +261,7 @@ export function ClearNews({ small = false, id = clearShown(), panel = false, bar
           waiting say why to stay, and the Stay button's tip says it too. */}
       {fell && !bare && !(small && waits.waiting > 0) && <span class="clear-news-how">{fell}</span>}
       {waits.waiting > 0 && !bare && (
-        <span class="clear-news-wait" {...tipProps('Tiers', `A piece's next tier takes a drop from ${boss}, and its next band of ranks waits on that tier. ${waits.raised} of ${waits.pieces} pieces are raised with it${inHand > 0 ? `, ${inHand} more can be with the drops in hand` : ''}, and ${waits.waiting} wait${waits.waiting === 1 ? 's' : ''} on more wins.`)}>
+        <span class="clear-news-wait" {...tipProps('Tiers', `A piece's next tier takes ${tierCostWords(TOWER_ORDER.indexOf(id) + 1)}, from ${boss} and the chests here, and its next band of ranks waits on that tier. ${waits.raised} of ${waits.pieces} pieces are raised with it${inHand > 0 ? `, ${inHand} more can be with the drops in hand` : ''}, and ${waits.waiting} wait${waits.waiting === 1 ? 's' : ''} on more wins.`)}>
           {small ? `${waits.waiting} more from ${boss}` : `Raised ${waits.raised} of ${waits.pieces}${inHand > 0 ? ` · ${inHand} drop${inHand === 1 ? '' : 's'} in hand` : ''} · ${waits.waiting} more from ${boss}`}
         </span>
       )}

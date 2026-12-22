@@ -96,8 +96,7 @@ change: see its commit. Seen and not fixed, as each is a layout decision and not
 - On a phone the away notice is under the fold: the gate card says the climbs made away, the notice needs a scroll.
 - On a screen wider than 2.1 to 1 the game is letterboxed on plain black.
 - Not checked: a real phone or tablet (Chromium's emulation only), Safari, a browser zoomed by its user or with a
-  minimum font size, the final boss's fight and face-off, a first clear's card, the Blood Moon's rising, pacts
-  offered, and the merchant's page in Camp at the sweep's sizes (built after the sweep).
+  minimum font size.
 
 ## Buying from meditation: what is left (2026-12-16)
 
@@ -1241,28 +1240,14 @@ playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
   away with the panel); a player who scrolled down to the chart has to
   scroll back to see the room.
 
-## A wide monster stands over its own name plate as it arrives (UI audit, A8)
+## A monster rearing up covers its own name for a moment (UI audit, A8; measured 2026-12-22)
 
-Seen 2026-12-10 on a new game's first fight: the Gloom Slime's figure covers
-the left half of its plate ("OM SLIME 89") until its first flinch. The plate
-is DOM inside the scene and the figure is painted on the canvas above it, so
-the plate cannot simply be raised over the figure. Either give wide monsters
-a higher plate in their look (`plate` in `render/looks.ts`), or check the
-slime's entrance clip, which stretches it taller than its box. Round 4
-(ux T9b) moved the drop's start to the ceiling's lower edge and fades it
-in, so no slow frame holds it squashed on the ceiling; the stretch over the
-plate as it lands is not yet checked. Blood Moon round 1 (room T10) raised
-the slime's plate to 0.8 of its box (from 0.72) and its stun stars under
-it; whether that clears the landing stretch is not yet checked.
-
-## The Unsealed's corona hides its own status line (playtest round 4, ux T9a)
-
-Leo (041, 049, 057): the summit boss's blood glow (the Eclipse's rig,
-`render/towers/summit.ts`) is painted on the canvas over the DOM plate's
-status line. Round 4 stopped the phase's name floating at its chest (the
-tabs and the feed say it); the glow itself wants its opacity over the plate
-band lowered, or the plate lifted for the final boss alone (the Eclipse
-shares its look), checked on a summit save.
+No monster's art covers its plate as it arrives any more (every kind measured frame by frame; an elite wraith's hood
+takes 7% of it). As they strike or make their moon move some still do, for a tenth of a second to half a second: a
+slime 35 to 45% of its plate, a gargoyle 24 to 41%, a Sun Priest's moon move 43 to 60%, and the bosses' second attack
+and moon moves most of all (the Bell Warden 47%, the Fang Matriarch 52%, the Lamp Keeper's moon move 81% for 0.6
+s). The plate is in the page under the canvas, so it cannot be raised over the figure; a higher plate (`plate` in
+`render/looks.ts`, as the Eclipse has) clears it at the price of a gap over its head the rest of the time.
 
 ## The Twin Fangs' room costs a little more to draw than the Spire's
 
@@ -1327,6 +1312,8 @@ Also not yet done: a run on the swiftshader GPU path and on a real GPU.
   floors (checked on the Blood Ziggurat: F7-F12's right column), the
   "To floor N" sign can hang over a sun ornament, and the Towers screen's
   card titles wrap unevenly (Ada). Cosmetic; not changed.
+- The Demon Hunter's pinning bolt hangs just under a bat instead of in it, and in the cheer of a victory or a level a
+  raised weapon crosses the climber's own name for a moment (the audit of 2026-12-22).
 
 ## After playtest round 2's balance stream: what moved and what is left
 
@@ -1472,16 +1459,11 @@ choice shows in clears and XP a minute, not in rooms near a tower's top.
 
 ## The room sometimes shows only its back wall mid-climb (playtest round 5, Sam)
 
-Sam caught twice, at 4x, a room with only its brick wall: no floor,
-pillars, doors, climber or enemies, while the title said "Enemy 1 of 2"
-(r5 sam-skimmer shots/009 in the Spire, 054 in the Fangs at 1366x768; no
-page errors). Not reproduced in this pass. Everything missing is drawn
-inside the room's frame over the wall (scenery parts and the `FxLayer`
-canvas), so a candidate is a layer of the room kept hidden for a frame or
-more by the camera's sleep (`.layer.asleep` is `content-visibility:
-hidden`, which Chrome was seen to keep stale on `.main-wrap`, round 5 Leo);
-another is the room's slide-in between rooms. Repro idea: a 4x climb with a
-screenshot every 100 ms, checking the floor's pixels.
+Sam caught twice, at 4x, a room with only its brick wall: no floor, pillars, doors, climber or enemies, while the
+title said "Enemy 1 of 2". The audit of 2026-12-22 found one cause and mended it: the first frame of every new room
+was the bare wall, its scenery and figures still at the very start of their fade (`SCENE_HEAD` in `FxLayer.tsx` and
+`sceneIn` in the stylesheet now start them a little way in). Kept until a player says it is gone: what they saw may
+have lasted longer than one frame.
 
 ## Meditation's red rows on gear and skill ranks are unexplained (playtest round 5, Mia)
 
@@ -1494,16 +1476,6 @@ faster Storm Canto or bigger wards changing which room ends a climb) or the
 weighing is off. Not checked in this pass: replay her save
 (/tmp/pt/r5/saves/spellwright-s7919-door3-beacon.json after her buys) with
 `gainOver` for those two upgrades, and if real, say why on the row.
-
-## A word about a pack member behind floats over the one in front
-
-The room's floats know an enemy's words only as `run.fx` entries aimed at "the
-enemy", with no member named (`pushFx` in `combat.ts`), so a word from a blow
-on a member behind the one in front (Reaped from the Gravestone when Cleave or
-a sweep finishes it) rises over the one in front (`anchor` in `floats.ts`).
-The front's own kill is placed right since playtest round 3 (its words and
-gold rise beside the member that steps up, `steppedUp`). Naming the member on
-the `Fx` would let the floats stand it over its own plate.
 
 ## Menu and Codex: open findings from the test rounds (2026-12-13)
 
@@ -1545,3 +1517,5 @@ design, 2026-12-16; CLAUDE.md has its rules). Not built, or not checked:
   and `scripts/frame-steps.cjs` and `neighbours.cjs` were not run on it.
 - A tablet on its side shows the board square with empty space above and
   below it; a phone on its side scrolls the whole page.
+- For a fraction of a second after the board changes the Grind button counts the dust of stones not weighed again yet;
+  a press grinds only the weighed ones.

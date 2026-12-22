@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOWER_ORDER } from '../game/data';
+import { SUMMIT, TOWER_ORDER } from '../game/data';
 import type { Forecast } from '../game/forecast';
 import { reachDiff, reachText, roomShare } from './ForecastView';
 
@@ -36,5 +36,14 @@ describe('the forecast headline', () => {
     // The same share of clears, deeper: rooms, never the bare word "better".
     const deeper = reachDiff({ ...fc(30, 22.9), depthError: 0.01 }, { ...fc(30, 22.2), depthError: 0.01 }).diff;
     expect(deeper).toBe('+0.7 rooms');
+  });
+
+  it('says an attempt on a final boss by the same rules as a climb', () => {
+    const attempt = (clears: number, depth: number) => ({ ...fc(clears, depth), towerId: SUMMIT.id });
+    expect(reachText(attempt(50, 2))).toBe('Wins every attempt');
+    expect(reachText(attempt(49, 1.99))).toBe('Wins 95% of attempts');
+    expect(reachText(attempt(5, 1.9))).toBe('Wins 10% of attempts');
+    // Under one win in ten: how far a usual one gets, as the boss's card says.
+    expect(reachText(attempt(4, 1.875))).toBe('Takes 87% of its health');
   });
 });

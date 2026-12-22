@@ -105,6 +105,9 @@ export function closeUpgrades() {
     if (u) lastPage = { page: u.page, gear: u.gear, skill: u.skill, perk: u.perk, pentaTab: u.pentaTab };
     ui.upgrades = null;
     ui.tip = null;
+    // a question asked in it (Go to that tower?) is not still standing there next time
+    ui.confirmTravel = null;
+    ui.confirmFrom = null;
     // what the window said goes with it, rather than hang over the room (Blood Moon round 2, Carl)
     if (ui.toast?.upg) ui.toast = null;
   });
@@ -713,7 +716,7 @@ export function pentaAutoReroll(id: PactId) {
     const r = autoReroll(p, id);
     if (!r.rolls) return;
     const name = PACTS[id].name;
-    toast(r.found ? `A better ${name} after ${count(r.rolls)} ${r.rolls === 1 ? 'roll' : 'rolls'} (${count(r.soul)} soul): keep it?` : `No better ${name} in ${count(r.rolls)} rolls (${count(r.soul)} soul)`);
+    toast(r.found ? `A better ${name} after ${count(r.rolls)} ${r.rolls === 1 ? 'roll' : 'rolls'} (${count(r.soul)} soul): keep it?` : `No better ${name} in ${count(r.rolls)} ${r.rolls === 1 ? 'roll' : 'rolls'} (${count(r.soul)} soul)`);
     notePenta('auto-reroll', { id, rolls: r.rolls, found: r.found ? 1 : 0 });
   });
 }
@@ -738,7 +741,10 @@ const planKind = (what: string) => (what === PLAN_GOLD || what === PLAN_XP ? wha
 /** Add a step at the end of the plan: `n` of `what` in `tower`. */
 export function planAdd(what: string, tower: string, n: number) {
   act(() => {
-    if (game.save.classId && addStep(game, what, tower, n)) notePlan('add', { kind: planKind(what), tower, n });
+    if (!game.save.classId || !addStep(game, what, tower, n)) return;
+    // Upright the page shows the picker or the plan, never both: said, as the new step stands out of view.
+    if (ui.layout.portrait) toast(`Step ${hero(game).plan!.steps.length}: ${count(n)} ${what === PLAN_GOLD ? 'gold' : what === PLAN_XP ? 'experience' : MAT_NAME[what]}`);
+    notePlan('add', { kind: planKind(what), tower, n });
   });
 }
 
