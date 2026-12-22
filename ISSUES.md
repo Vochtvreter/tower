@@ -9,12 +9,14 @@ climb's luck moves a result by about ±0.8 rooms.
 ## A long climb history makes every save large, and Chrome then writes it late (code audit, 2026-12-22)
 
 One climb in the history takes about 235 characters, and `CLIMBS_KEPT` (200) are kept for each class in each tower:
-up to 470,000 characters for one climber through ten towers and 1.4 million for three. All of it is written again
-with every save, every few seconds. Chrome writes a page's storage to disk at a limited rate: with a save of
-470,000 characters a browser killed after nine minutes of play came back a minute behind (the same with 1.4
-million), with a small one 5 seconds behind. Closing the tab or the browser loses nothing; a crash or a power cut
-does. (The usage log had the same effect ten times over, and is small and seldom written since this audit.) Fix:
-keep the history under a key of its own, written when a climb ends, or fewer climbs of the towers left behind.
+up to 470,000 characters for one climber through ten towers and 1.4 million for three. All of it is stored again
+with every save, every few seconds. (The page no longer spends time on it: its text is kept and only put together
+again when a climb is recorded, `historyText` in `store/saving.ts`.) Chrome writes a page's storage to disk at a
+limited rate: with a save of 470,000 characters a browser killed after nine minutes of play came back a minute behind
+(the same with 1.4 million), with a small one 5 seconds behind. Closing the tab or the browser loses nothing; a crash
+or a power cut does. (The usage log had the same effect ten times over, and is small and seldom written since this
+audit.) Fix: keep the history under a key of its own, written when a climb ends, or fewer climbs of the towers left
+behind.
 
 ## What is left of the wait after a night away (2026-12-22)
 
@@ -346,16 +348,10 @@ after the clear takes 73 minutes. His Ziggurat is 487 minutes against the
 Knight's 566, so it is a gap, not a slow tower: his speed carries him while
 his ranks wait on the Ziggurat's materials.
 
-## Navigation is unintuitive in places (UI audit)
+## The progress chart fills the panel and starts empty (UI audit, I2)
 
-`docs/ui-audit.md` (2026-12-08) walked every screen. Open findings, each
-numbered there with its evidence and recommendation: the speed control shows four mostly disabled controls (N5); the
-progress chart fills the panel and starts empty (I2); the panel names the
-next level's reward, not its price (I4); the material bag pages through
-towers not reached (I5); floors are counted three ways (W1). Usage tracking
-(`docs/usage-tracking.md`) was added to judge them by; remove each line here
-as it is fixed.
-
+The last open finding of `docs/ui-audit.md`'s first walk (2026-12-08): the owner's call is a strip in the panel with
+the chart a click away. "Dead space left in a few boxes" below has what round 4 did about the empty chart.
 
 ## Dead space left in a few boxes (playtest round 3, ux T12)
 
@@ -1518,7 +1514,6 @@ the `Fx` would let the floats stand it over its own plate.
 
 ## Menu and Codex: open findings from the test rounds (2026-12-13)
 
-- The Codex does not hold the climb at the gate while Upgrades does (testers noticed the difference).
 - The Codex has no pages for skills, gear, stones or pacts, no experience or gold per kill, and no way in from
   the panel (`docs/specs/menu.md`, M6; the room's enemy leads to its entry since the dock); there is no Records page (M7).
 - The dock (`docs/specs/dock.md`, 2026-12-15) was checked in Chromium only: not on a real phone, and the test

@@ -1637,8 +1637,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   sight (`OUT_OF_SIGHT` in `store/redraw.ts`). A new full-screen window does the
   same. Parts that do not show the climb are held with
   `Hold` (`src/ui/Hold.tsx`): the camera layer out of view (also `.asleep`,
-  so the browser skips it), the build bar, the progress chart and the
-  Upgrades window's body (its header's live strip follows the climb). They redraw only when their inputs change: the save, the
+  so the browser skips it), the build bar, the progress chart, the
+  Upgrades window's body (its header's live strip follows the climb) and the
+  Codex's pages. They redraw only when their inputs change: the save, the
   layout and `changeCount()`, which every `notify()` bumps but the climb's
   own redraws do not. So a held part must never show the climb
   itself, and UI state must change through `act()` / `look()` / `notify()`. News that

@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER, SET_ONE_ORDER } from './game/data';
 import { saveNow, storedSaveText } from './store/saving';
 import { game, ui, setTab, STAMP_KEY } from './store/state';
-import { beginClimb, chooseClass, enterTower, LONG_BANDS_SINCE, OLDEST_SAVE, OWN_SINCE, SAVE_VERSION, bandRanks, bandStart, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
+import { beginClimb, CLIMBS_KEPT, chooseClass, enterTower, recordClimb, LONG_BANDS_SINCE, OLDEST_SAVE, OWN_SINCE, SAVE_VERSION, bandRanks, bandStart, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
 import { BACKUP_PREFIX, SAVE_KEY, backUp, backupKeys, parseSave, readSave } from './persist';
 import type { SaveStorage } from './persist';
+import type { ClimbRecord, Save } from './game/types';
 import { USAGE_KEY } from './usage';
 
 /** A stand-in for localStorage. */
@@ -61,6 +62,34 @@ describe('reading the save', () => {
       Object.assign(game, previous);
       setTab('checking');
       ui.saveWarning = null;
+    }
+  });
+
+  it('stores the whole climb history, as it is recorded, its oldest climbs go and another save is put in play', () => {
+    const previous = { ...game };
+    const whole = () => JSON.parse(JSON.stringify(game.save)) as Save;
+    const climb = (n: number): ClimbRecord => ({ n, classId: 'knight', towerId: SET_ONE_ORDER[0], level: 1, outcome: 'fell', depth: 1, floor: 1, roomName: 'Hall', foe: null, time: 9, gold: 1, xp: 1, kills: 1, newBest: false, build: 'x' });
+    try {
+      game.save = newSave(3);
+      chooseClass(game, 'knight');
+      enterTower(game);
+      setTab('here');
+      expect(JSON.parse(storedSaveText())).toEqual(whole());
+      for (let n = 1; n <= CLIMBS_KEPT + 3; n++) {
+        recordClimb(game.save, climb(n));
+        game.save.runCount = n;
+        const stored = JSON.parse(storedSaveText()) as Save;
+        expect(stored.climbs.map((r) => r.n)).toEqual(game.save.climbs.map((r) => r.n));
+        expect(stored.runCount).toBe(n);
+      }
+      expect(JSON.parse(storedSaveText())).toEqual(whole());
+      // Another save with as many climbs: its own history goes with it.
+      game.save = { ...newSave(4), classId: 'knight', chars: game.save.chars, climbs: game.save.climbs.map((r) => ({ ...r, gold: 77 })) };
+      expect((JSON.parse(storedSaveText()) as Save).climbs[0].gold).toBe(77);
+      expect(parseSave(storedSaveText()).kind).toBe('ok');
+    } finally {
+      Object.assign(game, previous);
+      setTab('checking');
     }
   });
 
