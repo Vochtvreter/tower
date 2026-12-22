@@ -2,7 +2,9 @@
  * The face-off before an attempt on the final boss (docs/specs/final-boss.md,
  * F6 to F10, level B): the Needle's summit under the pale moon, the climber
  * walking in as it looks now, the glass cracking, the Unsealed rising, and the
- * split frame with both close up; and the scene after a first win on the same
+ * split frame with both close up (one over the other on a phone held upright); on
+ * the Blood Summit the Reborn's own version: the red moon sends its light down into
+ * the ring of shards and the thing rises inside it; and the scene after a first win on the same
  * summit (F22): the thing's power pours into the moon, the moon turns red and
  * the pulse throws the climber off, and the scene follows the fall down the
  * Needle's flank into black (the owner's design page); and the act's ending, after the Blood
@@ -11,7 +13,7 @@
  * shows has changed.
  */
 
-import { bitmap } from './bitmaps';
+import { artBox, bitmap } from './bitmaps';
 
 /** The art's own size, as the meditation terrace and the Timewarp: four design pixels to an art pixel at 1420x800. */
 export const FACE_W = 355;
@@ -144,20 +146,74 @@ export interface FaceCanvasState {
 export interface FaceCast {
   climber: string;
   boss: string;
+  /** The Blood Summit's face-off (the Unsealed Reborn): the red moon from the start, the ring of shards, the light coming down. */
+  blood?: boolean;
+}
+
+let bloodBackdrop: HTMLCanvasElement | null = null;
+
+/** The Blood Needle's summit, painted once: the summit under the red moon, the sky stained with it, the old cracks where the Eclipse fell. */
+function bloodSummit(): HTMLCanvasElement {
+  if (bloodBackdrop) return bloodBackdrop;
+  const c = document.createElement('canvas');
+  c.width = FACE_W;
+  c.height = FACE_H;
+  const g = c.getContext('2d')!;
+  g.drawImage(summit(), 0, 0);
+  g.globalAlpha = 0.3;
+  g.fillStyle = '#8a2432';
+  g.fillRect(0, 0, FACE_W, FLOOR);
+  g.globalAlpha = 1;
+  disk(g, MOON.x, MOON.y, MOON.r + 6, '#3a1c2a');
+  disk(g, MOON.x, MOON.y, MOON.r + 3, '#5a1020');
+  disk(g, MOON.x, MOON.y, MOON.r, '#b3262f');
+  disk(g, MOON.x - 3, MOON.y - 3, MOON.r - 5, '#d8434a');
+  for (const [x, y, r] of [[-14, -10, 6], [10, 6, 8], [-6, 16, 4], [16, -16, 3], [-22, 8, 3]]) disk(g, MOON.x + x, MOON.y + y, r, '#8a2432');
+  cracks(g, 1, false);
+  bloodBackdrop = c;
+  return c;
+}
+
+/**
+ * The Reborn's coming (the Blood Summit's face-off, under the figure): the ring of shards hanging over the old
+ * cracks, the moon's light coming down into it as the glass breaks, the shards flaring while the thing takes shape.
+ */
+function bloodRise(g: CanvasRenderingContext2D, t: number) {
+  const B = FACE_BEATS;
+  // The column of light from the moon down to the glass, at its widest while the thing comes up.
+  const down = Math.max(0, Math.min(1, (t - B.rise) / 0.8));
+  if (down > 0 && t < B.name) {
+    const reach = Math.round(MOON.y + (FLOOR - MOON.y) * down);
+    const wide = t > B.name - 0.6 ? 3 : 7;
+    g.globalAlpha = 0.8;
+    g.fillStyle = '#d8343f';
+    g.fillRect(BOSS_X - wide, MOON.y, wide * 2, reach - MOON.y);
+    g.fillStyle = '#ffd0b0';
+    g.fillRect(BOSS_X - Math.ceil(wide / 2), MOON.y, Math.ceil(wide / 2) * 2, reach - MOON.y);
+    g.globalAlpha = 1;
+  }
+  // The shards: hanging and turning slowly, then flaring and shaking as the light reaches them.
+  const flare = t >= B.rise + 0.6;
+  SHARDS.forEach(([dx, y0], i) => {
+    const sway = Math.round(Math.sin(t * 2 + i) * 1.5);
+    const shake = flare && t < B.name ? (Math.floor(t * STEP + i) % 2 ? 1 : -1) : 0;
+    shard(g, BOSS_X + dx + shake, y0 + sway, flare ? '#ffd0b0' : '#ff8a96', '#d8343f');
+  });
 }
 
 function playing(g: CanvasRenderingContext2D, cast: FaceCast, t: number) {
-  g.drawImage(summit(), 0, 0);
+  g.drawImage(cast.blood ? bloodSummit() : summit(), 0, 0);
   const B = FACE_BEATS;
-  // The moon reddens as the thing comes up under it.
-  const red = Math.max(0, Math.min(1, (t - B.rise) / (B.name - B.rise)));
+  // The moon reddens as the thing comes up under it; on the Blood Summit it is red already and its light comes down.
+  const red = cast.blood ? 0 : Math.max(0, Math.min(1, (t - B.rise) / (B.name - B.rise)));
+  if (cast.blood) bloodRise(g, t);
   if (red > 0) {
     g.globalAlpha = Math.round(red * 6) / 10;
     disk(g, MOON.x, MOON.y, MOON.r, '#d8343f');
     g.globalAlpha = 1;
   }
   const spread = Math.max(0, Math.min(1, (t - B.rise) / 1));
-  if (spread > 0) cracks(g, spread, t > B.rise + 0.6);
+  if (spread > 0) cracks(g, spread, cast.blood || t > B.rise + 0.6);
 
   // The boss comes up through the glass: nothing of it shows under the floor's line.
   const up = Math.max(0, Math.min(1, (t - B.rise - 0.9) / 1.2));
@@ -235,22 +291,76 @@ function versus(g: CanvasRenderingContext2D, cast: FaceCast, t: number) {
   const breath = Math.round(Math.sin(t * 2));
   const hero = bitmap(cast.climber, 3);
   g.drawImage(hero, Math.round(mid / 2 - hero.width / 2 - 8), Math.round(FACE_H / 2 - hero.height / 2 + 6 - breath));
-  const boss = bitmap(cast.boss, 3);
-  g.drawImage(boss, Math.round(mid + mid / 2 - boss.width / 2 + 8), Math.round(FACE_H / 2 - boss.height / 2 + 4 + breath));
+  const boss = bitmap(cast.boss, closeUp(cast.boss));
+  g.drawImage(boss, Math.round(mid + mid / 2 - boss.width / 2 + (closeUp(cast.boss) < 3 ? 2 : 8)), Math.round(FACE_H / 2 - boss.height / 2 + 4 + breath));
+}
+
+/** The tallest a boss stands in the split frame, in art pixels: the frame is 200 tall and the figure must not be cut. */
+const CLOSE_MAX = 160;
+
+/** How many art pixels to one of the boss's grid in the split frame: three for the Unsealed (48 grid), two for the Reborn (64 grid). */
+function closeUp(name: string, most = CLOSE_MAX): number {
+  return Math.max(1, Math.min(3, Math.floor(most / artBox(name).h)));
+}
+
+/** The tallest a boss stands in the upright split frame: two to a grid for both bosses. */
+const TALL_MAX = 132;
+
+/** The split frame on a phone held upright: `FACE_H` wide and `FACE_W` tall, the climber over the slash and the boss under it. */
+function versusTall(g: CanvasRenderingContext2D, cast: FaceCast, t: number) {
+  const W = FACE_H;
+  const H = FACE_W;
+  const lean = 16;
+  const mid = 150;
+  g.fillStyle = '#10163a';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#2a0a14';
+  g.beginPath();
+  g.moveTo(0, mid + lean);
+  g.lineTo(W, mid - lean);
+  g.lineTo(W, H);
+  g.lineTo(0, H);
+  g.closePath();
+  g.fill();
+  const rnd = dice(7);
+  for (let i = 0; i < 40; i++) {
+    const x = Math.floor(rnd() * W);
+    const top = i % 2 === 0;
+    const edge = mid + lean - (x / W) * lean * 2;
+    const len = 12 + Math.floor(rnd() * 30);
+    const y = top ? Math.floor(rnd() * Math.max(1, edge - len - 6)) : Math.floor(edge + 6 + rnd() * (H - edge - len - 6));
+    g.fillStyle = top ? '#1c2a66' : '#5a1020';
+    g.fillRect(x, y, 1, len);
+  }
+  for (let x = 0; x < W; x++) {
+    const y = Math.round(mid + lean - (x / W) * lean * 2);
+    g.fillStyle = '#06040e';
+    g.fillRect(x, y - 3, 1, 7);
+    g.fillStyle = '#fff0e0';
+    g.fillRect(x, y - 1, 1, 3);
+  }
+  const breath = Math.round(Math.sin(t * 2));
+  // Smaller than side by side: the names stand over the climber and the buttons under the boss.
+  const hero = bitmap(cast.climber, 2);
+  g.drawImage(hero, Math.round(W * 0.34 - hero.width / 2), 66 - breath);
+  const boss = bitmap(cast.boss, closeUp(cast.boss, TALL_MAX));
+  g.drawImage(boss, Math.round(W * 0.5 - boss.width / 2), mid + 10 + breath);
 }
 
 /**
  * Paint the face-off `seconds` in: the scene while it plays, the split frame
- * once `vs` is set (reached, or skipped to). Does nothing when the frame it
+ * once `vs` is set (reached, or skipped to; `tall`: the upright one, on a
+ * canvas `FACE_H` wide and `FACE_W` tall). Does nothing when the frame it
  * would show is the one already there.
  */
-export function paintFaceoff(ctx: CanvasRenderingContext2D, cast: FaceCast, seconds: number, vs: boolean, drawn: FaceCanvasState): void {
-  const key = `${vs ? 'vs' : 'play'}:${cast.climber}:${Math.floor(seconds * STEP)}`;
+export function paintFaceoff(ctx: CanvasRenderingContext2D, cast: FaceCast, seconds: number, vs: boolean, drawn: FaceCanvasState, tall = false): void {
+  const key = `${vs ? (tall ? 'tall' : 'vs') : 'play'}:${cast.climber}:${cast.boss}:${Math.floor(seconds * STEP)}`;
   if (drawn.shown === key) return;
   drawn.shown = key;
   ctx.imageSmoothingEnabled = false;
   const t = Math.floor(seconds * STEP) / STEP;
-  if (vs) versus(ctx, cast, t);
+  if (vs && tall) versusTall(ctx, cast, t);
+  else if (vs) versus(ctx, cast, t);
   else playing(ctx, cast, t);
 }
 

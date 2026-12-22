@@ -49,8 +49,12 @@ perks like the hunt".
   (`FINAL_LOOKS` in `looks.ts`), a third over any boss: a horned blood sun
   with a slit eye and a grin, four hands, and the five seals that held the
   Unsealed worn as a crown; its own rig. `BLOOD_FINAL_WEARS` names it.
-  Still shared: the first face-off's scene (with the new figure and words),
-  the Blood Needle boss's attack effect and the blood towers' boss tune.
+  The face-off's scene is its own (2026-12-21): the summit under the red
+  moon from the first frame, the ring of shards hanging over the old cracks,
+  the moon's light coming down into it as the glass breaks and the thing
+  rising inside it; in the split frame it stands two to a grid so its 64
+  grid is never cut (`closeUp` in `render/faceoff.ts`). Still shared: the
+  Blood Needle boss's attack effect and the blood towers' boss tune.
 
 ## Measured (2026-12-13)
 
@@ -116,7 +120,7 @@ What the figures say, and what they do not:
   classes, but the pact's own grind is 9 to 16), or pacts and large stones
   that count for more in this one fight. *Recommendation:* play it at 180
   first.
-- **Q2. A face-off scene and a tune of its own** (R8; the figure is built).
+- **Q2. A tune of its own** (R8; the figure and the face-off scene are built).
 
 ## Progress log
 
@@ -134,3 +138,10 @@ What the figures say, and what they do not:
   0.4 / 21.1. The soft requirement holds and the pact now counts for more
   (7 to 14 hours where it was 3 to 6). These replace the tables above. One
   seed, and attempts still swing widely.
+- 2026-12-21: the face-off was the first summit's played over the Reborn
+  (the owner: "trash"): a pale moon turning red under a moon already red,
+  and the split frame drew the 64-grid figure at three times, 198 of the
+  frame's 200 rows, cut at the top, the bottom and the right edge. Now it
+  has its own scene and fits the split frame; on a phone held upright the
+  walk-in is framed on both figures and the split frame stands one over the
+  other (both bosses; the old ISSUES entry is closed).
