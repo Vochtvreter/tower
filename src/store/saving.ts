@@ -7,6 +7,8 @@
 import { underwayOf } from '../game/sim';
 import type { Save } from '../game/types';
 import { SAVE_KEY, backUp } from '../persist';
+import type { SaveStorage } from '../persist';
+import { USAGE_KEY } from '../usage';
 import { notify, notifySoon } from './redraw';
 import { noteBuys } from './usage';
 import { STAMP_KEY, game, live, presence, setTab, storage, ui } from './state';
@@ -24,16 +26,27 @@ function warn(message: string | null) {
   notifySoon();
 }
 
+/** Write the save down; whether it was. With no room left for it, the usage log makes way: progress goes before a diagnostic. */
+function writeSave(store: SaveStorage): boolean {
+  const text = snapshot();
+  try {
+    store.setItem(SAVE_KEY, text);
+    return true;
+  } catch {
+    try {
+      store.removeItem(USAGE_KEY);
+      store.setItem(SAVE_KEY, text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
 export function saveNow() {
   if (!live()) return;
   const store = storage();
-  const failed = 'Progress is not saving. Use Copy save in Settings before leaving.';
-  if (!store) return warn(failed);
-  try {
-    store.setItem(SAVE_KEY, snapshot());
-  } catch {
-    return warn(failed);
-  }
+  if (!store || !writeSave(store)) return warn('Progress is not saving. Use Copy save in Settings before leaving.');
   try {
     store.setItem(STAMP_KEY, JSON.stringify({ savedAt: Date.now(), seenAt: presence.seenAt }));
     warn(null);

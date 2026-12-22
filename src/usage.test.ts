@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOG_MAX, POSTHOG, TIP_READ_MS, USAGE_KEY, VISITOR_KEY, batchBody, clickTarget, clickWords, flushUsage, leaveUsage, notePlace, noteUsage, readLog, setUsageOn, startUsage, tipClosed, tipOpened, usageLog, visitorId } from './usage';
+import { LOG_CHARS, LOG_MAX, POSTHOG, TIP_READ_MS, USAGE_KEY, VISITOR_KEY, batchBody, clickTarget, clickWords, flushUsage, leaveUsage, notePlace, noteUsage, readLog, setUsageOn, startUsage, tipClosed, tipOpened, usageLog, visitorId } from './usage';
 import type { ClickNode, Collector, UsageStorage } from './usage';
 import { buildData, buysBetween, collectorFor, forecastData, placeOf } from './store/usage';
 import type { CodexView } from './store/state';
@@ -98,6 +98,49 @@ describe('recording where the player goes', () => {
     expect(usageLog()).toHaveLength(LOG_MAX);
     expect(readLog('not json')).toEqual([]);
     expect(readLog('[{"at":"x"}, {"at": 1, "kind": "view", "place": "a"}]')).toHaveLength(1);
+  });
+
+  it('keeps the log small, the oldest events going first: the save shares its storage', () => {
+    const t = clock();
+    const store = memory();
+    const long = { build: 'x'.repeat(1200) };
+    startUsage({ on: true, place: 'a', context: {}, storage: store, collector: null, now: t.now });
+    for (let i = 0; i < 1000; i++) noteUsage('climb', { ...long, n: i });
+    flushUsage(true);
+    expect(store.data[USAGE_KEY].length).toBeLessThanOrEqual(LOG_CHARS);
+    const kept = readLog(store.data[USAGE_KEY]);
+    expect(kept.at(-1)!.data!.n).toBe(999);
+    expect(JSON.stringify(kept).length).toBeGreaterThan(LOG_CHARS / 2);
+    // A log from before it had a size to keep to is cut as the page loads.
+    store.data[USAGE_KEY] = JSON.stringify(Array.from({ length: LOG_MAX }, (_, i) => ({ at: i, kind: 'climb', place: 'a', data: { ...long, n: i } })));
+    startUsage({ on: false, place: 'a', context: {}, storage: store, collector: null, now: t.now });
+    expect(store.data[USAGE_KEY].length).toBeLessThanOrEqual(LOG_CHARS);
+    expect(readLog(store.data[USAGE_KEY]).at(-1)!.data!.n).toBe(LOG_MAX - 1);
+  });
+
+  it('writes the log down now and then, not with every batch, and always as the page is left', () => {
+    const t = clock();
+    const store = memory();
+    let writes = 0;
+    const put = store.setItem;
+    store.setItem = (k, v) => {
+      if (k === USAGE_KEY) writes++;
+      put(k, v);
+    };
+    startUsage({ on: true, place: 'a', context: {}, storage: store, collector: COLLECTOR, send: async () => true, now: t.now });
+    for (let s = 0; s < 9 * 60; s += 30) {
+      notePlace(s % 60 ? 'a' : 'b');
+      t.add(30_000);
+      flushUsage();
+    }
+    expect(writes).toBe(0);
+    t.add(60_000);
+    flushUsage();
+    expect(writes).toBe(1);
+    notePlace('c');
+    leaveUsage('hidden');
+    expect(writes).toBe(2);
+    expect(readLog(store.data[USAGE_KEY]).at(-1)!.kind).toBe('end');
   });
 });
 

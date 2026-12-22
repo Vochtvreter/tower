@@ -86,11 +86,19 @@ attribute, where its words change or say little (an icon button).
 
 ## Where it goes
 
-1. **This browser**, always (while switched on): the last 2000 events, in
-   `localStorage` under `tower-usage-v1`, kept apart from the save and the
-   settings (a progress reset keeps it). Settings > Usage data > **Copy log**
-   copies it, so a playtester can send it along with what they found
-   confusing.
+1. **This browser**, always (while switched on): the last events, at most
+   2000 (`LOG_MAX`) and 200,000 characters (`LOG_CHARS`: about 160 climbs with
+   their builds, or a day of clicks), in `localStorage` under `tower-usage-v1`,
+   kept apart from the save and the settings (a progress reset keeps it).
+   Settings > Usage data > **Copy log** copies it, so a playtester can send it
+   along with what they found confusing. It is written down every ten minutes
+   and when the page is hidden or closed, never with every batch: the save
+   shares that storage, Safari has room for 2.5 million characters in all, and
+   Chrome writes a page's storage to the disk at a limited rate, so a log of
+   2.5 million characters written every 30 seconds kept the save off the disk
+   for minutes (measured, 2026-12-22: a browser killed after nine minutes of
+   play had lost all but the first five seconds). Where there is no room left,
+   the log makes way for the save (`writeSave` in `src/store/saving.ts`).
 2. **PostHog**, from the live site: `POSTHOG` in `src/usage.ts` is the one
    place its host (`https://eu.i.posthog.com`) and project key are named
    (the key is the public, send-only one). `collectorFor` in

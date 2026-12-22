@@ -6,6 +6,7 @@ import { game, ui, setTab, STAMP_KEY } from './store/state';
 import { beginClimb, chooseClass, enterTower, LONG_BANDS_SINCE, OLDEST_SAVE, OWN_SINCE, SAVE_VERSION, bandRanks, bandStart, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
 import { BACKUP_PREFIX, SAVE_KEY, backUp, backupKeys, parseSave, readSave } from './persist';
 import type { SaveStorage } from './persist';
+import { USAGE_KEY } from './usage';
 
 /** A stand-in for localStorage. */
 function memory(entries: Record<string, string> = {}, full = false): SaveStorage & { data: Map<string, string> } {
@@ -55,6 +56,36 @@ describe('reading the save', () => {
       saveNow();
       expect(ui.saveWarning).toBeNull();
       expect(store.getItem(SAVE_KEY)).toBe(storedSaveText());
+    } finally {
+      vi.unstubAllGlobals();
+      Object.assign(game, previous);
+      setTab('checking');
+      ui.saveWarning = null;
+    }
+  });
+
+  it('writes the save where there is no room for it and the usage log: the log goes', () => {
+    const previous = { ...game };
+    try {
+      game.save = newSave(2);
+      chooseClass(game, 'knight');
+      enterTower(game);
+      setTab('here');
+      const store = memory({ [USAGE_KEY]: 'x'.repeat(5000), other: 'x' });
+      const put = store.setItem;
+      const room = 5100;
+      store.setItem = (key, value) => {
+        const rest = [...store.data].reduce((n, [k, v]) => n + (k === key ? 0 : k.length + v.length), 0);
+        if (rest + key.length + value.length > room) throw new Error('QuotaExceededError');
+        put(key, value);
+      };
+      vi.stubGlobal('localStorage', store);
+      expect(storedSaveText().length).toBeGreaterThan(room - 5000);
+      saveNow();
+      expect(ui.saveWarning).toBeNull();
+      expect(store.getItem(SAVE_KEY)).toBe(storedSaveText());
+      expect(store.getItem(USAGE_KEY)).toBeNull();
+      expect(store.getItem('other')).toBe('x');
     } finally {
       vi.unstubAllGlobals();
       Object.assign(game, previous);
@@ -221,6 +252,14 @@ describe('backups', () => {
     expect(backupKeys(store).map((k) => store.getItem(k))).toEqual(['backup 5', 'backup 4', 'backup 3']);
     expect(store.getItem(SAVE_KEY)).toBe('the save');
     expect(store.getItem('other')).toBe('x');
+  });
+
+  it('copies the same text once, however often the page is reloaded on it', () => {
+    const store = memory();
+    backUp(store, 'older', 1000);
+    const key = backUp(store, 'cannot be read', 2000);
+    for (let t = 3; t <= 8; t++) expect(backUp(store, 'cannot be read', t * 1000)).toBe(key);
+    expect(backupKeys(store).map((k) => store.getItem(k))).toEqual(['cannot be read', 'older']);
   });
 
   it('reports a backup it could not write, so the original is not written over', () => {
