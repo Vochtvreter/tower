@@ -10,8 +10,11 @@ import type { CSSProperties } from 'preact';
 import knightSheet from './upgrades/hero-knight.png';
 import spellwrightSheet from './upgrades/hero-spellwright.png';
 import hunterSheet from './upgrades/hero-hunter.png';
+import clownSheet from './upgrades/hero-clown.png';
 import piecesSheet from './upgrades/pieces.png';
+import clownPieces from './upgrades/pieces-clown.png';
 import navSheet from './upgrades/nav.png';
+import clownNav from './upgrades/nav-clown.png';
 import { castCss } from './moonCast';
 import { actorSheetUrl } from './actorSheetRegistry';
 
@@ -26,6 +29,8 @@ interface FigureArt {
   layers: [name: string, piece: Piece | null][];
   /** The sheet's rows, as `<layer>:<look>`. */
   rows: string[];
+  /** The layer that shows no gear and so wears no moon tier's cast: the Clown's face (it has its rows for what each look's hat hides). */
+  face?: string;
 }
 
 const rowsOf = (names: string[], looks = 5) => names.flatMap((n) => Array.from({ length: looks }, (_, i) => `${n}:${i}`));
@@ -48,15 +53,29 @@ export const FIGURES: Record<ClassId, FigureArt> = {
     layers: [['coat', 'armor'], ['cross', 'offhand'], ['sleeve', 'armor'], ['crossbow', 'weapon']],
     rows: rowsOf(['coat', 'cross', 'sleeve', 'crossbow']),
   },
+  // Painted by scripts/upgrades-art/clown.py, which prints the numbers it needs here.
+  clown: {
+    sheet: clownSheet,
+    layers: [['suit', 'armor'], ['head', 'armor'], ['hat', 'armor'], ['horn', 'offhand'], ['sleeve', 'armor'], ['mallet', 'weapon']],
+    rows: rowsOf(['suit', 'head', 'hat', 'horn', 'sleeve', 'mallet']),
+    face: 'head',
+  },
 };
 
-/** Where each class's pieces sit in the pieces sheet: one row a piece, five looks across, `w` wide each. */
-const SHEET_W = 490;
-const SHEET_H = 745;
-const CELLS: Record<ClassId, Record<Piece, { w: number; h: number; y: number }>> = {
+/** The sheet each class's pieces are on, and its size. The Clown's are on his own, so the others' stays as it was approved. */
+const PIECE_SHEET = { src: piecesSheet, w: 490, h: 745 };
+export const PIECE_SHEETS: Record<ClassId, { src: string; w: number; h: number }> = {
+  knight: PIECE_SHEET,
+  spellwright: PIECE_SHEET,
+  hunter: PIECE_SHEET,
+  clown: { src: clownPieces, w: 875, h: 462 },
+};
+/** Where each class's pieces sit in it: one row a piece, five looks across, `w` wide each. */
+export const CELLS: Record<ClassId, Record<Piece, { w: number; h: number; y: number }>> = {
   knight: { weapon: { w: 31, h: 106, y: 0 }, offhand: { w: 67, h: 85, y: 108 }, armor: { w: 79, h: 90, y: 195 } },
   spellwright: { weapon: { w: 66, h: 80, y: 287 }, offhand: { w: 80, h: 74, y: 369 }, armor: { w: 67, h: 92, y: 445 } },
   hunter: { weapon: { w: 45, h: 45, y: 541 }, offhand: { w: 42, h: 60, y: 588 }, armor: { w: 54, h: 93, y: 650 } },
+  clown: { weapon: { w: 93, h: 159, y: 0 }, offhand: { w: 70, h: 146, y: 161 }, armor: { w: 175, h: 151, y: 309 } },
 };
 
 /**
@@ -77,7 +96,7 @@ export function figureLayers(classId: ClassId, worn: Record<Piece, number>, k: n
   for (const [name, piece] of art.layers) {
     if (only && piece !== only) continue;
     const row = art.rows.indexOf(`${name}:${piece ? look(piece) : 0}`);
-    const m = moon(piece ?? 'armor');
+    const m = name === art.face ? 0 : moon(piece ?? 'armor');
     if (runs.at(-1)?.moon === m) runs.at(-1)!.rows.push(row);
     else runs.push({ moon: m, rows: [row] });
   }
@@ -124,14 +143,15 @@ export function fitScale(classId: ClassId, piece: Piece, w: number, h: number): 
  */
 export function pieceStyle(classId: ClassId, piece: Piece, look: number, k: number): CSSProperties {
   const cell = CELLS[classId][piece];
+  const sheet = PIECE_SHEETS[classId];
   return {
     display: 'block',
     flex: 'none',
     width: `${Math.round(cell.w * k)}px`,
     height: `${Math.round(cell.h * k)}px`,
-    backgroundImage: `url(${actorSheetUrl(piecesSheet)})`,
+    backgroundImage: `url(${actorSheetUrl(sheet.src)})`,
     backgroundRepeat: 'no-repeat',
-    backgroundSize: `${Math.round(SHEET_W * k)}px ${Math.round(SHEET_H * k)}px`,
+    backgroundSize: `${Math.round(sheet.w * k)}px ${Math.round(sheet.h * k)}px`,
     backgroundPosition: `-${Math.round(look * cell.w * k)}px -${Math.round(cell.y * k)}px`,
     imageRendering: 'pixelated',
   };
@@ -171,20 +191,33 @@ export function moonMark(n: number): string {
   return n > 0 ? ['I', 'II', 'III', 'IV', 'V'][Math.min(n, 5) - 1] : '';
 }
 
-/** The nav's icons: the class's Character and Skills icons, and Gear. */
-const NAV_CELL: Record<ClassId, { char: number; skills: number }> = { knight: { char: 0, skills: 2 }, spellwright: { char: 1, skills: 3 }, hunter: { char: 5, skills: 6 } };
-/** Icons in the nav sheet. */
-const NAV_ICONS = 7;
+/** The nav's icons are square, in a row: a sheet's address and how many it holds. The Clown's two are on his own. */
+interface NavSheet {
+  src: string;
+  icons: number;
+}
+const NAV_SHEET: NavSheet = { src: navSheet, icons: 7 };
+/** Each class's Character and Skills icons, by their place in its sheet. */
+export const NAV: Record<ClassId, { sheet: NavSheet; char: number; skills: number }> = {
+  knight: { sheet: NAV_SHEET, char: 0, skills: 2 },
+  spellwright: { sheet: NAV_SHEET, char: 1, skills: 3 },
+  hunter: { sheet: NAV_SHEET, char: 5, skills: 6 },
+  clown: { sheet: { src: clownNav, icons: 2 }, char: 0, skills: 1 },
+};
+/** Gear's icon, the same for every class. */
+const NAV_GEAR = 4;
 
 export function navIconStyle(classId: ClassId, which: 'char' | 'skills' | 'gear', size = 40): CSSProperties {
-  const i = which === 'gear' ? 4 : NAV_CELL[classId][which];
+  const nav = NAV[classId];
+  const sheet = which === 'gear' ? NAV_SHEET : nav.sheet;
+  const i = which === 'gear' ? NAV_GEAR : nav[which];
   return {
     display: 'block',
     width: `${size}px`,
     height: `${size}px`,
-    backgroundImage: `url(${actorSheetUrl(navSheet)})`,
+    backgroundImage: `url(${actorSheetUrl(sheet.src)})`,
     backgroundRepeat: 'no-repeat',
-    backgroundSize: `${size * NAV_ICONS}px ${size}px`,
+    backgroundSize: `${size * sheet.icons}px ${size}px`,
     backgroundPosition: `-${i * size}px 0`,
     imageRendering: 'pixelated',
   };

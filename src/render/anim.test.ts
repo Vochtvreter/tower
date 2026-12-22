@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { clip, ease, play, playAll, poseAt, progress } from './anim';
 import { FOE_RIGS } from './foes';
-import { attackLeftmost, attackShift } from './figure';
-import { ART, FOE_PARTS } from '../ui/sprites';
+import { attackLeftmost, attackShift, lying } from './figure';
+import { foeFace, foeLook } from './looks';
+import { ART, FOE_PARTS, spriteArt } from '../ui/sprites';
 import { BLOOD_FINAL_WEARS, ENEMIES, FINAL_WEARS } from '../game/data';
 
 describe('easing', () => {
@@ -127,5 +128,61 @@ describe('lunges', () => {
           }
       }
     expect(crossed.slice(0, 10)).toEqual([]);
+  });
+});
+
+describe('what the clown does to an enemy', () => {
+  /** Every square of a part's art: left, top, right and bottom, as shares of the figure's box. */
+  const squares = (art: string) => {
+    const { size, layers } = spriteArt(art);
+    return layers.flatMap(([, path]) => [...path.matchAll(/M(-?[\d.]+) (-?[\d.]+)h([\d.]+)v([\d.]+)/g)].map((m) => [+m[1] / size, +m[2] / size, (+m[1] + +m[3]) / size, (+m[2] + +m[4]) / size]));
+  };
+
+  it('finds every face for his custard, on the part that moves with it, with the figure under it', () => {
+    for (const [type, rig] of Object.entries(FOE_RIGS)) {
+      const { part, at } = foeFace(type);
+      const art = `${type}${part}`;
+      expect(rig.parts.map((p) => p.art), type).toContain(art);
+      const on = squares(art);
+      expect(at[0], type).toBeGreaterThan(Math.min(...on.map((q) => q[0])));
+      expect(at[0], type).toBeLessThan(Math.max(...on.map((q) => q[2])));
+      expect(at[1], type).toBeGreaterThan(Math.min(...on.map((q) => q[1])));
+      expect(at[1], type).toBeLessThan(Math.max(...on.map((q) => q[3])));
+      // (a face may have gaps: a slime's is two eyes and a mouth on its body, a crab's two eyes on stalks)
+      const near = 2 / spriteArt(art).size;
+      const whole = rig.parts.flatMap((p) => squares(p.art));
+      expect(whole.some(([l, t, r, b]) => at[0] >= l - near && at[0] <= r + near && at[1] >= t - near && at[1] <= b + near), type).toBe(true);
+    }
+  });
+
+  it('lays every enemy that slips flat on the floor, in its own space and with its face out', () => {
+    for (const [type, rig] of Object.entries(FOE_RIGS)) {
+      const look = foeLook(type);
+      for (const size of look.size ? [look.size] : [128, 160, 240]) {
+        const name = `${type} ${size}`;
+        const { rot, x, y, top, face } = lying(rig, type, size);
+        expect(rot, name).toBeGreaterThanOrEqual(90);
+        // every corner of its art, turned about the middle of its box and moved, as the canvas draws the pose
+        const [cos, sin] = [Math.cos((rot * Math.PI) / 180), Math.sin((rot * Math.PI) / 180)];
+        const corners = rig.parts
+          .flatMap((p) => squares(p.art))
+          .flatMap(([l, t, r, b]) => [[l, t], [r, t], [l, b], [r, b]])
+          .map(([u, v]) => [0.5 + x + (u - 0.5) * cos - (v - 0.5) * sin, 0.5 + y + (u - 0.5) * sin + (v - 0.5) * cos]);
+        const floor = 1 + (look.lift ?? 0) / size;
+        expect(Math.max(...corners.map((c) => c[1])), name).toBeCloseTo(floor, 5);
+        // it lies clear of the climber's front and of the room's wall, as its lunge is kept (above)
+        expect(Math.min(...corners.map((c) => c[0])) * size, name).toBeGreaterThan(340 - (511 - size / 2));
+        expect(Math.max(...corners.map((c) => c[0])) * size, name).toBeLessThan(840 - (511 - size / 2));
+        // no further into its name plate, which stays where it was, than it reaches standing
+        const plate = 1 - (look.plate?.[0] ?? 1) - (look.plate?.[1] ?? 10) / size;
+        const stands = Math.min(...rig.parts.flatMap((p) => squares(p.art)).map((q) => q[1]));
+        expect(top, name).toBeCloseTo(Math.min(...corners.map((c) => c[1])), 5);
+        expect(top, name).toBeGreaterThan(Math.min(plate, stands));
+        expect(face[0], name).toBeGreaterThan(0);
+        expect(face[0], name).toBeLessThan(1);
+        expect(face[1], name).toBeGreaterThan(top);
+        expect(face[1], name).toBeLessThan(floor);
+      }
+    }
   });
 });

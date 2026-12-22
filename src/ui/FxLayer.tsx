@@ -9,7 +9,7 @@ import type { Enemy, Run } from '../game/types';
 import { MOON_MOVES, TOWERS } from '../game/data';
 import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
 import { MOTION_FPS } from '../frameRate';
-import { bulwarkAura, chestFx, chestGold, chestLoot, foeFx, motes, moveFx, wardAura } from '../render/effects';
+import { bulwarkAura, chestFx, chestGold, chestLoot, cushionProp, fallFx, foeFx, motes, moveFx, PIE_LANDS, wardAura, wideFx, wipeFx } from '../render/effects';
 import { heroMoonFx, moonMoveFx } from '../render/moonFx';
 import { moonRoomFx } from '../render/moonRoom';
 import { dressFor } from './scenery/sets';
@@ -26,7 +26,7 @@ import { MOVE_LOOKS } from '../render/looks';
 import { clip, play } from '../render/anim';
 import { SceneContext } from './SceneLayer';
 import type { Scene } from '../render/scene';
-import { aimAt, AUTHORED, enemySizeOf, foePlace, foeStatusWords, foesOf, heroView } from './climbView';
+import { aimAt, AUTHORED, enemySizeOf, faceOf, foePlace, foeStatusWords, foesOf, heroView } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
 import { CHEST_BOX, CHEST_MOUTH } from './chestArt';
@@ -35,6 +35,8 @@ import { moonRim } from './gearArt';
 /** The authored space (`.authored` in styles.css): its offset in the room and its scale. */
 const AUTHORED_LEFT = 250 - (200 * 2) / 3;
 const AUTHORED_TOP = 380 - (594 * 2) / 3;
+/** Seconds (at speed 1) from the Human Cannonball's shot to his landing, on the cushion if he has one. */
+const CUSHION_LANDS = 0.45;
 /** Each room slides in (`sceneIn` in styles.css), and the dust and the enemies on this canvas with it. Offsets are room pixels. */
 const SCENE_IN = clip(0.5, [0.2, 0.8, 0.2, 1], [[0, { o: 0, x: 46 }], [1, { o: 1, x: 0 }]], { scaled: false });
 
@@ -103,6 +105,9 @@ interface FxState {
   gap?: [number, number];
   wardAt: number | null;
   bulwarkAt: number | null;
+  /** Since when the enemy in front has had custard in its eyes, and since when a whoopee cushion has lain in front of the climber. */
+  blindAt: number | null;
+  cushionAt: number | null;
   /** The moon moves already seen (`Run.moonSeq`), and what the moon's monsters have left on the climber, since when. */
   moonSeq: number;
   marks: { key: string; at: number };
@@ -157,6 +162,9 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     l.moveAt = now;
     // the climber leaves the room (or falls): what floated over the fight goes with it
     if (v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen') fadeFloats(s.floats, now);
+    // what a class's own fall takes with it (the peel under the clown): a fall runs in real time
+    const fall = spawn && v.move === 'fallen' ? fallFx(c.classId) : null;
+    if (fall) s.moves.push(startFx(fall, now, 1));
     // and an enemy still falling fades rather than be walked through
     if (scene) scene.walkFrom = v.move === 'walk-out' ? now : null;
   }
@@ -166,7 +174,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     l.act = v.pose;
     l.actAt = v.pose ? now : null;
   }
-  if (run.heroHurtSeq !== l.hurtSeq) {
+  const struck = run.heroHurtSeq !== l.hurtSeq;
+  if (struck) {
     l.hurtSeq = run.heroHurtSeq;
     l.hurtAt = run.heroHurtSeq > 0 ? now : null;
   }
@@ -188,6 +197,9 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (run.ward <= 0) s.wardAt = null;
   if (run.bulwark && s.bulwarkAt === null) s.bulwarkAt = now;
   if (!run.bulwark) s.bulwarkAt = null;
+  // the cushion is down once he is: he lands a moment after the shot
+  if (run.cushion && s.cushionAt === null) s.cushionAt = now + (still ? 0 : (CUSHION_LANDS * 1000) / speed);
+  if (!run.cushion) s.cushionAt = null;
   const marks = heroMoonOf(run);
   const marksKey = `${marks.hex}${marks.web}${marks.coil}${marks.beam}`;
   if (marksKey !== s.marks.key) s.marks = { key: marksKey, at: now };
@@ -237,17 +249,24 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     }
     s.loot = null;
   }
+  // A blow swung blind through custard went wide unless something came of it: it wiped its eyes with it.
+  const wiped = s.blindAt !== null && e !== null && e === s.front && !e.blind ? now - s.blindAt : null;
+  if (!e?.blind) s.blindAt = null;
+  else if (s.blindAt === null || e !== s.front) s.blindAt = now;
   if (!spawn) return;
   const siphon = uses(c, 'siphon');
+  const dodged = !struck && newActs.some((a) => MOVE_LOOKS[a.kind].dodges);
   for (const a of newActs) {
-    const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && !!MOVE_LOOKS[a.kind].drains, still, gap: s.gap });
+    const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && !!MOVE_LOOKS[a.kind].drains, still, gap: s.gap, face: target ? faceOf(target) : undefined, stood: !(run.enemy?.down ?? 0) });
     // An echo (the Needle's rule) replays the effect in violet glass, fainter, so the pair does not bury the enemy.
     if (node) s.moves.push(startFx(a.echo ? { box: [0, 0, 0, 0], kids: [node], tone: 'echo', rest: { o: 0.55 } } : node, now, speed));
   }
   if (newFoe && e) {
     const { left, feet } = foePlace(e);
-    const node = foeFx({ type: e.type, seq: run.enemyAttackSeq, left, size: enemySizeOf(e) * AUTHORED, feet });
+    const node = dodged || (wiped !== null && !struck) ? wideFx() : foeFx({ type: e.type, seq: run.enemyAttackSeq, left, size: enemySizeOf(e) * AUTHORED, feet });
     if (node) s.foes.push(startFx(node, now, speed));
+    // the custard flies off its face as it swings
+    if (wiped !== null && wiped * speed > PIE_LANDS * 1000) s.foes.push(startFx(wipeFx({ ey: s.aim, face: faceOf(e) }), now, speed));
   }
   // A pack's members behind the one in front strike from where they stand.
   run.pack?.forEach((m, i) => {
@@ -256,7 +275,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.packSwings.set(m.uid, swings);
     if (run.phase !== 'fight') return;
     const { left, feet } = foePlace(m, i + 1, (run.pack?.length ?? 0) + 1);
-    const node = foeFx({ type: m.type, seq: swings, left, size: enemySizeOf(m) * AUTHORED, feet });
+    const node = dodged && !newFoe ? wideFx() : foeFx({ type: m.type, seq: swings, left, size: enemySizeOf(m) * AUTHORED, feet });
     if (node) s.foes.push(startFx(node, now, speed));
   });
   // A moon move: its effect, from the monster that made it (one fallen as it moved stood where the dying one does).
@@ -328,6 +347,8 @@ export function FxLayer() {
     moonSeq: 0,
     marks: { key: '', at: 0 },
     bulwarkAt: null,
+    blindAt: null,
+    cushionAt: null,
     moves: [],
     foes: [],
     loot: null,
@@ -400,6 +421,8 @@ export function FxLayer() {
         if (o > 0) drawFx(g, node, (now - at) / 1000, 1, apx, { ...NO_TINT, o }, 'plain');
         g.restore();
       };
+      // the cushion lies where it fell, whatever he does
+      if (s.cushionAt !== null && now >= s.cushionAt) drawFx(g, cushionProp(still), (now - s.cushionAt) / 1000, 1, apx, NO_TINT, 'plain');
       if (s.wardAt !== null) aura(wardAura(still), s.wardAt);
       drawHero(g, look, now, apx, still);
       if (s.bulwarkAt !== null) aura(bulwarkAura(still), s.bulwarkAt);

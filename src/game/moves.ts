@@ -1,11 +1,12 @@
 /**
  * The timed skills in a fight: what each does when its cooldown runs out and
- * its echo in the Needle (`SKILL_MOVES`, one entry a skill), and the loops
- * that fire and echo them every tick.
+ * its echo in the Needle (`SKILL_MOVES`, one entry a skill), the moves that
+ * come a moment after another (`LATE_MOVES`), and the loops that fire and
+ * echo them every tick.
  */
 
 import { SKILLS, ECHO_SHARE, SEAR_TIME } from './data';
-import type { CooldownSkillId } from './data';
+import type { CooldownSkillId, SkillId } from './data';
 import type { ActKind, Character, Enemy, Game, HeroStats, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
@@ -32,8 +33,9 @@ interface Cast {
  * not compile without both. An echo is the move again at part strength, with
  * these differences: it does not restart a cooldown, an echoed Shield Bash
  * does not calm the enemy, an echoed War Cry keeps the longer weakening, an
- * echoed Ward tops the ward up, an echoed Second Wind needs no wound, and an
- * echoed Bulwark is a shield of glass that halves the next hit.
+ * echoed Ward tops the ward up, an echoed Second Wind (or bow) needs no wound,
+ * an echoed Bulwark is a shield of glass that halves the next hit, an echoed
+ * Custard Pie does not blind and an echoed Take a Bow does not calm the enemy.
  */
 const SKILL_MOVES: Record<CooldownSkillId, {
   /** Whether it goes off now its cooldown is out: some wait until they are needed. */
@@ -216,7 +218,105 @@ const SKILL_MOVES: Record<CooldownSkillId, {
       pushFx(run, 'hero', 'heal', `+${heal}`);
     },
   },
+  custard: {
+    // One miss at a time: the next pie waits while the last one's custard is still in the enemy's eyes, so however
+    // fast they come round, half its blows at least find the climber.
+    ready: ({ run }) => !run.enemy?.blind,
+    fire: (k, e) => {
+      cream(e);
+      pushAct(k.run, 'custard');
+      gag(k, ranked(k.stats.ranks, 'custard'), 'Custard Pie');
+      // Encore: the second pie is already in the other hand (`LATE_MOVES`).
+      if (uses(k.c, 'encore')) (k.run.echoes ??= []).push({ skill: 'encore', at: k.run.time + k.n.encoreDelay });
+    },
+    // A pie of glass: it hits as hard, and leaves nothing in the enemy's eyes.
+    echo: (k, e, share) => {
+      if (e) echoStrike(k, ranked(k.stats.ranks, 'custard') * k.spell, share, 'custard', 'Custard Pie');
+    },
+  },
+  peel: {
+    ready: () => true,
+    fire: (k, e) => {
+      const seltzer = uses(k.c, 'seltzer');
+      slip(k, e, 1);
+      pushAct(k.run, seltzer ? 'seltzer' : 'peel');
+      gag(k, k.n.peel, seltzer ? 'Seltzer Spray' : 'Banana Peel');
+    },
+    echo: (k, e, share) => {
+      if (!e) return;
+      const seltzer = uses(k.c, 'seltzer');
+      slip(k, e, share);
+      echoStrike(k, k.n.peel * k.spell, share, seltzer ? 'seltzer' : 'peel', seltzer ? 'Seltzer Spray' : 'Banana Peel');
+    },
+  },
+  bow: {
+    ready: ({ run, stats, n }) => run.hp < stats.maxHp * n.bowBelow,
+    fire: ({ g, run, c, stats }, e) => {
+      const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'bow'));
+      healHero(g, run, stats, heal);
+      // The enemy stops to clap: its fury starts over (the enrage does not, as after a Shield Bash).
+      e.calmed = e.age ?? 0;
+      pushAct(run, 'bow');
+      pushFx(run, 'hero', 'heal', `+${heal}`);
+      pushLog(run, `${c.name} takes a bow and gets ${heal} health back.`, 'good', false, 'hp');
+    },
+    echo: ({ g, run, stats }, _e, share) => {
+      const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'bow') * share);
+      healHero(g, run, stats, heal);
+      pushAct(run, 'bow', true);
+      pushFx(run, 'hero', 'heal', `+${heal}`);
+    },
+  },
+  cannon: {
+    ready: () => true,
+    fire: (k) => {
+      const { g, run, c, stats, n, spell } = k;
+      pushAct(run, 'cannon');
+      // He bowls over the pack behind too.
+      sweep(g, run, stats, ranked(stats.ranks, 'cannon') * spell * n.cannonReach);
+      gag(k, ranked(stats.ranks, 'cannon'), 'Human Cannonball');
+      if (uses(c, 'cushion') && run.enemy) run.cushion = true;
+    },
+    echo: (k, e, share) => {
+      if (!e) return;
+      echoStrike(k, ranked(k.stats.ranks, 'cannon') * k.spell, share, 'cannon', 'Human Cannonball');
+      if (uses(k.c, 'cushion') && k.run.enemy) k.run.cushion = true;
+    },
+  },
 };
+
+/**
+ * Moves that come a moment after the one that began them, whatever the tower: they wait among the echoes
+ * (`run.echoes`, by the skill's id), and one with nobody left to land on is lost.
+ */
+const LATE_MOVES: Partial<Record<SkillId, (k: Cast, e: Enemy) => void>> = {
+  encore: (k, e) => {
+    cream(e);
+    pushAct(k.run, 'custard');
+    gag(k, ranked(k.stats.ranks, 'custard') * k.n.encore, 'Encore');
+  },
+};
+
+/** Custard on an enemy: its next blow misses (`enemyHits`), and it is seared as by an Ember Glyph, never the final boss (its Tide is Rending Light's alone). */
+function cream(e: Enemy) {
+  e.blind = true;
+  if (!e.final) e.sear = Math.max(e.sear ?? 0, SEAR_TIME);
+}
+
+/** Banana Peel's slip: a stun, with the enemy down for as long as it holds; and with Seltzer Spray a slow that starts as it gets up (or at once, when the stun does not take). `share` is 1, or an echo's part. */
+function slip(k: Cast, e: Enemy, share: number) {
+  const stun = ranked(k.stats.ranks, 'peelStun') * share;
+  const down = stunFor(e, stun);
+  if (down) e.down = stun;
+  if (uses(k.c, 'seltzer')) e.slow = Math.max(e.slow, k.n.seltzerTime * share + (down ? stun : 0));
+}
+
+/** One of the clown's gags lands: a sure crit while the crowd is with him (a Pratfall's `tada`), which it uses up. Returns the damage. */
+function gag(k: Cast, mult: number, label: string): number {
+  const sure = !!k.run.tada;
+  k.run.tada = false;
+  return heroDeals(k.g, k.run, k.stats, mult * k.spell, label, sure);
+}
 
 /** Pinning Bolt's hold: a slow, or with Flash of the Cross a stun (and the slow when the stun cannot land). `share` is 1, or an echo's part. */
 function pinDown(k: Cast, e: Enemy, share: number) {
@@ -271,7 +371,7 @@ export function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
   }
 }
 
-/** Echoes that are due land at `ECHO_SHARE` of the skill's strength (all of it in the game): its damage, stun, slow, ward or heal. */
+/** Echoes that are due land at `ECHO_SHARE` of the skill's strength (all of it in the game): its damage, stun, slow, ward or heal. The late moves land with them, as themselves. */
 export function landEchoes(g: Game, run: Run, stats: HeroStats) {
   if (!run.echoes?.length) return;
   const due = run.echoes.filter((x) => x.at <= run.time);
@@ -280,6 +380,11 @@ export function landEchoes(g: Game, run: Run, stats: HeroStats) {
   const k = castOf(g, run, stats);
   for (const x of due) {
     if (run.phase !== 'fight') return;
+    const late = LATE_MOVES[x.skill as SkillId];
+    if (late) {
+      if (run.enemy) late(k, run.enemy);
+      continue;
+    }
     (SKILL_MOVES[x.skill as CooldownSkillId] as (typeof SKILL_MOVES)[CooldownSkillId] | undefined)?.echo(k, run.enemy, ECHO_SHARE);
   }
 }

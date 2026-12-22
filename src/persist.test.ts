@@ -1,9 +1,9 @@
 import { sharedSave } from './testSaves';
 import { describe, expect, it, vi } from 'vitest';
 import { GEAR_LINES, LEVEL_CAP, TOWER_MATS, TOWER_ORDER, SET_ONE_ORDER } from './game/data';
-import { saveNow, storedSaveText } from './store/saving';
+import { replaceSave, saveNow, storedSaveText } from './store/saving';
 import { game, ui, setTab, STAMP_KEY } from './store/state';
-import { beginClimb, chooseClass, enterTower, LONG_BANDS_SINCE, OLDEST_SAVE, OWN_SINCE, SAVE_VERSION, bandRanks, bandStart, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
+import { beginClimb, chooseClass, classesShown, enterTower, findClass, LONG_BANDS_SINCE, OLDEST_SAVE, OWN_SINCE, SAVE_VERSION, bandRanks, bandStart, bandTop, longBandRank, maxRank, migrateSave, newSave } from './game/sim';
 import { BACKUP_PREFIX, SAVE_KEY, backUp, backupKeys, parseSave, readSave } from './persist';
 import type { SaveStorage } from './persist';
 import { USAGE_KEY } from './usage';
@@ -86,6 +86,42 @@ describe('reading the save', () => {
       expect(store.getItem(SAVE_KEY)).toBe(storedSaveText());
       expect(store.getItem(USAGE_KEY)).toBeNull();
       expect(store.getItem('other')).toBe('x');
+    } finally {
+      vi.unstubAllGlobals();
+      Object.assign(game, previous);
+      setTab('checking');
+      ui.saveWarning = null;
+    }
+  });
+
+  it('puts a loaded save in place of the one in play, which is backed up, and keeps whom the player has found', () => {
+    const previous = { ...game };
+    const store = memory();
+    const reload = vi.fn();
+    vi.stubGlobal('localStorage', store);
+    vi.stubGlobal('location', { reload });
+    try {
+      setTab('here');
+      // Found here, and unknown to the save put in its place: he is the player's, so he comes along.
+      game.save = newSave(2);
+      findClass(game.save, 'clown');
+      const loaded = parseSave(JSON.stringify(newSave(7)));
+      expect(loaded.kind === 'ok' && classesShown(loaded.save)).not.toContain('clown');
+      expect(loaded.kind === 'ok' && replaceSave(loaded.save)).toBe(true);
+      expect(reload).toHaveBeenCalledTimes(1);
+      const inPlace = readSave(store);
+      expect(inPlace.kind === 'ok' && inPlace.save).toMatchObject({ seed: 7, found: ['clown'] });
+      expect(parseSave(store.getItem(backupKeys(store)[0])!)).toMatchObject({ kind: 'ok', save: { seed: 2, found: ['clown'] } });
+      // The other way round he is in the save already; and with nobody found, nobody is.
+      game.save = newSave(3);
+      setTab('here');
+      if (inPlace.kind === 'ok') replaceSave(inPlace.save);
+      expect(readSave(store)).toMatchObject({ kind: 'ok', save: { seed: 7, found: ['clown'] } });
+      setTab('here');
+      replaceSave(newSave(8));
+      const none = readSave(store);
+      expect(none.kind === 'ok' && none.save.seed).toBe(8);
+      expect(none.kind === 'ok' && classesShown(none.save)).not.toContain('clown');
     } finally {
       vi.unstubAllGlobals();
       Object.assign(game, previous);
@@ -226,6 +262,29 @@ describe('reading the save', () => {
     save.chars.knight.points = { health: 1, armor: 0, power: 0, speed: 1, wisdom: 0, luck: 0 };
     const fits = parseSave(JSON.stringify(save));
     expect(fits.kind === 'ok' && fits.save.chars.knight.points).toEqual({ health: 1, armor: 0, power: 0, speed: 1, wisdom: 0, luck: 0 });
+  });
+
+  it('reads back whom the player has found, and gives back a climber that was played', () => {
+    const save = newSave(1);
+    const text = JSON.stringify(save);
+    // Nobody found is no field at all, so a save says nothing of a secret.
+    expect(text).not.toContain('found');
+    findClass(save, 'clown');
+    expect(parseSave(JSON.stringify(save))).toEqual({ kind: 'ok', save, from: SAVE_VERSION });
+    const foundIn = (found: unknown, change: (s: ReturnType<typeof newSave>) => void = () => {}) => {
+      const s = JSON.parse(text) as ReturnType<typeof newSave>;
+      if (found !== undefined) s.found = found as typeof s.found;
+      change(s);
+      const read = parseSave(JSON.stringify(s));
+      return read.kind === 'ok' ? read.save.found : read.kind;
+    };
+    // Only secret classes can be found, each once; what is no list of them is nobody.
+    expect(foundIn(['clown', 'knight', 'bard', 5, 'clown'])).toEqual(['clown']);
+    for (const bad of [undefined, null, 'clown', 3, {}, [], ['knight']]) expect(foundIn(bad), JSON.stringify(bad)).toBeUndefined();
+    // A damaged save never locks the player out of a climber of theirs.
+    expect(foundIn(null, (s) => (s.chars.clown.level = 9))).toEqual(['clown']);
+    expect(foundIn(undefined, (s) => (s.chars.clown.xp = 50))).toEqual(['clown']);
+    expect(foundIn('x', (s) => (s.classId = 'clown'))).toEqual(['clown']);
   });
 
   it('forgets a class it does not know instead of failing on it later', () => {

@@ -27,6 +27,8 @@ function late(): Save {
   c.plan = { on: true, slots: 3, steps: [{ id: 1, tower: 'crooked', what: 'gold', n: 1000, got: 3 }], next: 2 };
   c.deeds = { climbs: 900, falls: 800, kills: 40000, bosses: 40, gold: 5e6, chests: 700, hit: 90000, fellTo: { 'Gore Slime': 40 }, at: { crooked: [4000, 9] }, since: 7200 };
   c.moonFrom = 500;
+  save.classesSeen = ['hunter'];
+  save.found = ['clown'];
   return save;
 }
 
@@ -52,6 +54,7 @@ describe('a damaged save', () => {
     const paths = pathsOf(save);
     expect(paths.length).toBeGreaterThan(400);
     for (const key of ['merchant', 'plan', 'deeds', 'alchemy', 'penta', 'rift']) expect(paths.some((p) => p[2] === key), key).toBe(true);
+    for (const key of ['found', 'classesSeen']) expect(paths.some((p) => p[0] === key), key).toBe(true);
     const failed: string[] = [];
     for (const path of paths) {
       for (const bad of [undefined, null, 'x', -7, {}]) {

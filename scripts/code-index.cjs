@@ -43,7 +43,7 @@ const FOLDERS = [
   ['scripts/baselines/partial-v1', 'Prior renderer and scenery source snapshots used by the graphics workload benchmarks. Not imported by the game.'],
   ['scripts/pact-art', 'Python (Pillow) painters for the pact demons\' portraits (into `src/ui/pacts/`).'],
   ['scripts/meditation-art', 'Python (Pillow) painters for the meditation scene\'s art.'],
-  ['scripts/upgrades-art', 'Makers of the Upgrades window\'s art: the Demon Hunter\'s climber, pieces and nav icons from his Lantern-lit parts (`make.sh`), and every class\'s skill loops, recorded from the game (`loops.cjs`).'],
+  ['scripts/upgrades-art', 'Makers of the Upgrades window\'s art: the Demon Hunter\'s and the Clown\'s climber, pieces and nav icons from their Lantern-lit parts (`make.sh hunter`, `make.sh clown`), and every class\'s skill loops, recorded from the game (`loops.cjs`).'],
   ['scripts/rift-art', 'Python (Pillow) painters for the timewarp rift\'s pixel art: `timewarp.py` and `altar.py` paint the scene the game shows (into `src/ui/timewarp/`); the others are the earlier designs on the spec\'s canvas.'],
   ['scripts/metrics', 'Builds the metrics dashboard (`metrics/`) from saved balance runs (older ones also hold the retired rework sim).'],
   ['scripts/golden', 'Saves at three blood towers\' doors, which `golden.cjs` fingerprints beside the bot\'s journeys through the first set.'],

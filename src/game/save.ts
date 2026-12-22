@@ -410,6 +410,21 @@ function repairCleared(raw: unknown, chars: Record<ClassId, Character>): Save['c
   return out;
 }
 
+/** Whether the player has found a secret class (`findClass`). */
+export function isFound(save: Pick<Save, 'found'>, classId: ClassId): boolean {
+  return Array.isArray(save.found) && save.found.includes(classId);
+}
+
+/**
+ * The secret classes found, as saved, put right: with any whose climber has been played, so that a damaged save never
+ * locks the player out of a climber of theirs. Undefined for none.
+ */
+function repairFound(save: Pick<Save, 'classId' | 'chars' | 'climbs' | 'found'>): ClassId[] | undefined {
+  const played = (id: ClassId) => save.classId === id || save.chars[id].level > 1 || save.chars[id].xp > 0 || save.climbs.some((r) => r.classId === id);
+  const found = CLASS_IDS.filter((id) => CLASSES[id].joins === 'found' && (isFound(save, id) || played(id)));
+  return found.length ? found : undefined;
+}
+
 /**
  * Read a save of this version, putting right what a broken one could hold.
  * Returns null if it cannot be used, and for a save from before
@@ -495,6 +510,9 @@ export function migrateSave(raw: unknown): Save | null {
   }
   save.cleared = repairCleared(save.cleared, save.chars);
   if (save.classId !== null && !CLASSES[save.classId]) save.classId = null;
+  const found = repairFound(save);
+  if (found) save.found = found;
+  else delete save.found;
   // Speed is earned since the rift: 2x and 4x only while the climber's warp runs.
   const c = save.classId ? save.chars[save.classId] : null;
   if (![1, 2, 4].includes(save.speed) || beforeRift || !c || c.rift.running === null) save.speed = 1;

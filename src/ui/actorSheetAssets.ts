@@ -1,9 +1,9 @@
 /** Approved Forged sheets keyed by their original URLs; loaded only when Enhanced graphics is selected. */
 
 const originals = import.meta.glob<string>([
-  './upgrades/{hero-knight,hero-spellwright,hero-hunter,pieces,nav}.png',
+  './upgrades/{hero-knight,hero-spellwright,hero-hunter,hero-clown,pieces,pieces-clown,nav,nav-clown}.png',
   './upgrades/loops/*.webp',
-  './meditation/{kn,sw,dh}-*.png',
+  './meditation/{kn,sw,dh,cl}-*.png',
 ], { eager: true, query: '?url', import: 'default' });
 const candidates = import.meta.glob<string>('./actors/forged/*.webp', { eager: true, query: '?url', import: 'default' });
 

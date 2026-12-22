@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Fx } from '../game/types';
+import type { Enemy, Fx, Run } from '../game/types';
 import { FLOAT_PEAK, floatReach, floatRise, floatSize, floatWidth } from '../render/effects';
 import { addFloats, fadeFloats, newFloats, PORTRAIT_FOE_PLATE, PORTRAIT_HERO_PLATE, plateBand, settleFloats, shownText } from './floats';
 import { ROOM_W } from './stage';
-import { ENEMY_MID, HERO_X, PACK_GAP, enemyLeftOf } from './climbView';
+import { ENEMY_MID, HERO_X, PACK_GAP, enemyLeftOf, foeStatusWords } from './climbView';
 import css from '../styles.css?raw';
 import type { Float, Floats } from './floats';
 
@@ -123,6 +123,18 @@ describe('floating numbers', () => {
   it('never float a word the enemy’s plate already shows', () => {
     const s = newFloats();
     addFloats(s, [fx('enemy', 'status', 'Wounded'), fx('enemy', 'status', 'Cowed'), fx('enemy', 'status', 'Burning')], SLIME, 1000, 1);
+    expect(s.list).toEqual([]);
+  });
+
+  it('say what the clown did to an enemy on its plate, and there only: slipped in place of stunned, and creamed', () => {
+    const run = { towerId: 'spire' } as Run;
+    const enemy = { type: 'slime', stun: 0, slow: 0, frozen: 0, open: 0, weak: 0 } as Enemy;
+    expect(foeStatusWords(run, enemy)).toEqual([]);
+    expect(foeStatusWords(run, { ...enemy, stun: 1 })).toEqual(['Stunned']);
+    expect(foeStatusWords(run, { ...enemy, stun: 1, down: 1 })).toEqual(['Slipped']);
+    expect(foeStatusWords(run, { ...enemy, stun: 1, down: 1, blind: true })).toEqual(['Slipped', 'Creamed']);
+    const s = newFloats();
+    addFloats(s, foeStatusWords(run, { ...enemy, stun: 1, down: 1, blind: true }).map((w) => fx('enemy', 'status', w)), SLIME, 1000, 1);
     expect(s.list).toEqual([]);
   });
 

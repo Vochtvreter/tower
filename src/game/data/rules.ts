@@ -24,9 +24,9 @@ export const TOWER_RULES: Record<TowerRule, { name: string; text: string }> = {
 };
 
 /** What holds the sea's mending off, in each class's own skills. */
-const MENDING_STOPS: Record<ClassId, string> = { knight: 'wounded by Rend', spellwright: 'seared by Ember Glyph or burning', hunter: 'seared by a Hallowed Bolt' };
-/** Each class's skill that comes with hits, which the Needle does not echo. */
-const WITH_HITS: Record<ClassId, string> = { knight: 'Cleave', spellwright: 'Storm Canto', hunter: 'Hallowed Bolt' };
+const MENDING_STOPS: Record<ClassId, string> = { knight: 'wounded by Rend', spellwright: 'seared by Ember Glyph or burning', hunter: 'seared by a Hallowed Bolt', clown: 'creamed by a Custard Pie' };
+/** Each class's skill that comes with hits, which the Needle does not echo; null for a class with none. */
+const WITH_HITS: Record<ClassId, string | null> = { knight: 'Cleave', spellwright: 'Storm Canto', hunter: 'Hallowed Bolt', clown: null };
 
 /**
  * A rule's words for a class: the mending and the echoes name the climber's own skills, never the other class's
@@ -35,8 +35,10 @@ const WITH_HITS: Record<ClassId, string> = { knight: 'Cleave', spellwright: 'Sto
 export function ruleText(rule: TowerRule, classId?: ClassId): string {
   if (rule === 'mending' && classId)
     return `Enemies regain 5% of their health every second, unless ${MENDING_STOPS[classId]}.`;
-  if (rule === 'echoes' && classId)
-    return `Every skill on a timer echoes a moment later at full strength: the same damage, stun, slow, ward or heal again. Skills that come with hits (${WITH_HITS[classId]}) and skills that never fire do not.`;
+  if (rule === 'echoes' && classId) {
+    const hits = WITH_HITS[classId];
+    return `Every skill on a timer echoes a moment later at full strength: the same damage, stun, slow, ward or heal again. ${hits ? `Skills that come with hits (${hits}) and skills that never fire do not.` : 'Skills that never fire do not.'}`;
+  }
   return TOWER_RULES[rule].text;
 }
 

@@ -10,7 +10,7 @@ import { POINT_IDS } from './types';
 import { learnProblem, rankOf, skillRankProblem, tidySkills, trainProblem } from './skills';
 import { hero, levelProblem, unspentPoints } from './character';
 import { pushLog, statsAt } from './run';
-import { clearedBy } from './save';
+import { clearedBy, isFound } from './save';
 
 /**
  * Buy the next level with banked experience: the class's growth in every
@@ -47,11 +47,28 @@ function clampHp(g: Game) {
  * climber has beaten the final boss (the account record, `clearedBy`), which
  * is when the Blood Moon rises; he then starts at the first tower like any
  * climber (nothing is reset or carried over: progress is each climber's own).
+ * A secret class joins once it is found; its words are never shown, since
+ * nothing shows the class before then (`classesShown`).
  * The bot and tests may still `chooseClass` any class.
  */
 export function classProblem(save: Save, classId: ClassId): string | null {
+  if (CLASSES[classId].joins === 'found' && !isFound(save, classId)) return 'Not found yet.';
   if (CLASSES[classId].joins === 'moon' && clearedBy(save, SUMMIT.id).length === 0) return `Joins when the Blood Moon rises: beat ${FINAL_BOSS.name} with any climber.`;
   return null;
+}
+
+/**
+ * The classes the player may know of, in order: every one but a secret class not found yet. Whatever lists, counts or
+ * names the classes to the player goes through this, never `CLASS_IDS`.
+ */
+export function classesShown(save: Save): ClassId[] {
+  return CLASS_IDS.filter((id) => CLASSES[id].joins !== 'found' || isFound(save, id));
+}
+
+/** The player has found a secret class: it is theirs from now on, for good. The one writer of `save.found`. */
+export function findClass(save: Save, classId: ClassId) {
+  if (CLASSES[classId].joins !== 'found' || isFound(save, classId)) return;
+  save.found = [...(Array.isArray(save.found) ? save.found : []), classId];
 }
 
 /** A class that joins later and is open now, whose card the player has not seen yet: the Settings button wears a mark for it. */

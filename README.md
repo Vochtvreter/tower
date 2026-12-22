@@ -8,6 +8,7 @@ Five towers are playable, each 12 floors with a boss at the top and each
 opening when the one before it is cleared: The Crooked Spire, The Twin Fangs,
 The Drowned Beacon, The Hanging Ziggurat and The Starless Needle. Two classes,
 and a third, the Demon Hunter, who joins once the Blood Moon has risen.
+(And the game keeps a secret, which this file does not tell.)
 
 ## Run it
 

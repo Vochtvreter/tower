@@ -937,6 +937,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* The knight's raised sword reaches over his head, and the canvas draws over the plate: his plate stands higher
    (Blood Moon round 2, Carl: the blade over his health number). */
 .hero-wrap.knight > .plate { bottom: calc(100% + 30px); }
+/* The clown's hat stands over his head and hops as he moves: his does too. */
+.hero-wrap.clown > .plate { bottom: calc(100% + 30px); }
 /* Every enemy is centred at 511 (enemyLeftOf in climbView.ts): 128px, an elite 160, a boss 240. */
 .enemy-wrap { position: absolute; left: 447px; bottom: 60px; z-index: 2; }
 .enemy-wrap.dying { z-index: 1; }
@@ -1053,6 +1055,109 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pips5 i { width: 18px; height: 10px; }
 .gear-line { display: flex; align-items: center; gap: 10px; }
 .cs-skill { display: inline-flex; cursor: help; }
+/* Four climbers side by side: closer set, so every card keeps its columns apart and the row clears the Settings button. */
+.viewport:not(.portrait) .class-row.four { gap: 22px; padding: 0 22px; }
+.viewport:not(.portrait) .class-row.four .class-card { padding: 14px; gap: 10px; }
+.viewport:not(.portrait) .class-row.four .class-name { font-size: 24px; }
+.viewport:not(.portrait) .class-row.four .class-tag { font-size: 20px; }
+.viewport:not(.portrait) .class-row.four .class-own { font-size: 17px; }
+.viewport:not(.portrait) .class-row.four .class-cols { gap: 12px; font-size: 18px; }
+.viewport:not(.portrait) .class-row.four .pips5 { gap: 2px; }
+.viewport:not(.portrait) .class-row.four .pips5 i { width: 13px; }
+.viewport:not(.portrait) .class-row.four .gear-line { gap: 6px; }
+.viewport:not(.portrait) .class-row.four .btn.big { padding: 0 8px; font-size: 13px; line-height: 1.2; white-space: normal; }
+/* The first time this screen shows a climber the player has found (`ui.welcome`), his card tumbles in. */
+.class-card.welcome { position: relative; z-index: 1; animation: cardTumble .75s ease-out both; }
+@keyframes cardTumble {
+  0% { transform: translateY(-560px) rotate(-26deg); animation-timing-function: cubic-bezier(.5, 0, .9, .7); }
+  52% { transform: translateY(8px) rotate(5deg); }
+  68% { transform: translateY(-26px) rotate(-3deg); animation-timing-function: ease-in; }
+  84% { transform: translateY(3px) rotate(1.2deg); }
+  100% { transform: none; }
+}
+
+/* ------------------------------------------------------------------
+   The peek (ui/ClownPeek.tsx, store/peek.ts): a head over the foot of
+   the main screen, for `--stay` seconds. His box stands on the game's
+   bottom edge, which clips whatever of him is under it, and he moves in
+   it in shares of his own height. Only his head takes the pointer.
+   ------------------------------------------------------------------ */
+.clown-peek { position: absolute; bottom: 0; z-index: 30; pointer-events: none; }
+.peek-body { position: absolute; inset: 0; transform-origin: 50% 100%; animation: peek var(--stay) linear both; }
+.peek-body > .sprite { position: absolute; inset: 0; }
+.clown-peek:not(.caught) .hero-figure { visibility: hidden; }
+.peek-hit { position: absolute; left: 11%; right: 17%; top: 0; bottom: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.peek-hat { transform-origin: 48% 15%; animation: peek-hat var(--stay) linear both; }
+.peek-glove { position: absolute; bottom: 0; animation: peek-grip var(--stay) linear both; }
+.peek-glove.left { left: -3%; } .peek-glove.right { right: -2%; animation-name: peek-grip-b; }
+/* A glove, then the other; his hat, and a wait. Up he pops, looks one way and the other, hops for somebody to notice
+   him, and ducks: his hat is left in the air a moment, and comes down after him. */
+@keyframes peek {
+  0%, 8% { transform: translateY(112%); animation-timing-function: ease-out; }
+  12% { transform: translateY(85%); }
+  18% { transform: translateY(85%); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  21% { transform: translateY(38%); }
+  23.5% { transform: translateY(50%); }
+  25.5%, 28% { transform: translateY(46%); }
+  31%, 43% { transform: translateY(47%) rotate(-11deg); }
+  48%, 60% { transform: translateY(47%) rotate(11deg); }
+  64%, 71% { transform: translateY(46%); animation-timing-function: ease-out; }
+  73% { transform: translateY(35%); animation-timing-function: ease-in; }
+  75%, 77% { transform: translateY(46%); animation-timing-function: ease-out; }
+  79% { transform: translateY(35%); animation-timing-function: ease-in; }
+  81%, 88% { transform: translateY(46%); animation-timing-function: ease-out; }
+  90% { transform: translateY(40%); animation-timing-function: ease-in; }
+  93%, 100% { transform: translateY(112%); }
+}
+@keyframes peek-hat {
+  0%, 20% { transform: none; animation-timing-function: ease-out; }
+  22% { transform: translateY(-17%) rotate(9deg); animation-timing-function: ease-in; }
+  24.5% { transform: scale(1.1, .82); }
+  26%, 29% { transform: none; }
+  33%, 43% { transform: rotate(7deg); }
+  50%, 60% { transform: rotate(-7deg); }
+  65%, 72% { transform: none; animation-timing-function: ease-out; }
+  74% { transform: translateY(-9%); animation-timing-function: ease-in; }
+  75.5%, 78% { transform: none; animation-timing-function: ease-out; }
+  80% { transform: translateY(-9%); animation-timing-function: ease-in; }
+  81.5%, 90% { transform: none; animation-timing-function: ease-in; }
+  93%, 95.5% { transform: translateY(-72%); animation-timing-function: ease-in; }
+  98%, 100% { transform: translateY(6%) rotate(20deg); }
+}
+@keyframes peek-grip { 0%, 1% { transform: translateY(110%); animation-timing-function: ease-out; } 2.5%, 92% { transform: none; animation-timing-function: ease-in; } 93.5%, 100% { transform: translateY(110%); } }
+@keyframes peek-grip-b { 0%, 4% { transform: translateY(110%); animation-timing-function: ease-out; } 5.5%, 97% { transform: none; animation-timing-function: ease-in; } 98.5%, 100% { transform: translateY(110%); } }
+/* Caught: a squash and a leap clean out of there, landing on the edge for his bow (PEEK_ACTS); then he slips, and off it he goes. */
+.clown-peek.caught .peek-body { animation: peek-out var(--stay) linear both; }
+@keyframes peek-out {
+  0% { transform: translateY(47%) scale(1.14, .82); animation-timing-function: cubic-bezier(.2, .8, .4, 1); }
+  5% { transform: translateY(-40%) scale(.92, 1.1); animation-timing-function: ease-in; }
+  9% { transform: translateY(0) scale(1.14, .84); }
+  11% { transform: translateY(0) scale(.96, 1.05); }
+  13%, 85% { transform: none; animation-timing-function: ease-in; }
+  93%, 100% { transform: translateY(150%); }
+}
+.peek-bubble { position: absolute; bottom: calc(100% + 30px); padding: 10px 12px 12px; background: var(--panel); color: #ffd3ea; box-shadow: 0 0 0 3px #ff6fb5, 0 0 0 6px var(--ink); font-size: 19px; line-height: 1.15; text-align: center; transform-origin: var(--tail) 130%; animation: peek-says var(--stay) linear both; }
+.peek-bubble::after { content: ''; position: absolute; left: calc(var(--tail) - 9px); top: 100%; width: 18px; height: 15px; background: #ff6fb5; clip-path: polygon(0 0, 100% 0, 35% 100%); }
+@keyframes peek-says { 0%, 9% { transform: scale(.3); opacity: 0; } 12% { transform: scale(1.06); opacity: 1; } 14%, 92% { transform: none; opacity: 1; } 96%, 100% { transform: scale(.7); opacity: 0; } }
+/* Confetti (ui/Confetti.tsx): thrown from the point this box stands at. */
+.confetti { position: absolute; left: 50%; top: 45%; width: 0; height: 0; pointer-events: none; }
+.confetti i { position: absolute; left: -4px; top: -6px; width: 8px; height: 12px; animation: confetti 2s linear both; }
+/* on a card that tumbles in: from its pedestal, as it lands */
+.class-card.welcome > .confetti { top: 130px; z-index: 1; }
+.class-card.welcome > .confetti i { animation-delay: .38s; }
+@keyframes confetti {
+  0% { transform: translate(0, 0) scale(.3); opacity: 0; animation-timing-function: cubic-bezier(.1, .7, .4, 1); }
+  2% { opacity: 1; }
+  30% { transform: translate(calc(var(--dx) * .75), var(--up)) rotate(calc(var(--spin) * .4)); animation-timing-function: cubic-bezier(.5, 0, .85, .7); }
+  85% { opacity: 1; }
+  100% { transform: translate(var(--dx), 260px) rotate(var(--spin)); opacity: 0; }
+}
+/* Less motion: he stands up, waits and goes; no leap, no confetti, and his card simply stands there. */
+@media (prefers-reduced-motion: reduce) {
+  .peek-body { animation: none; transform: translateY(46%); }
+  .clown-peek.caught .peek-body, .peek-hat, .peek-glove, .peek-bubble, .class-card.welcome { animation: none; transform: none; }
+  .confetti { display: none; }
+}
 
 /* ------------------------------------------------------------------
    Tower select
@@ -1625,13 +1730,17 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 @keyframes foePlateIn { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
 
 /* the climber's plate and shadow follow it in, at the game speed as the fight starts: the knight strides in,
-   the spellwright blinks in (the climber's own entrance is its rig's, in render/hero.ts) */
+   the spellwright blinks in, the clown tumbles in (the climber's own entrance is its rig's, in render/hero.ts) */
 .hero-wrap.knight.arrive-a { animation: kStrideA calc(.5s / var(--gs)) var(--ease-out); } .hero-wrap.knight.arrive-b { animation: kStrideB calc(.5s / var(--gs)) var(--ease-out); }
 .hero-wrap.spellwright.arrive-a { animation: wBlinkA calc(.5s / var(--gs)) var(--ease-out); } .hero-wrap.spellwright.arrive-b { animation: wBlinkB calc(.5s / var(--gs)) var(--ease-out); }
+.hero-wrap.clown.arrive-a { animation: cTumbleA calc(.6s / var(--gs)) linear; } .hero-wrap.clown.arrive-b { animation: cHopB calc(.6s / var(--gs)) ease-out; }
 @keyframes kStrideA { 0% { transform: translate(-180px, 0); opacity: 0; } 55% { transform: translate(10px, 0); opacity: 1; } 75% { transform: translate(6px, -10px); } 100% { transform: translate(0, 0); opacity: 1; } }
 @keyframes kStrideB { 0% { transform: translate(-180px, 0); opacity: 0; } 55% { transform: translate(10px, 0); opacity: 1; } 75% { transform: translate(6px, -10px); } 100% { transform: translate(0, 0); opacity: 1; } }
 @keyframes wBlinkA { 0% { transform: scale(.3, 1.45); opacity: .6; filter: brightness(3.5); } 15% { transform: scale(.3, 1.45); opacity: 1; filter: brightness(3.5); } 50% { transform: scale(1.14, .9); filter: brightness(1.8); } 100% { transform: scale(1, 1); opacity: 1; filter: brightness(1); } }
 @keyframes wBlinkB { 0% { transform: scale(.3, 1.45); opacity: .6; filter: brightness(3.5); } 15% { transform: scale(.3, 1.45); opacity: 1; filter: brightness(3.5); } 50% { transform: scale(1.14, .9); filter: brightness(1.8); } 100% { transform: scale(1, 1); opacity: 1; filter: brightness(1); } }
+/* the clown cartwheels in, or takes three hops: his plate and shadow come along (the rig's own steps), right way up and on the floor */
+@keyframes cTumbleA { 0% { transform: translateX(-250px); opacity: 0; } 12% { opacity: 1; } 62% { transform: translateX(6px); animation-timing-function: ease-in; } 70% { transform: translateX(12px); animation-timing-function: ease-out; } 84% { transform: translateX(3px); } 100% { transform: none; opacity: 1; } }
+@keyframes cHopB { 0% { transform: translateX(-250px); opacity: 0; } 12% { transform: translateX(-200px); opacity: 1; animation-timing-function: ease-in; } 24% { transform: translateX(-140px); } 36% { transform: translateX(-96px); animation-timing-function: ease-in; } 48% { transform: translateX(-52px); } 60% { transform: translateX(-22px); animation-timing-function: ease-in; } 72% { transform: none; } 100% { transform: none; opacity: 1; } }
 .hero-wrap.spellwright[class*="arrive"] > .plate { animation: plateIn calc(.5s / var(--gs)) steps(1); }
 @keyframes plateIn { 0% { opacity: 0; } 30% { opacity: 1; } }
 /* the spellwright hovers, so its shadow breathes */
@@ -2717,6 +2826,8 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .class-row { flex-direction: column; gap: 22px; width: 100%; }
 .portrait .class-card { flex: none; padding: 14px; gap: 12px; }
 .portrait .class-cols { gap: 12px; font-size: 18px; }
+/* "Leave this climb? It ends here." ran off both ends of the button. */
+.portrait .class-card > .btn.big { height: 54px; padding: 0 8px; font-size: 14px; }
 .portrait .class-select > .btn.back { position: relative; left: auto; top: auto; flex: none; }
 /* The end screen: one column, the road's legs three across. */
 .portrait .end-col { padding: 5% 5% 4%; gap: 10px; }
@@ -2775,6 +2886,9 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait.side .main-body { flex-direction: row; overflow: hidden; }
 .portrait.side .stage { flex: none; width: 440px; height: auto; }
 .portrait.side .panel { flex: 1; min-width: 0; overflow: hidden auto; overflow-x: clip; border-top: 0; border-left: 4px solid var(--ink); }
+/* Four climbers to choose from stand two by two. */
+.portrait.side .class-row.four { flex-flow: row wrap; }
+.portrait.side .class-row.four .class-card { flex: 0 1 520px; }
 /* The Upgrades window on its side: the systems down the left as in the wide layout, the page scrolling on the right. */
 .portrait.side .upg { grid-template-columns: 196px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 .portrait.side .upg-nav { flex-direction: column; flex-wrap: nowrap; align-items: stretch; padding: 4px 0; border-bottom: 0; border-right: 2px solid var(--panel-2); overflow: hidden auto; }

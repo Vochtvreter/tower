@@ -5,7 +5,8 @@
 
 import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
 import { game } from '../store';
-import { newLook } from '../render/figure';
+import { PIE_LANDS } from '../render/effects';
+import { newLook, SLIP_LANDS } from '../render/figure';
 import type { FoeLook } from '../render/figure';
 import { FOE_RIGS } from '../render/foes';
 import { moonPose } from '../render/moonPose';
@@ -19,7 +20,7 @@ interface FoeFigureProps {
   type: string;
   size: number;
   label?: string;
-  /** State words: `windup`, `alt`, `elite`, `tainted`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`, and the moon's `charging` and `stone`. */
+  /** State words: `windup`, `alt`, `elite`, `tainted`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`, the moon's `charging` and `stone`, and the clown's `creamed` and `slipped`. */
   state?: string;
   /** `attack` or `attack-b`; it starts over whenever `actId` changes. */
   act?: string | null;
@@ -49,7 +50,8 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   const rig = FOE_RIGS[type];
   const scene = useContext(SceneContext);
   const box = useRef<HTMLDivElement>(null);
-  const seen = useRef<{ fig: SceneFigure; actId: number; hurtId: number; moonId: number } | null>(null);
+  // (creamAt: since when it has had custard in its eyes; slipped: whether it was down when last seen; startledAt: when a blow of its own stunned it)
+  const seen = useRef<{ fig: SceneFigure; actId: number; hurtId: number; moonId: number; creamAt: number | null; slipped: boolean; startledAt: number | null } | null>(null);
   const now = performance.now();
   const words = state.split(' ');
 
@@ -58,7 +60,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
     const look = newLook(rig, size, now, type);
     if (act) look.actAt = now;
     if (hurtId > 0) look.hurtAt = now;
-    seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId, moonId };
+    seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId, moonId, creamAt: null, slipped: false, startledAt: null };
   }
   const s = seen.current;
   const look: FoeLook = s.fig.look;
@@ -67,9 +69,12 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   look.speed = game.save.speed;
   // a lunge stops where the art (a swinging claw or leg included) meets the climber's front
   look.reach = (HERO_FRONT - (ENEMY_MID - size / 2)) / size;
+  // whether something at the figure's own speed has been over for these seconds
+  const since = (at: number, seconds: number) => now - at >= (seconds * 1000) / look.speed;
   if (actId !== s.actId) {
     s.actId = actId;
     look.actAt = act ? now : null;
+    s.startledAt = act && words.includes('stunned') ? now : null;
   }
   // its moon move: the pose starts when the move's number changes to one of its own
   if (moonId !== s.moonId) {
@@ -89,13 +94,28 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   const dying = words.includes('dying');
   if (dying && look.dyingAt === null) look.dyingAt = now;
   s.fig.depth = dying ? 0 : 1 - slot / 10;
-  const stunned = words.includes('stunned');
+  // stunned by its own blow (it came down on a whoopee cushion), it is back from it before it sees its stars
+  const lunge = (act === 'attack-b' && rig.attackB ? rig.attackB : rig.attack)?.dur ?? 0;
+  const stunned = words.includes('stunned') && (s.startledAt === null || since(s.startledAt, lunge));
   if (stunned && !look.stunned) look.pausedSince = now;
   if (!stunned && look.stunned && look.pausedSince !== null) {
     look.pausedFor += now - look.pausedSince;
     look.pausedSince = null;
   }
   look.stunned = stunned;
+  // slipped: down it goes once the peel is under its feet, and up again as the stun lets go
+  const slipped = words.includes('slipped') && !dying;
+  if (slipped && !s.slipped) {
+    look.slipAt = now;
+    look.upAt = null;
+  }
+  if (!slipped && s.slipped) look.upAt = now;
+  s.slipped = slipped;
+  // it sees its stars, and wears the custard, only once it has landed, and the pie has
+  const landed = slipped && since(look.slipAt!, SLIP_LANDS);
+  if (!words.includes('creamed')) s.creamAt = null;
+  else s.creamAt ??= now;
+  const creamed = s.creamAt !== null && since(s.creamAt, PIE_LANDS);
   look.elite = words.includes('elite');
   look.tainted = words.includes('tainted');
   look.moon = words.includes('moon-touched');
@@ -103,7 +123,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   look.chilled = words.includes('slowed');
   const frozen = words.includes('frozen');
   if (frozen && !look.status.frozen) look.frozenAt = now;
-  look.status = { stunned: stunned, frozen, slowed: look.chilled, burning: words.includes('burning'), wounded: words.includes('wounded'), charging: words.includes('charging'), stone: words.includes('stone') };
+  look.status = { stunned: stunned && (!slipped || landed), slipped: landed, creamed, frozen, slowed: look.chilled, burning: words.includes('burning'), wounded: words.includes('wounded'), charging: words.includes('charging'), stone: words.includes('stone') };
 
   // Where the box sits in the scene. It does not move once placed (all motion is drawn),
   // so it is measured when it arrives or changes size, not every frame.

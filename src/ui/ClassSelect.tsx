@@ -5,14 +5,18 @@ import { BLOOD_FINAL_BOSS, BLOOD_SUMMIT, CLASSES, CLASS_IDS, CLASS_SKILLS, FINAL
 import type { Character, ClassId } from '../game/types';
 import { PIECES, STAT_IDS } from '../game/types';
 import { game, go, pickClass, tipProps, ui } from '../store';
-import { classProblem, skillText } from '../game/sim';
+import { classProblem, classesShown, skillText } from '../game/sim';
+import { Confetti } from './Confetti';
 import { HeroFigure } from './HeroFigure';
 import { Sprite } from './Sprite';
 import { fmt } from './common';
 import { css } from './css';
 
-/** Step through a class's moves on a timer (not at all if the player asked for less motion). */
-function useShowcase(classId: ClassId): { act: string | null; actId: number } {
+/**
+ * Step through a class's moves on a timer (not at all if the player asked for less motion). One that is `welcome` starts
+ * as soon as its card has landed.
+ */
+function useShowcase(classId: ClassId, welcome: boolean): { act: string | null; actId: number } {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -23,15 +27,23 @@ function useShowcase(classId: ClassId): { act: string | null; actId: number } {
         setN(1);
         timer = setInterval(() => setN((v) => v + 1), 1700);
       },
-      700 + 800 * CLASS_IDS.indexOf(classId),
+      welcome ? 1000 : 700 + 800 * CLASS_IDS.indexOf(classId),
     );
     return () => {
       clearTimeout(start);
       clearInterval(timer);
     };
-  }, [classId]);
+  }, [classId, welcome]);
   const moves = CLASSES[classId].showcase;
   return { act: n ? moves[(n - 1) % moves.length] : null, actId: n };
+}
+
+/** Where the cards stand one under the other and scroll (a phone), a card that is welcome is brought into view for its entrance. (Named, so a redraw does not run it again.) */
+function intoView(card: HTMLElement | null) {
+  const row = card?.parentElement;
+  const screen = card?.closest('.class-select');
+  // (clear of the Settings button, which stays at the top)
+  if (row && screen) screen.scrollTop = row.offsetTop + card.offsetTop - 64;
 }
 
 /** A small count as a word, for a sentence. */
@@ -54,12 +66,15 @@ function ClassCard({ classId }: { classId: ClassId }) {
   const five = CLASS_SKILLS[classId];
   const started = char.level > 1;
   const own = ownProgress(char);
-  const show = useShowcase(classId);
+  // A class just found makes an entrance, the first time this screen shows it.
+  const welcome = ui.welcome === classId;
+  const show = useShowcase(classId, welcome);
   const locked = classProblem(game.save, classId);
   // Mid-climb, another class asks first: the climb would end (the first press armed it).
   const asking = ui.confirmClass === classId;
   return (
-    <section class={`class-card${locked ? ' locked' : ''}`} style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
+    <section class={`class-card${locked ? ' locked' : ''}${welcome ? ' welcome' : ''}`} ref={welcome ? intoView : undefined} style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
+      {welcome && <Confetti />}
       <div class="pedestal-stage">
         <div class="spot" style={css({ background: `radial-gradient(ellipse at 50% 50%, ${cls.accent}55 0, transparent 68%)` })} />
         <HeroFigure classId={classId} size={160} label={cls.name} act={show.act} actId={show.actId} />
@@ -122,16 +137,17 @@ function ClassCard({ classId }: { classId: ClassId }) {
 }
 
 export function ClassSelect() {
+  const shown = classesShown(game.save);
   return (
     <div class="screen class-select wall">
       <div class="hall-floor" />
       <div class="title-block">
-        <h1 tabIndex={0} {...tipProps('Your climber', `${countWord(CLASS_IDS.length)} ways up the tower. Each brings three pieces of gear, raised with what the monsters drop. You can switch climber at any time. Each keeps their own level, gear, materials, gold and towers: nothing is shared.`)}>
+        <h1 tabIndex={0} {...tipProps('Your climber', `${countWord(shown.length)} ways up the tower. Each brings three pieces of gear, raised with what the monsters drop. You can switch climber at any time. Each keeps their own level, gear, materials, gold and towers: nothing is shared.`)}>
           Choose your climber
         </h1>
       </div>
-      <div class="class-row">
-        {CLASS_IDS.map((id) => (
+      <div class={`class-row${shown.length > 3 ? ' four' : ''}`}>
+        {shown.map((id) => (
           <ClassCard classId={id} key={id} />
         ))}
       </div>

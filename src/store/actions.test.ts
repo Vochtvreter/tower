@@ -1,12 +1,15 @@
 // What the page remembers of a climber goes before the next one is shown, whether another climber is picked or
-// progress starts over.
+// progress starts over, and a secret climber cannot be picked before he is found and stays found after.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SET_ONE_ORDER, SET_TWO_ORDER } from '../game/data';
-import { hero, newSave } from '../game/sim';
+import { SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT } from '../game/data';
+import { classesShown, findClass, hero, newClassWaiting, newSave } from '../game/sim';
+import { play } from '../sound';
 import { beginAttempt, go, pickClass, resetProgress, startClimb, travel } from './actions';
 import { closeCodex, codexTower, dockTo, openCodex } from './dock';
 import { game, ui } from './state';
 import { closeUpgrades, openUpgrades, pressTwice, viewUpgrades } from './upgrades';
+
+vi.mock('../sound', async (original) => ({ ...(await original<typeof import('../sound')>()), play: vi.fn() }));
 
 /** A Knight far along, met with in every way the page remembers: a welcome card, a way back, a place in the Codex. */
 function farKnight() {
@@ -78,6 +81,73 @@ describe('a change of climber', () => {
     openCodex();
     expect(ui.codex?.tower).toBe(SET_TWO_ORDER[2]);
     closeCodex();
+  });
+});
+
+describe('the secret climber', () => {
+  const save = game.save;
+  const run = game.run;
+  beforeEach(() => {
+    game.save = newSave(3);
+    game.run = null;
+    pickClass('knight');
+  });
+  afterEach(() => {
+    game.save = save;
+    game.run = run;
+    ui.screen = 'class';
+    ui.welcome = null;
+  });
+
+  it('cannot be picked, and is not there to pick, before he is found', () => {
+    go('class');
+    expect(classesShown(game.save)).toEqual(['knight', 'spellwright', 'hunter']);
+    expect(ui.welcome).toBeNull();
+    const before = JSON.stringify([game.save, game.run]);
+    pickClass('clown');
+    expect(ui.screen).toBe('class');
+    expect(JSON.stringify([game.save, game.run])).toBe(before);
+    findClass(game.save, 'clown');
+    pickClass('clown');
+    expect(ui.screen).toBe('main');
+    expect(hero(game).classId).toBe('clown');
+  });
+
+  it('is welcomed the first time the class select shows him, and is no news after it', () => {
+    vi.mocked(play).mockClear();
+    findClass(game.save, 'clown');
+    expect(newClassWaiting(game.save)).toBe('clown');
+    go('class');
+    expect(ui.welcome).toBe('clown');
+    expect(newClassWaiting(game.save)).toBeNull();
+    go('main');
+    go('class');
+    expect(ui.welcome).toBeNull();
+    // A class that only joins has no such welcome.
+    game.save.cleared[SUMMIT.id] = ['knight'];
+    go('class');
+    expect(ui.welcome).toBeNull();
+    expect(vi.mocked(play).mock.calls).toEqual([['honk']]);
+  });
+
+  it('stays found when progress starts over, and is no news again', () => {
+    findClass(game.save, 'clown');
+    pickClass('clown');
+    hero(game).level = 40;
+    resetProgress();
+    expect(ui.screen).toBe('class');
+    expect(classesShown(game.save)).toContain('clown');
+    expect(newClassWaiting(game.save)).toBeNull();
+    expect(ui.welcome).toBeNull();
+    // Only that he is found is kept: he starts over as everyone does.
+    expect(game.save.chars.clown.level).toBe(1);
+    pickClass('clown');
+    expect(hero(game).classId).toBe('clown');
+    // A player who has found nobody has nobody after it either.
+    game.save = newSave(3);
+    resetProgress();
+    expect(game.save.found).toBeUndefined();
+    expect(classesShown(game.save)).not.toContain('clown');
   });
 });
 

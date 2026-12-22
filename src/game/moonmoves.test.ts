@@ -1,8 +1,8 @@
 // Moon moves (docs/specs/blood-moon.md, B8): every monster has one, only the moon-touched use them, and each does
-// what its words say.
+// what its words say. And the classes that join later: when each is shown, may be played and is news.
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, GORE_DROPLET, MOON_MOVES, MOON_NAMES, SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT, TOWERS } from './data';
-import { beginClimb, chooseClass, enterTower, hero, newClassWaiting, newGame, seeClasses, skillText, statsAt } from './sim';
+import { ENEMIES, GORE_DROPLET, MOON_MOVES, MOON_NAMES, SET_ONE_ORDER, SET_TWO_ORDER, STAGES, SUMMIT, TOWERS } from './data';
+import { beginClimb, chooseClass, classProblem, classesShown, enterTower, findClass, hero, newClassWaiting, newGame, seeClasses, skillText, statsAt } from './sim';
 import { enterRoom } from './run';
 import { enemyHits, heroDeals, moveOf, stepPack, stunFor, sweep } from './combat';
 import type { Enemy, Game } from './types';
@@ -272,7 +272,7 @@ describe('the Eclipse, the act\'s last fight (blood-moon.md, B21)', () => {
   });
 });
 
-describe('a class that joins under the moon', () => {
+describe('a class that joins later', () => {
   it('is news until the class select is seen', () => {
     const g = newGame(11);
     chooseClass(g, 'knight');
@@ -281,5 +281,34 @@ describe('a class that joins under the moon', () => {
     expect(newClassWaiting(g.save)).toBe('hunter');
     seeClasses(g.save);
     expect(newClassWaiting(g.save)).toBeNull();
+  });
+
+  it('is a secret, not listed at all, when it is one to be found', () => {
+    const g = newGame(11);
+    chooseClass(g, 'knight');
+    // Everything won, and still nothing says that there is a fourth.
+    for (const id of STAGES) g.save.cleared[id] = ['knight', 'spellwright', 'hunter'];
+    expect(classesShown(g.save)).toEqual(['knight', 'spellwright', 'hunter']);
+    expect(newClassWaiting(g.save)).toBe('hunter');
+    seeClasses(g.save);
+    expect(newClassWaiting(g.save)).toBeNull();
+    expect(JSON.stringify(g.save.classesSeen)).not.toContain('clown');
+    expect(classProblem(g.save, 'clown')).not.toBeNull();
+    // Found, he is news once, and theirs. A class that is no secret cannot be found.
+    findClass(g.save, 'clown');
+    findClass(g.save, 'clown');
+    findClass(g.save, 'hunter');
+    expect(g.save.found).toEqual(['clown']);
+    expect(classesShown(g.save)).toEqual(['knight', 'spellwright', 'hunter', 'clown']);
+    expect(classProblem(g.save, 'clown')).toBeNull();
+    expect(newClassWaiting(g.save)).toBe('clown');
+    seeClasses(g.save);
+    expect(newClassWaiting(g.save)).toBeNull();
+  });
+
+  it('is shown before it can be played when it is no secret', () => {
+    const g = newGame(11);
+    expect(classesShown(g.save)).toContain('hunter');
+    expect(classProblem(g.save, 'hunter')).toContain('Blood Moon');
   });
 });

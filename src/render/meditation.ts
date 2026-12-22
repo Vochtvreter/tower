@@ -4,6 +4,12 @@
  */
 
 import type { ClassId } from '../game/types';
+import clBase from '../ui/meditation/cl-base.png';
+import clBubble from '../ui/meditation/cl-bubble.png';
+import clFlower from '../ui/meditation/cl-flower.png';
+import clFly from '../ui/meditation/cl-fly.png';
+import clPuff from '../ui/meditation/cl-puff.png';
+import clUpper from '../ui/meditation/cl-upper.png';
 import dhBase from '../ui/meditation/dh-base.png';
 import dhScarf from '../ui/meditation/dh-scarf.png';
 import dhUpper from '../ui/meditation/dh-upper.png';
@@ -32,9 +38,11 @@ import { img } from './images';
  * src/ui/meditation/, and drawn here every frame on one small canvas that the
  * page scales up without smoothing, so every loop moves in whole art pixels:
  * the climber breathing, the plume or hat tip in the wind, candles, fireflies,
- * twinkling stars, drifting clouds, the Beacon's sweep, a shooting star, and
- * for the spellwright a floating book and circling runes. While meditating,
- * motes rise from the climber's head and the glow deepens.
+ * twinkling stars, drifting clouds, the Beacon's sweep, a shooting star, for
+ * the spellwright a floating book and circling runes, and for the clown a
+ * butterfly on his nose and what his cushion has to say. While meditating,
+ * motes rise from the climber's head and the glow deepens (and the clown nods
+ * off).
  */
 
 export const ART_W = 355;
@@ -58,10 +66,11 @@ const FIGURES: Record<ClassId, Figure> = {
   knight: { base: knBase, upper: knUpper, sway: knPlume, swaySeconds: 2.8, x: 114, y: 76, w: 128, h: 116, glow: '255,184,74' },
   spellwright: { base: swBase, upper: swUpper, sway: swTip, swaySeconds: 3.6, x: 114, y: 60, w: 128, h: 132, glow: '63,224,197' },
   hunter: { base: dhBase, upper: dhUpper, sway: dhScarf, swaySeconds: 3, x: 114, y: 60, w: 128, h: 132, glow: '255,233,168' },
+  clown: { base: clBase, upper: clUpper, sway: clFlower, swaySeconds: 1.6, x: 102, y: 54, w: 152, h: 140, glow: '255,111,181' },
 };
 
 /** Where the climber's head is in the art, for the motes of a meditation under way. */
-export const HEAD: Record<ClassId, { x: number; y: number }> = { knight: { x: 177, y: 80 }, spellwright: { x: 177, y: 74 }, hunter: { x: 177, y: 72 } };
+export const HEAD: Record<ClassId, { x: number; y: number }> = { knight: { x: 177, y: 80 }, spellwright: { x: 177, y: 74 }, hunter: { x: 177, y: 72 }, clown: { x: 176, y: 68 } };
 
 /** Candles on the terrace: the left of each flame, and its top. */
 const FLAMES: [number, number, number][] = [
@@ -92,7 +101,7 @@ const FIREFLIES: { x: number; y: number; path: Path; secs: number; delay: number
 
 /** Start loading everything, so the first frames are not empty. */
 export function preloadMeditation(): void {
-  for (const src of [scSky, scSkyBlood, scClouds, scFore, scTwinkleA, scTwinkleB, scFlame, scBeam, swBook, ...Object.values(FIGURES).flatMap((f) => [f.base, f.upper, f.sway])]) img(src);
+  for (const src of [scSky, scSkyBlood, scClouds, scFore, scTwinkleA, scTwinkleB, scFlame, scBeam, swBook, clFly, clBubble, clPuff, ...Object.values(FIGURES).flatMap((f) => [f.base, f.upper, f.sway])]) img(src);
 }
 
 function along(path: Path, p: number): [number, number, number] {
@@ -224,6 +233,12 @@ export function paintMeditation(ctx: CanvasRenderingContext2D, classId: ClassId,
     glow(ctx, 178, 156 + bob, 26, 14, '63,224,197', 0.22);
     frame(ctx, swBook, 3, stepOf(t, 4.2, 3), 156, 144 + bob);
     for (const r of runes) if (!r.behind) dot(ctx, r.x, r.y, '#b8fff0', '#3fe0c5', 1);
+  }
+  if (classId === 'clown') {
+    // A butterfly sits on his nose until he meditates. Then he is fast asleep, and a bubble swells there with every breath out. The cushion breathes out too, past a candle.
+    if (deep) frame(ctx, clBubble, 8, Math.round(3.5 + 3.5 * Math.cos(p * Math.PI * 2)), fig.x + 79, fig.y + 49 + lift);
+    else frame(ctx, clFly, 6, stepOf(t, 3.6, 6), fig.x + 71, fig.y + 34 + lift);
+    if (p >= 0.72) frame(ctx, clPuff, 6, Math.floor(((p - 0.72) / 0.28) * 6), fig.x - 26, fig.y + 96);
   }
 
   // Fireflies.

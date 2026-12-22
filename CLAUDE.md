@@ -773,7 +773,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `src/ui/climbView.ts` works out what the climber shows; the canvas and the
   climber's plate and shadow both read it. The ward and Bulwark auras are
   drawn where the climber stands (`heroPlace` in `hero.ts`), so they walk,
-  climb and fall with it.
+  climb and fall with it. A rig may also carry what only one move shows
+  (`props`: the pie in his hand, the peel underfoot), little squares while it
+  stands (`idleBits`), a part that goes its own way in a move (`loose`: a hat
+  left hanging in the air) and a part's own flinch (`hurt`). An outline is
+  baked an image a size, so a part never turns edge-on through nothing: it
+  flips in `steps`.
 - Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`
   (the first two towers' monsters) and `src/ui/towers/<tower>.ts` (each later
   tower's, with the shared palette, rims and `Figure` shape in
@@ -816,7 +821,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `FOE_PARTS` is worked out from each figure's parts), a rig, and an attack
   effect. For a later tower all three go in that tower's two files (the
   attack effect written with `fxKit.ts`), plus its sound in `FOE_ATTACK` (or
-  `BOSS_ATTACK` for a boss's two attacks) in `soundEvents.ts`. A new tower
+  `BOSS_ATTACK` for a boss's two attacks) in `soundEvents.ts`, and its face in
+  `FOE_FACES` (`looks.ts`: where a pie lands), with a `slip` on its look when
+  it would not fall on its back. A new tower
   file is added once to `src/ui/towers/index.ts` and once to
   `src/render/towers/index.ts`. A test checks every enemy has art, a rig and
   an effect.
@@ -848,7 +855,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   backgrounds: nothing in them may animate.
 - Looks: how an enemy stands in the room (flying height, plate and stun-star
   positions, whose attack effect it borrows) and what each move does to the
-  room (whether Siphon Verse draws through it) are
+  room (whether Siphon Verse draws through it, whether it gets the climber out
+  of a blow's way) are
   records in `src/render/looks.ts`, read by the canvas, `RoomView`,
   `climbView` and the stylesheet. Add a field there; never branch on an enemy
   or move name. How a class presents itself (skill and attack words, play
@@ -1490,7 +1498,35 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `combat.ts`: moon-touched or tainted). The Skills page's loops of every
   class are recorded from the game by `scripts/upgrades-art/loops.cjs`
   (serve the dev build first); his Upgrades art is made from his parts by
-  `scripts/upgrades-art/make.sh`.
+  `scripts/upgrades-art/make.sh hunter`.
+- The secret climber (`clown`, `docs/specs/clown.md`; the owner's easter egg):
+  a class whose `joins` is `'found'` is shown, named and counted nowhere until
+  `save.found` holds it (`findClass` in `actions.ts` writes it, for good:
+  `keepFound` in `store/saving.ts` carries it over a progress reset and a
+  loaded save). So a list of classes on screen asks `classesShown(save)`, never
+  `CLASS_IDS`; the dials page leaves his numbers out (`isSecret` in
+  `src/dials/sheet.ts`); nothing in the usage log names him before he is found;
+  and the README does not name him. The only way in is the peek
+  (`store/peek.ts`, `src/ui/ClownPeek.tsx`; the owner's rule): rolled once a
+  minute (`PEEK_CHANCE`, on the page's luck, never the simulation's) while the
+  player is there to see the main screen, and a click on him finds him. A new
+  window or full-screen view over the main screen belongs in `inView` there. A
+  class found is welcomed once on the class select (`ui.welcome`,
+  `meetClasses`). In a fight he lives by the blows that miss him, so what makes
+  one miss is counted out: an enemy owes one miss at most for a pie in its eyes
+  (`Enemy.blind`), an echoed pie blinds nobody, a Pratfall comes every so many
+  blows (`run.trip`; rolled, it carried one climb in a few far past where he
+  stood), and none of them turns a blow that `unstoppable` covers. A passive
+  that is seen when it works is a move too (`shows` on the `SkillDef`), and a
+  move that comes a moment after another waits in `LATE_MOVES` (`moves.ts`).
+  His head is a part of its own (`clownHead`), so that it can spin on his neck
+  when a blow lands (`hurt` on a part of the rig): it shows no gear, so no look
+  and no moon tier's cast is on his face (`face` in `gearArt.ts`), and it is lit
+  as one with the body (`half` on the part, `partLight`), or a seam would show.
+  His Upgrades sheets are his own (`scripts/upgrades-art/make.sh clown`, which
+  prints the numbers `gearArt.ts` has to hold), so the others' stay as the owner
+  approved them. His balance waits for the owner
+  (what is measured is in `ISSUES.md`).
 - Tips: use `tipProps` / `tipHandlers` from `src/store.ts` for anything that
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand. A touch opens a tip

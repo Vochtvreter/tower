@@ -3,9 +3,9 @@
  * (enemies, moves, effects, the log) and the game.
  */
 
-import type { AlteredMoveId, ChestBonus, CooldownSkillId, NthSkillId, PactId, StoneKind } from './data';
+import type { AlteredMoveId, ChestBonus, CooldownSkillId, NthSkillId, PactId, ShownPassiveId, StoneKind } from './data';
 
-export type ClassId = 'knight' | 'spellwright' | 'hunter';
+export type ClassId = 'knight' | 'spellwright' | 'hunter' | 'clown';
 /** The four fighting stats: points, growth and gear all add to them. */
 export type StatId = 'health' | 'armor' | 'power' | 'speed';
 /** Stats that only take points and do not fight: wisdom (more experience) and luck (more gold and drops). See docs/wisdom-luck.md. */
@@ -428,6 +428,12 @@ export interface Save {
    * opened to them (`newClassWaiting`). Missing until the first; no migration, since missing means none seen.
    */
   classesSeen?: ClassId[];
+  /**
+   * The secret classes the player has found (`joins: 'found'`): the player's, not a climber's, and never taken back. It
+   * is kept through a progress reset and a save loaded in this one's place. Missing until the first; no migration,
+   * since missing means none found.
+   */
+  found?: ClassId[];
 }
 
 export interface Enemy {
@@ -462,8 +468,12 @@ export interface Enemy {
   open: number;
   /** Seconds left frozen by Glacial Tomb. The stun does the holding; this only says how it looks. */
   frozen: number;
-  /** Seconds left seared by Ember Glyph or a Hallowed Bolt, which holds off the Beacon's mending. */
+  /** Seconds left seared by Ember Glyph, a Hallowed Bolt or a Custard Pie, which holds off the Beacon's mending. */
   sear?: number;
+  /** Custard in its eyes (Custard Pie): its next blow misses, and wipes them clear. */
+  blind?: boolean;
+  /** Seconds left lying where it slipped on a Banana Peel, taking more from everything. The stun does the holding. */
+  down?: number;
   /** Health mended and not yet shown, so the floating number comes once a second. */
   mended?: number;
   /** Burning (Wildfire): damage per tick, ticks left, seconds to the next tick. Ignores armor. */
@@ -529,10 +539,11 @@ export interface Fx {
  * A move the climber just made: the plain attack, every skill that fires (on
  * a cooldown or every so many hits, read from the skills' kinds in data.ts),
  * the alterations that change how a skill's move looks (Cleave with Rend is
- * a 'rend'), and the block a raised Bulwark makes. The room view plays the matching
+ * a 'rend'), the passives that show themselves when they work (Pratfall's fall),
+ * and the block a raised Bulwark makes. The room view plays the matching
  * class animation for it; the simulation itself never reads these back.
  */
-export type ActKind = 'attack' | 'block' | CooldownSkillId | NthSkillId | AlteredMoveId;
+export type ActKind = 'attack' | 'block' | CooldownSkillId | NthSkillId | AlteredMoveId | ShownPassiveId;
 
 export interface Act {
   id: number;
@@ -543,7 +554,7 @@ export interface Act {
   echo?: boolean;
 }
 
-/** A skill's echo, waiting to land (the Needle's rule). */
+/** A skill's echo, waiting to land (the Needle's rule), or a move that comes a moment after the one that began it (Encore's second pie). */
 export interface Echo {
   skill: string;
   /** Run time at which it lands. */
@@ -660,10 +671,16 @@ export interface Run {
   ward: number;
   /** Poison currently eating at the climber: damage per second and seconds left. */
   poison: { dps: number; time: number; from: string; fromType: string; stacks?: { dps: number; time: number }[]; /** The final boss's Venom: a phase's own harm, which no ward or Iron Will meets (only Clean Blood). */ final?: boolean; /** Laid on without Clean Blood: while it runs, no healing takes (`healHero`). */ sours?: boolean } | null;
-  /** Skill echoes still to land (the Needle's rule). */
+  /** Skill echoes still to land (the Needle's rule), and Encore's second pie. */
   echoes?: Echo[];
   /** The Needle's glass shield: Bulwark's echo, halving the next hit. */
   glassGuard?: boolean;
+  /** A whoopee cushion lies in front of the climber (Human Cannonball's landing): the next blow lands on it, softened, and startles the enemy. */
+  cushion?: boolean;
+  /** How near the climber is to the next Pratfall, 0 to 1: every blow brings it nearer. */
+  trip?: number;
+  /** The crowd is with the climber after a Pratfall: the next gag that strikes is a sure crit. */
+  tada?: boolean;
   /** Progress to the next basic hit, 0..1. */
   swing: number;
   hits: number;
@@ -680,7 +697,7 @@ export interface Run {
   /** Blows the raised Bulwark still holds after the next, and the fraction carried to the next raise (`bulwarkBlows` need not be whole). Missing in older saves. */
   bulwarkHolds?: number;
   bulwarkCarry?: number;
-  /** Last Stand has saved the climber already on this climb. */
+  /** Last Stand, or the Clown Car, has saved the climber already on this floor. */
   lastStand: boolean;
   enemy: Enemy | null;
   /**

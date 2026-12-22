@@ -33,8 +33,12 @@ export interface ClassDef {
   playStyle: string;
   /** The moves its climber shows off on the class select pedestal, in order (see `classMoves`). */
   showcase: string[];
-  /** When it joins: 'moon' once any climber has beaten the final boss and the Blood Moon has risen (`classProblem`). Always, when unset. */
-  joins?: 'moon';
+  /**
+   * When it joins (`classProblem`): 'moon' once any climber has beaten the final boss and the Blood Moon has risen;
+   * 'found' once the player has found it, and until then it is a secret nothing shows or names (`classesShown`).
+   * Always, when unset.
+   */
+  joins?: 'moon' | 'found';
 }
 
 export const CLASSES: Record<ClassId, ClassDef> = {
@@ -111,6 +115,32 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     attackWord: 'shot',
     playStyle: 'Quick and holy',
     showcase: ['attack', 'attack-b', 'hallowed', 'attack', 'volley', 'ground'],
+  },
+  // The Clown (docs/specs/clown.md): the secret climber, unknown until found (`classesShown`). Health and armor near the
+  // Demon Hunter's, damage between his and the Knight's: he lives by the blows that miss him, not by standing them.
+  clown: {
+    id: 'clown',
+    joins: 'found',
+    name: 'Clown',
+    heroName: 'Pippo',
+    tagline: 'Pies, peels and pratfalls. Nobody takes a clown seriously, right up until the floor is clear.',
+    accent: '#ff6fb5',
+    base: { health: 170, armor: 8, power: 15, speed: 1.1 },
+    growth: { health: 103, armor: 10, power: 15, speed: 0.12 },
+    // A point of his speed is under `POINT_SHARE`, as the Hunter's: it brings his gags round sooner as well as his
+    // swings, and at the full share every point in speed beat an even split at 8 of 14 checkpoints.
+    pointShare: { speed: 0.042 },
+    pips: { health: 3, armor: 2, power: 3, speed: 4 },
+    pieces: {
+      weapon: { name: 'Squeaky Mallet', short: 'mallet', looks: ['Painted', 'Star-spangled', 'Gilded', 'Thunderclap'], icon: 'mallet' },
+      offhand: { name: 'Bicycle Horn', short: 'horn', looks: ['Brass', 'Double', 'Golden', 'Deafening'], icon: 'honker' },
+      armor: { name: 'Baggy Suit', short: 'suit', looks: ['Starched', 'Polka-dot', 'Sequined', 'Harlequin'], icon: 'suit' },
+    },
+    attackVerb: 'bonks',
+    skillWord: 'gag',
+    attackWord: 'bonk',
+    playStyle: 'Silly and slippery',
+    showcase: ['attack', 'attack-b', 'custard', 'pratfall', 'attack', 'bow'],
   },
 };
 
@@ -397,6 +427,7 @@ export const REAL_HEALTH: Record<ClassId, { scale: number; knots: [number, numbe
   knight: { scale: 1, knots: [[180, 90], [220, 99.63], [269, 110.3], [328, 122.1], [401, 133.7], [489, 140.6], [598, 147.8], [730, 155.4], [892, 165.7], [1089, 180.4], [1330, 196.4], [1625, 213.9], [1984, 234.6], [2423, 259.2], [2960, 296.6], [3615, 327], [4416, 363.9], [5394, 398.6], [6588, 442.5], [8046, 476.5], [9828, 516.2], [12004, 559.2], [14661, 605.8], [17907, 659.5], [21872, 729.5], [26714, 806.9], [32629, 892.5], [39853, 990.4], [48677, 1104], [59454, 1230], [72617, 1370], [88695, 1513], [108332, 1663], [132317, 1828], [161613, 2010], [166455, 2038]] },
   spellwright: { scale: 1, knots: [[150, 75], [319, 123.3], [680, 150.2], [1448, 203.1], [3083, 303.4], [6564, 442.1], [13975, 583.7], [29755, 820.3], [63353, 1169], [134889, 1652]] },
   hunter: { scale: 1, knots: [[175, 80.5], [219, 100], [261, 111.2], [319, 125.3], [389, 140.4], [476, 150.8], [581, 158.5], [710, 166.7], [867, 179.8], [1059, 190.8], [1293, 214.3], [1579, 234.1], [1929, 257.5], [2356, 275.1], [2878, 304.2], [3515, 358.2], [4293, 391.3], [5244, 405.6], [6405, 436.3], [7823, 469.6], [9555, 502.4], [11670, 537.5], [14254, 575.7], [17410, 631.3], [21264, 692.3], [25972, 759.2], [31723, 830.5], [38746, 905], [47325, 986.2], [57802, 1075], [70600, 1185], [86231, 1312], [105323, 1452], [126862, 1596]] },
+  clown: { scale: 1, knots: [[170, 79.9], [207.64, 94.77], [253.61, 106.6], [309.76, 119.2], [378.34, 131.8], [462.11, 141.4], [564.42, 149.2], [689.38, 157.6], [842.02, 168.2], [1028.4, 181.5], [1256.1, 199.3], [1534.3, 218], [1873.9, 238.4], [2288.8, 260.8], [2795.6, 293.2], [3414.5, 332.9], [4170.5, 364.8], [5093.9, 392.7], [6221.7, 426.4], [7599.2, 461.1], [9281.7, 496], [11337, 533.6], [13847, 575.5], [16912, 626.9], [20657, 688.9], [25230, 758.4], [30816, 834.4], [37639, 918], [45972, 1011], [56151, 1115], [68583, 1232], [83767, 1362], [102310, 1502], [124970, 1657], [152630, 1828], [186430, 2013], [203690, 2072]] },
 };
 const KNOT_LOGS = new Map<[number, number][], [number, number][]>();
 /** A table of [plain, scaled] knots read at a plain total: a straight line of the logarithms between knots. */
@@ -434,6 +465,7 @@ export const REAL_POWER: Record<ClassId, { scale: number; knots: [number, number
   knight: { scale: 1, knots: [[15, 7.5], [27.332, 24.34], [33.383, 26.46], [40.774, 28.76], [49.802, 31.26], [60.828, 33.97], [74.295, 36.89], [90.745, 39.51], [110.84, 42.32], [135.38, 45.33], [165.35, 46.71], [201.96, 48.13], [246.67, 49.6], [301.28, 51.11], [367.99, 56.48], [449.46, 65.27], [548.97, 73.42], [670.52, 76.28], [818.97, 79.13], [1000.3, 81.54], [1221.8, 84.02], [1492.3, 90.57], [1822.7, 103.7], [2226.2, 119.6], [2719.1, 132.3], [3321.1, 137.1], [4056.4, 142.6], [4954.5, 150.5], [6051.4, 160.1], [7391.2, 172.4], [8171, 179], [9027.7, 201.6], [11026, 251.5], [13594, 317.1], [16449, 329.5], [20091, 342.2], [24540, 353.1], [29973, 370.9], [36609, 392.3], [44714, 421.6], [54614, 470.4], [66706, 526.4], [81475, 589.2], [99514, 653.1], [121550, 709.6], [148460, 765], [181330, 821.8], [221470, 887.1], [270510, 914.1], [330400, 941.9], [403550, 970.6], [492890, 1000], [602020, 1031], [735310, 1062], [898110, 1094], [1009300, 1114]] },
   spellwright: { scale: 1, knots: [[18, 9], [32.798, 29.83], [40.06, 32.65], [48.929, 35.73], [59.762, 39.1], [72.994, 42.8], [89.155, 46.28], [108.89, 49.37], [133, 52.66], [162.45, 56.18], [198.42, 57.89], [242.35, 59.65], [296, 61.47], [361.54, 63.34], [441.59, 65.27], [539.35, 67.26], [658.77, 69.3], [804.62, 71.41], [982.77, 75.41], [1200.4, 82.91], [1466.1, 90.78], [1790.7, 99.25], [2187.2, 108.3], [2671.4, 117.9], [3262.9, 127.2], [3985.3, 137.2], [4867.7, 147.9], [5945.4, 152.4], [7388.2, 157.5], [8869.5, 190.5], [10833, 238.9], [12047, 269.4], [13232, 273.2], [16161, 281.6], [19739, 290.1], [24110, 299], [29448, 315.7], [35968, 362.5], [43931, 414], [53657, 456.7], [65537, 483.1], [80047, 510.5], [97770, 538.8], [119420, 555.2], [145860, 572.1], [178150, 589.6], [217590, 607.5], [265770, 626], [324610, 672.9], [396480, 737.2], [484260, 806.3], [591470, 871.1], [686040, 922.5]] },
   hunter: { scale: 1, knots: [[18, 9], [32.798, 29.68], [40.06, 32.43], [48.929, 35.43], [59.762, 38.71], [72.994, 42.29], [89.155, 45.22], [108.89, 47.54], [133, 49.99], [162.45, 52.56], [198.42, 55.28], [242.35, 57.81], [296, 60.46], [361.54, 63.41], [441.59, 67.67], [539.35, 72.23], [658.77, 76.29], [804.62, 80.57], [982.77, 85.41], [1200.4, 90.55], [1466.1, 98.1], [1790.7, 105.1], [2187.2, 111.9], [2671.4, 119.1], [3262.9, 127.7], [3985.3, 139.3], [4867.7, 151.9], [5945.4, 168.5], [7425.5, 188.2], [8869.5, 219.9], [10833, 261.9], [11346, 272.8], [13232, 279.1], [16161, 287.6], [19739, 296.4], [24110, 305.4], [29448, 341.6], [35968, 450.8], [43931, 487.6], [53657, 502.5], [65537, 517.8], [80047, 533.6], [97770, 549.8], [119420, 574.4], [145860, 675.7], [178150, 708.5], [217590, 730.1], [265770, 752.4], [324610, 775.3], [396480, 798.9], [484260, 823.2], [594330, 848.9]] },
+  clown: { scale: 1, knots: [[15, 7.5], [27.332, 23.44], [33.383, 27.3], [40.774, 29.87], [49.802, 32.66], [60.828, 35.74], [74.295, 38.89], [90.745, 41.69], [110.84, 44.29], [135.38, 46.86], [165.35, 49.1], [201.96, 51.23], [246.67, 53.27], [301.28, 55.82], [367.99, 60.21], [449.46, 66.43], [548.97, 72.18], [670.52, 76.05], [818.97, 79.6], [1000.3, 83.51], [1221.8, 88.34], [1492.3, 95.58], [1822.7, 105.3], [2226.2, 116.5], [2719.1, 126.4], [3321.1, 133.8], [4056.4, 142.2], [4954.5, 152.5], [6051.4, 165.3], [7391.2, 182.5], [9027.7, 214.6], [11026, 259.5], [13468, 296.5], [16449, 310], [20091, 321.9], [24540, 333.9], [29973, 358], [36609, 407.4], [44714, 461.4], [54614, 501.6], [66706, 539.1], [81475, 577.8], [99514, 615.2], [121550, 652.2], [148460, 710.5], [181330, 776.9], [221470, 815.6], [270510, 841.8], [330400, 867.6], [403550, 894.1], [492890, 921.6], [602020, 949.8], [735310, 978.7], [898110, 1009], [1097000, 1040], [1337800, 1071]] },
 };
 /** A class's damage on the fights' scale, from its plain measure (`dmgScaleOf`): the table's reading. */
 export function realPower(plain: number, cls: ClassId): number {
@@ -464,14 +496,14 @@ export function dmgScaleOf(corePower: number, coreSpeed: number, cls: ClassId): 
  */
 export let MOON_SLOW = 0.63;
 /** Each class's own share of the slowing (fitted to its pins: the classes' offense grows through act two at different paces). */
-export const MOON_SLOW_OF: Record<ClassId, number> = { knight: 1.04, spellwright: 0.985, hunter: 0.972 };
+export const MOON_SLOW_OF: Record<ClassId, number> = { knight: 1.04, spellwright: 0.985, hunter: 0.972, clown: 1 };
 /**
  * Each class's measure where the slowing starts: the most the bot's climbers have at the win (the pins' hunts: 428,
  * 450 and 588), and later for the Knight, whose Blood Spire and Blood Beacon were slow and whose Blood Needle quick
  * with it starting at the win. A climber that wins with more starts from its own (`moonFrom` on the climber), so no
  * hit falls as the moon rises.
  */
-export const MOON_FROM: Record<ClassId, number> = { knight: 500, spellwright: 450, hunter: 588 };
+export const MOON_FROM: Record<ClassId, number> = { knight: 500, spellwright: 450, hunter: 588, clown: 490 };
 /** What crits add to a climber's damage on average: 1 with none, 2.6 at the cap with a crit of 3.1 times. */
 export function critWorth(crit: number, critOver = 0): number {
   return 1 + (Math.min(MAX_CRIT, Math.max(0, crit)) / 100) * (CRIT_MULT + critOver - 1);
@@ -559,9 +591,11 @@ export const CLASS_DIALS: Record<string, ScalarDial> = {
   'MOON_SLOW_OF.knight': { family: 'stats', get: () => MOON_SLOW_OF.knight, set: (v) => (MOON_SLOW_OF.knight = v) },
   'MOON_SLOW_OF.spellwright': { family: 'stats', get: () => MOON_SLOW_OF.spellwright, set: (v) => (MOON_SLOW_OF.spellwright = v) },
   'MOON_SLOW_OF.hunter': { family: 'stats', get: () => MOON_SLOW_OF.hunter, set: (v) => (MOON_SLOW_OF.hunter = v) },
+  'MOON_SLOW_OF.clown': { family: 'stats', get: () => MOON_SLOW_OF.clown, set: (v) => (MOON_SLOW_OF.clown = v) },
   'MOON_FROM.knight': { family: 'stats', get: () => MOON_FROM.knight, set: (v) => (MOON_FROM.knight = v) },
   'MOON_FROM.spellwright': { family: 'stats', get: () => MOON_FROM.spellwright, set: (v) => (MOON_FROM.spellwright = v) },
   'MOON_FROM.hunter': { family: 'stats', get: () => MOON_FROM.hunter, set: (v) => (MOON_FROM.hunter = v) },
+  'MOON_FROM.clown': { family: 'stats', get: () => MOON_FROM.clown, set: (v) => (MOON_FROM.clown = v) },
   REAL_ARMOR: { family: 'stats', get: () => REAL_ARMOR, set: (v) => (REAL_ARMOR = v) },
   ARMOR_CURVE: { family: 'stats', get: () => ARMOR_CURVE, set: (v) => (ARMOR_CURVE = v) },
   ARMOR_DIV: { family: 'stats', get: () => ARMOR_DIV, set: (v) => (ARMOR_DIV = v) },

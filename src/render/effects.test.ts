@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { chestFx, chestGold, floatFx, foeFx, foeStatusFx, moveFx } from './effects';
+import { chestFx, chestGold, cushionProp, fallFx, floatFx, foeFx, foeStatusFx, moveFx, wideFx, wipeFx } from './effects';
 import type { FxNode } from './fx';
 import { lifeOf } from './fx';
 import { HERO_RIGS } from './hero';
 import { ART, FOE_PARTS } from '../ui/sprites';
-import { CLASS_IDS, ENEMIES, T_LOOT, TOWERS, classMoves } from '../game/data';
+import { CLASS_IDS, ENEMIES, T_DEAD, T_LOOT, TOWERS, classMoves } from '../game/data';
 import { FOE_RIGS } from './foes';
 
 /** Every class's moves that show an effect: all but the second attack form and the raising of the shield. */
@@ -77,6 +77,35 @@ describe('canvas effects', () => {
     expect(foeStatusFx({ ...none, slowed: true }, 'slime', 144, true)).toHaveLength(0);
   });
 
+  it('let custard run off a creamed face, and hold a slipped one\'s stars over it where it lies, no higher than when it stands', () => {
+    const none = { stunned: false, frozen: false, slowed: false, burning: false, wounded: false };
+    for (const type of Object.keys(FOE_RIGS)) {
+      for (const w of [192, 240, 360]) {
+        const [stands] = foeStatusFx({ ...none, stunned: true }, type, w, false);
+        const [lies] = foeStatusFx({ ...none, stunned: true, slipped: true }, type, w, false);
+        expect(sprites(lies), type).toEqual(sprites(stands));
+        expect(lies.box![1], `${type} ${w}`).toBeGreaterThanOrEqual(stands.box![1]);
+        expect(lies.box![1], `${type} ${w}`).toBeLessThan(w * 1.5);
+      }
+    }
+    expect(foeStatusFx({ ...none, creamed: true }, 'slime', 192, false).length).toBeGreaterThan(0);
+    // with motion reduced nothing runs: the custard on its face is part of the figure
+    expect(foeStatusFx({ ...none, creamed: true }, 'slime', 192, true)).toHaveLength(0);
+  });
+
+  it('draw what the clown leaves about, from art that exists: his cushion, a blow gone wide, custard shaken off, his own peel', () => {
+    const passing = [wideFx(), wipeFx({ ey: 222, face: [0, -40] }), fallFx('clown')!];
+    for (const node of [cushionProp(false), cushionProp(true), ...passing]) for (const s of sprites(node)) expect(ART[s], s).toBeDefined();
+    expect(sprites(cushionProp(true))).toEqual(['cushionFx']);
+    for (const node of passing) {
+      expect(lifeOf(node)).toBeGreaterThan(0.1);
+      // his fall is the longest of them, and is over before he is carried off
+      expect(lifeOf(node)).toBeLessThanOrEqual(T_DEAD);
+    }
+    // nobody else slips on a peel as they fall
+    for (const c of CLASS_IDS) if (c !== 'clown') expect(fallFx(c), c).toBeNull();
+  });
+
   it('float numbers up and away', () => {
     const n = floatFx('crit', '64!', 300, 200);
     expect(n.paint && 'text' in n.paint && n.paint.text).toBe('64!');
@@ -114,6 +143,11 @@ describe('climber rigs', () => {
   it('draw parts that exist, with a clip for every move the class makes', () => {
     for (const [cls, rig] of Object.entries(HERO_RIGS)) {
       for (const p of rig.parts) expect(ART[p.art], p.art).toBeDefined();
+      // what it holds for a moment (a pie), during a move it has
+      for (const p of rig.props ?? []) {
+        expect(ART[p.art], p.art).toBeDefined();
+        expect(rig.acts[p.on], `${cls} ${p.on}`).toBeDefined();
+      }
       expect(ART[cls], cls).toBeDefined();
       for (const kind of classMoves(cls as (typeof CLASS_IDS)[number])) if (kind !== 'bulwark') expect(rig.acts[kind], `${cls} ${kind}`).toBeDefined();
     }

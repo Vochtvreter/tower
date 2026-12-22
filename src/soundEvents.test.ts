@@ -58,6 +58,38 @@ describe('sounds of a climb', () => {
     expect(heard).not.toContain('swing');
   });
 
+  it('give the clown a squeak for every bonk, and a sound for each gag', () => {
+    const g = atGate('clown');
+    const c = hero(g);
+    // sturdy, with little power: he is struck often enough to fall over
+    c.level = 10;
+    c.points = { health: 30, armor: 10, power: 0, speed: 0, wisdom: 0, luck: 0 };
+    beginClimb(g);
+    const heard = listen(g, (x) => x.run!.phase === 'fight' && x.run!.cds.bow === 0);
+    // hurt once his bow is ready, so that he has a reason to take it
+    g.run!.hp = heroStats(c).maxHp * 0.4;
+    heard.push(...listen(g, (x) => x.run!.phase === 'gate' || x.run!.floor >= 7));
+    for (const name of ['bonk', 'custard', 'peel', 'pratfall', 'bow', 'cannon', 'kill'] as const) expect(heard, name).toContain(name);
+    expect(heard).not.toContain('swing');
+    expect(heard).not.toContain('cast');
+  });
+
+  it('let the clown car honk where the knight rallies, and never both at once', () => {
+    for (const [cls, name, not] of [['knight', 'laststand', 'clowncar'], ['clown', 'clowncar', 'laststand']] as const) {
+      const g = atGate(cls);
+      beginClimb(g);
+      listen(g, (x) => x.run?.phase === 'fight');
+      const run = g.run!;
+      const snap = soundSnap(g);
+      // as the simulation leaves it in the moment he is saved
+      run.lastStand = true;
+      if (cls === 'clown') run.acts.push({ id: ++run.actSeq, kind: 'clowncar', at: run.time });
+      const heard = soundsSince(snap, g);
+      expect(heard, cls).toContain(name);
+      expect(heard, cls).not.toContain(not);
+    }
+  });
+
   it('do not replay when the climber is carried back to the gate', () => {
     const g = atGate('knight');
     beginClimb(g);

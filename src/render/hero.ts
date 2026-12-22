@@ -40,12 +40,14 @@ export type Move = '' | 'walk-out' | 'climb-up' | 'arrive-a' | 'arrive-b' | 'fal
 export interface HeroPart {
   art: string;
   pivot: Pivot;
-  /** A drop-shadow the part always has, unless a move sets its own. */
-  glow?: { color: string; radius: number };
+  /** A drop-shadow the part always has, unless a move sets its own; without a colour, only in a look that has a glow of its own. */
+  glow?: { color?: string; radius: number };
   stance: Partial<Record<Stance | 'bulwark', Slot>>;
   /** While fallen (instead of any stance). */
   fallen?: Clip;
   acts?: Partial<Record<string, Clip>>;
+  /** Its own part in the flinch, on top of the whole body's: the clown's head goes round on his neck. */
+  hurt?: Clip;
   /**
    * The arm's motion during a move, about the shoulder (each clip carries that pivot). It is applied
    * before the part's own move, so a held sword is carried on the arm's arc and turns in the hand on top.
@@ -53,17 +55,40 @@ export interface HeroPart {
   swing?: Partial<Record<string, Clip>>;
   /** Drawn in front of the others during these moves, or while guarding (`z-index: 2`). */
   front?: { acts: string[]; bulwark: boolean };
+  /** Moves (or 'fallen') the part does not follow the body or the arm through: the clown's hat hangs in the air as he drops out from under it. */
+  loose?: string[];
+}
+
+/** Something the climber has only while it makes one move: the pie in the clown's hand, the peel he slips on. */
+export interface HeroProp {
+  /** The move, named as in `acts`. */
+  on: string;
+  /** Its sprite (ART), its size as a share of the climber's box, and where its middle is before anything moves it. */
+  art: string;
+  size: number;
+  at: Pivot;
+  /** Its own motion about `at`; it shows only while the clip does. */
+  clip: Clip;
+  /** Carried on the arm, as a part's `swing`. */
+  swing?: Clip;
+  /** Drawn behind the climber instead of in front. */
+  behind?: boolean;
+  /** Stays where it is while the body moves (see HeroPart.loose). */
+  loose?: boolean;
 }
 
 export interface HeroRig {
   parts: HeroPart[];
+  /** What it holds or trips over during one move. */
+  props?: HeroProp[];
   /** Pivot of the whole-body layers (.hs-all, .hs-idle). */
   pivot: Pivot;
   stance: Partial<Record<Stance | 'ironwill', Clip>>;
   acts: Partial<Record<string, Clip>>;
   hurt: Clip;
   hurtBits?: Bits;
-  /** Little squares while walking (the spellwright's trail) and while Iron Will holds. */
+  /** Little squares while standing about (the toot of the clown's horn), while walking (the spellwright's trail) and while Iron Will holds. */
+  idleBits?: Bits;
   movingBits?: Bits;
   ironwillBits?: Bits;
   /** The walk and climb run for the phase's duration: their clips are 1s long and stretched to fit. */
@@ -631,8 +656,355 @@ const hunter: HeroRig = {
   },
 };
 
+/* ================================================================== */
+/* Clown: rubbery, bouncy, and never quite in control of his props      */
+/* ================================================================== */
+/** In his box: his front shoulder, the hand on the mallet's handle, the hand that holds the horn, the middle of the hat's brim, his neck, and his own middle, which he tumbles about. */
+const CLOWN_SHOULDER: Pivot = [0.625, 0.53];
+const CLOWN_HAND: Pivot = [0.83, 0.67];
+const CLOWN_HORN: Pivot = [0.14, 0.45];
+const CLOWN_BRIM: Pivot = [0.484, 0.14];
+const CLOWN_NECK: Pivot = [0.484, 0.48];
+const CLOWN_MIDDLE: Pivot = [0.5, 0.56];
+const clownArm = (dur: number, keys: [number, Key][]) => move(dur, 'ease-out', keys, undefined, CLOWN_SHOULDER);
+/** Leaning by `rot` degrees on shoes this long lifts him on to their tips (or their heels, leaning back): the key with that lift in it. */
+const lean = (rot: number, k: Key = {}): Key => ({ ...k, rot, y: (k.y ?? 0) - 0.3 * (k.sx ?? 1) * Math.sin((Math.abs(rot) * Math.PI) / 180) });
+/** His front arm, swung from the shoulder; the mallet, or whatever he holds instead, rides on it. Negative raises it. */
+const CLOWN_SWING: Partial<Record<string, Clip>> = {
+  // a big overhead bonk
+  attack: clownArm(0.42, [[0, { rot: 0, ease: COIL }], [0.22, { rot: -96, ease: SNAP }], [0.36, { rot: -14 }], [0.5, { rot: -26, ease: SETTLE }], [0.84, { rot: 3 }], [1, { rot: 0 }]]),
+  // a golf swing, low to high
+  'attack-b': clownArm(0.42, [[0, { rot: 10, ease: COIL }], [0.22, { rot: 44, ease: SNAP }], [0.36, { rot: -18 }], [0.5, { rot: -52, ease: SETTLE }], [0.84, { rot: 4 }], [1, { rot: 0 }]]),
+  // the pie is pulled out from behind him and held up by his ear, then flung: it leaves the hand at 0.2s
+  custard: clownArm(0.55, [[0, { rot: 60, ease: COIL }], [0.26, { rot: -88, ease: SNAP }], [0.38, { rot: -12 }], [0.52, { rot: 28 }], [0.7, { rot: 20, ease: SETTLE }], [1, { rot: 0 }]]),
+  // underarm, as at skittles
+  peel: clownArm(0.5, [[0, { rot: 10, ease: COIL }], [0.18, { rot: 86, ease: SNAP }], [0.32, { rot: -8 }], [0.46, { rot: -66 }], [0.64, { rot: -58, ease: SETTLE }], [1, { rot: 0 }]]),
+  // the mallet let hang while the flower does the work
+  seltzer: clownArm(0.7, [[0, { rot: 0, ease: COIL }], [0.16, { rot: 34 }], [0.7, { rot: 30, ease: SETTLE }], [1, { rot: 0 }]]),
+  // up to the brim of his hat, and swept over and out with it
+  bow: clownArm(0.9, [[0, { rot: 0 }], [0.16, { rot: -108, ease: 'ease-in-out' }], [0.37, { rot: -34 }], [0.6, { rot: -28, ease: 'ease-in-out' }], [0.8, { rot: -108 }], [0.88, { rot: -108 }], [1, { rot: 0 }]]),
+  // thrown up as he goes over, and flung wide as he lands it
+  pratfall: clownArm(0.62, [[0, { rot: 0 }], [0.12, { rot: -70 }], [0.3, { rot: -140 }], [0.5, { rot: -110 }], [0.68, { rot: -44 }], [0.88, { rot: -48, ease: SETTLE }], [1, { rot: 0 }]]),
+  cannon: clownArm(0.9, [[0, { rot: 0 }], [0.06, { rot: -40 }], [0.13, { rot: -110 }], [0.3, { rot: -120 }], [0.42, { rot: -40 }], [0.56, { rot: 0 }], [1, { rot: 0 }]]),
+  cushion: clownArm(0.55, [[0, { rot: 0 }], [0.26, { rot: 8 }], [0.46, { rot: -20 }], [0.64, { rot: -16 }], [0.82, { rot: 10, ease: SETTLE }], [1, { rot: 0 }]]),
+  clowncar: clownArm(0.9, [[0, { rot: 0 }], [0.4, { rot: -110 }], [0.58, { rot: -36 }], [0.66, { rot: -62 }], [0.74, { rot: -36 }], [0.84, { rot: -54, ease: SETTLE }], [1, { rot: 0 }]]),
+};
+/**
+ * The mallet's head is rubber: squashed flat on the hit (turned to `rot` in the hand, from `cock`), and wobbling back.
+ * `grip` is how much shorter than usual he holds it, so that a low swing clears the floor.
+ */
+const SQUEAK = (cock: number, rot: number, after: number, grip = 0) =>
+  move(
+    0.42,
+    'ease-out',
+    [
+      [0, { rot: 0, ease: COIL }],
+      [0.22, { rot: cock, y: grip, ease: SNAP }],
+      [0.345, { rot, y: grip }],
+      [0.36, { rot, y: grip, sx: 0.5, sy: 1.12, b: 1.5 }],
+      [0.46, { rot: rot + (after - rot) * 0.4, y: grip, sx: 1.28, sy: 0.94 }],
+      [0.56, { rot: after, y: grip, sx: 0.88, sy: 1.04, ease: SETTLE }],
+      [0.86, { rot: -4, s: 1 }],
+      [1, { rot: 0, s: 1 }],
+    ],
+    undefined,
+    [CLOWN_HAND[0], CLOWN_HAND[1] - grip],
+  );
+/** The hat hops off his head at `at` and drops back on, a beat behind him. */
+const HAT_HOP = (dur: number, lift: number, at: number, tilt = -14) =>
+  move(dur, 'ease-out', [[0, { y: 0 }], [at * 0.8, { y: 0.015 }], [at + 0.1, { y: -lift, rot: tilt, ease: 'ease-in' }], [Math.min(0.94, at + 0.34), { y: 0.012, rot: -tilt * 0.3, sx: 1.08, sy: 0.88 }], [1, { y: 0, rot: 0 }]]);
+/** The mallet is out of his hand until `back`, while something else is in it. */
+const PUT_AWAY = (dur: number, back = 0.8) => move(dur, 'steps', [[0, { o: 0 }], [back, { o: 1 }], [1, { o: 1 }]]);
+const clown: HeroRig = {
+  parts: [
+    { art: 'clownBody', pivot: [0.5, 0.5], stance: {} },
+    {
+      art: 'clownHead',
+      pivot: CLOWN_NECK,
+      stance: {
+        // a big head on a thin neck: it goes over a little after the rest of him
+        idle: loop(1.6, [[0, { rot: 2 }], [0.5, { rot: -2 }], [1, { rot: 2 }]], { delay: -0.55 }),
+        moving: loop(0.5, [[0, { rot: 4 }], [0.5, { rot: -4 }], [1, { rot: 4 }]], { scaled: true, delay: -0.06 }),
+        cheer: loop(0.6, [[0, { sx: 1.05, sy: 0.93 }], [0.4, { rot: 4 }], [0.6, { rot: -4 }], [1, { sx: 1.05, sy: 0.93 }]]),
+      },
+      // flat on his back he lifts it for a look at his feet, and thinks better of it
+      fallen: clip(1.5, 'ease-in-out', [[0, { rot: 0 }], [0.29, { rot: -14 }], [0.36, { rot: 0 }], [0.46, { rot: 0 }], [0.56, { rot: 34 }], [0.76, { rot: 30, ease: 'ease-in' }], [0.84, { rot: -8 }], [0.9, { rot: 3 }], [1, { rot: 0 }]], { hold: true, scaled: false }),
+      // once round, like a saloon door, and rattling after (in steps, never edge on: an outline is drawn for each width)
+      hurt: move(0.48, 'steps', [[0, { sx: 1 }], [0.06, { sx: 0.5 }], [0.15, { sx: -0.5 }], [0.24, { sx: -1 }], [0.36, { sx: -0.5 }], [0.45, { sx: 0.5 }], [0.54, { sx: 1, ease: 'ease-out' }], [0.68, { sx: 1, rot: 7 }], [0.84, { sx: 1, rot: -3 }], [1, { sx: 1, rot: 0 }]]),
+    },
+    {
+      art: 'clownHat',
+      pivot: CLOWN_BRIM,
+      stance: {
+        // a beat behind his rocking, as if on a spring
+        idle: loop(1.6, [[0, { y: 0, rot: -4 }], [0.25, { y: 0.012, rot: 0 }], [0.5, { y: -0.03, rot: 5 }], [0.75, { y: 0.012, rot: 0 }], [1, { y: 0, rot: -4 }]], { delay: -0.3 }),
+        moving: loop(0.5, [[0, { y: 0, rot: -8 }], [0.25, { y: -0.05, rot: 4 }], [0.5, { y: 0, rot: 8 }], [0.75, { y: -0.05, rot: -4 }], [1, { y: 0, rot: -8 }]], { scaled: true, delay: -0.06 }),
+        cheer: loop(0.6, [[0, { y: 0.01, sx: 1.06, sy: 0.92 }], [0.45, { y: -0.03 }], [0.7, { y: -0.12, rot: 10 }], [1, { y: 0.01, sx: 1.06, sy: 0.92 }]]),
+      },
+      // off his head, and away on its brim
+      fallen: clip(1.5, 'ease-out', [[0, { x: 0 }], [0.08, { x: -0.02, y: -0.14, rot: -20 }], [0.2, { x: -0.2, y: -0.2, rot: -130, ease: 'ease-in' }], [0.4, { x: -0.42, y: 0.8, rot: -300 }], [0.47, { x: -0.5, y: 0.7, rot: -340, ease: 'ease-in' }], [0.54, { x: -0.58, y: 0.8, rot: -390, ease: [0.2, 0.6, 0.3, 1] }], [0.8, { x: -0.98, y: 0.8, rot: -735 }], [0.86, { x: -0.97, y: 0.82, rot: -712 }], [1, { x: -0.97, y: 0.83, rot: -720 }]], { hold: true, scaled: false, pivot: [0.5, 0.09] }),
+      acts: {
+        attack: HAT_HOP(0.42, 0.08, 0.36),
+        'attack-b': HAT_HOP(0.42, 0.08, 0.36, 16),
+        custard: HAT_HOP(0.55, 0.1, 0.4, 14),
+        peel: HAT_HOP(0.5, 0.06, 0.34, 18),
+        // doffed: by its brim, over in an arc and held out upside down, in case anybody throws something; and back on.
+        // (its way is worked out from the glove's: he bends under it, and a hat bent with him was past knowing)
+        bow: move(0.9, 'linear', [
+          [0, { x: 0, y: 0, ease: 'ease-in-out' }],
+          [0.16, { x: -0.093, y: -0.028, rot: -6 }],
+          [0.2, { x: 0.02, y: -0.04, rot: 12 }],
+          [0.24, { x: 0.26, y: 0.02, rot: 49 }],
+          [0.28, { x: 0.62, y: 0.177, rot: 107 }],
+          [0.32, { x: 0.803, y: 0.411, rot: 155, ease: 'ease-out' }],
+          [0.37, { x: 0.833, y: 0.534, rot: 180 }],
+          [0.51, { x: 0.812, y: 0.545, rot: 182, s: 1 }],
+          // (a rose lands in it: `MOVES.bow`)
+          [0.54, { x: 0.808, y: 0.585, rot: 186, sx: 1.06, sy: 0.94, ease: 'ease-out' }],
+          [0.6, { x: 0.801, y: 0.549, rot: 184, s: 1 }],
+          [0.65, { x: 0.782, y: 0.414, rot: 160 }],
+          [0.69, { x: 0.593, y: 0.163, rot: 106 }],
+          [0.73, { x: 0.22, y: 0, rot: 44 }],
+          [0.77, { x: 0, y: -0.06, rot: 8, ease: 'ease-in' }],
+          [0.84, { x: -0.04, y: -0.005, rot: -2, sx: 1.08, sy: 0.86, ease: 'ease-out' }],
+          [1, { x: 0, y: 0, rot: 0, s: 1 }],
+        ]),
+        // it hangs in the air where his head was, thinks better of it, and is met coming down
+        pratfall: move(0.62, 'ease-out', [[0, { y: 0 }], [0.14, { y: -0.06, rot: -8 }], [0.34, { y: -0.08, rot: 8, ease: 'ease-in' }], [0.6, { y: 0.1, rot: 0 }], [0.68, { y: 0.13, sx: 1.1, sy: 0.84 }], [0.8, { y: -0.05, rot: 6 }], [0.92, { y: 0.01, sx: 1.05, sy: 0.92 }], [1, { y: 0 }]]),
+        // it waits for him to come back to it
+        cannon: move(0.9, 'ease-out', [[0, { y: 0 }], [0.07, { y: 0.24 }], [0.13, { y: 0.24 }], [0.2, { y: -0.06, rot: -200 }], [0.34, { y: -0.08, rot: -330, ease: 'ease-in' }], [0.5, { y: 0.08, rot: -360 }], [0.6, { y: -0.03, rot: -366 }], [0.7, { y: 0.005, rot: -360 }], [1, { y: 0, rot: -360 }]]),
+        clowncar: move(0.9, 'ease-out', [[0, { y: 0 }], [0.1, { y: -0.08, rot: 12, ease: 'ease-in' }], [0.34, { y: 0.1, rot: -6 }], [0.46, { y: -0.14, rot: 10 }], [0.62, { y: 0.1, sx: 1.1, sy: 0.86 }], [0.78, { y: -0.04 }], [0.9, { y: 0.01 }], [1, { y: 0 }]]),
+      },
+      // off for as long as his head is going round, and back down on it
+      hurt: move(0.48, 'ease-out', [[0, { y: 0 }], [0.24, { y: -0.07, rot: -10, ease: 'ease-in' }], [0.54, { y: 0.012, rot: 3, sx: 1.08, sy: 0.86 }], [0.7, { y: -0.02, rot: 0 }], [1, { y: 0 }]]),
+      loose: ['pratfall', 'bow', 'cannon', 'clowncar', 'fallen'],
+    },
+    {
+      art: 'clownHorn',
+      pivot: CLOWN_HORN,
+      glow: { radius: 4 },
+      stance: {
+        // held up, and now and then given a squeeze
+        idle: loop(4.8, [[0, { rot: -3 }], [0.16, { rot: 3 }], [0.33, { rot: -3 }], [0.5, { rot: 3 }], [0.6, { rot: -3 }], [0.64, { rot: -10, sx: 1.16, sy: 0.84 }], [0.68, { rot: -4, sx: 0.94, sy: 1.08 }], [0.72, { rot: -10, sx: 1.16, sy: 0.84 }], [0.77, { rot: -3, s: 1 }], [1, { rot: -3 }]]),
+        moving: loop(0.5, [[0, { rot: -6 }], [0.5, { rot: 6 }], [1, { rot: -6 }]], { scaled: true, delay: -0.1 }),
+        cheer: loop(0.3, [[0, { rot: -14, s: 1 }], [0.5, { rot: 6, sx: 1.18, sy: 0.84 }], [1, { rot: -14, s: 1 }]]),
+      },
+      // under him: it has the last word
+      fallen: clip(1.5, 'ease-out', [[0, { x: 0 }], [0.28, { x: 0.02, rot: 8 }], [0.32, { x: 0.1, sx: 0.5, sy: 1.2 }], [0.4, { x: 0.08, s: 1.04 }], [0.86, { x: 0.08, s: 1 }], [0.9, { x: 0.1, sx: 0.6, sy: 1.1 }], [1, { x: 0.09, sx: 0.84 }]], { hold: true, scaled: false }),
+      acts: {
+        // he lands on it
+        pratfall: move(0.62, 'ease-out', [[0, { x: 0 }], [0.2, { x: 0.06, rot: 10 }], [0.27, { x: 0.14, sx: 0.5, sy: 1.2 }], [0.36, { x: 0.1, s: 1.05 }], [0.6, { x: 0, s: 1 }], [0.72, { rot: -20, sx: 1.16, sy: 0.84 }], [0.86, { rot: -12, s: 1 }], [1, { rot: 0 }]]),
+        // pumped: it is the flower's bulb as well
+        seltzer: move(0.7, 'ease-out', [[0, { s: 1 }], [0.14, { sx: 1.2, sy: 0.78 }], [0.24, { s: 1 }], [0.32, { sx: 1.2, sy: 0.78 }], [0.42, { s: 1 }], [0.5, { sx: 1.2, sy: 0.78 }], [0.62, { s: 1 }], [1, { s: 1 }]]),
+      },
+    },
+    // the front arm swings from the shoulder, and the mallet rides on it
+    { art: 'clownArm', pivot: CLOWN_SHOULDER, stance: {}, swing: CLOWN_SWING },
+    {
+      art: 'clownMallet',
+      pivot: CLOWN_HAND,
+      glow: { radius: 4 },
+      stance: {
+        idle: loop(1.6, [[0, { rot: -4 }], [0.5, { rot: 5 }], [1, { rot: -4 }]], { delay: -0.6 }),
+        // carried like a drum major's staff, up on every step
+        moving: loop(0.5, [[0, { rot: 16, y: 0.02 }], [0.25, { rot: 9, y: -0.06 }], [0.5, { rot: 16, y: 0.02 }], [0.75, { rot: 9, y: -0.06 }], [1, { rot: 16, y: 0.02 }]], { scaled: true }),
+        cheer: loop(0.6, [[0, { y: -0.06, rot: -16 }], [0.5, { y: -0.16, rot: 20 }], [1, { y: -0.06, rot: -16 }]]),
+      },
+      // it comes down on its head, stands there thinking about it, and goes over on to his feet
+      fallen: clip(
+        1.5,
+        'linear',
+        [
+          [0, { x: 0 }],
+          [0.08, { x: 0.1, y: -0.12, rot: 50 }],
+          [0.18, { x: 0.22, y: -0.14, rot: 110, ease: 'ease-in' }],
+          [0.34, { x: 0.34, y: 0.77, rot: 180, ease: 'steps' }],
+          [0.35, { x: 0.34, y: 0.8, rot: 180, sx: 1.3, sy: 0.72, ease: 'ease-out' }],
+          [0.4, { x: 0.34, y: 0.75, rot: 180, sx: 0.9, sy: 1.12 }],
+          [0.45, { x: 0.34, y: 0.77, rot: 176, s: 1, ease: 'ease-in-out' }],
+          [0.55, { x: 0.34, y: 0.77, rot: 187, ease: 'ease-in-out' }],
+          [0.67, { x: 0.34, y: 0.77, rot: 172, ease: [0.5, 0, 0.9, 0.5] }],
+          [0.84, { x: 0.32, y: 0.78, rot: 116, sx: 1.12, sy: 0.92 }],
+          [0.9, { x: 0.32, y: 0.78, rot: 121, s: 1 }],
+          [1, { x: 0.32, y: 0.78, rot: 113 }],
+        ],
+        { hold: true, scaled: false, pivot: [0.875, 0.11] },
+      ),
+      acts: {
+        attack: SQUEAK(30, 82, 66, 0.12),
+        'attack-b': SQUEAK(186, 122, 56, 0.28),
+        custard: PUT_AWAY(0.55),
+        peel: PUT_AWAY(0.5),
+        bow: PUT_AWAY(0.9, 0.92),
+        cannon: PUT_AWAY(0.9, 0.5),
+        clowncar: PUT_AWAY(0.9, 0.86),
+        seltzer: move(0.7, 'ease-out', [[0, { rot: 0, ease: COIL }], [0.16, { rot: 44 }], [0.7, { rot: 40, ease: SETTLE }], [1, { rot: 0 }]]),
+        // it goes up as he goes down, end over end, and he is there to catch it
+        pratfall: move(0.62, 'linear', [[0, { x: 0 }], [0.12, { x: 0.1, y: -0.08, rot: 80 }], [0.3, { x: 0.14, y: -0.12, rot: 200 }], [0.48, { x: 0.1, y: -0.1, rot: 310 }], [0.62, { x: 0.06, y: -0.12, rot: 356, ease: 'ease-out' }], [0.88, { x: 0.05, y: -0.15, rot: 352, ease: SETTLE }], [1, { x: 0, y: 0, rot: 360 }]], undefined, [0.84, 0.4]),
+        cushion: move(0.55, 'ease-out', [[0, { rot: 0 }], [0.26, { rot: 26 }], [0.46, { rot: 80 }], [0.64, { rot: 60 }], [0.86, { rot: -6, ease: SETTLE }], [1, { rot: 0 }]]),
+      },
+      swing: CLOWN_SWING,
+      loose: ['pratfall', 'fallen'],
+    },
+  ],
+  props: [
+    // the pie: out from behind him for the wind-up, and gone as he lets fly
+    { on: 'custard', art: 'pie', size: 0.375, at: CLOWN_HAND, swing: CLOWN_SWING.custard, clip: clip(0.19, 'linear', [[0, { y: -0.1, s: 0.8, rot: -60 }], [0.3, { x: 0.06, y: -0.1, s: 1, rot: 10 }], [0.75, { x: 0.13, y: 0.06, rot: 112 }], [1, { x: 0.12, y: 0, rot: 80 }]]) },
+    { on: 'peel', art: 'peelFx', size: 0.375, at: CLOWN_HAND, swing: CLOWN_SWING.peel, clip: clip(0.16, 'linear', [[0, { s: 0.6 }], [0.3, { s: 1, y: 0.05 }], [1, { y: 0.05 }]]) },
+  ],
+  pivot: [0.5, 1],
+  stance: {
+    // rocking on his heels, never still
+    idle: loop(1.6, [[0, { s: 1, rot: 0 }], [0.25, { sx: 1.04, sy: 0.95, rot: -3 }], [0.5, { y: -0.015, sx: 0.97, sy: 1.045, rot: 0 }], [0.75, { sx: 1.04, sy: 0.95, rot: 3 }], [1, { s: 1, rot: 0 }]]),
+    // a waddle on enormous shoes, a hop on every step
+    moving: loop(
+      0.5,
+      [[0, lean(-9, { sx: 1.05, sy: 0.94 })], [0.25, { y: -0.08, rot: 0, sx: 0.96, sy: 1.05 }], [0.5, lean(9, { sx: 1.05, sy: 0.94 })], [0.75, { y: -0.08, rot: 0, sx: 0.96, sy: 1.05 }], [1, lean(-9, { sx: 1.05, sy: 0.94 })]],
+      { scaled: true, ease: 'ease-out' },
+    ),
+    // jumping for joy
+    cheer: loop(0.6, [[0, { y: 0, sx: 1.12, sy: 0.86 }], [0.4, { y: -0.14, sx: 0.94, sy: 1.07, rot: -7 }], [0.6, { y: -0.14, sx: 0.94, sy: 1.07, rot: 7 }], [1, { y: 0, sx: 1.12, sy: 0.86 }]]),
+  },
+  acts: {
+    // up on his toes with the mallet, and down on the hit. Impact at 0.15s.
+    attack: move(0.42, 'ease-out', [
+      [0, { x: 0, ease: COIL }],
+      [0.22, { x: 0.1, y: -0.07, rot: -8, sx: 0.96, sy: 1.05, ease: SNAP }],
+      [0.36, lean(10, { x: 0.5, sx: 1.16, sy: 0.84 })],
+      [0.5, lean(6, { x: 0.48, sx: 0.95, sy: 1.06, ease: SETTLE })],
+      [0.84, { x: -0.02, rot: -2, sx: 1.03, sy: 0.97 }],
+      [1, { x: 0 }],
+    ]),
+    // bent over it, and up on the follow-through
+    'attack-b': move(0.42, 'ease-out', [
+      [0, { x: 0, ease: COIL }],
+      [0.22, lean(9, { x: 0.06, sx: 1.08, sy: 0.88, ease: SNAP })],
+      [0.36, { x: 0.46, y: -0.03, rot: -4, sx: 0.98, sy: 1.02 }],
+      [0.5, { x: 0.46, y: -0.08, rot: -11, sx: 0.95, sy: 1.06, ease: SETTLE }],
+      [0.84, { x: -0.02, rot: 2, sx: 1.05, sy: 0.95 }],
+      [1, { x: 0 }],
+    ]),
+    // right back on his heels, then nearly off his feet after it. Release at 0.2s.
+    custard: move(0.55, 'ease-out', [
+      [0, { x: 0, ease: COIL }],
+      [0.26, lean(-18, { x: -0.06, sx: 0.96, sy: 1.05, ease: SNAP })],
+      [0.38, lean(12, { x: 0.16, sx: 1.06, sy: 0.95 })],
+      [0.52, lean(24, { x: 0.22, y: -0.03 })],
+      [0.7, lean(11, { x: 0.18, sx: 1.06, sy: 0.92, ease: SETTLE })],
+      [1, { x: 0 }],
+    ]),
+    // bent low, one long step. Release at 0.15s.
+    peel: move(0.5, 'ease-out', [[0, { s: 1, ease: COIL }], [0.18, lean(10, { x: -0.05, sx: 1.08, sy: 0.86, ease: SNAP })], [0.32, lean(20, { x: 0.14, sx: 1.12, sy: 0.8 })], [0.5, lean(9, { x: 0.16, sx: 1.04, sy: 0.94, ease: SETTLE })], [1, { s: 1, x: 0 }]]),
+    // leaning in, nose first, shaken by the squirt
+    seltzer: move(0.7, 'ease-out', [
+      [0, { x: 0, ease: COIL }],
+      [0.12, lean(-6, { x: -0.03, sy: 0.95 })],
+      [0.22, lean(14, { x: 0.1 })],
+      [0.3, lean(11, { x: 0.08 })],
+      [0.38, lean(15, { x: 0.11 })],
+      [0.46, lean(12, { x: 0.08 })],
+      [0.54, lean(15, { x: 0.11 })],
+      [0.62, lean(11, { x: 0.08 })],
+      [0.7, lean(12, { x: 0.09, ease: SETTLE })],
+      [1, { x: 0 }],
+    ]),
+    // a deep bow from planted feet, held for the applause, and up again
+    bow: move(0.9, 'ease-in-out', [[0, { rot: 0 }], [0.16, { rot: -6, sy: 1.04 }], [0.37, { rot: 12, skew: -26, sx: 1.02, sy: 0.82, y: -0.05 }], [0.6, { rot: 10, skew: -24, sx: 1.02, sy: 0.85, y: -0.04 }], [0.8, { rot: -4, sy: 1.03 }], [1, { rot: 0 }]]),
+    // his feet shoot out from under him, he lands on his back with his legs in the air, bounces, and is up: ta-da
+    pratfall: move(
+      0.62,
+      'ease-out',
+      [
+        [0, { x: 0, ease: 'linear' }],
+        [0.09, { x: 0.02, y: -0.04, rot: -44, ease: 'linear' }],
+        [0.2, { x: -0.06, y: 0.02, rot: -104, ease: 'ease-in' }],
+        [0.27, { x: -0.08, y: 0.15, rot: -116, sx: 0.84, sy: 1.08 }],
+        [0.37, { x: -0.06, y: 0.04, rot: -98 }],
+        [0.47, { x: -0.04, y: 0.14, rot: -92, sx: 0.9, sy: 1.05, ease: 'ease-in' }],
+        [0.6, { x: 0, y: -0.1, rot: -14, sx: 0.92, sy: 1.1 }],
+        [0.7, { x: 0, y: 0.07, rot: 0, sx: 1.14, sy: 0.84 }],
+        [0.82, { x: 0, y: -0.02, sx: 0.96, sy: 1.05 }],
+        [1, { x: 0, y: 0, s: 1 }],
+      ],
+      undefined,
+      CLOWN_MIDDLE,
+    ),
+    // down the barrel, out head first, splat, and home head over heels. Boom at 0.12s, impact at 0.25s.
+    cannon: move(
+      0.9,
+      'ease-out',
+      [
+        [0, { s: 1, ease: COIL }],
+        [0.07, { y: 0.2, sx: 1.12, sy: 0.55 }],
+        [0.13, { y: 0.21, sx: 1.16, sy: 0.52, ease: 'linear' }],
+        [0.15, { x: 0.3, y: -0.02, rot: 66, sx: 0.86, sy: 1.2, ease: 'linear' }],
+        [0.27, { x: 1.12, y: -0.14, rot: 98, sx: 0.84, sy: 1.22 }],
+        [0.29, { x: 1.32, y: -0.14, rot: 98, sx: 1.3, sy: 0.5 }],
+        [0.34, { x: 1.28, y: -0.14, rot: 96, sx: 1.2, sy: 0.6, ease: 'linear' }],
+        [0.42, { x: 0.7, y: -0.18, rot: -90, s: 1, ease: 'linear' }],
+        [0.5, { x: 0, y: 0.08, rot: -360, sx: 1.18, sy: 0.8 }],
+        [0.6, { rot: -369, y: -0.02, sx: 0.96, sy: 1.05 }],
+        [0.72, { rot: -352, s: 1 }],
+        [0.86, { rot: -364 }],
+        [1, { x: 0, rot: -360 }],
+      ],
+      undefined,
+      CLOWN_MIDDLE,
+    ),
+    // he knows what is coming, and still it has him off his feet. The monster lands on it at 0.16s.
+    cushion: move(0.55, 'ease-out', [[0, { s: 1 }], [0.28, lean(-5, { x: -0.03, sx: 1.08, sy: 0.88 })], [0.46, { x: -0.04, y: -0.13, sx: 0.94, sy: 1.07, rot: -10, ease: 'ease-in' }], [0.68, { x: -0.03, y: 0, sx: 1.16, sy: 0.84 }], [0.84, lean(4, { sx: 0.97, sy: 1.04 })], [1, { s: 1 }]]),
+    // gone in a puff; then up out of the car's roof, and down in front of it
+    clowncar: move(0.9, 'ease-out', [[0, { o: 1, sx: 1, sy: 1 }], [0.04, { o: 1, sx: 1.4, sy: 0.3 }], [0.05, { o: 0, s: 0.4 }], [0.36, { o: 0, x: -0.06, s: 0.4 }], [0.37, { o: 1, x: -0.06, y: -0.1, sx: 0.7, sy: 0.6 }], [0.48, { o: 1, x: -0.02, y: -0.14, sx: 0.82, sy: 1.2, rot: 10 }], [0.6, { x: 0.04, y: 0, sx: 1.2, sy: 0.8 }], [0.74, lean(-7, { sx: 0.95, sy: 1.06 })], [0.86, lean(5)], [1, { s: 1 }]]),
+  },
+  // what comes out of the horn as he squeezes it (its idle loop, twice)
+  idleBits: {
+    at: [0.09, -0.02],
+    size: [5, 5],
+    squares: [[0, 0, '#ffe9a8'], [-12, 2, '#ffd23f'], [12, 1, '#ffd23f'], [-6, -12, '#ffe9a8'], [7, -11, '#ffd23f']],
+    clip: loop(4.8, [[0, { o: 0 }], [0.625, { o: 0, x: 1, y: 5, s: 0.4 }], [0.635, { o: 1, x: 0, y: 0, s: 0.7 }], [0.665, { o: 1, x: -2, y: -8, s: 1.1 }], [0.69, { o: 0, x: -4, y: -15, s: 1.35 }], [0.705, { o: 0, x: 1, y: 5, s: 0.4 }], [0.715, { o: 1, x: 0, y: 0, s: 0.7 }], [0.75, { o: 1, x: -2, y: -9, s: 1.15 }], [0.785, { o: 0, x: -4, y: -16, s: 1.4 }], [1, { o: 0 }]], { ease: 'ease-out' }),
+  },
+  // rubber: squashed flat, then jiggling back into shape, and confetti flies
+  hurt: move(0.48, 'ease-out', [[0, { b: 2.6, x: -0.08, sx: 1.25, sy: 0.75 }], [0.2, { x: -0.05, sx: 0.84, sy: 1.18 }], [0.4, { x: -0.02, sx: 1.08, sy: 0.93 }], [0.6, { sx: 0.97, sy: 1.03, b: 1 }], [1, { s: 1, x: 0 }]]),
+  hurtBits: {
+    at: [0.5, 0.45],
+    size: 6,
+    squares: [[0, 0, '#ff6fb5'], [-20, -16, '#ffd23f'], [18, -22, '#3fe0c5'], [-26, 10, '#3f5fbf'], [22, 14, '#ff6fb5'], [4, -30, '#ffd23f']],
+    clip: clip(0.5, 'ease-out', [[0, { o: 1, s: 0.4, rot: 0 }], [1, { o: 0, s: 2.2, rot: 40, y: 20 }]], { hold: true }),
+  },
+  wrap: {
+    'walk-out': WALK_OUT,
+    'climb-up': CLIMB_UP,
+    // cartwheels in
+    'arrive-a': arrive(0.6, 'linear', [[0, { x: px(-250), y: px(-6), rot: -380, o: 0 }], [0.12, { o: 1 }], [0.62, { x: px(6), y: px(-10), rot: -12, ease: 'ease-in' }], [0.7, { x: px(12), y: 0, rot: 0, sx: 1.16, sy: 0.84, ease: 'ease-out' }], [0.84, { x: px(3), sx: 0.95, sy: 1.05 }], [1, { x: 0, o: 1 }]]),
+    // three hops in, each shorter than the last
+    'arrive-b': arrive(0.6, 'ease-out', [
+      [0, { x: px(-250), y: 0, o: 0 }],
+      [0.12, { x: px(-200), y: px(-22), rot: -6, sx: 0.95, sy: 1.05, o: 1, ease: 'ease-in' }],
+      [0.24, { x: px(-140), y: px(8), sx: 1.12, sy: 0.88 }],
+      [0.36, { x: px(-96), y: px(-20), rot: 6, sx: 0.95, sy: 1.05, ease: 'ease-in' }],
+      [0.48, { x: px(-52), y: px(8), sx: 1.12, sy: 0.88 }],
+      [0.6, { x: px(-22), y: px(-14), rot: -5, sx: 0.96, sy: 1.04, ease: 'ease-in' }],
+      [0.72, { x: 0, y: px(10), sx: 1.16, sy: 0.84 }],
+      [0.86, { x: 0, y: px(-2), sx: 0.96, sy: 1.04 }],
+      [1, { x: 0, y: 0, o: 1 }],
+    ]),
+    // slips on his own peel, down on his back with his legs in the air, one bounce; and then even they droop
+    fallen: once(1.5, 'ease-out', [
+      [0, { x: 0, b: 2.5, ease: 'linear' }],
+      [0.07, { x: px(8), y: px(-14), rot: -26, b: 1.8, ease: 'linear' }],
+      [0.17, { x: px(2), y: px(-22), rot: -76, b: 1.2, ease: 'ease-in' }],
+      [0.29, { x: px(-14), y: px(22), rot: -112, sx: 0.84, sy: 1.08, b: 1 }],
+      [0.36, { x: px(-18), y: px(4), rot: -102, ease: 'ease-in' }],
+      [0.43, { x: px(-20), y: px(20), rot: -108, sx: 0.94, sy: 1.03 }],
+      [0.82, { x: px(-20), y: px(18), rot: -106, gray: 0.6, b: 0.85, ease: 'ease-in' }],
+      [0.93, { x: px(-20), y: px(20), rot: -86, gray: 1, b: 0.6 }],
+      [1, { x: px(-20), y: px(20), rot: -89, gray: 1, b: 0.6 }],
+    ]),
+  },
+};
+
 /** Every class's climber. A new class missing here does not compile. */
-export const HERO_RIGS: Record<ClassId, HeroRig> = { knight, spellwright, hunter };
+export const HERO_RIGS: Record<ClassId, HeroRig> = { knight, spellwright, hunter, clown };
 
 /** The bulwark shield's guard, held still when the player asks for less motion. */
 const GUARD_STILL = still({ x: 0.3, y: -0.06, s: 1.3 });
@@ -676,46 +1048,75 @@ const STEEL = '#dbe4f0';
 /** The moonlight's rim on the climber, softer than a moon-touched monster's outline. */
 const MOON_RIM = 'rgba(214, 48, 70, 0.75)';
 
-function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: number, still: boolean, rootTint: Tint, edge: string | null) {
+function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: number, still: boolean, rootTint: Tint, edge: string | null, room: DOMMatrix) {
   const { rig, speed } = l;
   const size = HERO_BOX.size;
   const fallen = l.move === 'fallen';
   const tint: Tint = { ...rootTint };
   const stanceT = (now - l.stanceAt) / 1000;
+  const actT = since(l.actAt, now);
   const base = edgeBase(g);
+  // where he stands before his move, or before he falls: a loose part stays there while the body goes
+  const place = fallen ? room : g.getTransform();
+  const sway = fallen || still ? null : run(l.stance === 'idle' && l.ironwill ? rig.stance.ironwill ?? rig.stance.idle : rig.stance[l.stance] ?? rig.stance.idle, stanceT, speed);
   g.save();
-  apply(g, run(l.act ? rig.acts[l.act] : undefined, since(l.actAt, now), speed), rig.pivot, size, tint);
-  if (!fallen && !still) {
-    const s = l.stance === 'idle' && l.ironwill ? rig.stance.ironwill ?? rig.stance.idle : rig.stance[l.stance] ?? rig.stance.idle;
-    apply(g, run(s, stanceT, speed), rig.pivot, size, tint);
-  }
+  apply(g, run(l.act ? rig.acts[l.act] : undefined, actT, speed), rig.pivot, size, tint);
+  apply(g, sway, rig.pivot, size, tint);
+  // what he holds or trips over only in this move (its outline is left out: it is gone in a moment)
+  const props = (behind: boolean) => {
+    if (edge || !l.act || !rig.props) return;
+    for (const p of rig.props) {
+      const pose = p.on === l.act && !!p.behind === behind ? run(p.clip, actT, speed) : null;
+      if (!pose) continue;
+      const t: Tint = { ...(p.loose ? rootTint : tint) };
+      g.save();
+      if (p.loose) g.setTransform(place);
+      apply(g, run(p.swing, actT, speed), p.at, size, t);
+      apply(g, pose, p.at, size, t);
+      g.translate((p.at[0] - p.size / 2) * size, (p.at[1] - p.size / 2) * size);
+      drawPart(g, p.art, p.size * size, px, t, 'plain', null);
+      g.restore();
+    }
+  };
+  props(true);
   // parts in front during a move, or while guarding, draw last
   // (data-act stays on after a move ends, so the part stays in front until the next move)
   const front = (p: HeroPart) => !!p.front && ((l.act !== null && p.front.acts.includes(l.act)) || (p.front.bulwark && l.bulwark));
   const order = [...rig.parts.filter((p) => !front(p)), ...rig.parts.filter(front)];
   for (const part of order) {
     g.save();
-    const t = { ...tint };
+    let t = { ...tint };
+    const loose = !!part.loose && (fallen ? part.loose.includes('fallen') : l.act !== null && part.loose.includes(l.act));
+    if (loose) {
+      t = { ...rootTint };
+      g.setTransform(place);
+      apply(g, sway, rig.pivot, size, t);
+    }
     let pose = null;
     if (fallen) pose = run(part.fallen, since(l.moveAt, now), 1);
     else if (l.stance === 'cheer' && part.stance.cheer) pose = still ? null : run(part.stance.cheer, stanceT, speed);
     else if (l.bulwark && part.stance.bulwark) pose = run(still ? GUARD_STILL : part.stance.bulwark, stanceT, speed);
     else if (!still) pose = run(part.stance[l.stance] ?? part.stance.idle, stanceT, speed);
     apply(g, pose, part.pivot, size, t);
-    apply(g, run(l.act ? part.swing?.[l.act] : undefined, since(l.actAt, now), speed), part.pivot, size, t);
+    if (!loose) apply(g, run(l.act ? part.swing?.[l.act] : undefined, actT, speed), part.pivot, size, t);
     const actClip = l.act ? part.acts?.[l.act] : undefined;
-    const act = run(actClip, since(l.actAt, now), speed);
+    const act = run(actClip, actT, speed);
     apply(g, act, part.pivot, size, t);
+    if (part.hurt && !fallen && !still) apply(g, run(part.hurt, since(l.hurtAt, now), speed), part.pivot, size, t);
     const art = lookPart(part.art, l.looks);
     // a part's own glow shows unless its move sets one of its own
     if (part.glow && !(act && actClip!.tracks.f.length > 0) && t.glow < part.glow.radius) {
-      t.glow = part.glow.radius;
-      t.glowColor = lookGlow(art) ?? part.glow.color;
+      const color = lookGlow(art) ?? part.glow.color;
+      if (color) {
+        t.glow = part.glow.radius;
+        t.glowColor = color;
+      }
     }
     if (edge) drawEdge(g, art, size, px, t.o, edge, 1, base);
     else drawPart(g, art, size, px, t, 'plain', null);
     g.restore();
   }
+  props(false);
   g.restore();
 }
 
@@ -751,6 +1152,7 @@ export function drawHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, 
   const size = HERO_BOX.size;
   const tint: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
   g.save();
+  const room = g.getTransform().translate(HERO_BOX.x, HERO_BOX.y);
   placeHero(g, l, now, tint);
   // root: the flinch
   apply(g, run(rig.hurt, since(l.hurtAt, now), speed), [0.5, 0.5], size, tint);
@@ -759,13 +1161,18 @@ export function drawHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, 
     tint.glowColor = tint.glowColor ?? POISON;
   }
   if (l.ironwill) {
-    drawBody(g, l, now, px, still, tint, STEEL);
+    drawBody(g, l, now, px, still, tint, STEEL, room);
   } else if (l.moonlit) {
-    drawBody(g, l, now, px, still, tint, l.moonRim ?? MOON_RIM);
+    drawBody(g, l, now, px, still, tint, l.moonRim ?? MOON_RIM, room);
   }
-  drawBody(g, l, now, px, still, tint, null);
+  drawBody(g, l, now, px, still, tint, null, room);
   const hurtPose = rig.hurtBits ? run(rig.hurtBits.clip, since(l.hurtAt, now), speed) : null;
   if (rig.hurtBits && hurtPose) drawBits(g, rig.hurtBits, hurtPose, size, tint.o, 'plain');
+  // (not in the middle of a move, or down: nobody is standing where they come from)
+  if (!still && l.stance === 'idle' && l.move !== 'fallen' && rig.idleBits && !(l.act && run(rig.acts[l.act], since(l.actAt, now), speed))) {
+    const p = run(rig.idleBits.clip, (now - l.stanceAt) / 1000, speed);
+    if (p) drawBits(g, rig.idleBits, p, size, tint.o, 'plain');
+  }
   if (!still && l.stance === 'moving' && rig.movingBits) {
     const p = run(rig.movingBits.clip, (now - l.stanceAt) / 1000, speed);
     if (p) drawBits(g, rig.movingBits, p, size, tint.o, 'plain');

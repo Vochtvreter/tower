@@ -312,6 +312,11 @@ export function rankGain(c: Character, skillId: string, stats: HeroStats = heroS
     case 'ground': parts.push(step('ground', pct, 'less damage taken')); break;
     case 'volley': parts.push(step('volley', pct, 'power a bolt')); break;
     case 'beads': parts.push(step('beads', pct, 'of your health healed')); break;
+    case 'custard': parts.push(step('custard', pct, 'power')); break;
+    case 'peel': parts.push(step('peelStun', sec, 'stun')); break;
+    case 'pratfall': parts.push(step('pratfall', (x) => `one blow in ${Math.round(10 / x) / 10}`, 'misses')); break;
+    case 'bow': parts.push(step('bow', pct, 'of your health healed')); break;
+    case 'cannon': parts.push(step('cannon', pct, 'power')); break;
   }
   if (skill.cooldownRank) {
     const now = sec(skillCooldown(stats, skillId, rank));
@@ -348,6 +353,8 @@ export function packReach(skillId: string): string {
       return `In a pack, the echo also chains to the nearest one behind for ${pct(n.stormReach)} of it.`;
     case 'hallowed':
       return `In a pack, a blessed shot also hits every one behind for ${pct(n.hallowedReach)} of it.`;
+    case 'cannon':
+      return `In a pack, you also bowl over every one behind for ${pct(n.cannonReach)} of it.`;
     case 'wildfire':
       return 'In a pack, a burning enemy that falls passes its fire to the next one up.';
     default:
@@ -429,6 +436,28 @@ function skillWords(skillId: string, stats: HeroStats, heft: number, rank: numbe
       return `When below ${pct(n.beadsBelow)} health, heal ${pct(at('beads'))} of your health. Comes back after ${cd}.`;
     case 'tithe':
       return `Heal for ${Math.round(n.tithe * 1000) / 10}% of the damage you deal, ${Math.round(n.titheHoly * 1000) / 10}% against the unholy (as Hallowed Bolt counts them).`;
+    case 'custard':
+      return `Every ${cd}: a pie in the face for ${pct(at('custard'))} power. With custard in its eyes, the enemy's next blow misses you (not a long-enraged enemy's), and an enemy that mends cannot, for a while.`;
+    case 'encore':
+      return `They want more: a second pie follows ${sec(n.encoreDelay)} after the first, for ${pct(n.encore)} of it. It blinds again too.`;
+    case 'peel':
+      return `Every ${cd}: the enemy slips on a banana peel for ${pct(n.peel)} power and lies stunned for ${sec(at('peelStun'))}. While it is down it takes ${pct(n.peelDown)} more from everything. The slip does not hold an enemy still stunned or just out of a stun.`;
+    case 'seltzer':
+      return `Banana Peel comes with a squirt of seltzer: the enemy gets up soaked, slowed by ${pct(n.frostSlow)} for ${sec(n.seltzerTime)}. One the slip does not hold is soaked at once.`;
+    case 'pratfall':
+      return `One blow in ${Math.round(10 / at('pratfall')) / 10} sails over you as you trip over your own shoes (not a long-enraged enemy's). After a pratfall, your next gag that hits is a sure crit.`;
+    case 'rubber':
+      return `Heavy blows bounce off you: they land no harder than any other. Poison wears off ${n.rubberVenom === 1 ? 'twice' : `${Math.round((1 + n.rubberVenom) * 10) / 10} times`} as fast.`;
+    case 'bow':
+      return `When below ${pct(n.bowBelow)} health, take a bow: heal ${pct(at('bow'))} of your health while the enemy stops to clap, and its fury starts over (the enrage does not). Comes back after ${cd}.`;
+    case 'applause':
+      return `Every enemy that falls heals you for ${Math.round(n.applause * 1000) / 10}% of your health, an elite or a boss for ${pct(n.applauseBig)}.`;
+    case 'clowncar':
+      return `Once per floor, the blow that would fell you is the clown car's cue: you pile back out with ${pct(n.clowncar)} of your health, the poison shaken off, and the enemy stares, stunned for ${sec(n.clowncarStun)}.`;
+    case 'cannon':
+      return `Every ${cd}: fire yourself from a cannon for ${pct(at('cannon'))} power.`;
+    case 'cushion':
+      return `You land on a whoopee cushion: the next blow of the fight lands on it, at ${n.cushion === 0.5 ? 'half' : pct(n.cushion)} strength, and the noise stuns the enemy for ${sec(n.cushionStun)}.`;
     default:
       // Every skill needs a case above: a new one left out does not compile.
       return unhandled(id, '');

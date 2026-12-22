@@ -62,6 +62,7 @@ import { actorSheetUrl } from './actorSheetRegistry';
 import knGhost from './meditation/kn-ghost.png';
 import swGhost from './meditation/sw-ghost.png';
 import dhGhost from './meditation/dh-ghost.png';
+import clGhost from './meditation/cl-ghost.png';
 import { Sprite } from './Sprite';
 import { reachText } from './ForecastView';
 
@@ -99,6 +100,13 @@ const LOOK: Record<ClassId, { accent: string; soft: string; hi: string; lo: stri
     hi: '#ffe9a8',
     lo: '#a01428',
     ghost: dhGhost,
+  },
+  clown: {
+    accent: '#ff6fb5',
+    soft: 'rgba(255,111,181,.45)',
+    hi: '#ffc8e6',
+    lo: '#c23f86',
+    ghost: clGhost,
   },
 };
 

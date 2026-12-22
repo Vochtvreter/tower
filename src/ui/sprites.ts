@@ -6,7 +6,7 @@
 
 import { LANTERN, MONSTER_PARTS, knightRefinement, lanternLook } from './lantern';
 import { CHEST_ART } from './chestArt';
-import { refine } from './pixel';
+import { fromRows, plainLayers, refine } from './pixel';
 import { climberRefinement } from './climberRefinement';
 import { monsterRefinement } from './monsterRefinement';
 import type { Layers, Refined } from './pixel';
@@ -43,6 +43,251 @@ const BURST_CORE = 'M4 4h4v4h-4z';
  */
 export const FOE_PARTS: Record<string, string[]> = MONSTER_PARTS;
 
+/**
+ * The Clown's icons, props and effects, as rows of keys in `CLOWN_INK` (easier to read and redraw than paths). His
+ * icons are shaded and outlined like every other; what he throws, drives and trips over is drawn at the size of the
+ * figures' own pixels (`clownProp`: 4.5 authored pixels to a pixel, as his 32 grid on a 144 box), so it belongs to them.
+ */
+const CLOWN_INK: Record<string, string> = {
+  // cream, crust and tin
+  W: '#ffffff',
+  c: '#fff3d6',
+  f: '#e8d5ae',
+  F: '#c4a878',
+  y: '#ffd27a',
+  Y: '#d2933a',
+  U: '#8a5a1c',
+  u: '#5e3c1e',
+  n: '#cfc9dd',
+  N: '#8a86a6',
+  q: '#55516f',
+  // banana
+  P: '#fff1a0',
+  p: '#ffd23f',
+  o: '#d99a1e',
+  O: '#8f5a14',
+  // water
+  T: '#e6f7ff',
+  b: '#7fd4ff',
+  B: '#3b8fc4',
+  // rubber and paint
+  l: '#ffc4e2',
+  a: '#ff8fc6',
+  i: '#e85aa3',
+  v: '#b83a80',
+  x: '#7a1f56',
+  z: '#ff8a8a',
+  r: '#e5484d',
+  R: '#a02c3a',
+  X: '#5c1626',
+  t: '#3fe0c5',
+  s: '#1f8f8a',
+  e: '#8be05c',
+  E: '#3f8f3c',
+  g: '#c2c05a',
+  h: '#8f8a34',
+  // his trousers
+  w: '#5e8cf0',
+  j: '#3f5fbf',
+  // iron and shadow
+  L: '#cfcbee',
+  m: '#7b77aa',
+  d: '#4b4778',
+  k: '#2f2b52',
+  K: '#1b1832',
+};
+const clownArt = (size: number, rows: string[]): Art => ({ size, layers: plainLayers(fromRows(size, rows, CLOWN_INK)) });
+const clownProp = (size: number, rows: string[]): Art => ({ size, layers: plainLayers(fromRows(size, rows, CLOWN_INK)), plain: true });
+const CLOWN_SPRITES: Record<string, Art> = {
+  /* what he throws, drives and trips over (`clownProp`) */
+  pie: clownProp(12, [
+    '.....zr.....',
+    '.....rR.....',
+    '....cWcc....',
+    '...cWcccf...',
+    '..cWcccfcf..',
+    '.cWccccccff.',
+    '.cccfccccfF.',
+    'yYyyYyyYyyYU',
+    '.NnnnnnnnNq.',
+    '..NnnnnnNq..',
+  ]),
+  // its tin, seen from behind once the pie is where it was going
+  pieTin: clownProp(12, [
+    '....yYyy....',
+    '..yYnnnnYy..',
+    '.YnnnWnnnNy.',
+    '.ynWWnnnnNY.',
+    'YnnWnNNnnNNy',
+    'ynnnNqqNnnNY',
+    'ynnnNqNNnnNy',
+    'YnnnnNNnnnNY',
+    '.ynnnnnnnNy.',
+    '.YnNnnnnNNY.',
+    '..yYNNNNYy..',
+    '....YyYy....',
+  ]),
+  // on a face, eyes screwed shut in it and the cherry where a nose goes: it makes a clown of anyone
+  cream: clownProp(14, [
+    '....W....c....',
+    '..WccW.cccc...',
+    '.WcccccccccccW',
+    '.cckcccccckcf.',
+    'Wccckcccckcccf',
+    'ccckccrrcckcff',
+    '.ccccrzrrccccf',
+    '.ccccrrrRcccf.',
+    '..cccfrRfcccf.',
+    '.cccccffcccff.',
+    '.cf.cccccf.cf.',
+    '..c..ccf...cf.',
+    '.....cf.....c.',
+    '......c.......',
+  ]),
+  splat: clownProp(16, [
+    '.....W......c...',
+    '..c...c...cc....',
+    '...cc.ccccc..W..',
+    '.....cccccccc...',
+    'W..ccccccccccc..',
+    '.ccccccWccccccfW',
+    '..cccccccccccf..',
+    '.cccWccccccccff.',
+    'c.cccccccccccf.c',
+    '..ccccccccWccf..',
+    '...cccccccccff..',
+    '.ccccccccccff.c.',
+    '..c..ccccff.f...',
+    'W....cc..f...W..',
+    '......c...f.....',
+  ]),
+  peelFx: clownProp(12, [
+    '............',
+    '......OU....',
+    '.....Pp.....',
+    '.....Ppo....',
+    '....PPpo....',
+    '....Pppoo...',
+    '...PpcfpoO..',
+    '..Ppo.Pp.po.',
+    '.Ppo..Pp..po',
+    'PpO...po...O',
+    'oO....pO....',
+    '......O.....',
+  ]),
+  drop: clownProp(6, ['..b...', '..b...', '.bTb..', '.bTb..', '.bbB..', '..B...']),
+  cushionFx: clownProp(16, [
+    '................',
+    '................',
+    '................',
+    '................',
+    '....llaaa.......',
+    '..laaaaaaaai....',
+    '.laWlaaaaaaii...',
+    '.aaaaaaaaaaiiiia',
+    'aaaaaaaaaaaiiiiv',
+    'iaaaaaaaaaiiiv.a',
+    '.iiiiiiiiiiivv..',
+    '..vvvvvvvvvvx...',
+  ]),
+  cushionFlat: clownProp(16, [
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '..............ai',
+    '.llaaaaaaaaiiaav',
+    'aaaaiiaaaiiiiiiv',
+    'vvvvvvvvvvvvvxa.',
+  ]),
+  cannonFx: clownProp(26, [
+    '....................RrR...',
+    '..................RrryyY..',
+    '................RrrzrYyyY.',
+    '..............yRrrrzrrYXKY',
+    '............yYyRrrrrzrrKKX',
+    '..........RryYyyRrrrrrrRKX',
+    '.........RrrryYyRrrrrrRYKY',
+    '.......yRrrrrryYyRrrrrRYYU',
+    '......yYyRrrrrrYyRrrrRYU..',
+    '.....yyYyyRrrrrrYyrrRUU...',
+    '....RryyYyRrrrrrrRRR......',
+    '...RrrryYyrrrrrrRR........',
+    '..RrrrrryYyrrrRR..........',
+    '..RrrrrrryyRRR............',
+    '..RRrrryUUUUUUy...........',
+    '...RRyUyyyyyyyyU..........',
+    '....yUyyYUUUUYyyUu........',
+    '....UyyUyuuuuyUyyUu.......',
+    '...uUyUuyyuuyyuUyUuuuuu...',
+    '...uUyUuuyyyyuuUyUUUUUUu..',
+    '...uUyUuuyyyyuuUyUuuuuuuu.',
+    '...uUyUuyyuuyyuUyU...uUUu.',
+    '....UyyUyuuuuyUyyU....uu..',
+    '....uUyyYUUUUYyyU.........',
+    '.....uUyyyyyyyyU..........',
+    '......uuUUUUUUu...........',
+  ]),
+  car: clownProp(34, [
+    '.................................',
+    '..................t..............',
+    '..................L..............',
+    '.............yyyyyLyyy...........',
+    '...........yyaaaaaaaaaYY.........',
+    '..........yaaaaaaaaaaaaaY........',
+    '.........laTTTbbaaTTTTbbaY.......',
+    '........laTTTbbBaaTTTbbbBaY......',
+    '........laTTbbbBaaTTbbbbBaiY.....',
+    '.......laaTbbbBBaaTbbbbBBaaiY....',
+    '..laaaaaaabbbBBBaabbbBBBBaaaaai..',
+    '.laaaaaaaaaaaaaaaaaaaaaaaaaaaaaii',
+    'laayaaaaatttaaaaayaaaaatttaaaaiyy',
+    'aaaaaaaaatttaaaaaaaaaaatttaaaaiyW',
+    'aaaaayaaaaaaaaaaaaaayaaaaaaaaiiyy',
+    'iaaaaaaaaaaaayaaaaaaaaaaaaaaaiivY',
+    'iiiiiiiiiiiiiiiiiiiiiiiiiiiiiivvv',
+    'NvvvvKKKKKvvvvvvvvvvvvKKKKKvvvvxN',
+    'nNNNKKyyyKKNNNNNNNNNNKKyyyKKNNNNn',
+    '....KyyWyyK..........KyyWyyK.....',
+    '....KyWLWyK..........KyWLWyK.....',
+    '....KyyWyyK..........KyyWyyK.....',
+    '....KKyyyKK..........KKyyyKK.....',
+    '......KKK..............KKK.......',
+  ]),
+  rose: clownProp(9, ['..zrr....', '.rRzrR...', '.rzRrR...', '..RrRR...', '...EE....', '....E.e..', '..e.EeE..', '..EeE....', '....E....']),
+  // smoke, in whatever colour it is given
+  puff: {
+    size: 14,
+    plain: true,
+    layers: [
+      ['currentColor', 'M5 1h4v1h-4zM4 2h6v1h-6zM2 3h9v1h-9zM1 4h11v1h-11zM1 5h12v1h-12zM0 6h14v3h-14zM1 9h12v1h-12zM2 10h4v1h-4zM7 10h5v1h-5zM8 11h3v1h-3z'],
+      ['rgba(255, 255, 255, 0.55)', 'M5 1h3v1h-3zM4 2h3v1h-3zM2 3h2v1h-2zM1 4h2v1h-2zM1 5h1v1h-1zM0 6h1v2h-1zM9 5h2v1h-2z'],
+      ['rgba(20, 12, 40, 0.14)', 'M12 7h2v2h-2zM5 9h2v1h-2zM9 9h4v1h-4zM3 10h3v1h-3zM8 10h4v1h-4zM8 11h3v1h-3z'],
+    ],
+  },
+  puddle: clownProp(24, ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '....TTTbbbbbbbbbbb......', '.TTbbbbbbbTbbbbbbbbbbb..', 'TbbbbTbbbbbbbbbbTTbbbbbB', '..BBbbbbbbbbbbbbbbbbBB..']),
+  /* skills */
+  custard: clownArt(12, ['............', '.....zr.....', '.....rR.....', '....WWcc....', '..cWWccccc..', '.cWcccccccc.', '.cccccccccf.', 'yyyyyyyyyyyy', 'YyYyYyYyYyYY', '.nnnnnnnnnn.', '..NNNNNNNN..']),
+  peel: clownArt(12, ['.....uU.....', '.....pp.....', '....pPpo....', '....pPpo....', '..pppPppoo..', '.pPpccpccpo.', 'pPpc.pp.cppo', 'pPc.pPpo.cpo', 'pp..pPpo..po', '.po.pPo..oO.', '....pO......']),
+  seltzer: clownArt(12, ['...KK.......', '..mLKK.bb..b', '...KK.b..bb.', '...nn.......', '..bbbb......', '.bTbbbb.....', '.bTbbbb.....', '.bWWWWb.....', '.bWrrWB.....', '.bWWWWB.....', '.bbbbBB.....', '.BBBBBB.....']),
+  rubber: clownArt(12, ['............', '.aa......aa.', 'aWaa....aaaa', '.aaaaaaaaaa.', '..aaaaaaaa..', '.aaaiiiiaaa.', 'aaai....iaaa', '.ii......ii.']),
+  pratfall: clownArt(12, ['rrr......rrr', 'rzrrr..rrrzr', '.RRrr..rrRR.', '...ww..wj...', '.p.ww..wj.p.', 'ppp.wwwj.ppp', '.p..wwwj..p.', '...aaaaai...', '..aaapaaai..', '..aaaaaaii..', '...iiiiii...']),
+  bow: clownArt(12, ['....LLLLLL..', '....mLmmmd..', '.p..mLmmmd..', 'ppp.mLmmmd..', '.p..iaaaai..', '....mLmmmd.p', '....mmmmdd..', '.LLLLLLLLLLm', '.mmmmmmmmmmd']),
+  applause: clownArt(12, ['.zrr........', 'zrRzr..p....', 'rRzrRr......', 'rzRrRr....p.', 'RrRrRR......', '.RRRR...p...', '...E........', '....E.ee....', '..e.EeeE....', '.eeEEE......', '..E.E.......', '.....E......']),
+  clowncar: clownArt(12, ['............', '....aaaaa...', '...aTTaTTa..', '..aTTbaTTba.', '.aaaaaaaaaaa', 'aapaaaapaaay', 'aaaaaaaaaaay', 'iiiiiiiiiiii', '.KKK....KKK.', 'KyWyK..KyWyK', '.KKK....KKK.']),
+  cushion: clownArt(12, ['.........gg.', '........gggh', '.........hh.', '...aaaaa....', '..aWWaaaa...', '.aWaaaaaai..', '.aaaaaaaaiaa', '.aaaaaaaiiii', '.iaaaaaiiivv', '..iiiiiiv...', '...vvvvv....']),
+  cannon: clownArt(12, ['........yyy.', '.......yrKKy', '.....rryrKKy', '...rryrrryy.', '..rryrrrR...', '.rzryrrR....', '.rrrrrUUU...', '.RrrRUyyyU..', '..RRUyUUyyU.', '....UyUUyyU.', '.....UyyyU..', '......UUU...']),
+  encore: clownArt(12, ['.......zr...', '......cWcc..', '.....cWcccc.', '....yyyyyyyy', '.....nnnnnn.', '..zr........', '.cWcc.......', 'cWcccc......', 'yyyyyyyy....', 'YyYyYyYY....', '.nnnnnn.....']),
+  /* gear */
+  mallet: clownArt(12, ['.yrrrrrrrry.', 'yzyrzzrrryrY', 'yryrrrrrryRY', 'yryrrrrrryRY', 'YRYRRRRRRYRY', '.YRRRRRRRRY.', '.....uU.....', '.....uU.....', '.....uU.....', '.....uU.....', '.....uU.....', '.....UU.....']),
+  honker: clownArt(12, ['..........y.', '.........yPy', '.rrr....yyPy', 'rzrrr..yyyPy', 'rrrrryyyyyPy', 'rrrrRYyyyyPY', 'rrrRR..YyyPY', '.RRR....YyPY', '.........YPY', '..........Y.']),
+  suit: clownArt(12, ['....nWWn....', '.aaanNNnaaa.', 'aaaaapaaaaaa', 'aai.aaaa.iaa', '.i..aapa..i.', '....aaaai...', '...aaapaai..', '...wwwwwjj..', '...www.wjj..', '..www...wjj.', '..ww.....jj.']),
+};
+
 export const ART: Record<string, Art> = {
   /* ---- climbers and monsters: Lantern-lit figures, drawn as they are (see lantern.ts) ---- */
   ...Object.fromEntries(Object.entries(LANTERN).map(([name, art]) => [name, { ...art, plain: true }])),
@@ -71,6 +316,9 @@ export const ART: Record<string, Art> = {
   crossbow: { size: 12, layers: [['#8a5a3c', 'M1 6h9v1h-9zM1 7h2v2h-2z'], ['#dbe4f0', 'M9 1h1v4h-1zM9 7h1v4h-1zM10 2h1v2h-1zM10 8h1v2h-1z'], ['#fff3d6', 'M8 1h1v1h-1zM7 2h1v4h-1zM7 7h1v3h-1zM8 10h1v1h-1z'], ['#ffc94a', 'M10 6h2v1h-2z']] },
   cross: { size: 12, layers: [['#ffc94a', 'M5 1h2v10h-2zM2 3h8v2h-8z'], ['#ffe9a8', 'M5 1h1v10h-1zM2 3h8v1h-8z'], ['#fff3d6', 'M5 3h2v2h-2z']] },
   coat: { size: 12, layers: [['#5a4a7a', 'M3 1h2v1h-2zM7 1h2v1h-2zM1 2h10v1h-10zM0 3h12v2h-12zM2 5h8v6h-8z'], ['#d8434a', 'M4 2h4v2h-4z'], ['#a8743a', 'M2 6h8v1h-8z'], ['#2f2b52', 'M5 7h2v4h-2z']] },
+
+  /* ---- the Clown's effects, skills and gear ---- */
+  ...CLOWN_SPRITES,
 
   /* ---- small map icons (8 grid) ---- */
   fang: { size: 8, layers: [['#9ff7e6', 'M1 0h2v4h-2zM5 0h2v4h-2zM1 4h1v2h-1zM6 4h1v2h-1zM1 6h1v1h-1zM6 6h1v1h-1z'], ['#3fe0c5', 'M2 4h1v2h-1zM5 4h1v2h-1z']] },

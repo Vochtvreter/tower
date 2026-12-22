@@ -5,7 +5,9 @@
 
 import type { Character, Enemy, HeroStats, Run } from '../game/types';
 import type { Move } from '../render/hero';
-import { foeLook } from '../render/looks';
+import { lying } from '../render/figure';
+import { FOE_RIGS } from '../render/foes';
+import { foeFace, foeLook } from '../render/looks';
 import { ruleOf, seaMends, skillNumbers, uses } from '../game/sim';
 
 /**
@@ -136,15 +138,23 @@ export function aimAt(e: { type: string; boss?: boolean; elite?: boolean }): num
   return 150 + (enemySizeOf(e) * AUTHORED) / 2 + (foeLook(e.type).lift ?? 0) * AUTHORED;
 }
 
+/** Where an enemy's face is now, from the middle of its box in the authored space, standing or lying where it slipped: what is thrown at it goes there. */
+export function faceOf(e: { type: string; boss?: boolean; elite?: boolean; down?: number }): [number, number] {
+  const size = enemySizeOf(e);
+  const rig = (e.down ?? 0) > 0 ? FOE_RIGS[e.type] : undefined;
+  const [x, y] = rig ? lying(rig, e.type, size).face : foeFace(e.type).at;
+  return [(x - 0.5) * size * AUTHORED, (y - 0.5) * size * AUTHORED];
+}
+
 /**
  * The words on an enemy's plate under its health: what is being done to it.
  * A word the plate can show is never floated over the enemy as well
  * (`PLATE_WORDS`, read by floats.ts).
  */
 export function foeStatusWords(run: Run, e: Enemy): string[] {
-  return [e.charging ? 'Charging' : '', (e.stone ?? 0) > 0 ? 'Stone' : '', e.frozen > 0 ? 'Frozen' : e.stun > 0 ? 'Stunned' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
+  return [e.charging ? 'Charging' : '', (e.stone ?? 0) > 0 ? 'Stone' : '', e.frozen > 0 ? 'Frozen' : e.stun > 0 ? ((e.down ?? 0) > 0 ? 'Slipped' : 'Stunned') : '', e.blind ? 'Creamed' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
 }
-export const PLATE_WORDS: ReadonlySet<string> = new Set(['Charging', 'Stone', 'Frozen', 'Stunned', 'Slowed', 'Wounded', 'Cowed', 'Burning', 'Mending']);
+export const PLATE_WORDS: ReadonlySet<string> = new Set(['Charging', 'Stone', 'Frozen', 'Stunned', 'Slipped', 'Creamed', 'Slowed', 'Wounded', 'Cowed', 'Burning', 'Mending']);
 /** What the Blood Moon's monsters have left on the climber (blood-moon.md, B8), for its plate: Hex Flame's mark, Web, Coil and the Red Beam. */
 export function heroMoonWords(run: Run): string[] {
   return [run.hex ? 'Marked' : '', (run.web ?? 0) > 0 ? 'Webbed' : '', (run.coil ?? 0) > 0 ? 'Coiled' : '', run.beam ? 'Scorched' : ''].filter(Boolean);

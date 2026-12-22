@@ -14,6 +14,7 @@ export type Sfx =
   | 'swing'
   | 'cast'
   | 'shoot'
+  | 'bonk'
   | Exclude<ActKind, 'attack'>
   | 'laststand'
   // enemy attacks
@@ -64,13 +65,15 @@ export type Sfx =
   | 'defeat'
   | 'victory'
   | 'best'
+  /** A bicycle horn, squeezed twice: the clown says hello. */
+  | 'honk'
   // the interface
   | 'click'
   | 'good'
   | 'bad';
 
 /** The sound of each class's plain attack. */
-const ATTACK: Record<ClassId, Sfx> = { knight: 'swing', spellwright: 'cast', hunter: 'shoot' };
+const ATTACK: Record<ClassId, Sfx> = { knight: 'swing', spellwright: 'cast', hunter: 'shoot', clown: 'bonk' };
 
 /** What each monster's moon move sounds like (blood-moon.md, B8): keyed by its type, so a new monster needs one. */
 export const MOON_SFX: Record<EnemyType, Sfx> = {
@@ -229,6 +232,7 @@ export function soundsSince(prev: SoundSnap, g: Game): Sfx[] {
 
   if (prizes(run.mats) > prev.loot) out.push('loot');
   if (run.leveledAt !== prev.leveledAt) out.push('levelup');
-  if (run.lastStand && !prev.lastStand) out.push('laststand');
+  // The knight's rally; the clown car has a horn of its own.
+  if (run.lastStand && !prev.lastStand && !out.includes('clowncar')) out.push('laststand');
   return out;
 }

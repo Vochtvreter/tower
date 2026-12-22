@@ -11,13 +11,20 @@ import { DIALS, matchDials, resetTuning } from '../game/tuning';
 import type { Dial } from '../game/tuning';
 import { figures } from './figures';
 import type { Figure } from './figures';
-import { dataNotes, num, sections, skillNotes } from './sheet';
+import { dataNotes, isSecret, num, sections, skillNotes } from './sheet';
 import type { Cell, Section } from './sheet';
 import { DATA_SRC, SKILLS_SRC } from './sources';
 
 const NOTES = { ...dataNotes(DATA_SRC), ...skillNotes(SKILLS_SRC) };
-const SECTIONS = sections(DIALS, NOTES);
-const FAMILIES = new Set(DIALS.map((d) => d.family)).size;
+/** The dials the page shows: every one but a secret class's. */
+const SHOWN = DIALS.filter((d) => !isSecret(d.id));
+export const SECTIONS = sections(SHOWN, NOTES);
+const FAMILIES = new Set(SHOWN.map((d) => d.family)).size;
+
+/** The figures the page shows, as the dials make them now. */
+export function shownFigures(): Figure[] {
+  return figures().filter((f) => !isSecret(f.id));
+}
 
 /** A note with its `code` spans set as code. */
 function Note({ text }: { text?: string }) {
@@ -219,7 +226,7 @@ function FigureView({ f }: { f: Figure }) {
 
 /** The dials changed on the page, as a tuning set. */
 function tuningSet(): Record<string, number> {
-  return Object.fromEntries(DIALS.filter(changed).map((d) => [d.id, d.get()]));
+  return Object.fromEntries(SHOWN.filter(changed).map((d) => [d.id, d.get()]));
 }
 
 export function DialsPage() {
@@ -227,8 +234,8 @@ export function DialsPage() {
   const [, setTick] = useState(0);
   const [copied, setCopied] = useState(false);
   const onSet = () => setTick((t) => t + 1);
-  const figs = figures();
-  const nChanged = DIALS.filter(changed).length;
+  const figs = shownFigures();
+  const nChanged = SHOWN.filter(changed).length;
   const figsShown = q ? figs.filter((f) => f.title.toLowerCase().includes(q.toLowerCase())) : figs;
 
   return (
@@ -246,7 +253,7 @@ export function DialsPage() {
           autofocus
         />
         <span class="dstat">
-          {DIALS.length} dials in {FAMILIES} families{nChanged ? ` · ${nChanged} changed here` : ''}
+          {SHOWN.length} dials in {FAMILIES} families{nChanged ? ` · ${nChanged} changed here` : ''}
         </span>
         {nChanged ? (
           <>

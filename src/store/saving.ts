@@ -2,10 +2,11 @@
  * Saving and what stops the game: `saveNow` (only while this tab plays and no
  * notice is up), `act` (every player action: do it, save, redraw) and `look`
  * (the same for what only changes what the page shows), the stored save for
- * copying out or replacing, and `crash`.
+ * copying out or replacing (what the player has found is kept, `keepFound`), and
+ * `crash`.
  */
 
-import { underwayOf } from '../game/sim';
+import { findClass, underwayOf } from '../game/sim';
 import type { Save } from '../game/types';
 import { SAVE_KEY, backUp } from '../persist';
 import type { SaveStorage } from '../persist';
@@ -84,11 +85,17 @@ export function startOverFromBroken() {
   notify();
 }
 
+/** The secret classes the player has found go along to a save that takes this one's place: they are theirs for good (docs/specs/clown.md, C3). */
+export function keepFound(from: Save, to: Save) {
+  for (const id of from.found ?? []) findClass(to, id);
+}
+
 /** Put a save the player pasted in place of the one in play, keeping a backup of the old one, and reload. */
 export function replaceSave(save: Save): boolean {
   const store = storage();
   if (!store || !live()) return false;
   if (!backUp(store, snapshot(), Date.now())) return false;
+  keepFound(game.save, save);
   try {
     store.setItem(SAVE_KEY, JSON.stringify(save));
     // Time this game was away for is not owed to the one put in its place.

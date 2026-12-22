@@ -414,6 +414,8 @@ function CharacterPage({ u }: { u: UpgradesView }) {
   const need = capped ? 0 : xpToNext(c.level);
   const problem = levelProblem(c);
   const left = unspentPoints(c);
+  // The one stat a class may have its own share for (`pointShare`), against the usual share the heading names.
+  const ownShare = STAT_IDS.map((s) => pointShareOf(c.classId, s) - POINT_SHARE).find((d) => d !== 0) ?? 0;
   const rule = TOWERS[game.run?.towerId ?? hero(game).towerId]?.rule;
   // The Ziggurat weighs the points: the heaviest stat counts more, the lightest less.
   const scales = rule === 'weighing' ? weighedStats(c.points) : null;
@@ -502,7 +504,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
         <div class="row-between upg-rule">
           <h2 class="upg-h">Stat points</h2>
           <span class="fs18">
-            <span class="hi">{left}</span> <span class="dim">to place · each +{Math.round(POINT_SHARE * 100)}% to its stat{STAT_IDS.some((s) => pointShareOf(c.classId, s) !== POINT_SHARE) ? ' (some more)' : ''}</span>
+            <span class="hi">{left}</span> <span class="dim">to place · each +{Math.round(POINT_SHARE * 100)}% to its stat{ownShare > 0 ? ' (some more)' : ownShare < 0 ? ' (some less)' : ''}</span>
           </span>
         </div>
         {STAT_IDS.map((s) => {

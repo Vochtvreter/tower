@@ -187,6 +187,28 @@ export function sections(dials: Dial[], notes: Record<string, string> = {}): Sec
 }
 
 /* ------------------------------------------------------------------ */
+/* What the page leaves out                                            */
+/* ------------------------------------------------------------------ */
+
+const SECRET_CLASSES: string[] = CLASS_IDS.filter((id) => CLASSES[id].joins === 'found');
+const SECRET_SKILLS = Object.values(SKILLS)
+  .filter((s) => SECRET_CLASSES.includes(s.classId))
+  .map((s) => s.id);
+
+/**
+ * Whether a dial or a figure, by its id, is a secret class's: named by the class (`class.<class>.base.health`,
+ * `f-gear-<class>`), one of its skills' (`skill.<skill>.cooldown`) or a number of one, which starts with the skill's id
+ * (`skillnum.<skill>`, `skillnum.<skill>Rank`). The page is public and knows no save, so it leaves these out for good
+ * (docs/specs/clown.md, C1).
+ */
+export function isSecret(id: string): boolean {
+  const parts = id.split(/[.-]/);
+  if (parts.some((part) => SECRET_CLASSES.includes(part))) return true;
+  if (parts[0] === 'skill') return SECRET_SKILLS.includes(parts[1]);
+  return parts[0] === 'skillnum' && SECRET_SKILLS.some((skill) => parts[1].startsWith(skill) && !/^[a-z]/.test(parts[1].slice(skill.length)));
+}
+
+/* ------------------------------------------------------------------ */
 /* What each number is for                                             */
 /* ------------------------------------------------------------------ */
 

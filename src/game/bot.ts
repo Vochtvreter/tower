@@ -109,6 +109,11 @@ const ORDER: Record<ClassId, Record<string, StatId[]>> = {
     ziggurat: ['speed', 'power', 'health', 'speed'],
     needle: ['speed', 'power', 'health', 'speed'],
   },
+  // A first guess, close to even, until the leans are measured (docs/specs/clown.md).
+  clown: {
+    crooked: ['power', 'health', 'speed', 'armor'],
+    ziggurat: ['speed', 'power', 'health', 'speed'],
+  },
 };
 
 /** The first tower: what a tower not named in `ORDER` falls back to. */
@@ -158,6 +163,8 @@ export const BOT_SKILLS: Record<ClassId, SkillId[]> = {
   knight: ['rend', 'cleave', 'secondwind', 'bulwark', 'bash', 'warcry', 'ironwill', 'cleave', 'secondwind', 'riposte', 'bulwark', 'cleave', 'executioner'],
   spellwright: ['siphon', 'ember', 'tomb', 'meteor', 'lifebind', 'storm', 'wildfire', 'ember', 'meteor', 'quicken'],
   hunter: ['tithe', 'hallowed', 'volley', 'flash', 'beads', 'hallowed', 'tumble', 'volley', 'ground', 'heartseeker', 'lastrites'],
+  // Rubber Bones before the Fangs' venom.
+  clown: ['applause', 'custard', 'rubber', 'encore', 'cannon', 'seltzer', 'pratfall', 'custard', 'clowncar', 'cannon', 'cushion', 'peel'],
 };
 
 /**
