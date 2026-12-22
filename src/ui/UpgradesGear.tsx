@@ -6,7 +6,7 @@
 
 import { shownPart } from '../game/sim';
 import { lens } from './lens';
-import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TRADE_AWAY_MINUTES, TRADE_FEE, TRADE_VISIT, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, UP_PAY, monsterName, statText } from '../game/data';
+import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TRADE_AWAY_MINUTES, TRADE_FEE, TRADE_PURSE, TRADE_VISIT, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, UP_PAY, monsterName, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
 import type { Pay } from '../game/sim';
 import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, offerFor, payPlan, tradeProblem, tradeRank, traderOf, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
@@ -318,14 +318,14 @@ function MerchantCard({ c }: { c: Character }) {
   const t = traderOf(c);
   const here = t.away <= 0;
   return (
-    <div class={`upg-card upg-merchant ${here ? 'in' : ''}`} {...tipProps('The merchant', `When a rank is short of its own material, he takes another tower's in its place: a later tower's one for one, an earlier tower's ${UP_PAY} for one. A traded rank costs ${tradeGoldWords()}. He shows every offer first. ${TRADE_VISIT} trades a visit, then he is away ${TRADE_AWAY_MINUTES} minutes of climbing.`)}>
+    <div class={`upg-card upg-merchant ${here ? 'in' : ''}`} {...tipProps('The merchant', `When a rank is short of its own material, he takes another tower's in its place: a later tower's one for one, an earlier tower's ${UP_PAY} for one. He asks ${tradeGoldWords()}, on top of the rank's price. He shows every offer first. ${TRADE_VISIT} trades a visit, then he is away ${TRADE_AWAY_MINUTES} minutes of climbing.`)}>
       <MerchantFace size={48} />
       <span class="upg-col upg-min0 grow upg-gap3">
         <span class="row upg-gap8">
           <b class="upg-pix13">Merchant</b>
           <span class={`fs16 ${here ? 'upg-teal' : 'dim'}`}>{here ? 'in camp' : `away · back in ${backIn(c)}`}</span>
         </span>
-        <span class="fs16 soft">{here ? "Short of a material? He takes another tower's in its place, for gold." : `He trades other towers' materials for the ones you are short of. ${TRADE_VISIT} trades when he returns.`}</span>
+        <span class="fs16 soft">{here ? `Short of a material? He takes another tower's in its place, and ${Math.round(TRADE_PURSE * 100)}% of your spare gold.` : `He trades other towers' materials for the ones you are short of. ${TRADE_VISIT} trades when he returns.`}</span>
       </span>
       {here && (
         <span class="upg-col upg-tradesleft" aria-label={`${t.left} of ${TRADE_VISIT} trades left`}>
@@ -343,9 +343,9 @@ function MerchantCard({ c }: { c: Character }) {
   );
 }
 
-/** What a traded rank's gold comes to, for the tips: "twice its gold". */
+/** What the merchant asks in gold, for the tips. */
 function tradeGoldWords(): string {
-  return TRADE_FEE === 1 ? 'twice its gold' : `its gold and ${Math.round(TRADE_FEE * 100)}% more`;
+  return `${Math.round(TRADE_PURSE * 100)}% of your spare gold (what you hold beyond your next ranks, your next training and the Hunt's perks), and never less than ${TRADE_FEE === 1 ? "the rank's own gold" : `${Math.round(TRADE_FEE * 100)}% of the rank's gold`}`;
 }
 
 /**
@@ -443,7 +443,7 @@ function TradeAsk({ c, u }: { c: Character; u: UpgradesView }) {
             <span class="upg-askline fs19">
               <CoinGlyph />
               <b>{fmt(offer.fee)}</b> gold
-              <span class="dim fs15 ml-auto nowrap">the merchant</span>
+              <span class="dim fs15 ml-auto nowrap">{offer.fee > Math.ceil(offer.gold * TRADE_FEE) ? `the merchant · ${Math.round(TRADE_PURSE * 100)}% of spare gold` : 'the merchant'}</span>
             </span>
             <span class="upg-askline fs19">
               <CoinGlyph />

@@ -355,6 +355,13 @@ export let TRADE_AWAY_MINUTES = 20;
  */
 export let TRADE_FEE = 1;
 /**
+ * The merchant's share of the gold carried, asked when it is more than `TRADE_FEE` makes (the owner, 2026-12-18: twice
+ * the rank's gold was "far too cheap" for a player sitting on piles of gold). A price in the rank's gold cannot follow
+ * what a player holds: the bot spends all a tower pays, a player who checks in holds many ranks' worth. A share of the
+ * purse bites whatever is held, and three trades a visit take over half of it.
+ */
+export let TRADE_PURSE = 0.25;
+/**
  * The rares a line's capstone takes: its last rank in a band (and every
  * `ASCEND_BAND`th rank past the last band) costs this many
  * of that band's rare on top of its material and gold.
@@ -422,6 +429,7 @@ export const GEAR_DIALS: Record<string, ScalarDial> = {
   TRADE_VISIT: { family: 'gear', get: () => TRADE_VISIT, set: (v) => (TRADE_VISIT = v) },
   TRADE_AWAY_MINUTES: { family: 'gear', get: () => TRADE_AWAY_MINUTES, set: (v) => (TRADE_AWAY_MINUTES = v) },
   TRADE_FEE: { family: 'gear', get: () => TRADE_FEE, set: (v) => (TRADE_FEE = v) },
+  TRADE_PURSE: { family: 'gear', get: () => TRADE_PURSE, set: (v) => (TRADE_PURSE = v) },
   CAP_RARES: { family: 'gear', get: () => CAP_RARES, set: (v) => (CAP_RARES = v) },
   TIER_BOSS: { family: 'gear', get: () => TIER_BOSS, set: (v) => (TIER_BOSS = v) },
   TIER_BONUS: { family: 'gear', get: () => TIER_BONUS, set: (v) => (TIER_BONUS = v) },

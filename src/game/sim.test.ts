@@ -63,6 +63,7 @@ import {
   TWIN_FANGS,
   UP_PAY,
   TRADE_FEE,
+  TRADE_PURSE,
   TRADE_VISIT,
   TRADE_AWAY_MINUTES,
   VENOM_TIME,
@@ -100,6 +101,8 @@ import {
   tierCost,
   payPlan,
   offerFor,
+  spareOf,
+  GOLD,
   tradeProblem,
   tradeRank,
   traderOf,
@@ -725,6 +728,13 @@ describe('gear', () => {
     expect(c.ranks.edge).toBe(next.rank);
     expect(c.gold).toBe(0);
     expect(c.mats).toEqual({ fang: 0, pearl: 0, iron: 2 * UP_PAY });
+    // A full purse pays more: his share of the gold the climber can spare, once that is more than the rank's own.
+    const rich = structuredClone(c);
+    rich.ranks.edge = bandTop(1);
+    rich.mats = { fang: 1, pearl: 1, iron: next.n * UP_PAY };
+    rich.gold = next.gold * 100;
+    expect(offerFor(rich, 'edge')!.fee).toBe(Math.ceil(spareOf(rich, GOLD) * TRADE_PURSE));
+    expect(offerFor(rich, 'edge')!.fee).toBeGreaterThan(next.gold * 10);
     expect(traderOf(c)).toEqual({ left: TRADE_VISIT - 1, away: 0 });
     // No offer where the rank's own material pays, or where nothing held pays.
     c.mats = { fang: 1e6 };

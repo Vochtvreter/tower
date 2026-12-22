@@ -313,15 +313,22 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `paidWith`, `canPay`; `payPlan` is the one rule for what a price takes and
   `payMats` spends by it); a tier's boss drop and chest find may be a later
   tower's (`'later'`), which the tier card shows by name. Other towers'
-  materials buy a rank only through the merchant (the owner's design,
+  materials buy a rank only through the merchant (`merchant.ts`, after the
+  rift in the modules' order; the owner's design,
   2026-12-17, after a rank read "4/4" beside a material held at 0 and the
   buy took another tower's unseen): `offerFor` is his trade for a line's
   next rank (a later tower's material one for one, an earlier tower's common
-  or rare at `UP_PAY` to one, any rank of a band, and `TRADE_FEE` of the
-  rank's gold on top: one, so a traded rank costs its gold twice, about the
-  gold the farming he saves would have paid; the owner wanted it dear, and
-  set one's `BAND_GOLD` is 6% lower to give the bot's trades back, fitted
-  on the pins), `tradeProblem` says why it cannot be made and
+  or rare at `UP_PAY` to one, any rank of a band, and his gold on top,
+  `tradeFee`, the one rule for his price: `TRADE_PURSE` of the gold the
+  climber can spare, by the rift's measure (`spareOf`), and never less than
+  `TRADE_FEE` of the rank's gold, which is one. The owner called twice the
+  rank's gold "far too cheap" for a player sitting on piles of gold: a
+  price in the rank's gold cannot follow what is held, a share of what is
+  spare does, and it leaves alone what a climber is saving for its next
+  ranks, training and perks; a share of all gold broke six of set one's
+  pins. Set one's `BAND_GOLD` is 6% lower and `PERK_GOLD` 1,300 to give the
+  bot's trades back, fitted on the pins), `tradeProblem` says why it cannot
+  be made and
   `tradeRank` makes it. He makes `TRADE_VISIT` trades a visit and is then
   away `TRADE_AWAY_MINUTES` of game time (`traderOf`, `tickTrader` in every
   step and for the whole of a time away, never more than one visit's trades

@@ -31,9 +31,11 @@ export let PERK_GROWTH = 1.35;
  * climbers ended the grind with 6.4M to 7.2M unspent once the later gold had grown (2026-12-13); at 45,000
  * (7.8M) they end with 1.2M to 3.2M, and the boss falls within about two hours of when it did (one seed each).
  * Those figures are in the gold of before the retune (docs/specs/retune.md, T4): the hunt's gold is worth 0.0334 of
- * what it was, so 45,000 became 1,500 and the tree takes about 260,000.
+ * what it was, so 45,000 became 1,500 and the tree takes about 260,000. 1,300 since the merchant (2026-12-18): the
+ * bot trades every Ascended rank through him in the hunt and his gold competes with the perks'; at 1,500 the Knight's
+ * hunt ran 19.5% long and the Spellwright's 16.9% (band 15%), at 1,300 all three hold (ISSUES.md).
  */
-export let PERK_GOLD = 1500;
+export let PERK_GOLD = 1300;
 /** A keystone takes this many seal shards, and this many of its other trophy. GUESS. */
 export let PERK_SEALS = 8;
 export let PERK_KEY_COUNT = 50;
