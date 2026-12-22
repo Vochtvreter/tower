@@ -105,6 +105,8 @@ export function longBandRank(old: number): number {
  * The oldest save this code reads. Version 12 (one piece of each kind, raised
  * with materials, skills trained with skill points, levels bought) changed the
  * game so much that older progress starts over; those saves are kept as a backup.
+ * Raise it past 24 only with `found` carried over from the retired save: who the
+ * player has found is theirs for good (docs/specs/clown.md, C3).
  */
 export const OLDEST_SAVE = 12;
 
