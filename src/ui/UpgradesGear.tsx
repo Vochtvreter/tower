@@ -632,7 +632,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
           ))}
         </div>
         <span class="upg-lbl soft upg-mt4">Rarity</span>
-        <div class="row">
+        <div class="row wrap">
           {[['all', 'All'] as [BagKind, string], ...RARITIES.filter((r) => all.some((m) => m.rarity === r)).map((r): [BagKind, string] => [r, RARITY_NAME[r]])].map(([id, label]) => (
             <button type="button" key={id} class={`upg-seg ${b.kind === id ? 'on' : ''}`} aria-pressed={b.kind === id} onClick={() => set({ kind: id })}>
               {label}
@@ -707,7 +707,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
         {list.length === 0 && <span class="dim fs17 upg-empty">No material matches these filters.</span>}
         {hidden > 0 && (
           <span class="dim fs15 upg-pager">
-            {hidden} more in towers you have not climbed yet. Pick a tower on the left to see them.
+            {hidden} more in towers you have not climbed yet. Pick a tower to see them.
           </span>
         )}
       </section>

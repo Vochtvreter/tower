@@ -557,7 +557,7 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .upg-bag { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 14px; }
 .upg-bag > * { min-height: 0; }
 .upg-bag > aside { overflow: hidden auto; scrollbar-width: thin; }
-.upg-bag > aside .upg-seg { padding: 2px 6px; }
+.upg-bag > aside .upg-seg { padding: 2px 4px; }
 .upg-bag .row, .upg-bag .row[role=group] { gap: 0; }
 .upg-search { padding: 5px 8px; background: var(--night); border: 2px solid var(--line); color: var(--text); font: inherit; font-size: 17px; outline-offset: 2px; }
 .upg-search::placeholder { color: #6f6a93; }
@@ -2436,6 +2436,9 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait:not(.side) .upg-navname { position: static; width: auto; height: auto; clip-path: none; overflow: hidden; max-width: 100%; text-overflow: ellipsis; font-family: inherit; font-size: 12px; font-weight: 400; letter-spacing: 0; line-height: 1; margin-top: 1px; padding: 0 2px; color: var(--muted); }
 .portrait:not(.side) .upg-navbtn.on .upg-navname { color: inherit; }
 .portrait .upg-ico > i:first-child { transform: scale(.8); }
+/* The pages have their row to themselves however few they are: the Climber tab's three let the forecast in beside them, which left Meditate alone on the next. */
+.portrait:not(.side) .upg-nav::before { content: ''; order: 1; flex: 0 0 100%; }
+.portrait:not(.side) .upg-fc, .portrait:not(.side) .upg-med { order: 2; }
 .portrait .upg-fc { flex: 1 1 55%; min-width: 0; margin: 4px 8px 0; padding: 4px 9px; gap: 2px; }
 .portrait .upg-btn.upg-med { flex: none; margin: 4px 8px 0 0; }
 /* mid-climb its words are longer: they wrap beside the forecast rather than take a row of their own (Blood Moon round 2, Pia: the header grew to 37%) */
