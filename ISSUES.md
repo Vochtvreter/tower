@@ -40,8 +40,6 @@ Time away is counted in the background (idle.md A11) and freezes nothing. Two wa
 - The sound's audio context runs on, silent, while the tab is hidden, and the music's volume is set again about
   twelve times a second (`tick` in `music.ts`). Suspending it as the tab hides would let a phone's sound rest; not
   measured, and coming back must be tried on a real iPhone.
-- `paceShare` (`FxLayer.tsx`) cannot tell a browser that caps every page at 30 frames a second (a battery saver)
-  from one that is too slow, so the room goes to half sharpness there. Read in the code, not seen.
 - `index.html` forbids zooming by pinch (`maximum-scale=1`): Android follows it (iPhones do not), and the small text
   on a phone cannot be made larger there.
 - The Check workflow runs twice for every push to a branch with an open pull request.
