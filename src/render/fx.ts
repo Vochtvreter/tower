@@ -111,7 +111,13 @@ type TextPaint = Extract<Paint, { text: string }>;
 /** The glyphs of each text style (font, colours, tone and sharpness), by character. */
 const glyphs = new Map<string, Map<string, Glyph>>();
 let glyphCount = 0;
+/** A canvas off the page to measure text on: setting a font on one that is in the page has the browser work out the page's styles first. */
 let measurer: CanvasRenderingContext2D | null = null;
+const measured = (text: string, font: string) => {
+  measurer ??= document.createElement('canvas').getContext('2d')!;
+  measurer.font = font;
+  return measurer.measureText(text).width;
+};
 /** Each text paint's style as a key, worked out once per paint rather than once per character per frame. */
 const styleKeys = new WeakMap<TextPaint, string>();
 
@@ -139,9 +145,7 @@ const INK_AROUND: [number, number][] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1,
 function glyph(set: Map<string, Glyph>, ch: string, paint: TextPaint, h: number, scale: number, tone: Tone): Glyph {
   let gl = set.get(ch);
   if (!gl) {
-    measurer ??= document.createElement('canvas').getContext('2d')!;
-    measurer.font = paint.font;
-    const w = measurer.measureText(ch).width;
+    const w = measured(ch, paint.font);
     const [sx, sy] = paint.shadow ? [paint.shadow[0], paint.shadow[1]] : [0, 0];
     const img = document.createElement('canvas');
     img.width = Math.max(1, Math.ceil((w + sx + 2 + 2 * INK) * scale));
@@ -167,10 +171,11 @@ function glyph(set: Map<string, Glyph>, ch: string, paint: TextPaint, h: number,
   return gl;
 }
 
+/** The opacity under which nothing is drawn. */
+const UNSEEN = 0.003;
+
 function paintBox(g: CanvasRenderingContext2D, paint: Paint, w: number, h: number, px: number, tint: Tint, tone: Tone) {
-  const o = Math.min(1, tint.o);
-  if (o <= 0.003) return;
-  g.globalAlpha = o;
+  g.globalAlpha = Math.min(1, tint.o);
   const glowing = tint.glow > 0.1 && !!tint.glowColor;
   const glowOn = () => {
     if (!glowing) return;
@@ -255,7 +260,7 @@ function paintBox(g: CanvasRenderingContext2D, paint: Paint, w: number, h: numbe
 }
 
 /** The width of a line of text in a font, measured once. */
-export function textWidth(g: CanvasRenderingContext2D, text: string, font: string): number {
+function textWidth(text: string, font: string): number {
   // Keyed by font, then text: no string is built per call (playtest round 3's profile).
   let byText = textWidths.get(font);
   if (!byText) textWidths.set(font, (byText = new Map()));
@@ -263,8 +268,7 @@ export function textWidth(g: CanvasRenderingContext2D, text: string, font: strin
   if (w === undefined) {
     // Every number that ever floated would stay here otherwise; past a few hundred, start again.
     if (byText.size > 500) byText.clear();
-    g.font = font;
-    w = g.measureText(text).width;
+    w = measured(text, font);
     byText.set(text, w);
   }
   return w;
@@ -275,19 +279,21 @@ export function textWidth(g: CanvasRenderingContext2D, text: string, font: strin
  * the parent box's top-left and one unit is one design pixel.
  */
 export function drawFx(g: CanvasRenderingContext2D, n: FxNode, t: number, speed: number, px: number, tint: Tint, tone: Tone) {
+  const pose = n.clip ? playAll(n.clip, t, speed) : null;
+  const p = pose ?? (n.rest ? restPose(n.rest) : null);
+  // Not to be seen (yet, or any more), and nothing inside it either: opacity only ever goes down a tree.
+  if (tint.o * (p ? p.o : 1) <= UNSEEN) return;
   let [l, top, w, h] = n.box ?? [0, 0, 0, 0];
   if (n.paint && 'text' in n.paint) {
     let tw = paintWidths.get(n.paint);
     if (tw === undefined) {
-      tw = textWidth(g, n.paint.text, n.paint.font);
+      tw = textWidth(n.paint.text, n.paint.font);
       paintWidths.set(n.paint, tw);
     }
     w = tw;
     h = parseFloat(n.paint.font.split(' ')[1]) || 16;
     if (n.paint.align) l -= w * n.paint.align;
   }
-  const pose = n.clip ? playAll(n.clip, t, speed) : null;
-  const p = pose ?? (n.rest ? restPose(n.rest) : null);
   const tn: Tint = { ...tint };
   if (n.glow) {
     tn.glowColor = n.glow[0];
@@ -298,10 +304,8 @@ export function drawFx(g: CanvasRenderingContext2D, n: FxNode, t: number, speed:
   g.translate(l, top);
   const [ox, oy] = n.origin ?? [0.5, 0.5];
   apply(g, p, [ox * w, oy * h], 1, tn);
-  if (tn.o > 0.003) {
-    if (n.paint) paintBox(g, n.paint, w, h, px, tn, toneHere);
-    if (n.kids) for (const k of n.kids) drawFx(g, k, t, speed, px, tn, toneHere);
-  }
+  if (n.paint) paintBox(g, n.paint, w, h, px, tn, toneHere);
+  if (n.kids) for (const k of n.kids) drawFx(g, k, t, speed, px, tn, toneHere);
   g.restore();
 }
 

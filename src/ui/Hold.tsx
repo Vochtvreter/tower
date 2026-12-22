@@ -24,7 +24,7 @@ export class Hold extends Component<{ hold: boolean; children: ComponentChildren
 /**
  * Keeps its children as they were until one of `deps` changes (compared with
  * `===`), like Hold for parts that only depend on a few inputs: the room's
- * scenery, the minimap, the feed. Put `changeCount()` in `deps` so player
+ * scenery, the minimap, the tower map. Put `changeCount()` in `deps` so player
  * actions and tips still reach it.
  */
 export class Keep extends Component<{ deps: unknown[]; children: ComponentChildren }> {
