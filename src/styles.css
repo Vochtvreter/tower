@@ -1021,6 +1021,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .gate-news .feed-line { opacity: 1; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.05; flex: 0 1 auto; min-height: 1.05em; max-height: 2.1em; }
 .gate-news .feed-tally { gap: 10px; padding-bottom: 5px; margin-bottom: 0; }
 .gate-news .feed-line.gate-news-more { -webkit-line-clamp: 1; font-size: 15px; color: #c9f7a8; }
+.gate-news .feed-line:has(+ .gate-news-more) { -webkit-line-clamp: 1; flex: none; }
 .gate-news .feed-tally .pix12 { white-space: nowrap; }
 .gate-news-title { flex: none; font-family: var(--pix); font-weight: 700; font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gate-news-title span { font-weight: 400; font-size: 11px; }
@@ -1441,7 +1442,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-tag.dim { background: #3a3557; color: #dcd8f0; }
 .med-thought .med-tag { animation: medPop .35s steps(3, end); }
 .med-right .med-q, .med-left .med-q { margin-left: 8px; }
-.med-wrow { position: relative; height: 34px; display: grid; grid-template-columns: 22px minmax(0, 1fr) 110px 62px; align-items: center; gap: 0 10px; }
+.med-wrow { position: relative; height: 34px; display: grid; grid-template-columns: 22px minmax(0, 1fr) 100px 62px; align-items: center; gap: 0 10px; }
 .med-wrow.where { grid-template-columns: 22px minmax(0, 1fr) 110px 118px; }
 .med-wrow .label { font-size: 18px; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .med-wrow .med-bar { position: relative; height: 20px; }
@@ -1815,7 +1816,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* tower rules: the tag under the floor plate, the line on the gate card, the Weighing in Upgrades */
 .rule-tag { height: 26px; display: inline-flex; align-items: center; padding: 0 10px; white-space: nowrap; background: rgba(11, 10, 20, .55); box-shadow: inset 0 0 0 2px var(--line); color: var(--soft); font-size: 15px; cursor: help; }
 .rule-line { color: var(--soft); line-height: 1.15; }
-.rule-line b { color: var(--amber); }
+.rule-line b { color: var(--amber); font-weight: 400; }
 .weighed { font-size: 14px; cursor: help; }
 .weighed.up { color: #8be05c; }
 .weighed.down { color: #ff5d6c; }
@@ -2272,7 +2273,7 @@ button.hunt-go:hover i { opacity: 1; }
 .hunt-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .hunt-btn.on { background: #4a2a80; border-color: #d9b3ff; color: #fff; box-shadow: 0 0 10px rgba(176, 84, 255, .45); }
 .gate-bar-row.tight { gap: 6px; }
-.gate-bar-row.tight .onward { padding: 0 6px; gap: 5px; font-size: 10px; }
+.gate-bar-row.tight:has(.hunt-btn) .onward { padding: 0 6px; gap: 5px; font-size: 10px; }
 .gate-bar-row.tight .btn { padding: 0 6px; font-size: 10px; }
 .gate-bar-row.tight .hunt-btn { gap: 5px; }
 .btn.boss-waits { position: relative; border-color: #b0447e; }
@@ -2670,10 +2671,12 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .med-question { font-size: 22px; }
 .portrait .med-glyphs { gap: 14px; flex-wrap: wrap; }
 .portrait .med-glyphs > div { gap: 8px; }
-.portrait .med-right { left: 24px; right: 10px; top: 262px; width: auto; }
+.portrait .med-right { left: 24px; right: 10px; width: auto; }
+.portrait:not(.side) .med-wrow:not(.where) { grid-template-columns: 22px minmax(0, 1fr) 88px 62px; }
 .portrait .med-tree { flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
 .portrait:not(.side) .med-tree .tlabel { white-space: normal; font-size: 14px; }
 .portrait:not(.side) .med-tree .tres { grid-template-columns: 80px 100px 90px; gap: 0 10px; }
+.portrait:not(.side) .med-tree .tres .med-act:not(.solid) { background: #0b0a15; }
 .portrait:not(.side) .med-tree .tcard { width: calc(100% - 36px); }
 .portrait .med-stages { gap: 8px; padding: 10px 8px 12px; }
 .portrait .med-stage-row { gap: 12px; flex-wrap: wrap; justify-content: center; }
