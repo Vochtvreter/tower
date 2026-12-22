@@ -1396,7 +1396,7 @@ function PathStatus({ on }: { on: OnPath }) {
 function PathSteps({ on, kept, plans, stale, bar }: { on: OnPath; kept: Kept; plans: StepPlan[]; stale: boolean; bar: number }) {
   const c = hero(game);
   const u = ui.meditation!;
-  const { tree, steps, done, off } = on;
+  const { tree, steps, done, off, had, left } = on;
   const s0 = tree.start;
   const max = Math.max(1e-9, ...steps.map((n) => n.total));
   // Once steps are done, the rest are timed from the last one done.
@@ -1429,7 +1429,8 @@ function PathSteps({ on, kept, plans, stale, bar }: { on: OnPath; kept: Kept; pl
         <span />
       </div>
       {steps.map((n, i) => {
-        const isDone = i < done;
+        // A step bought before its turn is had too; one bought in part is priced and bought for what is left of it.
+        const isDone = had[i];
         const isNext = i === done && !off;
         const plan = isDone ? null : plans[i - done];
         const was = n.total - n.adds;
@@ -1437,7 +1438,7 @@ function PathSteps({ on, kept, plans, stale, bar }: { on: OnPath; kept: Kept; pl
         const pay = isNext && !!n.up && !!plan?.ready;
         const armed = pay && u.armed === armKey;
         const cls = ['med-prow', i === 0 ? 'top' : '', i === steps.length - 1 && !end ? 'last' : '', isDone ? 'done' : '', isNext ? 'next' : '', off && !isDone ? 'stale' : '', n.up ? '' : 'pts', armed ? 'armed' : ''].join(' ');
-        const act = n.up ? () => showUpgrade(n.up!) : placeMeditationPoints;
+        const act = n.up ? () => showUpgrade(left[i] ?? n.up!) : placeMeditationPoints;
         return (
           <Fragment key={i}>
             <div class={cls} {...rowProps(isDone ? undefined : act)}>
@@ -1448,6 +1449,7 @@ function PathSteps({ on, kept, plans, stale, bar }: { on: OnPath; kept: Kept; pl
               <span class="what">
                 {n.up ? nodeParts(n).main : nodeText(n)}
                 {n.up && nodeParts(n).sub && <small>{nodeParts(n).sub}</small>}
+                {left[i] && left[i] !== n.up && <small>part bought already</small>}
                 {!n.up && n.points && <small>{pointsMoved(n.points, kept.then.points)}</small>}
               </span>
               {isDone ? (
@@ -1472,7 +1474,7 @@ function PathSteps({ on, kept, plans, stale, bar }: { on: OnPath; kept: Kept; pl
               {isDone ? (
                 <span class="med-act" />
               ) : pay && n.up ? (
-                <BuyButton up={n.up} armKey={armKey} />
+                <BuyButton up={left[i] ?? n.up} armKey={armKey} />
               ) : isNext && !n.up ? (
                 <button
                   type="button"

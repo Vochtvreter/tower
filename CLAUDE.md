@@ -687,7 +687,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   every step of the path that is ready, in its order. A press buys exactly
   what the row names, trainings included, all or nothing, through `purchase`
   in `upgrades.ts` (the player's own actions; a test holds it equal to
-  `buyImagined`); an alteration takes two presses, as on the Skills page
+  `buyImagined`), and a step of the path bought before its turn or in part by
+  hand is bought only for what is left of it (`leftOf`; ask `left` on
+  `onPath()`, never the step's own upgrade); an alteration takes two presses, as on the Skills page
   (`ui.meditation.armed`); "Use" places the points in place. Nothing is ever
   bought without a press, and meditating stays free. A bought row stays
   where it stood; the other rows' prices and waits are worked out again
