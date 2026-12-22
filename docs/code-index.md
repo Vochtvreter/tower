@@ -408,7 +408,7 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **anim.ts** (265 lines): Keyframe animation as data, for figures drawn on a canvas.
   - Exports: `clip`, `still`, `NONE`, `REST`, `ease`, `progress`, `poseAt`, `play`, `playAll`
   - Types: `Ease`, `Key`, `Pivot`, `Clip`, `ClipOptions`, `Pose`
-- **bitmaps.ts** (415 lines): Sprites as images for the canvas: text art painted once per sharpness and tone (frost, gray, venom, elite outline, glows) and cached.
+- **bitmaps.ts** (423 lines): Sprites as images for the canvas: text art painted once per sharpness and tone (frost, gray, venom, elite outline, glows) and cached.
   - Exports: `PAD`, `chilled`, `toned`, `clearBitmapCache`, `artBox`, `baked`, `bakedRegion`, `bitmap`, `trimmed`, `edgeBitmap`, `glowBitmap`, `gridOf`, `cellFor`
   - Types: `Bitmap`, `Tone`, `ArtBox`, `BakedRegion`
 - **effects.ts** (849 lines): Every effect on the room's canvas: each skill's move (`moveFx`), what a first-tower enemy's attack does to the climber (`foeFx`), auras, status, elite embers, motes and floating numbers.

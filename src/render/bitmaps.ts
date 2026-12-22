@@ -387,15 +387,23 @@ export function glowBitmap(name: string, cell: number, tone: Tone, ink: string, 
   let b = cached(key);
   if (!b) {
     const src = trimmed(name, cell, tone, ink) ?? bitmap(name, cell, tone, ink);
+    const w = src.width + 2 * margin;
+    const h = src.height + 2 * margin;
+    // A wide blur holds nothing fine: it is kept at a half or a quarter of its size and drawn to the same box.
+    const shrink = sigma >= 32 ? 4 : sigma >= 16 ? 2 : 1;
     b = document.createElement('canvas');
-    b.width = src.width + 2 * margin;
-    b.height = src.height + 2 * margin;
+    b.width = Math.ceil(w / shrink);
+    b.height = Math.ceil(h / shrink);
     const g = b.getContext('2d')!;
-    // Draw the sprite far off the image so that only its shadow lands on it.
+    // Draw the sprite far off the image so that only its shadow lands on it (a shadow does not follow the scale).
+    const away = b.width + src.width;
     g.shadowColor = color;
-    g.shadowBlur = 2 * sigma;
-    g.shadowOffsetX = b.width + src.width;
-    g.drawImage(src, margin - b.width - src.width, margin);
+    g.shadowBlur = (2 * sigma * b.width) / w;
+    g.shadowOffsetX = away;
+    g.scale(b.width / w, b.height / h);
+    // shrunk by more than the default smoothing looks at, a thin ray would come out a little too bright or too dim
+    g.imageSmoothingQuality = 'medium';
+    g.drawImage(src, margin - (away * w) / b.width, margin);
     remember(key, b);
   }
   return { img: b, margin };
