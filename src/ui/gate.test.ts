@@ -11,7 +11,7 @@ describe('the gate after time away', () => {
     chooseClass(g, 'knight');
     enterTower(g);
     Object.assign(game, g);
-    ui.away = { id: 1, seconds: 3600, full: 0, cap: 0, xp: 10, gold: 10, mats: [], trophies: [], climbs: 5, best: null, cleared: [], openedAt: 0, runAt: game.save.runCount };
+    ui.away = { id: 1, seconds: 3600, full: 0, cap: 0, xp: 10, gold: 10, mats: [], trophies: [], climbs: 5, best: null, cleared: [], runAt: game.save.runCount };
     const climb = { runNumber: game.save.runCount, towerId: game.run!.towerId } as RunResult;
     expect(awayNews(climb)).not.toBeNull();
     expect(awayNews({ ...climb, final: { share: 0.3, phase: 2 } } as RunResult)).toBeNull();

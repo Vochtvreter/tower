@@ -276,7 +276,7 @@ function repairMerchant(c: Character) {
   }
   const isSides = (raw: unknown, least: number): raw is TradeSide[] =>
     Array.isArray(raw) && raw.length >= least && raw.every((s) => isObject(s) && typeof s.mat === 'string' && (s.mat === GOLD || !!MAT_NAME[s.mat]) && isAmount(s.n));
-  // He buys for gold and sells for gold: that side is worked out from the price as it stands, so it is saved empty.
+  // He buys for gold and sells for gold: that side is worked out from the price as it stands, so it is saved empty until the offer is sold out.
   const isOffer = (o: MerchantOffer) =>
     isObject(o) && isAmount(o.id) && OFFER_KINDS.includes(o.kind) && typeof o.mat === 'string' && !!MAT_NAME[o.mat] && isAmount(o.mood) && isAmount(o.left) && isSides(o.give, o.kind === 'sells' ? 0 : 1) && isSides(o.get, o.kind === 'buys' ? 0 : 1);
   c.merchant = {

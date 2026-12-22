@@ -8,7 +8,7 @@
 
 import { useEffect, useRef } from 'preact/hooks';
 import { CRAVINGS, TOWERS, WARP_GAIN, WARP_MAX, WARP_REST } from '../game/data';
-import { GOLD, cravingName, cravingProblem, heldOf, hero, huntGold, matInfo, riftNeeds, spareOf, trophyOf, trophySource, warpProblem } from '../game/sim';
+import { GOLD, cravingName, cravingProblem, heldOf, hero, huntGold, huntOpen, matInfo, riftNeeds, spareOf, trophyOf, trophySource, warpProblem } from '../game/sim';
 import { iconOf } from './sprites';
 import { Sprite } from './Sprite';
 import type { Character, Craving } from '../game/types';
@@ -155,7 +155,7 @@ function Cravings({ c }: { c: Character }) {
   const fed = Math.min(r.resting.length, slots.filter((id) => fedHere.includes(id) && !r.cravings.some((k) => k.id === id)).length);
   return (
     <div class="tw-glass tw-cravings">
-      <div class="row upg-gap8" {...tipProps('What the rift craves', `Only what you can spare: materials beyond what the ranks and tiers of their own tower still cost${huntGold(c) > 0 ? ', gold beyond what the ranks your materials pay for, the next training and the Hunt\u2019s perks cost, and trophies beyond what the perks you have not bought take' : ', and gold beyond what the ranks your materials pay for and the next training cost'}. A craving fed fills the gauge, and its place then rests a while as you play, time away included.`)}>
+      <div class="row upg-gap8" {...tipProps('What the rift craves', `Only what you can spare: materials beyond what the ranks and tiers of their own tower still cost${huntOpen(c) || huntGold(c) > 0 ? ', gold beyond what the ranks your materials pay for, the next training and the Hunt\u2019s perks cost, and trophies beyond what the perks you have not bought take' : ', and gold beyond what the ranks your materials pay for and the next training cost'}. A craving fed fills the gauge, and its place then rests a while as you play, time away included.`)}>
         <span class="upg-lbl tw-teal">The rift craves</span>
         <span class="ml-auto fs15 dim">what your gear can spare</span>
       </div>

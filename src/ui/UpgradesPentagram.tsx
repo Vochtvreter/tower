@@ -24,7 +24,6 @@ import {
   grindOf,
   hero,
   isSpare,
-  isStepUp,
   lineFixes,
   litCount,
   offerOf,
@@ -46,6 +45,7 @@ import {
   setStone,
   settle,
   stepUps,
+  surelyBetter,
   stoneById,
   stonePowers,
   stoneText,
@@ -133,10 +133,9 @@ const r1 = (v: number) => String(Math.round(v * 10) / 10);
 /** A stone's value as a figure: "−6.6%", "+2.8%". */
 const figure = (kind: StoneKind, v: number) => `${STAT[kind].sign}${r1(kind === 'keen' ? v : v * 100)}%`;
 
-/** Whether a stone in the pouch would be a step up somewhere it fits (an empty place, or a lower tier): the tab's dot. */
+/** Whether a stone in the pouch is surely better than what is set (`surelyBetter`, as the page marks it): the tab's dot. */
 export function pentaCalls(p: Penta | undefined): boolean {
-  if (!p) return false;
-  return pouchOf(p).some((s) => !s.junk && isStepUp(p, s));
+  return !!p && surelyBetter(p).size > 0;
 }
 
 /** Where each tier of stone mostly drops, and, for a blood tower, its odds of each tier (`stoneTierOdds`). */
@@ -735,7 +734,7 @@ function PlaceCard({ p, place, better }: { p: Penta; place: number; better: Map<
       <div class="upg-card pg-card">
         <div class="pg-chead">
           <div class="pg-ctitle">
-            <b>{kind ? `A ${STONES[kind].name} sits here` : 'Any small stone sits here'}</b>
+            <b>{kind ? `${an(STONES[kind].name).replace(/^a/, 'A')} sits here` : 'Any small stone sits here'}</b>
             <span class="pg-where">{where} · empty</span>
           </div>
           <CloseBtn />

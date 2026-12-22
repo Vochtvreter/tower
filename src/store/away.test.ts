@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { payAbsence } from '../game/absence';
 import { AWAY_GRACE_MINUTES, SET_ONE_ORDER } from '../game/data';
-import { chooseClass, enterTower, hero, newGame, noteReached } from '../game/sim';
+import { beginClimb, chooseClass, endClimb, enterTower, hero, newGame, noteReached } from '../game/sim';
 import type { Game, Save } from '../game/types';
 import { SAVE_KEY } from '../persist';
 import { settled, workers } from '../testWorkers';
@@ -227,6 +227,39 @@ describe('time the game did not play (docs/specs/idle.md, A10 and A11)', () => {
     p.closeAway();
     p.seen();
     p.watchAway(1 / 60);
+    expect(p.ui.away).toBeNull();
+  });
+
+  it('keeps the card of a player who comes back to the Towers tab until it has stood in sight for a minute', async () => {
+    const p = await playing();
+    const { backAtGate } = await import('./actions');
+    p.ui.screen = 'towers';
+    let now = START + 3 * HOUR;
+    vi.setSystemTime(now);
+    p.watchAway(600);
+    await land(p);
+    p.seen();
+    const minutes = (n: number) => {
+      for (; n > 0; n--) {
+        vi.setSystemTime((now += MIN));
+        p.watchAway(60);
+      }
+    };
+    const climb = () => {
+      beginClimb(p.game);
+      endClimb(p.game);
+      backAtGate();
+    };
+    // The climbs go on behind the tab, and none of them puts away what was never seen.
+    minutes(5);
+    climb();
+    expect(p.ui.away).not.toBeNull();
+    p.ui.screen = 'main';
+    p.watchAway(1 / 60);
+    climb();
+    expect(p.ui.away).not.toBeNull();
+    minutes(2);
+    climb();
     expect(p.ui.away).toBeNull();
   });
 

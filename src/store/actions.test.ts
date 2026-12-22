@@ -1,9 +1,9 @@
 // What the page remembers of a climber goes before the next one is shown, whether another climber is picked or
 // progress starts over.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SET_ONE_ORDER, SET_TWO_ORDER } from '../game/data';
-import { hero, newSave } from '../game/sim';
-import { beginAttempt, go, pickClass, resetProgress, startClimb, travel } from './actions';
+import { SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT } from '../game/data';
+import { endClimb, hero, newSave, setOnward } from '../game/sim';
+import { backAtGate, beginAttempt, go, pickClass, resetProgress, startClimb, travel, whenBackAtGate } from './actions';
 import { closeCodex, codexTower, dockTo, openCodex } from './dock';
 import { game, ui } from './state';
 import { closeUpgrades, openUpgrades, pressTwice, viewUpgrades } from './upgrades';
@@ -25,6 +25,7 @@ function farKnight() {
   ui.towersSet = 2;
   ui.progressTower = SET_TWO_ORDER[0];
   ui.speeds = { knight: 4 };
+  ui.meditateNext = true;
   openCodex();
   expect(ui.codex?.tower).toBe(SET_TWO_ORDER[2]);
   closeCodex();
@@ -37,6 +38,8 @@ function startsClean() {
   expect(ui.towersSet).toBeNull();
   expect(ui.progressTower).toBeNull();
   expect(ui.milestones).toEqual([]);
+  // Meditating was asked for the climber before.
+  expect(ui.meditateNext).toBe(false);
   openCodex();
   expect(ui.codex?.tower).toBe(SET_ONE_ORDER[0]);
   closeCodex();
@@ -78,6 +81,58 @@ describe('a change of climber', () => {
     openCodex();
     expect(ui.codex?.tower).toBe(SET_TWO_ORDER[2]);
     closeCodex();
+  });
+});
+
+describe('going to a tower by hand', () => {
+  const save = game.save;
+  const run = game.run;
+  afterEach(() => {
+    game.save = save;
+    game.run = run;
+    ui.screen = 'class';
+  });
+
+  it('stays in a cleared one, and leaves the switch alone for one still to clear', () => {
+    game.save = newSave(3);
+    game.run = null;
+    pickClass('knight');
+    const c = hero(game);
+    c.towers[SET_ONE_ORDER[0]] = { best: 12, cleared: true, lastDeath: null };
+    setOnward(game, true);
+    travel(SET_ONE_ORDER[1]);
+    expect(game.run!.towerId).toBe(SET_ONE_ORDER[1]);
+    expect(c.onward).toBe(true);
+    // With Progress left on, the gate's rest would take the climber straight on again.
+    travel(SET_ONE_ORDER[0]);
+    expect(game.run!.towerId).toBe(SET_ONE_ORDER[0]);
+    expect(c.onward).toBeFalsy();
+  });
+});
+
+describe('the end of an attempt on the final boss', () => {
+  const save = game.save;
+  const run = game.run;
+  beforeEach(() => vi.stubGlobal('document', { hidden: true }));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    game.save = save;
+    game.run = run;
+    ui.screen = 'class';
+    ui.toast = null;
+  });
+
+  it('is a gate for whatever waits for one (meditation asked for during it)', () => {
+    let opened = 0;
+    whenBackAtGate(() => opened++);
+    farKnight();
+    ui.away = null;
+    beginAttempt(SUMMIT.id);
+    expect(game.run!.towerId).toBe(SUMMIT.id);
+    expect(opened).toBe(0);
+    expect(endClimb(game)).toBe(true);
+    backAtGate();
+    expect(opened).toBe(1);
   });
 });
 

@@ -11,7 +11,7 @@ import type { PerkId } from '../game/data';
 import { PACTS, STONES } from '../game/data';
 import type { PactId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
-import { fits, grindStones, put, putBetter, putWay, isStepUp, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, autoReroll, bind, dropRoll, keepRoll, reroll, seePacts, recut, setStone, stoneById, takeOut, undoGrind } from '../game/sim';
+import { fits, grindStones, put, putBetter, putWay, surelyBetter, lightsAt, pouchOf, setAuto, settle, arranging, dropVision, keepVision, takeVision, visionProblem, bestPlaceFor, buyUpgrade, upgradeLevel, carve, autoReroll, bind, dropRoll, keepRoll, reroll, seePacts, recut, setStone, stoneById, takeOut, undoGrind } from '../game/sim';
 import { alchemyOpen, brew, condense, condensable, drink, research, steep, setAddition, setKeep, setRepeat } from '../game/sim';
 import { offerSides, sendAway, trade } from '../game/sim';
 import { FINDS, MAT_NAME, POTIONS } from '../game/data';
@@ -61,12 +61,14 @@ function gearTab(): GearTab {
   return PIECES.find((p) => pieceUpgradesReady(game, p) > 0) ?? lastPage.gear;
 }
 
+/** Each stat as the window shows it. */
+const figuresOf = (stats: HeroStats) => Object.fromEntries(STAT_IDS.map((s) => [s, shownStat(stats, s)])) as Record<StatId, number>;
+
 /** Open the Upgrades window (on `page`, or where it was last left). The climb keeps going behind it. */
 export function openUpgrades(page?: UpgradesPage) {
   look(() => {
     if (!game.save.classId) return;
     const c = hero(game);
-    const stats = heroStatsNow();
     const five = CLASS_SKILLS[c.classId] as string[];
     const want = page ?? lastPage.page;
     // The Pentagram is each climber's own: another climber may not have one.
@@ -83,7 +85,7 @@ export function openUpgrades(page?: UpgradesPage) {
       pentaTab: lastPage.pentaTab,
       peek: {},
       bag: { q: '', tower: 'all', kind: 'all', used: false, held: false, sort: 'tower', page: 0 },
-      before: Object.fromEntries(STAT_IDS.map((s) => [s, shownStat(stats, s)])) as Record<StatId, number>,
+      before: { plain: figuresOf(heroStats(c)), weighing: figuresOf(heroStats(c, 'weighing')) },
       boonsBefore: Object.fromEntries(BOON_IDS.map((b) => [b, boonOf(c, b)])) as Record<BoonId, number>,
       startKey: buildKey(c, game.run?.towerId ?? hero(game).towerId, null, false),
       startForecast: null,
@@ -529,7 +531,8 @@ const MARKS_SLICE_MS = 3;
  */
 export function pentaLights(p: Penta): ReadonlyMap<number, number> {
   if (!marks || marks.p !== p || marks.rev !== p.rev) {
-    const pouch = pouchOf(p).filter((s) => !s.junk && !isStepUp(p, s)).sort((a, b) => b.tier - a.tier || a.id - b.id);
+    const sure = surelyBetter(p);
+    const pouch = pouchOf(p).filter((s) => !s.junk && !sure.has(s.id)).sort((a, b) => b.tier - a.tier || a.id - b.id);
     const board = p.board.map((id) => cutOf(stoneById(p, id))).join('|');
     const cuts = new Map(pouch.map((s) => [s.id, cutOf(s)]));
     // A stone found, ground or offered leaves the ten set as they were: what was weighed against them still holds.
@@ -568,7 +571,7 @@ export function watchStones(quiet: boolean) {
   toldStones.next = p.next;
   const s = found.sort((a, b) => b.tier - a.tier)[0];
   if (!s) return;
-  const up = isStepUp(p, s);
+  const up = surelyBetter(p).has(s.id);
   toast(`${found.length > 1 ? `${found.length} stones found: ` : 'Stone found: '}${STONES[s.kind].name} ${['', 'I', 'II', 'III', 'IV', 'V'][s.tier]}${up ? ', better than what is set' : ''}`, 'good', up ? 4200 : 2600);
 }
 
