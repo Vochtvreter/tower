@@ -23,6 +23,7 @@ import type { HeroLook, Stance } from '../render/hero';
 import { addPainter, reducedMotion } from '../render/loop';
 import { HIDDEN } from '../render/flags';
 import { MOVE_LOOKS } from '../render/looks';
+import { newPace, paceShare } from '../render/pace';
 import { clip, play } from '../render/anim';
 import { SceneContext } from './SceneLayer';
 import type { Scene } from '../render/scene';
@@ -55,32 +56,8 @@ function maxScale(): number {
   return Math.sqrt((coarse?.matches ? PIXEL_BUDGET.touch : PIXEL_BUDGET.fine) / (ROOM_W * ROOM_H));
 }
 
-/**
- * The canvas's share of its resolution, stepped down a quarter (to half at most) when the frames it is drawn in come
- * late against the motion setting's rate, a second at a time: a throttled laptop at 20-30 frames a second in the
- * late towers, whose big figures and auras fill many pixels (playtest round 3). It comes back in full in the next
- * tower; never up within one, which would only swing back and forth.
- */
-const pace = { share: 1, last: 0, sum: 0, n: 0, tower: '' };
-const PACE_FRAMES = 60;
-const PACE_LATE = 1.25;
-const PACE_FLOOR = 0.5;
-function paceShare(now: number, towerId: string): number {
-  if (pace.tower !== towerId) Object.assign(pace, { share: 1, sum: 0, n: 0, tower: towerId });
-  const dt = pace.last ? now - pace.last : 0;
-  pace.last = now;
-  // a hidden tab or a held frame is no measure of the drawing
-  if (dt > 0 && dt < 250) {
-    pace.sum += dt;
-    pace.n++;
-  }
-  if (pace.n >= PACE_FRAMES) {
-    if (pace.sum / pace.n > (1000 / MOTION_FPS[settings.motion]) * PACE_LATE) pace.share = Math.max(PACE_FLOOR, pace.share - 0.25);
-    pace.sum = 0;
-    pace.n = 0;
-  }
-  return pace.share;
-}
+/** How much of its resolution the canvas is drawn at, by how its frames come (`paceShare`). */
+const pace = newPace();
 
 /** Everything the layer remembers between frames: what it has already started, and what is playing. */
 interface FxState {
@@ -363,7 +340,7 @@ export function FxLayer() {
       follow(s, run, now, still, started.current, scene);
       started.current = true;
       // Canvas pixels per design pixel: the game's scale, the room's zoom and the screen, within the budget.
-      const px = Math.min((ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1), maxScale()) * paceShare(now, run.towerId);
+      const px = Math.min((ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1), maxScale()) * paceShare(pace, now, run.towerId, 1000 / MOTION_FPS[settings.motion]);
       const w = Math.round(ROOM_W * px);
       const h = Math.round(ROOM_H * px);
       if (el.width !== w || el.height !== h) {

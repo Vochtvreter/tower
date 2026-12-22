@@ -753,8 +753,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   full-size image each frame. Its backing store is capped at a pixel budget
   (`PIXEL_BUDGET` in `FxLayer.tsx`, less on touch screens) and scaled up
   pixelated above it, since a full redraw costs per pixel; when its frames
-  come late it steps down further, to half at most, until the next tower
-  (`paceShare`). Nothing animated
+  come late it steps down further, to half at most, until the next tower,
+  but where half the pixels bring no more frames it is sharp again (a browser
+  that caps every page at 30 a second, as an iPhone in Low Power Mode does:
+  `paceShare` in `render/pace.ts`). Nothing animated
   goes in the room's DOM spread over a large area: an animating element makes
   the browser lift everything painted after it into layers (the dust motes
   are on the canvas for this, and the torch glow and flame sit in boxes that

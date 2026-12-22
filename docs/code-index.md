@@ -449,6 +449,9 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
   - Types: `MoonPose`
 - **moonRoom.ts** (199 lines): What moves in a rebuilt blood tower's room (the owner's design page "The Blood Moon", rooms): dust turning in the shaft of moonlight, blood dripping from the ceiling, cages swinging on their chains and the lights circling the rune on the floor.
   - Exports: `moonRoomFx`
+- **pace.ts** (72 lines): The room canvas's share of its resolution: stepped down while its frames come late, and back in full where fewer pixels bring no more frames (a browser that caps every page at 30 a second).
+  - Exports: `newPace`, `PACE_FRAMES`, `PACE_FLOOR`, `paceShare`
+  - Types: `Pace`
 - **pactVision.ts** (277 lines): The vision of the pacts as a scene (the owner's pick of three designs, 2026-12-21: "the altar"): the Blood Moon hangs shut and cracked over the five demons on their plinths; while the vision weighs the pacts its eye opens, veins tear across the sky and its gaze sweeps the demons that answered one by one; when it lands, the gaze holds on the demon whose pact it picked.
   - Exports: `SCENE_W`, `SCENE_H`, `sceneHeight`, `DEMON_FIGURES`, `DEMON_FACES`, `scenePainter`
   - Types: `SceneView`, `ScenePainter`
@@ -472,6 +475,7 @@ Tests:
 - **effects.test.ts**: canvas effects; the chest; climber rigs
 - **moonFx.test.ts**: moon move effects
 - **moonPose.test.ts**: moon move poses
+- **pace.test.ts**: the room canvas's pace
 
 ## src/render/towers/
 
@@ -515,7 +519,7 @@ Preact components and the pixel art of figures and icons.
 - **ForecastView.tsx** (362 lines): The build bar: the next climb's forecast, how it reads against another, and the Upgrades button with the chores waiting.
   - Exports: `CLEARS_SHOWN`, `clearsShown`, `clearShare`, `reachText`, `roomShare`, `healthLeft`, `COMPARE_CLIMBS`, `reachDiff`, `depthDiff`, `readings`, `diffSentence`, `paceWait`, `Diff`, `BuildBar`
   - Types: `Reading`
-- **FxLayer.tsx** (416 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
+- **FxLayer.tsx** (393 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
   - Exports: `FxLayer`
 - **HeroFigure.tsx** (80 lines): A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own.
   - Exports: `HeroFigure`

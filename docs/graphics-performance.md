@@ -345,7 +345,11 @@ On a throttled laptop the late towers were at 20-32 frames a second (round
 pixels a frame against the Spire's 23k). The canvas now steps its
 resolution down a quarter, to half at most, whenever a second of its frames
 averages more than 1.25 times the motion setting's frame time
-(`paceShare` in `FxLayer.tsx`), and comes back in full in the next tower.
+(`paceShare` in `render/pace.ts`), and comes back in full in the next tower.
+Since 22 December 2026 it also comes back in full where half the pixels bring
+no more frames: an iPhone in Low Power Mode and Chrome's Energy Saver hand
+every page 30 frames a second however little it draws, which read as a slow
+machine and left the room at half its sharpness in every tower.
 With it, sounds at 4x play at most once in 80 ms each and eight at a time
 (`sound.ts`), `keepTime` asks the document for its animations only when
 something could have started one (`beat.ts`), and `textWidth` builds no
