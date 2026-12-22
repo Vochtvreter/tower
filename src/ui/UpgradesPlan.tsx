@@ -111,7 +111,7 @@ function StepCard({ c, s, i, count, on }: { c: Character; s: PlanStep; i: number
               <button type="button" class="pl-nudge" data-track="plan-less" aria-label="Fewer" disabled={s.n - by < 1} onClick={() => planCount(s.id, s.n - by)}>
                 −
               </button>
-              {fmt(s.n)}
+              <span class="pl-n">{fmt(s.n)}</span>
               <button type="button" class="pl-nudge" data-track="plan-more" aria-label="More" onClick={() => planCount(s.id, s.n + by)}>
                 +
               </button>

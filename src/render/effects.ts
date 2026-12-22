@@ -557,6 +557,7 @@ export function foeStatusFx(s: FoeStatus, type: string, w: number, still: boolea
 function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean): FxNode[] {
   const out: FxNode[] = [];
   const feet = foeLook(type).feet ?? 1;
+  const fire = foeLook(type).fire ?? feet;
   if (s.frozen) {
     // held in ice: crystals grow from the floor at its feet and cling to its sides (the figure itself turns to frost, figure.ts)
     const grow = (d: number) => clip(0.3, 'ease-out', [[0, { o: 0, sy: 0.2 }], [1, { o: 1, sy: 1 }]], { delay: d });
@@ -590,7 +591,7 @@ function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean):
     out.push(
       at(
         w * 0.5,
-        w * 0.9 * feet,
+        w * 0.9 * fire,
         [[-44, 0, 32, 0], [-10, 18, 40, -0.2], [22, 0, 32, -0.35]].map(([x, b, size, d]) => ({
           box: [x, -b - size, size, size] as [number, number, number, number],
           origin: [0.5, 1] as [number, number],

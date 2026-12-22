@@ -110,6 +110,10 @@ function advance() {
   const elapsed = Math.min((now - last) / 1000, MAX_AWAY);
   last = now;
   setTune(live() ? tuneFor(ui.screen, game.run, !!ui.meditation) : null);
+  // The tab's title names a first clear's boss while it is fought, inside the game's frame like every other change: asked
+  // before the frames that end early, or it stood on after the fight (meditating, or another tab playing on).
+  const title = titleFor(live() ? game.run : null);
+  if (document.title !== title) document.title = title;
   const cameraStepped = stepCamera();
   checkTip();
   if (!ui.counting) stepVision();
@@ -224,9 +228,6 @@ function advance() {
     sinceSave = 0;
     saveNow();
   }
-  // The tab's title names a first clear's boss while it is fought, inside the game's frame like every other change.
-  const title = titleFor(game.run);
-  if (document.title !== title) document.title = title;
   // Sounds for what just happened, unless the tab was away and this was a long catch-up.
   const sounds = soundsSince(heard, game);
   heard = soundSnap(game);

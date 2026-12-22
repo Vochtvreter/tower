@@ -77,7 +77,7 @@ export function Feed({ run }: { run: Run }) {
       ) : (
         <div class="feed-tally">
           {run.hunt && (
-            <span class="pix12 hunt-tag" {...tipProps('A hunt', `This climb seeks out the tainted. Each leaves a trophy for the perks of the Hunt; ordinary kills drop no common materials. ${huntOpen(hero(game)) ? 'Trophies buy perks on the Hunt page in Upgrades.' : 'The Hunt page in Upgrades, where trophies buy perks, opens with your first trophy.'}`)}>
+            <span class="pix12 hunt-tag" {...tipProps('A hunt', `This climb seeks out the tainted. Each leaves a trophy for the perks of the Hunt; ordinary kills drop no common materials. ${huntOpen(hero(game)) ? 'Trophies buy perks on the Hunt page in Camp.' : 'The Hunt page in Camp, where trophies buy perks, opens with your first trophy.'}`)}>
               Hunt
             </span>
           )}

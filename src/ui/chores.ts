@@ -3,6 +3,7 @@
  * gear upgrades, and levels and training that can be paid for), for the gate card and the build bar.
  */
 
+import { CLASSES } from '../game/data';
 import { hero, levelsReady, perksReady, skillPoints, trainProblem, unspentPoints, upgradesReady } from '../game/sim';
 import { game } from '../store';
 import type { UpgradesPage } from '../store';
@@ -42,8 +43,9 @@ export function chores(): Chore[] {
   const points = unspentPoints(c);
   if (points > 0) out.push({ id: 'points', page: 'char', icon: 'power', text: `${plural(points, 'stat point', 'stat points')} to place`, short: plural(points, 'point', 'points'), n: points });
   const skill = skillPoints(c);
-  if (skill > 0) out.push({ id: 'skills', page: 'skills', icon: 'star', text: `${plural(skill, 'skill point', 'skill points')} to spend`, short: plural(skill, 'skill point', 'skill points'), n: skill });
-  else if (!trainProblem(c, hero(game).gold)) out.push({ id: 'train', page: 'skills', icon: 'star', text: 'A skill point to train', short: 'training', n: 1 });
+  const word = CLASSES[c.classId].skillWord;
+  if (skill > 0) out.push({ id: 'skills', page: 'skills', icon: 'star', text: `${plural(skill, `${word} point`, `${word} points`)} to spend`, short: plural(skill, `${word} point`, `${word} points`), n: skill });
+  else if (!trainProblem(c, hero(game).gold)) out.push({ id: 'train', page: 'skills', icon: 'star', text: `A ${word} point to train`, short: 'training', n: 1 });
   const ready = upgradesReady(game);
   if (ready > 0) out.push({ id: 'upgrades', page: 'gear', icon: 'armor', text: `${plural(ready, 'gear upgrade', 'gear upgrades')} you can pay for`, short: plural(ready, 'upgrade', 'upgrades'), n: ready });
   const perks = perksReady(game);

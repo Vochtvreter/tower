@@ -121,7 +121,7 @@ const KIND_WORDS: Record<WeighKind, { name: string; text: string }> = {
   level: { name: 'Level', text: 'The next level, bought with experience.' },
   gear: { name: 'Gear', text: 'The next rank of each gear line, bought with materials and gold.' },
   skills: { name: 'Skills', text: 'A rank or an alteration of each skill, with the training it takes (experience and gold).' },
-  tier: { name: 'Tiers', text: "A piece's next tier, with its tower's boss drop." },
+  tier: { name: 'Tiers', text: "A piece's next tier, with its tower's boss drop and chest finds." },
   perks: { name: 'Perks', text: 'The next rank of each perk of the Hunt, bought with trophies and gold. They count only against the tainted.' },
 };
 
@@ -1301,7 +1301,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
             ) : (
               <>
                 {on ? 'Each step weighed with the steps before it bought and paid' : 'Each weighed on its own, against you now'}{' '}
-                {on && <Ask title="The path" text={`The best step by value, then the best after it with it bought and paid, and so on: each step's gain counts the steps before it, and its time counts what they cost. Bought in order, the steps after stay true. It ends where nothing more is surely better, past ${PLAN_HOURS} hours of climbing, or after ${PATH_LEN} steps. The Upgrades window marks the next step too.`} />}
+                {on && <Ask title="The path" text={`The best step by value, then the best after it with it bought and paid, and so on: each step's gain counts the steps before it, and its time counts what they cost. Bought in order, the steps after stay true. It ends where nothing more is surely better, past ${PLAN_HOURS} hours of climbing, or after ${PATH_LEN} steps. Its next step is marked under Climber too.`} />}
               </>
             )}
           </span>
@@ -1659,7 +1659,7 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
               {fig}
               <small>{sub}</small>
             </span>
-            <button type="button" class={`med-act ${isBest ? 'solid' : ''} ${follow === bi ? 'on' : ''}`} onClick={() => followBranch(bi)} {...tipProps(`Follow ${LETTERS[bi]}`, `Make branch ${LETTERS[bi]} your path: the Upgrades window marks its next step, and the path view ticks them off as you buy.`)}>
+            <button type="button" class={`med-act ${isBest ? 'solid' : ''} ${follow === bi ? 'on' : ''}`} onClick={() => followBranch(bi)} {...tipProps(`Follow ${LETTERS[bi]}`, `Make branch ${LETTERS[bi]} your path: its next step is marked under Climber, and the path view ticks them off as you buy.`)}>
               {follow === bi ? 'Followed' : 'Follow'}
             </button>
           </div>

@@ -8,7 +8,7 @@ import { drawGate } from '../frameRate';
 import { TOWERS } from '../game/data';
 import { bloodMoon } from '../game/sim';
 import { installTower } from './scenery/install';
-import { game, ui, useGame } from '../store';
+import { game, hideTip, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
 import { Dock } from './Dock';
 import { Toast, Tooltip } from './common';
@@ -98,6 +98,8 @@ function useModalFocus(layer: string | null) {
       document.removeEventListener('keydown', cycle, true);
       if (layer === '.settings' && !ui.settingsOpen && !ui.notice) {
         document.querySelector<HTMLElement>('button[aria-label="Settings"]')?.focus();
+        // Escape's focus counts as the keyboard's, which opens a tip: nobody asked for the cog's.
+        hideTip();
       }
     };
   }, [layer]);

@@ -19,6 +19,20 @@ import { Sprite } from './Sprite';
  */
 const WHOLE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
+/**
+ * The card a press on a list or a tree fills stands under it on a phone or tablet held upright, out of view: when `key`
+ * (what is picked) changes, the card is brought into view. Give the answer to the card as its ref.
+ */
+export function useBroughtUp(key: string) {
+  const card = useRef<HTMLDivElement>(null);
+  const was = useRef(key);
+  useLayoutEffect(() => {
+    if (was.current !== key && ui.layout.portrait && !ui.layout.side) card.current?.scrollIntoView({ block: 'nearest' });
+    was.current = key;
+  }, [key]);
+  return card;
+}
+
 /** A whole number with thousands separators: 20349 as 20,349. */
 export function fmt(n: number): string {
   return WHOLE.format(Math.round(n));

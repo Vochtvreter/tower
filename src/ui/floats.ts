@@ -47,6 +47,8 @@ export interface FloatPlace {
   count?: number;
   /** How many words the status line of the one in front says (`foeStatusWords`): on a phone it wraps, and the plate grows. */
   status?: number;
+  /** Height of what stands under the climber's health on its plate (`heroRowsH`), which grows up by it. */
+  heroRows?: number;
 }
 
 
@@ -147,6 +149,13 @@ const PACK_EDGE = ENEMY_MID + 56;
 const PACK_LOWEST = TITLE_BOTTOM + 24;
 /** How far the climber's numbers stand left of its middle in a pack, clear of the enemy's column. */
 const HERO_PACK_STEP = 16;
+/** Where the climber's plate ends over its head (the Knight's, the highest) and its height with its name and health alone, room pixels. */
+const HERO_PLATE_BOTTOM = 264;
+const HERO_PLATE_H = 27;
+/** Its rows under the health: the ward's bar, and a line for its poison and one for the moon's marks (HeroSpot). */
+export const heroRowsH = (ward: boolean, lines: number) => (ward ? 8 : 0) + 15 * lines;
+/** Where the climber's numbers start with nothing under its health. */
+const HERO_TOP = 200;
 
 /** The final boss's phase names: the phase tabs and the feed say them, and floated at its chest they covered its status line (round 4, Leo). */
 const PHASE_NAMES = new Set(FINAL_PHASES.map((p) => p.name));
@@ -264,7 +273,11 @@ const WORD_ROOM = 24;
  */
 function anchor(group: Group, e: Enemy | Dying | null, kind = 'dmg', place: FloatPlace = {}): [number, number, number, boolean?, number?] {
   // in a pack the enemy's column grows toward the climber, so its numbers step aside
-  if (group === 'hero') return [HERO_MID - (place.pack ? HERO_PACK_STEP : 0), 200, 0.5];
+  if (group === 'hero') {
+    // its plate grows up by a row for a ward, poison and the moon's marks, and is larger on a phone: always over it
+    const plateTop = HERO_PLATE_BOTTOM - (HERO_PLATE_H + (place.heroRows ?? 0)) * (place.portrait ? PORTRAIT_HERO_PLATE : 1);
+    return [HERO_MID - (place.pack ? HERO_PACK_STEP : 0), Math.min(HERO_TOP, plateTop - PLATE_CLEAR - floatReach(kind)), 0.5];
+  }
   // a long word grows to the left, away from the climber's plate
   if (group === 'heroWord') return [heroWordsEnd(place.portrait), 300, 1];
   if (!e) return [ENEMY_MID, group === 'foe' ? 236 : 260, 0.5];

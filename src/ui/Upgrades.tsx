@@ -55,7 +55,7 @@ import type { UpgradesPage, UpgradesView } from '../store';
 import { MerchantFace, MerchantPage } from './UpgradesMerchant';
 import { PlanGlyph, PlanPage } from './UpgradesPlan';
 import { choreCount, chores } from './chores';
-import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle } from './common';
+import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle, useBroughtUp } from './common';
 import { goldTipProps } from './goldTip';
 import { looksOf, navIconStyle } from './gearArt';
 import { BackChip } from './Dock';
@@ -111,7 +111,7 @@ function Corner({ start }: { start: Forecast | null }) {
   const moved = d && d.diff !== '=' && before !== now;
   const shown = moved && d.diff === '…' ? before! : now;
   const open = start && start !== now ? reachDiff(now, start) : null;
-  const sinceOpen = open && open.diff !== '=' && open.diff !== '…' ? ` Since you opened Upgrades: ${open.diff === '≈' ? 'within luck' : `${open.diff}${open.diff.endsWith('%') ? unitOf(now, start!) : ''}`}.` : '';
+  const sinceOpen = open && open.diff !== '=' && open.diff !== '…' ? ` Since you opened this window: ${open.diff === '≈' ? 'within luck' : `${open.diff}${open.diff.endsWith('%') ? unitOf(now, start!) : ''}`}.` : '';
   return (
     <>
       <span class="fs18 upg-fc-at clip" {...tipProps(reachText(shown), (healthLeft(shown) || 'Where the next climb is likely to end.') + sinceOpen)}>
@@ -219,7 +219,7 @@ function LiveStrip() {
     );
   const boss = run.phase !== 'dead' && firstBossFight(run);
   return (
-    <div ref={box} class={`upg-live ${run.phase} ${boss ? 'boss' : ''}`} role="status" aria-label={`${head}, floor ${run.floor + 1}`}>
+    <div ref={box} class={`upg-live ${run.phase}`} role="status" aria-label={`${head}, floor ${run.floor + 1}`}>
       <span class="upg-lbl">{head}</span>
       <span class="upg-live-room">
         Floor {run.floor + 1} · {currentRoom(run).name}
@@ -229,7 +229,7 @@ function LiveStrip() {
       {/* A tower's boss on the way to its first clear: one press closes the window to watch it (round 4 ux T6). */}
       {boss ? (
         <button type="button" class="upg-btn small amber upg-live-watch" data-track="watch-boss" onClick={closeUpgrades}>
-          {run.enemy!.name} · watch ›
+          {run.enemy!.name} · watch{'\u00a0'}›
         </button>
       ) : null}
       {run.enemy && (
@@ -257,7 +257,7 @@ function Body({ u }: { u: UpgradesView }) {
   ];
   // The forecast when the window opened, refined for as long as the build is unchanged: the corner's tip says how far the build moved since.
   const now = forecastFor(null);
-  if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId, null, false) === u.startKey) u.startForecast = now;
+  if (now && now.climbs >= (u.startForecast?.climbs ?? 0) && buildKey(c, game.run?.towerId ?? hero(game).towerId, null, false) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
   // The window shows the pages of the dock's tab it is on (the climber's, or the camp's): the dock leads to the others.
   const camp = tabOfPage(u.page) === 'camp';
@@ -368,7 +368,7 @@ function Body({ u }: { u: UpgradesView }) {
           </button>
         )}
       </nav>
-      <main class="upg-main" key={u.page}>
+      <main class="upg-main" key={u.page === 'pentagram' && u.pentaTab === 'pacts' ? 'pacts' : u.page}>
         {u.page === 'char' && <CharacterPage u={u} />}
         {u.page === 'skills' && <SkillsPage u={u} />}
         {u.page === 'gear' && <GearPage u={u} />}
@@ -525,7 +525,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
         <div class="row-between upg-rule">
           <h2 class="upg-h">Stat points</h2>
           <span class="fs18">
-            <span class="hi">{left}</span> <span class="dim">to place · each +{Math.round(POINT_SHARE * 100)}% to its stat{STAT_IDS.some((s) => pointShareOf(c.classId, s) !== POINT_SHARE) ? ' (some more)' : ''}</span>
+            <span class="hi">{left}</span> <span class="dim">to place · each +{Math.round(POINT_SHARE * 100)}% to its stat{STAT_IDS.filter((s) => pointShareOf(c.classId, s) !== POINT_SHARE).map((s) => ` (${STAT_INFO[s].name} ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}%)`).join('')}</span>
           </span>
         </div>
         {STAT_IDS.map((s) => {
@@ -649,7 +649,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
             </span>
           )}
         </div>
-        <div class="upg-statrow" {...tipProps('Your stats', 'Under a stat, in green or red: what this visit to Upgrades has changed so far.')}>
+        <div class="upg-statrow" {...tipProps('Your stats', 'Under a stat, in green or red: what this visit has changed so far.')}>
           {STAT_IDS.map((s) => {
             const info = STAT_INFO[s];
             const v = shownStat(stats, s);
@@ -796,6 +796,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
   const rank = rankOf(c.skillRanks, id);
   const rankWhy = skillRankProblem(c, id);
   const loop = loopOf(id, c.skills);
+  const card = useBroughtUp(id);
   return (
     <div class="upg-skills">
       <div class="upg-col upg-gap8 upg-skilllist">
@@ -874,9 +875,9 @@ function SkillsPage({ u }: { u: UpgradesView }) {
         })}
       </div>
 
-      <section class="upg-card upg-gap10">
+      <section ref={card} class="upg-card upg-gap10">
         <div class="upg-stage upg-loop">
-          {loop.url && <img src={loop.url} alt={`${c.name} using ${skill.name}${loop.alt ? ` with ${loop.alt}` : ''}, as in the climb`} width={880} height={400} />}
+          {loop.url && <img src={loop.url} alt={`${c.name} using ${skill.name}${loop.alt ? ` with ${loop.alt}` : ''}, as in the climb`} width={880} height={400} draggable={false} />}
           <span class="upg-lbl upg-loopwhat">
             In the climb · {skill.name}
             {loop.alt ? ` + ${loop.alt}` : ''}

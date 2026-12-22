@@ -203,6 +203,12 @@ function rebornHand(name: string, raised: boolean): string[] {
   return rowsOf(g);
 }
 
+/** A part painted by rule the first time it is drawn, not at every start: this figure waits at the end of the second act. */
+function painted(name: string, paint: () => string[]): [name: string, rows: string[]] {
+  let rows: string[] | undefined;
+  return Object.defineProperty([name, []] as [string, string[]], 1, { get: () => (rows ??= paint()) });
+}
+
 /** The Unsealed and the Unsealed Reborn. They are no tower's monsters: only a summit's fight wears one (`finalOf`). */
 export const SUMMIT_FIGURES: Record<string, Figure> = {
   reborn: {
@@ -213,15 +219,15 @@ export const SUMMIT_FIGURES: Record<string, Figure> = {
     glowKeys: `${eclipse.glowKeys ?? ''}EFagfHI`,
     glow: ['Corona', 'Eye', 'Seals'],
     parts: [
-      ['Corona', rebornCorona()],
-      ['ClawBack', rebornHand('HandBack', true)],
-      ['HandBack', rebornHand('HandBack', false)],
-      ['Horns', rebornHorns()],
-      ['Core', rebornCore()],
-      ['Eye', rebornEye()],
-      ['ClawFront', rebornHand('HandFront', true)],
-      ['HandFront', rebornHand('HandFront', false)],
-      ['Seals', rebornSeals()],
+      painted('Corona', rebornCorona),
+      painted('ClawBack', () => rebornHand('HandBack', true)),
+      painted('HandBack', () => rebornHand('HandBack', false)),
+      painted('Horns', rebornHorns),
+      painted('Core', rebornCore),
+      painted('Eye', rebornEye),
+      painted('ClawFront', () => rebornHand('HandFront', true)),
+      painted('HandFront', () => rebornHand('HandFront', false)),
+      painted('Seals', rebornSeals),
     ],
   },
   unsealed: {
