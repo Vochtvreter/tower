@@ -516,6 +516,8 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           const weighed = scales?.heavy === s ? 1 : scales?.light.includes(s) ? -1 : 0;
           // What a point here does to the scales elsewhere (R2 ux T11: a point in Health tied Power and took its +25%).
           const tips = scales && left > 0 ? scaleShift(scales, weighedStats({ ...c.points, [s]: pts + 1 }), s) : null;
+          // The Balance pact goes with the fewest points: a point more here can hand it to another stat, and then this one falls.
+          const lifted = balance > 0 && leastStat(c.points) === s ? leastStat({ ...c.points, [s]: pts + 1 }) : s;
           return (
             <div class="upg-well upg-stat" key={s}>
               <i class="upg-swatch" style={{ background: info.color }} />
@@ -557,8 +559,9 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 </span>
                 {/* Nothing to say about a next point before the first level has given one (docs/ui-audit.md, B10). */}
                 {owned > 0 && (
-                  <span class="fs16">
-                    <span class="dim">next point</span> <span class="hi">+{/^[0.]+%?$/.test(statText(s, gain)) ? `${Math.round(POINT_SHARE * 100)}%` : statText(s, gain)}</span>
+                  <span class="fs16" {...(lifted !== s ? tipProps(PACTS.balance.name, `Your bound pact lifts the stat with the fewest points: a point more in ${info.name} and that is ${STAT_INFO[lifted].name}.`) : {})}>
+                    <span class="dim">next point</span>{' '}
+                    {gain < 0 ? <span class="upg-weighed down">−{statText(s, -gain)}</span> : <span class="hi">+{/^[0.]+%?$/.test(statText(s, gain)) ? `${Math.round(POINT_SHARE * 100)}%` : statText(s, gain)}</span>}
                   </span>
                 )}
               </span>

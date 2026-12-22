@@ -10,8 +10,8 @@
 
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import { ADDITION_IDS, BELLOWS_STEP, RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MASTERY_STEP, MAT_NAME, POTIONS, RARITIES, BLOOD_IDS, SET_ONE_ORDER, SET_TWO_ORDER, PALE_IDS, MOON_POTENCY, moonOf, paleOf, TOWER_MATS, TOWERS, rarityOf, ADD_COST, BOONS, FINDS, RESEARCH_TIER_POTENCY } from '../game/data';
-import type { PotionDef, PotionId, Rarity } from '../game/data';
+import { ADDITION_IDS, BELLOWS_STEP, RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MASTERY_STEP, MAT_NAME, POTIONS, RARITIES, RARITY_NAME, BLOOD_IDS, SET_ONE_ORDER, SET_TWO_ORDER, PALE_IDS, MOON_POTENCY, moonOf, paleOf, TOWER_MATS, TOWERS, rarityOf, ADD_COST, BOONS, FINDS, RESEARCH_TIER_POTENCY } from '../game/data';
+import type { PotionDef, PotionId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
 import { additionOf, additionWords, additionsWorking, knownAdditions, potionCover, potionWords, upgradeCost, upgradeLevel, upgradeMax, upgradeProblem, brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen, batchOf, boonWords, bottleSeconds, findSeen, shelfMax, moonRisen, potionWaits, steepCost, steepProblem, steepSeconds, researchGauge, researchTier, researchBonus, recipeDepth } from '../game/sim';
 import type { Character } from '../game/types';
@@ -100,7 +100,6 @@ const bookCount = (c: Character) => {
   const book = bookRecipes(c);
   return `${book.filter((id) => recipeOpen(c, id)).length}/${book.length}`;
 };
-const RARITY_NAME: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
 const isAddition = (mat: string) => ADDITION_IDS.includes(mat);
 
 /** A bar filled to `share`, moved by transform. */
@@ -233,6 +232,9 @@ function Chip({ short, plus, children, tip }: { short: boolean; plus?: boolean; 
   );
 }
 
+/** How what an addition is made of is come by: a find turns up with the time climbed in its tower, the rest only its chests hold. */
+const cameBy = (mat: string) => `${FINDS[mat] ? 'Found now and then while climbing' : 'Only from the chests of'} ${TOWERS[matTower(mat) ?? '']?.name}.`;
+
 /**
  * What a brew takes: one knowledge, the recipe's materials and its addition, always on show; what is short is red
  * with what is held, and the tower it comes from is named under it. With additions known and none set, a "+".
@@ -247,14 +249,14 @@ function Takes({ c, id, open }: { c: Character; id: PotionId; open: () => void }
     const held = c.mats[m] ?? 0;
     if (held < n) from = towerShort(matTower(m));
     return (
-      <Chip key={m} short={held < n} tip={[MAT_NAME[m], `A brew takes ${n}. You hold ${fmt(held)}. From ${TOWERS[matTower(m) ?? POTIONS[id].tower].name}${isAddition(m) ? ', only from its chests' : ''}.${need > n ? ` Its addition takes ${ADD_COST} more.` : ''}`]}>
+      <Chip key={m} short={held < n} tip={[MAT_NAME[m], `A brew takes ${n}. You hold ${fmt(held)}. ${isAddition(m) ? cameBy(m) : `From ${TOWERS[matTower(m) ?? POTIONS[id].tower].name}.`}${need > n ? ` Its addition takes ${ADD_COST} more.` : ''}`]}>
         <MatIcon mat={m} size={18} />
         {held < n ? `${fmt(held)}/${n}` : n}
       </Chip>
     );
   });
   const plusHeld = plus ? (c.mats[plus] ?? 0) - (cost.mats[plus] ?? 0) : 0;
-  if (plus && plusHeld < ADD_COST && !from) from = `${towerShort(matTower(plus))} chests`;
+  if (plus && plusHeld < ADD_COST && !from) from = `${towerShort(matTower(plus))}${FINDS[plus] ? '' : ' chests'}`;
   return (
     <span class="alc-takes">
       <span class="row upg-gap4 alc-wrap">
@@ -264,13 +266,13 @@ function Takes({ c, id, open }: { c: Character; id: PotionId; open: () => void }
         </Chip>
         {chips}
         {plus ? (
-          <Chip plus short={plusHeld < ADD_COST} tip={[`Addition: ${MAT_NAME[plus]}`, `The potion ${additionSays(plus, c)}. Every brew takes ${ADD_COST} more. You hold ${fmt(c.mats[plus] ?? 0)}. Only from the chests of ${TOWERS[matTower(plus) ?? ''].name}.`]}>
+          <Chip plus short={plusHeld < ADD_COST} tip={[`Addition: ${MAT_NAME[plus]}`, `The potion ${additionSays(plus, c)}. Every brew takes ${ADD_COST} more. You hold ${fmt(c.mats[plus] ?? 0)}. ${cameBy(plus)}`]}>
             <MatIcon mat={plus} size={18} />
             {plusHeld < ADD_COST ? `${fmt(Math.max(0, plusHeld))}/${ADD_COST}` : ADD_COST}
           </Chip>
         ) : (
           knownAdditions(c).length > 0 && (
-            <button type="button" class="alc-chip alc-addb" data-track="alchemy-add-open" aria-label="Add a chest find" onClick={open} {...tipProps('Add a chest find', 'A chest find you have researched gives every next brew of this potion a second effect.')}>
+            <button type="button" class="alc-chip alc-addb" data-track="alchemy-add-open" aria-label="Add a second effect" onClick={open} {...tipProps('Addition', 'A chest find or a rare find you have researched gives every next brew of this potion a second effect.')}>
               +
             </button>
           )
@@ -472,7 +474,7 @@ function Opened({ c, id, toResearch }: { c: Character; id: PotionId; toResearch:
         </span>
       </div>
       <div class="alc-strip">
-        <span class="upg-lbl" tabIndex={0} {...tipProps('Addition', `A chest find you have researched can go into every next brew of this potion, ${ADD_COST} a brew, for a second effect while the bottle works. One addition a potion; the same addition in two potions counts once. Bottles already brewed keep what they have.`)}>
+        <span class="upg-lbl" tabIndex={0} {...tipProps('Addition', `A chest find or a rare find you have researched can go into every next brew of this potion, ${ADD_COST} a brew, for a second effect while the bottle works. One addition a potion; the same addition in two potions counts once. Bottles already brewed keep what they have.`)}>
           Addition
         </span>
         {known.map((m) => {
@@ -486,7 +488,7 @@ function Opened({ c, id, toResearch }: { c: Character; id: PotionId; toResearch:
           );
         })}
         {toFind > 0 && (
-          <button type="button" class="upg-btn alc-more" data-track="alchemy-additions-find" onClick={toResearch} {...tipProps('Research', 'Research what a tower’s chests hold to learn what it adds to a potion.')}>
+          <button type="button" class="upg-btn alc-more" data-track="alchemy-additions-find" onClick={toResearch} {...tipProps('Research', 'Research what a tower’s chests hold, or its rare find, to learn what it adds to a potion.')}>
             {toFind} to find ▸
           </button>
         )}

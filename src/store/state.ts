@@ -5,6 +5,7 @@
  * these; nothing here redraws or saves.
  */
 
+import type { Rarity } from '../game/data';
 import type { Goal } from '../game/optimize';
 import type { Forecast } from '../game/forecast';
 import { RIFT_SINCE, enterTower, hero, heroStats, newSave, ruleHere } from '../game/sim';
@@ -46,7 +47,7 @@ export interface CodexView {
   book: 'stats' | 'effects';
 }
 export type GearTab = Piece | 'bag';
-export type BagKind = 'all' | 'common' | 'rare' | 'boss' | 'chest';
+export type BagKind = 'all' | Rarity;
 export type BagSort = 'tower' | 'name' | 'held';
 /** How meditation's answer is ordered: the most gain a minute waited, the soonest had, or the biggest gain. */
 export type MeditationSort = 'value' | 'soon' | 'big';

@@ -4,7 +4,7 @@
  * how often, and which of them a climber has met. Plain functions of the data and a climber; nothing here draws.
  */
 
-import { DROP_BOTTOM, DROP_COMMON, DROP_TOP, ENEMIES, FLOOR_HP_BASE, FLOOR_HP_GROWTH, FLOOR_POWER_BASE, FLOOR_POWER_GROWTH, MOON_MOVES, TOWERS, TOWER_ORDER, TOWER_TUNE, USUAL_HIT, VENOM_TIME, blockShare, blowAt, lifeAt, weightOf, enemySteps, floorDepth, hitSize } from './game/data';
+import { DROP_BOTTOM, DROP_COMMON, DROP_TOP, ENEMIES, FLOOR_HP_BASE, FLOOR_HP_GROWTH, FLOOR_POWER_BASE, FLOOR_POWER_GROWTH, MOON_MOVES, TOWERS, TOWER_MATS, TOWER_ORDER, TOWER_TUNE, USUAL_HIT, VENOM_TIME, blockShare, blowAt, lifeAt, weightOf, enemySteps, floorDepth, hitSize, monsterName } from './game/data';
 import type { MoonMove } from './game/data';
 import { boonOf, dropsOf, heroStats, moonRisen, rareEvery } from './game/sim';
 import type { Character } from './game/types';
@@ -23,6 +23,17 @@ export function dwellers(towerId: string): Dweller[] {
   for (const pool of tower.pools) for (const type of pool.types) if (!out.some((d) => d.type === type)) out.push({ type, from: pool.from, boss: false });
   out.push({ type: tower.boss, from: tower.floors.length, boss: true });
   return out;
+}
+
+/** What a monster is called in a tower: the blood towers' have names of their own. */
+export function nameIn(towerId: string, type: string): string {
+  return monsterName(type, ENEMIES[type].name, !!TOWERS[towerId].moon);
+}
+
+/** What kind of drop a tower's material is there: its rare, its boss's, what only its chests hold, or a common. */
+export type DropKind = 'common' | 'rare' | 'boss' | 'chest';
+export function kindIn(towerId: string, mat: string): DropKind {
+  return (['rare', 'boss', 'chest'] as const).find((k) => TOWER_MATS[towerId][k] === mat) ?? 'common';
 }
 
 /** The towers the Codex lists for a climber: the first set, and the blood towers once its moon has risen. */
@@ -118,7 +129,7 @@ export function moonMoveOf(towerId: string, type: string): MoonMove | null {
 /** What a monster drops in a tower, and how often on a floor: a chance a kill, or `sure` for a boss. */
 export interface DropLine {
   mat: string;
-  kind: 'common' | 'rare' | 'boss';
+  kind: Exclude<DropKind, 'chest'>;
   /** Kills for one, on average (1 for a boss). */
   every: number;
   /** A rare: the kill it surely comes by, and the kills since the last. */

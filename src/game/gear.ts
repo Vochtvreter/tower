@@ -405,9 +405,8 @@ export function bandCost(classId: ClassId, mat: string): number {
  * What the climber's gear still takes of each material in the material's
  * own band: the ranks not yet bought there, their capstones' rares, and the
  * tiers not yet raised. The ranks past the last band are left out (they
- * have no end worth waiting for), and so is what another tower's material
- * could stand in for. What is held beyond this is spare (`spareOf` in
- * rift.ts).
+ * have no end worth waiting for). What is held beyond this is spare
+ * (`spareOf` in rift.ts).
  */
 export function gearNeeds(c: Character): Record<string, number> {
   const out: Record<string, number> = {};

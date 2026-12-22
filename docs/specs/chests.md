@@ -40,8 +40,8 @@ Until now a room's chest held gold only (six floor rewards).
   grind". Kills' own chance is untouched.
 - **C6 (must; the owner's choice on the card, 2026-12-13).** Raising a piece
   to a tower's tier takes `TIER_CHEST` (2) of that tower's chest material
-  beside the boss's drop (`tierChest`, `tierPayable`; a later tower's will do,
-  an earlier one's never). A save from before (`CHEST_SINCE`) is given what
+  beside the boss's drop (`tierChest`, `tierPayable`; since 2026-12-19 no
+  other tower's will do, `canPay`). A save from before (`CHEST_SINCE`) is given what
   the tiers of the towers it has cleared still take.
 - **C7 (must).** The alchemist's upgrades (alchemy.md left them open):
   bellows, five levels, each making the still `BELLOWS_STEP` (15%) faster, the

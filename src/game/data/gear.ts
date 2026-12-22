@@ -97,6 +97,7 @@ for (const [blood, pale] of [['bloodspire', 'crooked'], ['bloodfangs', 'fangs'],
  */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+export const RARITY_NAME: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
 export const KIND_RARITY: Record<MatKind, Rarity> = { offense: 'common', defense: 'common', swift: 'common', arcane: 'common', chest: 'uncommon', rare: 'rare', boss: 'epic' };
 let RARITY_OF: Record<string, Rarity> | null = null;
 /** A material's rarity, from its place in its tower (`TOWER_MATS`); common for anything unknown. */
