@@ -430,7 +430,8 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
         {all.some((r) => r.ended === 'closed') && <span><i class="closed" />Game closed</span>}
         <span><i class="best" />New best</span>
         <span><i class="avg" />Average of {Math.min(AVERAGE_OF, all.length)}</span>
-        {metric === 'floor' && <span><i class="line" />Best</span>}
+        {shown.some((r) => r.outcome === 'cleared') && <span><i class="clear" />Cleared</span>}
+        {metric === 'floor' && floorsBeaten(game, towerId) < TOWERS[towerId].floors.length && <span><i class="line" />Best</span>}
         <span><i class="next" />Forecast</span>
         <span><i class="lv" />Level up</span>
         <span><i class="build" />New build</span>

@@ -8,7 +8,7 @@ import { useRef } from 'preact/hooks';
 import { MERCHANT_AWAY_MINUTES, MAT_NAME, TOWERS, rarityOf } from '../game/data';
 import { hero, matInfo, offerSides, tradeProblem, vsUsual } from '../game/sim';
 import type { Character, MerchantOffer, TradeSide } from '../game/types';
-import { game, merchantNewOffers, merchantTrade, notifySoon, tipProps, useFrame } from '../store';
+import { game, merchantNewOffers, merchantTrade, notifySoon, onBeat, tipProps, useFrame } from '../store';
 import { Coin, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
 
@@ -132,7 +132,7 @@ function OfferCard({ c, o }: { c: Character; o: MerchantOffer }) {
 function BackIn({ c }: { c: Character }) {
   const box = useRef<HTMLSpanElement>(null);
   const was = useRef(c.merchant?.away ?? 0);
-  useFrame(box);
+  useFrame(box, onBeat);
   const away = c.merchant?.away ?? 0;
   if (was.current > 0 && away <= 0) notifySoon();
   was.current = away;

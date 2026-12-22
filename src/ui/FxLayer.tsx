@@ -27,7 +27,7 @@ import { newPace, paceShare } from '../render/pace';
 import { clip, play } from '../render/anim';
 import { SceneContext } from './SceneLayer';
 import type { Scene } from '../render/scene';
-import { aimAt, AUTHORED, enemySizeOf, faceOf, foePlace, foeStatusWords, foesOf, heroView } from './climbView';
+import { aimAt, AUTHORED, enemySizeOf, faceOf, foePlace, foeStatusWords, foesOf, heroView, sceneKeyOf } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
 import { CHEST_BOX, CHEST_MOUTH } from './chestArt';
@@ -114,6 +114,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.moves = [];
     s.foes = [];
     s.loot = null;
+    s.victory = '';
     s.chest = [];
     s.floats = newFloats();
     s.moonSeq = run.moonSeq ?? 0;
@@ -197,7 +198,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const foeKey = e && run.phase === 'fight' && run.enemyAttackSeq > 0 ? `${run.floor}-${run.room}-${run.roomIndex}-${run.enemyAttackSeq}` : s.foeKey;
   const newFoe = foeKey !== s.foeKey;
   s.foeKey = foeKey;
-  const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
+  const sceneKey = sceneKeyOf(game.save.runCount, run);
   // a cushion lies there until a blow comes down on it, or he has left the room
   if (!run.cushion && (sceneKey !== s.scene.key || newActs.some((a) => a.kind === 'cushion'))) s.cushionAt = null;
   if (sceneKey !== s.scene.key) {

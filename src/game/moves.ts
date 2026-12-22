@@ -10,7 +10,7 @@ import type { CooldownSkillId, SkillId } from './data';
 import type { ActKind, Character, Echo, Enemy, Game, HeroStats, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
-import { perkVs } from './perks';
+import { perkQuick } from './perks';
 import { skillCooldown } from './stats';
 import { healHero, pageWard, pushAct, pushFx, pushLog } from './run';
 import { addBurn, chill, echoLater, heroDeals, stunFor, sweep } from './combat';
@@ -346,25 +346,33 @@ function castOf(g: Game, run: Run, stats: HeroStats): Cast {
   return { g, run, c: hero(g), stats, n: skillNumbers(), spell: 1 + stats.fx.spellPower };
 }
 
+/** The climber's timed skills with their cooldowns, kept while the stats and the skills they come from stand (a step of a fight asks every time). */
+let timedKept: { stats: HeroStats; skills: string[]; timed: { id: string; full: number }[] } | null = null;
+function timedSkills(c: Character, stats: HeroStats): { id: string; full: number }[] {
+  if (timedKept?.stats !== stats || timedKept.skills !== c.skills) {
+    const timed = c.skills.filter((id) => SKILLS[id].kind === 'cooldown').map((id) => ({ id, full: skillCooldown(stats, id) }));
+    timedKept = { stats, skills: c.skills, timed };
+  }
+  return timedKept.timed;
+}
+
 export function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
-  const k = castOf(g, run, stats);
-  const { c, n } = k;
+  const c = hero(g);
+  const n = skillNumbers();
+  let k: Cast | null = null;
   // Quickened Ink: for a while after a star falls, the other spells come back sooner.
   const quick = (run.quick ?? 0) > 0;
   if ((run.hallowed ?? 0) > 0) run.hallowed = Math.max(0, run.hallowed! - dt);
   if (quick) run.quick = Math.max(0, run.quick! - dt);
   // Hexbreaker (the Hunt): against the tainted, skills come back sooner.
-  const edge = perkVs(c, run.enemy).quick;
-  for (const id of c.skills) {
-    const skill = SKILLS[id];
-    if (skill.kind !== 'cooldown') continue;
-    const full = skillCooldown(stats, id);
+  const edge = perkQuick(c, run.enemy);
+  for (const { id, full } of timedSkills(c, stats)) {
     const cd = Math.max(0, (run.cds[id] ?? full * 0.5) - dt * (quick && id !== 'meteor' ? 1 + n.quicken : 1) * edge);
     run.cds[id] = cd;
     if (cd > 0 || !run.enemy) continue;
     // A save can name a timed skill this code does not know: it counts down and never fires.
     const move = SKILL_MOVES[id as CooldownSkillId] as (typeof SKILL_MOVES)[CooldownSkillId] | undefined;
-    if (!move || !move.ready(k)) continue;
+    if (!move || !move.ready((k ??= castOf(g, run, stats)))) continue;
     const seq = run.actSeq;
     if (!move.coolsLater) run.cds[id] = full;
     move.fire(k, run.enemy);

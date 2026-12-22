@@ -621,7 +621,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
-  does (see `simulate`).
+  does (see `simulate`). What a climb is played on is in `buildKey`: a new key
+  plays the forecast again, so nothing that merely counts down goes in as it
+  is (what the potions at work have left goes in as `coverKey`, which stands
+  still while they outlast a climb), and code that asks whether the climber is
+  the one it was (the path's mark, "since you opened this") leaves the clocks
+  out of it (`timed`).
 - Meditation (`src/game/optimize.ts`, `src/game/upgrades.ts`, `src/meditating.ts`,
   `src/ui/Meditation.tsx`) is the one place the game looks for what to aim
   for next for the player, for a goal the player picks (`Goal`: deeper,
@@ -831,8 +836,12 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   an effect.
 - Scenery: the walls, floors, ceilings, pillars, windows, doors, lights,
   hangings, ladders and bridges of the room, and the tower map's stonework,
-  roofs, ground and moon, are pixel art painted once at startup
-  (`src/ui/scenery/`). Each tower is built its own way, not reskinned: a
+  roofs, ground and moon, are pixel art painted once (`src/ui/scenery/`): the
+  first tower's at startup, every other tower's the first time the climber
+  stands in it (`installTower`, asked by `App`), and what the Towers screen
+  shows of the blood towers with that screen (`installMoonShapes`). A screen
+  that shows another tower's pictures has to ask for them. Each tower is
+  built its own way, not reskinned: a
   castle hall, an overgrown ruin, a lighthouse, a sun temple, a spire of
   black glass. What dresses its rooms (pieces on the wall, how they are lit:
   torches, lanterns, braziers or crystals) is data in `sets.ts`
@@ -1184,7 +1193,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `SET_ONE_ORDER`, and "the last tower of the first set" is
   `SUMMIT.requires`. The Blood Spire requires the summit. A blood tower
   wears its pale tower's theme with `.moonlit` (its scenery painted
-  stained red by `installMoonScenery` the first time the moon is seen, and
+  stained red by `installTower` the first time the climber stands in it, and
   a static shaft of moonlight with its pool on the floor, `.moonlight`,
   where the climber wears a red rim, `moonlit` on its look; a blood tower
   with an entry in `MOON_SETS` (`scenery/sets.ts`: all five; a bridge is out under the red sky and stays stained)
@@ -1637,7 +1646,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   bar and the room's bell (all in `src/ui/room/`), the Upgrades
   window's live strip, the gate's countdown and the tower map's focus bar. A
   part that changes only now and then gives `useFrame` what it shows as one
-  value (`news`, as the feed does) and is drawn when that is a new one. A
+  value (`news`, as the feed does) and is drawn when that is a new one, and one
+  that only counts down (a potion's minutes, a brew's bar) gives it `onBeat`:
+  drawn in every frame, the alchemist's page redid over a thousand of them a
+  second. A clock is never part of `saveShown()`, which says only that it runs. A
   part skips its frame while `ref` is inside `OUT_OF_SIGHT`. So anything drawn
   with the page must follow from `climbShape`; a new readout that changes
   mid-fight is a small `useFrame` part, never a reason to redraw the page.

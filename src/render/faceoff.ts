@@ -255,10 +255,11 @@ function playing(g: CanvasRenderingContext2D, cast: FaceCast, t: number) {
   g.fillRect(0, FACE_H - 16, FACE_W, 16);
 }
 
-/** The split frame: the climber and the boss close up, each on its own side of a slash. */
-function versus(g: CanvasRenderingContext2D, cast: FaceCast, t: number) {
+/** The split frame: the climber and the boss close up, each on its own side of a slash, in the `wide` middle art pixels the window shows (a tablet on its side cuts the frame's sides). */
+function versus(g: CanvasRenderingContext2D, cast: FaceCast, t: number, wide: number) {
   const lean = 26;
   const mid = FACE_W / 2;
+  const half = Math.min(FACE_W, wide) / 2;
   g.fillStyle = '#10163a';
   g.fillRect(0, 0, FACE_W, FACE_H);
   g.fillStyle = '#2a0a14';
@@ -290,9 +291,11 @@ function versus(g: CanvasRenderingContext2D, cast: FaceCast, t: number) {
   }
   const breath = Math.round(Math.sin(t * 2));
   const hero = bitmap(cast.climber, 3);
-  g.drawImage(hero, Math.round(mid / 2 - hero.width / 2 - 8), Math.round(FACE_H / 2 - hero.height / 2 + 6 - breath));
-  const boss = bitmap(cast.boss, closeUp(cast.boss));
-  g.drawImage(boss, Math.round(mid + mid / 2 - boss.width / 2 + (closeUp(cast.boss) < 3 ? 2 : 8)), Math.round(FACE_H / 2 - boss.height / 2 + 4 + breath));
+  g.drawImage(hero, Math.round(mid - half / 2 - hero.width / 2 - 8), Math.round(FACE_H / 2 - hero.height / 2 + 6 - breath));
+  // A half too narrow for the boss at its full size shows it a size smaller, whole.
+  const big = Math.min(half < 150 ? 2 : 3, closeUp(cast.boss));
+  const boss = bitmap(cast.boss, big);
+  g.drawImage(boss, Math.round(mid + half / 2 - boss.width / 2 + (big < 3 ? 2 : 8)), Math.round(FACE_H / 2 - boss.height / 2 + 4 + breath));
 }
 
 /** The tallest a boss stands in the split frame, in art pixels: the frame is 200 tall and the figure must not be cut. */
@@ -350,17 +353,18 @@ function versusTall(g: CanvasRenderingContext2D, cast: FaceCast, t: number) {
 /**
  * Paint the face-off `seconds` in: the scene while it plays, the split frame
  * once `vs` is set (reached, or skipped to; `tall`: the upright one, on a
- * canvas `FACE_H` wide and `FACE_W` tall). Does nothing when the frame it
- * would show is the one already there.
+ * canvas `FACE_H` wide and `FACE_W` tall; `wide`: how many art pixels across
+ * the window shows). Does nothing when the frame it would show is the one
+ * already there.
  */
-export function paintFaceoff(ctx: CanvasRenderingContext2D, cast: FaceCast, seconds: number, vs: boolean, drawn: FaceCanvasState, tall = false): void {
-  const key = `${vs ? (tall ? 'tall' : 'vs') : 'play'}:${cast.climber}:${cast.boss}:${Math.floor(seconds * STEP)}`;
+export function paintFaceoff(ctx: CanvasRenderingContext2D, cast: FaceCast, seconds: number, vs: boolean, drawn: FaceCanvasState, tall = false, wide = FACE_W): void {
+  const key = `${vs ? (tall ? 'tall' : `vs${wide}`) : 'play'}:${cast.climber}:${cast.boss}:${Math.floor(seconds * STEP)}`;
   if (drawn.shown === key) return;
   drawn.shown = key;
   ctx.imageSmoothingEnabled = false;
   const t = Math.floor(seconds * STEP) / STEP;
   if (vs && tall) versusTall(ctx, cast, t);
-  else if (vs) versus(ctx, cast, t);
+  else if (vs) versus(ctx, cast, t, wide);
   else playing(ctx, cast, t);
 }
 

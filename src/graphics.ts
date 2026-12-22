@@ -36,12 +36,19 @@ export function onGraphicsChange(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Load the approved static tower illustrations when the picker is opened in Enhanced graphics. */
+/** Load the approved static tower illustrations in Enhanced graphics: once the game stands, or when the picker is opened before that. */
 export function loadTowerSelectionGraphics() {
   if (selected === 'refined' && typeof document !== 'undefined') {
     void import('./tower-selection-refined.css');
     void import('./tower-selection-blood.css');
   }
+}
+
+const bloodTowers = import.meta.glob<string>('./assets/refinement/blood-tower-*.webp', { eager: true, query: '?url', import: 'default' });
+
+/** Fetch the blood towers' pictures ahead of the picker: the browser asks for a stylesheet's picture only as it is drawn. */
+export function loadBloodTowers() {
+  if (selected === 'refined' && typeof Image !== 'undefined') for (const url of Object.values(bloodTowers)) new Image().src = url;
 }
 
 /** Reversible art selection: combat, clocks, equipment and save data are untouched. */

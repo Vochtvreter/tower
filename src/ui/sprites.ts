@@ -290,7 +290,7 @@ const CLOWN_SPRITES: Record<string, Art> = {
 
 export const ART: Record<string, Art> = {
   /* ---- climbers and monsters: Lantern-lit figures, drawn as they are (see lantern.ts) ---- */
-  ...Object.fromEntries(Object.entries(LANTERN).map(([name, art]) => [name, { ...art, plain: true }])),
+  ...LANTERN,
   // The seven material shapes; each material is one of them in its own tint (MAT_ART in ui/matArt.ts).
   // What only chests hold (chests.md): a stamped seal of wax, a stoppered vial, a cut prism; and the Moon Chisel.
   mat_seal: { size: 12, plain: true, layers: [['#1b1832', 'M4 1h4v1h-4zM2 2h2v1h-2zM8 2h2v1h-2zM1 3h1v2h-1zM10 3h1v2h-1zM1 5h1v3h-1zM10 5h1v3h-1zM2 8h1v1h-1zM9 8h1v1h-1zM3 9h2v1h-2zM7 9h2v1h-2zM5 10h2v1h-2z'], ['#c9472f', 'M4 2h4v1h-4zM2 3h8v5h-8zM3 8h6v1h-6zM5 9h2v1h-2z'], ['#ff8a6a', 'M4 2h2v1h-2zM2 3h2v2h-2z'], ['#7d2a1c', 'M4 4h4v1h-4zM4 5h1v2h-1zM7 5h1v2h-1zM4 7h4v1h-4zM8 8h1v1h-1zM9 6h1v2h-1z'], ['#ffd9a8', 'M5 5h2v2h-2z']] },

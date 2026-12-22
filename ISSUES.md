@@ -26,9 +26,11 @@ Time away is counted in the background (idle.md A11) and freezes nothing. Two wa
   climbs, 26 s of one core's work), a phone longer. A step often ends a little short of its count where `payPlanned`
   splits the stretch, and what is left of it is sampled afresh: 8 legs for 4 steps there. Fix: take that remainder at
   the rate its first leg found; it moves what such a plan is paid a little.
-- Opening the game itself takes 0.65 to 0.9 s before its first frame on a cloud CPU and 3 to 3.9 s at a 4x throttle,
-  as it did before. Of 0.75 s of script (a Knight in tower III, an iPhone 13's size) painting the scenery
-  (`installScenery`) is 0.17 s and the first redraws about 0.25 s; the rest is spread thin.
+- Opening the game takes 0.9 s to its first picture for a new player and 1.6 to 1.9 s with a late save, on a cloud CPU
+  slowed four times (medians of five cold starts, `scripts/bench-scenery-startup.mjs` for the painting alone; 1.2 and
+  2.0 to 2.5 s before each tower's scenery and figures waited until they are seen, 2026-12-22). What is left is spread
+  thin: the script itself, the page's first tree and first layout, the Spire's scenery (about 0.1 s of it) and the
+  figures in the first room.
 
 ## Small things the code audit saw and left (2026-12-22)
 
@@ -1235,13 +1237,6 @@ playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
   Meditate on the next, about a quarter of an iPhone 13's screen (was a
   third and more with six pages). A first clear's button and the climb's
   strip, when they show, still add a row each.
-- **Not looked at on a phone yet**: the Hunt page, the final boss's
-  face-off and the Blood Moon (no save at hand had them), the path and tree
-  answers of meditation once weighed (the weighing screen is), and notices
-  other than none.
-- **A phone on its side** keeps the wide layout at about half size, with
-  the touch hit areas grown at most 6 design pixels (`styles.css`, "touch
-  screens"): the stat rows' − and + are 10 design pixels apart there.
 - The main screen scrolls as one page under the top bar (the room scrolls
   away with the panel); a player who scrolled down to the chart has to
   scroll back to see the room.

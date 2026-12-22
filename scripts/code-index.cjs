@@ -30,7 +30,7 @@ const FOLDERS = [
   ['src/ui/actors/forged', 'Approved lossless Forged actor sheets and Skills loops, loaded by Enhanced graphics.'],
   ['src/ui/room', 'The room view\'s parts: its scenery, the plate over it and the readouts under it, drawn with the page; and what moves with the climb (the enemy, the climber\'s plate, the action bar, the room\'s jolts), which redraws itself every frame (`useFrame`).'],
   ['src/ui/towers', 'Each later tower\'s monsters as Lantern-lit figures.'],
-  ['src/ui/scenery', 'The rooms\' and the tower map\'s scenery, painted once at startup.'],
+  ['src/ui/scenery', 'The rooms\' and the tower map\'s scenery, painted once a tower: the first at startup, the others when the climber first stands in them.'],
   ['src/ui/scenery/towers', 'Each later tower\'s own scenery pieces.'],
   ['src/ui/pacts', 'The five pact demons as 64x64 pixel art: `<name>.png` the figure alone (the vision\'s scene, `src/render/pactVision.ts`), `<name>-bg.png` on its niche (the altar and its row); made by `scripts/pact-art/demons.py`.'],
   ['src/ui/meditation', 'The meditation scene\'s PNGs, made by `scripts/meditation-art/make.sh`.'],

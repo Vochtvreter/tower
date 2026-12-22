@@ -70,6 +70,10 @@ export function boonWords(mat: string): string {
 
 const FIND_HOURS = { rare: () => FIND_RARE_HOURS, epic: () => FIND_EPIC_HOURS, legendary: () => FIND_LEGEND_HOURS };
 
+/** Each tower's finds: the climb asks for them in every step. */
+const FINDS_OF: Record<string, string[]> = {};
+for (const mat of FIND_IDS) (FINDS_OF[FINDS[mat].tower] ??= []).push(mat);
+
 /** Whether a find still comes: a rare always (brews use it up), an epic or a legendary until one is held or studied. */
 function findComes(c: Character, mat: string): boolean {
   if (FINDS[mat].rarity === 'rare') return true;
@@ -89,10 +93,14 @@ export function findSeen(c: Pick<Character, 'alchemy' | 'mats'>, mat: string): b
 export function tickFinds(c: Character, towerId: string, dt: number): Record<string, number> | null {
   if (!(dt > 0) || !alchemyOpen(c)) return null;
   let out: Record<string, number> | null = null;
-  for (const mat of FIND_IDS) {
-    if (FINDS[mat].tower !== towerId || !findComes(c, mat)) continue;
+  for (const mat of FINDS_OF[towerId] ?? []) {
+    if (!findComes(c, mat)) continue;
     const a = alchemyOf(c);
     const f = (a.finds ??= { seed: (Math.imul(c.level + 7, 0x9e3779b1) ^ Math.floor(c.gold)) >>> 0, due: {}, n: 0 });
+    if (f.due[mat] > dt) {
+      f.due[mat] -= dt;
+      continue;
+    }
     const wait = () => FIND_HOURS[FINDS[mat].rarity]() * 3600 * (1 + FIND_SPREAD * (2 * randOf(f) - 1));
     let due = (f.due[mat] ?? wait()) - dt;
     while (due <= 0) {

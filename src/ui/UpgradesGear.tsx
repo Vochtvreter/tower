@@ -8,7 +8,7 @@ import { shownPart } from '../game/sim';
 import { lens } from './lens';
 import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, RARITIES, RARITY_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, monsterName, rarityOf, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
+import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, spendable, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
 import type { Character, EffectId, Game, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
@@ -173,12 +173,6 @@ const MAX_AT_ONCE = 200;
 /** Whether ×N may buy a line's next rank (past a cap a rank still adds crit or skill damage). */
 function worthBuying(g: Game, line: LineDef): boolean {
   return !rankProblem(g, line.id);
-}
-
-/** A copy of the game whose climber can be spent on: buying touches only the climber (its materials, ranks and gold). */
-function spendable(g: Game): Game {
-  const id = g.save.classId!;
-  return { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(g.save.chars[id]) } } };
 }
 
 /** How many ranks of a line `g`'s climber could buy one after another, up to `limit` (on a copy: nothing is spent). */
@@ -448,41 +442,43 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
       </section>
       <div class="upg-col upg-gap10 upg-min0">
         {/* The materials this piece's next ranks take, each with its name in full (R2 ux T4: three in a row were cut to "The Starl…"); gold is in the window's header. */}
-        <div class="upg-card upg-uses">
-          <span class="upg-lbl soft">Its next ranks use</span>
-          <div class="row upg-gap8 upg-usesrow">
-            {mats.map((m) => {
-              const info = matInfo(m);
-              const held = c.mats[m] ?? 0;
-              const later = afterRaise.has(m);
-              return (
-                // Where it drops is the next question after a cost that is short: the tower is named, and a click finds it in the
-                // Material bag, inside the window (round 4: it left for the Towers screen; leaving goes only through the link that asks).
-                <button
-                  type="button"
-                  key={m}
-                  class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''} ${later ? 'upg-later' : ''}`}
-                  data-track="mat-source"
-                  onClick={() => viewUpgrades((v) => ((v.gear = 'bag'), Object.assign(v.bag, { q: MAT_NAME[m] ?? m, tower: 'all', kind: 'all', used: false, held: false, page: 0 })))}
-                  {...tipProps(MAT_NAME[m] ?? m, `${fmt(held)} held.${later ? ' For the ranks the next raise opens.' : ''} ${dropsWhere(m)}${info?.towerId === here ? ' That is the tower you are at.' : ''} Click to find it in the Material bag.`)}
-                >
-                  <MatIcon mat={m} size={30} />
-                  <span class="upg-col upg-min0">
-                    {/* What is held leads. Three lines on every chip, so the card keeps its height after a buy (playtest
-                        Blood Moon round 2: the rows under it moved 18px when "after the raise" came or went). */}
-                    <span class="fs19 clip">{compact(held)}</span>
-                    {/* On its own line: beside the figure it was cut to "after the r…" (round 4, Nora). */}
-                    <span class="dim fs15 clip">{MAT_NAME[m]}</span>
-                    {/* Where the rest comes from, in words: "⇄" alone was read as nothing (playtest Blood Moon round 2). */}
-                    <span class="dim fs15 clip">
-                      {later ? 'after the raise' : info?.towerId === here ? 'from here' : towerOf(m)}
+        {mats.length > 0 && (
+          <div class="upg-card upg-uses">
+            <span class="upg-lbl soft">Its next ranks use</span>
+            <div class="row upg-gap8 upg-usesrow">
+              {mats.map((m) => {
+                const info = matInfo(m);
+                const held = c.mats[m] ?? 0;
+                const later = afterRaise.has(m);
+                return (
+                  // Where it drops is the next question after a cost that is short: the tower is named, and a click finds it in the
+                  // Material bag, inside the window (round 4: it left for the Towers screen; leaving goes only through the link that asks).
+                  <button
+                    type="button"
+                    key={m}
+                    class={`upg-matc ${info?.towerId === here ? 'upg-here' : ''} ${later ? 'upg-later' : ''}`}
+                    data-track="mat-source"
+                    onClick={() => viewUpgrades((v) => ((v.gear = 'bag'), Object.assign(v.bag, { q: MAT_NAME[m] ?? m, tower: 'all', kind: 'all', used: false, held: false, page: 0 })))}
+                    {...tipProps(MAT_NAME[m] ?? m, `${fmt(held)} held.${later ? ' For the ranks the next raise opens.' : ''} ${dropsWhere(m)}${info?.towerId === here ? ' That is the tower you are at.' : ''} Click to find it in the Material bag.`)}
+                  >
+                    <MatIcon mat={m} size={30} />
+                    <span class="upg-col upg-min0">
+                      {/* What is held leads. Three lines on every chip, so the card keeps its height after a buy (playtest
+                          Blood Moon round 2: the rows under it moved 18px when "after the raise" came or went). */}
+                      <span class="fs19 clip">{compact(held)}</span>
+                      {/* On its own line: beside the figure it was cut to "after the r…" (round 4, Nora). */}
+                      <span class="dim fs15 clip">{MAT_NAME[m]}</span>
+                      {/* Where the rest comes from, in words: "⇄" alone was read as nothing (playtest Blood Moon round 2). */}
+                      <span class="dim fs15 clip">
+                        {later ? 'after the raise' : info?.towerId === here ? 'from here' : towerOf(m)}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
         <section class={`upg-card upg-tier ${prog.full && !raiseWhy ? 'ready' : ''}`}>
           <span class="upg-col upg-gap2 grow">
             <b class="upg-pix13">{cost ? `Raise to ${name(next)}` : name(prog.tier)}</b>
@@ -569,11 +565,10 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
               </div>
               <div class="row upg-gap3 upg-piprow">
                 {Array.from({ length: to - from }, (_, i) => (
-                  <i key={i} class={`upg-pip ${i === rank - from && !capped ? 'at' : ''}`} style={{ background: i < rank - from ? now.color : undefined }} />
+                  <i key={i} class={`upg-pip ${i === (next?.rank ?? rank + 1) - 1 - from && !capped ? 'at' : ''}`} style={{ background: i < rank - from ? now.color : undefined }} />
                 ))}
                 <span class="dim fs15 upg-pipwhat">
-                  ranks {from + 1}–{to}
-                  {capped && next ? ` · raise the ${def.short} to ${name(prog.tier + 1)} for more` : ''}
+                  {capped && next ? `raise the ${def.short}` : `ranks ${from + 1}–${to}`}
                 </span>
                 {/* In the pips' row, not a row of its own (in the value's row it squeezed "+30% → +31.3%" into four lines, round 4, Ada): coming and going, a row of its own moved every card under it (QA systems 2.11). */}
                 {rare && next && (
@@ -648,7 +643,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
             Held
           </button>
         </div>
-        <button type="button" class="upg-btn upg-clear" onClick={() => set({ q: '', tower: 'all', kind: 'all', used: false, held: false })}>
+        <button type="button" class="upg-btn upg-unfilter" onClick={() => set({ q: '', tower: 'all', kind: 'all', used: false, held: false })}>
           Clear filters
         </button>
       </aside>

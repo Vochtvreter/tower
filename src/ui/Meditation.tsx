@@ -631,7 +631,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
   const curT = cur ? tallyOf(cur, final) : null;
   const topT = best ? tallyOf(best, final) : null;
   const startT = start ? tallyOf(start, final) : null;
-  const { height } = ui.layout;
+  const { height, portrait, side } = ui.layout;
 
   // The vision of the tower: floors bottom to top, each as tall as fits.
   const floors = tower.floors;
@@ -663,15 +663,18 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
   const pool = [...builds.values()].filter((t) => !!t.where === looking && tallyOf(t, final));
   const score = (t: Tried) => goalScore(tallyOf(t, final)!, goal);
   const ranked = pool.sort((a, b) => score(b) - score(a));
-  let board = ranked.slice(0, 8);
-  if (start && !board.includes(start)) board = [...board.slice(0, 7), start];
+  // Held upright, as many rows as stand clear of the stages at the foot.
+  const most = portrait && !side ? Math.max(3, Math.min(8, Math.floor((height - 454) / 42))) : 8;
+  let board = ranked.slice(0, most);
+  if (start && !board.includes(start)) board = [...board.slice(0, most - 1), start];
   const means = board.map(score);
   const lowest = Math.min(...means, Infinity);
   const highest = Math.max(...means, 0);
   const rooms = goal === 'depth';
   const lo = rooms ? Math.max(0, Math.floor(lowest - 1)) : Math.max(0, lowest - (highest - lowest) * 0.25 - highest * 0.02);
   const hi = rooms ? Math.max(lo + 2, Math.ceil(highest + 1)) : Math.max(lo + 1, highest + (highest - lowest) * 0.25 + highest * 0.02);
-  const xOf = (d: number) => ((Math.max(lo, Math.min(hi, d)) - lo) / (hi - lo)) * 110;
+  /** Where a figure stands on its row's bar, in per cent of it (the bar is narrower on a phone on its side). */
+  const xOf = (d: number) => ((Math.max(lo, Math.min(hi, d)) - lo) / (hi - lo)) * 100;
 
   const stages = stageList(m);
   const stageAt = Math.max(
@@ -792,15 +795,15 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
           const isBest = best?.key === t.key;
           const color = isStart ? '#6c9bf0' : isBest ? look.accent : '#9a94c4';
           return (
-            <div key={t.key} class={`med-wrow ${isBest || isStart ? 'lit' : ''} ${shown?.key === t.key ? 'cur' : ''}`}>
+            <div key={t.key} class={`med-wrow ${looking ? 'where' : ''} ${isBest || isStart ? 'lit' : ''} ${shown?.key === t.key ? 'cur' : ''}`}>
               {icon(t, 20)}
               <span class="label" style={css({ color: isStart ? '#84abf2' : isBest ? look.hi : '#c2bedb' })} {...(t.up || t.where || isStart ? {} : tipProps(label(t), `The points as they would stand: ${splitText(t.points)} (health, armor, power, speed).`))}>
                 {label(t)}
               </span>
               <span class="med-bar">
                 <i class="axis" />
-                <i class="halo" style={css({ left: Math.round(xOf(d - w)), width: Math.max(4, Math.round(xOf(d + w) - xOf(d - w))), background: color, boxShadow: `0 0 12px ${color}` })} />
-                <i class="mark" style={css({ left: Math.round(xOf(d)) - 2, background: color, boxShadow: `0 0 10px ${color}` })} />
+                <i class="halo" style={css({ left: `${xOf(d - w)}%`, width: `${xOf(d + w) - xOf(d - w)}%`, minWidth: 4, background: color, boxShadow: `0 0 12px ${color}` })} />
+                <i class="mark" style={css({ left: `calc(${xOf(d)}% - 2px)`, background: color, boxShadow: `0 0 10px ${color}` })} />
               </span>
               <b style={css({ color })}>{looking || !startT ? goalText(goal, towerId, d) : isStart ? 'yours' : pctText(d - goalScore(startT, goal), goalScore(startT, goal))}</b>
             </div>
@@ -1212,7 +1215,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
             <ViewTabs />
           </div>
           {view === 'path' && on && <span class="med-dim med-sum">{pathSummary(on, on.tree, goal)}</span>}
-          {view === 'tree' && tree && <span class="med-dim med-sum">Your {tree.branches.length} best first steps, each followed</span>}
+          {view === 'tree' && tree && <span class="med-dim med-sum">{tree.branches.length === 1 ? 'Your best first step, followed' : `Your ${tree.branches.length} best first steps, each followed`}</span>}
         </div>
         {view === 'path' ? (
           <div class="med-path-wrap">
@@ -1546,11 +1549,16 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
   const u = ui.meditation!;
   const picked = u.pick;
   const follow = kept.follow?.kind === 'tree' ? kept.follow.branch : null;
-  const leafW = 330;
+  // Held upright there is no room for the results beside the steps: each branch's stands under them.
+  const under = ui.layout.portrait && !ui.layout.side;
+  const leafW = under ? 0 : 346;
   const rows = Math.max(1, tree.branches.length);
   // Room above the first row for the "Over 45 min" label.
   const top = 56;
-  const rowH = Math.max(64, Math.min(110, Math.floor((height - top) / rows)));
+  // On a phone on its side the tree scrolls, and no row's circles stand on the words of the row above.
+  const rowH = under ? 156 : Math.max(ui.layout.side ? 84 : 64, Math.min(110, Math.floor((height - top) / rows)));
+  // On a phone, where the tree scrolls and cuts off what stands over its top, always room for a step's card.
+  const tall = Math.max(top + rows * rowH, ui.layout.portrait ? 250 : 0);
   const midY = top + ((rows - 1) * rowH) / 2;
   const cols = 1 + (tree.trunk !== null ? 1 : 0) + Math.max(1, ...tree.branches.map((b) => b.nodes.length));
   const colW = Math.min(180, Math.floor((width - leafW - 40) / cols));
@@ -1566,7 +1574,8 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
   const branchOf = (n: number) => tree.nodes[n].branch;
   const lit = (n: number) => picked === null || (tree.nodes[picked].branch === -1 ? true : branchOf(n) === tree.nodes[picked].branch || n === tree.trunk);
   const onBest = (n: number) => n === tree.trunk || branchOf(n) === best;
-  const resX = width - leafW;
+  // Right of the line that forks from you, so it crosses none of them.
+  const resX = under ? x0 + r + 32 : width - leafW;
 
   const edges: ComponentChildren[] = [];
   for (const [i, p] of pos) {
@@ -1592,7 +1601,7 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
     }
   }
   const spark = (curve: [number, number][], ref: [number, number][]) => {
-    const W = 110;
+    const W = under ? 80 : 110;
     const H = 34;
     const topG = Math.max(1e-9, ...tree.branches.flatMap((b) => b.curve.map(([, g]) => g)));
     const line = (ps: [number, number][]) => {
@@ -1610,9 +1619,14 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
   };
   const pickedNode = picked !== null ? tree.nodes[picked] : null;
   const card = pickedNode && pos.get(picked!);
+  // The tree scrolls on a phone: a step's card low on it is brought into view.
+  const cardEl = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (ui.layout.portrait) cardEl.current?.scrollIntoView({ block: 'nearest' });
+  }, [picked, width, height]);
   return (
-    <div class="med-tree" style={css({ height: top + rows * rowH })} onClick={(e) => e.target === e.currentTarget && pickTreeNode(null)}>
-      <svg class="edges" width={width} height={top + rows * rowH}>
+    <div class="med-tree" style={css({ height: tall })} onClick={(e) => e.target === e.currentTarget && pickTreeNode(null)}>
+      <svg class="edges" width={width} height={tall}>
         {edges}
       </svg>
       <div class="tnode root" style={css({ left: x0, top: midY })} {...tipProps('You', `Your climber now: ${goalText(goal, kept.answer.towerId, tree.start)}.`)}>
@@ -1637,7 +1651,7 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
           </Fragment>
         );
       })}
-      <span class="med-label tree-head" style={css({ left: resX, top: Math.max(0, top - 44) })}>
+      <span class="med-label tree-head" style={css({ left: under ? 0 : resX, top: Math.max(0, top - 44) })}>
         Over {tree.span} min <Ask title="Over time" text={`Each branch's gain minute by minute over the first ${tree.span} minutes (dashed: the best branch). The best is the one that holds the most gain over that time, so getting there sooner counts.`} />
       </span>
       {tree.branches.map((b, bi) => {
@@ -1647,7 +1661,7 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
         const sub = joined ? `at ${waitText(last.when)}` : b.end === 'open' ? 'woken early' : `by ${waitText(last?.when ?? 0)}`;
         const isBest = bi === best;
         return (
-          <div key={`r${bi}`} class={`tres ${isBest ? 'best' : ''} ${joined ? 'joined' : ''} ${picked === null || tree.nodes[picked].branch === bi || tree.nodes[picked].branch === -1 ? '' : 'dimmed'}`} style={css({ left: resX, top: top + bi * rowH })}>
+          <div key={`r${bi}`} class={`tres ${isBest ? 'best' : ''} ${joined ? 'joined' : ''} ${picked === null || tree.nodes[picked].branch === bi || tree.nodes[picked].branch === -1 ? '' : 'dimmed'}`} style={css({ left: resX, top: top + bi * rowH + (under ? 88 : 0) })}>
             {spark(b.curve, tree.branches[best].curve)}
             <span class="fig">
               {fig}
@@ -1660,7 +1674,7 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
         );
       })}
       {pickedNode && card && (
-        <div class="tcard" style={css({ left: Math.min(card.x + 30, resX - 420), top: Math.min(card.y + 30, top + rows * rowH - 230) })}>
+        <div ref={cardEl} class="tcard" style={css({ left: under ? 4 : Math.min(card.x + 30, resX - 420), top: Math.min(card.y + 30, tall - 230) })}>
           <span class="med-head-small">{pickedNode.branch >= 0 ? `${LETTERS[pickedNode.branch]} · step ${stepNumber(tree, picked!)}` : 'Every branch · first'}</span>
           <span class="tname">{nodeText(pickedNode)}</span>
           {!pickedNode.up && pickedNode.points && <span class="k">{pointsMoved(pickedNode.points, kept.then.points)}</span>}

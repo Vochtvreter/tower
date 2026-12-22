@@ -15,7 +15,7 @@ import type { Character, Craving } from '../game/types';
 import { addPainter } from '../render/loop';
 import { RIFT_H, RIFT_TALL_H, RIFT_TALL_UNDER, RIFT_W, paintRift, preloadRift } from '../render/timewarp';
 import type { RiftScene } from '../render/timewarp';
-import { feedRift, game, setSpeed, startWarp, tipProps, ui, useFrame } from '../store';
+import { feedRift, game, onBeat, setSpeed, startWarp, tipProps, ui, useFrame } from '../store';
 import { CoinGlyph, fmt } from './common';
 import { css } from './css';
 import { Glass, clockText } from './SpeedControl';
@@ -120,10 +120,10 @@ function Rift({ c }: { c: Character }) {
   );
 }
 
-/** The running warp: how long it lasts at the speed it runs at, drawn in every frame of the climb as it is spent. */
+/** The running warp: how long it lasts at the speed it runs at, drawn with the climb as it is spent. */
 function WarpRunning({ c }: { c: Character }) {
   const box = useRef<HTMLDivElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const left = c.rift.running ?? 0;
   const speed = game.save.speed;
   return (
@@ -231,7 +231,7 @@ function FedRow() {
 /** A place that rests after its craving was fed: how much climbing is left before the rift craves there again, drawn as the climb moves. */
 function RestRow({ c, i }: { c: Character; i: number }) {
   const box = useRef<HTMLDivElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const left = [...c.rift.resting].sort((a, b) => a - b)[i] ?? 0;
   return (
     <div ref={box} class="tw-crave rest" {...tipProps('Sated', 'The rift was fed here. It craves again after this much play, time away included: the more a craving filled, the longer the rest.')}>

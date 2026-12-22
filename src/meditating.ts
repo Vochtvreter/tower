@@ -1049,7 +1049,7 @@ export function showUpgrade(up: Upgrade): void {
       if (home.perk) u.perk = home.perk;
       // Marked on its page (`PathMark`) until something is bought or the page changes (playtest Blood Moon round 2:
       // Show opened the Plate page and nothing on it said which line).
-      u.mark = { up, page: u.page, key: buildKey(hero(game), game.run?.towerId ?? hero(game).towerId) };
+      u.mark = { up, page: u.page, key: buildKey(hero(game), game.run?.towerId ?? hero(game).towerId, null, false) };
     });
   });
 }

@@ -22,7 +22,7 @@ import { Crowd, DyingFoe, FoeSpot } from './room/Foe';
 import { HeroSpot } from './room/HeroSpot';
 import { RoomBell } from './room/Bell';
 import { ActionBar, Feed, Minimap } from './room/RoomHud';
-import { enemiesDown, foesOf } from './climbView';
+import { enemiesDown, foesOf, sceneKeyOf } from './climbView';
 import { GateBar, GateNews } from './room/Gate';
 
 /**
@@ -50,7 +50,7 @@ export function RoomView() {
   const room = currentRoom(run);
   const e = run.enemy;
   const hasLadder = run.room === floor.rooms.length - 1 && run.floor < tower.floors.length - 1;
-  const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
+  const sceneKey = sceneKeyOf(game.save.runCount, run);
   const defeated = enemiesDown(run);
   const tolls = useRef<HTMLDivElement>(null);
   const zoom = ui.layout.roomZoom;

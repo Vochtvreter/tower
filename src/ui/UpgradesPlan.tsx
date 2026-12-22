@@ -9,7 +9,8 @@ import { MAT_NAME, PLAN_GOLD, PLAN_MAX_STEPS, PLAN_STEP_GROWTH, PLAN_XP, TOWERS,
 import { addStepProblem, gearNeeds, heldOf, hero, matInfo, planOf, planSlots, planTargets, slotPrice, towerOpen, unlockProblem } from '../game/sim';
 import type { Character, PlanStep } from '../game/types';
 import { forecastFor } from '../forecasting';
-import { game, planAdd, planCount, planFollow, planMove, planRemove, planUnlock, tipProps, useFrame } from '../store';
+import { game, onBeat, planAdd, planCount, planFollow, planMove, planRemove, planUnlock, tipProps, useFrame } from '../store';
+import { Sprite } from './Sprite';
 import { Coin, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
 
@@ -80,7 +81,7 @@ function nudge(n: number): number {
 /** The first step's progress, drawn with the climb (the page itself is held). */
 function LiveCount({ c, s }: { c: Character; s: PlanStep }) {
   const box = useRef<HTMLDivElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const step = c.plan?.steps[0]?.id === s.id ? c.plan.steps[0] : s;
   return (
     <div ref={box} class="row upg-gap6 pl-prog">
@@ -167,7 +168,9 @@ function Locked({ c, slot }: { c: Character; slot: number }) {
           </button>
         </>
       ) : (
-        <span class="dim">🔒 {fmt(price)} XP</span>
+        <span class="row upg-gap6 dim">
+          <Sprite name="lock" size={16} /> {fmt(price)} XP
+        </span>
       )}
     </div>
   );
@@ -203,6 +206,8 @@ function Picker({ c, tower, setTower }: { c: Character; tower: string; setTower:
           const lack = m === PLAN_GOLD || m === PLAN_XP ? 0 : short(c, needs, m);
           const r = rateOf(m, tower);
           const problem = addStepProblem(game, m, tower, n);
+          // An hour's gold or experience is not known until the tower's forecast lands.
+          const waits = r === undefined && (m === PLAN_GOLD || m === PLAN_XP);
           const own = matInfo(m)?.towerId;
           return (
             <div key={m} class={`pl-prow rar-${rar(m)}`}>
@@ -213,8 +218,8 @@ function Picker({ c, tower, setTower }: { c: Character; tower: string; setTower:
               <span class="ar">{fmt(Math.floor(heldOf(c, m)))}</span>
               <span class="ar dim">{r === undefined ? '…' : r >= 10 ? fmt(Math.round(r)) : r > 0 ? r.toFixed(1) : '0'}</span>
               <span class={`ar ${lack ? 'pl-short' : 'dim'}`}>{lack ? fmt(lack) : '—'}</span>
-              <button type="button" class="upg-btn small" data-track="plan-add" disabled={!!problem} onClick={() => planAdd(m, tower, n)} {...(problem ? tipProps('Add a step', problem) : {})}>
-                + {n >= 10000 ? `${fmt(Math.round(n / 1000))}k` : fmt(n)}
+              <button type="button" class="upg-btn small" data-track="plan-add" disabled={!!problem || waits} onClick={() => planAdd(m, tower, n)} {...(problem || waits ? tipProps('Add a step', problem || 'Working out what an hour there brings.') : {})}>
+                + {waits ? '…' : n >= 10000 ? `${fmt(Math.round(n / 1000))}k` : fmt(n)}
               </button>
             </div>
           );

@@ -1810,6 +1810,8 @@ const MONSTERS: Record<string, Figure> = {
 export interface LanternArt {
   size: number;
   layers: Layers;
+  /** Used exactly as drawn (`ART` in sprites.ts). */
+  plain?: boolean;
 }
 
 const CLIMBER_SIZE = 32;
@@ -1849,18 +1851,30 @@ function monsterGrids(fig: Figure): Record<string, Grid> {
   return grids;
 }
 
-const toArt = (size: number, ...grids: Grid[]): LanternArt => ({ size, layers: grids.flatMap(plainLayers) });
+const toArt = (size: number, ...grids: Grid[]): LanternArt => ({ size, layers: grids.flatMap(plainLayers), plain: true });
+
+/** Art put together the first time it is drawn: there are hundreds of sprites, and one sitting shows a few dozen of them. */
+function later(size: number, grids: () => Grid[]): LanternArt {
+  let layers: Layers | undefined;
+  return { size, plain: true, get layers() { return (layers ??= grids().flatMap(plainLayers)); } };
+}
+
+/** What a figure's sprites share, worked out once, when the first of them is drawn. */
+function once<T>(make: () => T): () => T {
+  let made: T | undefined;
+  return () => (made ??= make());
+}
 
 /** A square window onto a figure, for slots too small for all of it. */
-function crop(size: number, left: number, top: number, grids: Grid[]): LanternArt {
-  return toArt(size, ...grids.map((g) => g.slice(top, top + size).map((row) => row.slice(left, left + size))));
+function crop(size: number, left: number, top: number, grids: Grid[]): Grid[] {
+  return grids.map((g) => g.slice(top, top + size).map((row) => row.slice(left, left + size)));
 }
 
 /** A whole figure as one flat-coloured shape, for markers such as the fallen climber. */
-function silhouette(color: string, size: number, grids: Grid[]): LanternArt {
+function silhouette(color: string, size: number, grids: Grid[]): Grid {
   const out: Grid = Array.from({ length: size }, () => Array<string | null>(size).fill(null));
   for (const g of grids) g.forEach((row, y) => row.forEach((c, x) => c !== null && (out[y][x] = color)));
-  return toArt(size, out);
+  return out;
 }
 
 /** The first two towers' monsters live here; every later tower's in its own file under src/ui/towers/. */
@@ -1917,30 +1931,26 @@ export function moonArt(name: string): string {
 
 function build(): Record<string, LanternArt> {
   const art: Record<string, LanternArt> = {};
-  const climber = (name: string, parts: string[]) => {
-    const grids = parts.map(climberGrid);
-    parts.forEach((p, i) => (art[p] = toArt(CLIMBER_SIZE, grids[i])));
-    art[name] = toArt(CLIMBER_SIZE, ...grids);
-    return grids;
-  };
-  const knight = climber('knight', CLIMBERS.knight);
-  climber('spellwright', CLIMBERS.spellwright);
-  climber('hunter', CLIMBERS.hunter);
-  climber('clown', CLIMBERS.clown);
-  art.ghost = silhouette('#c2bedb', CLIMBER_SIZE, knight);
-  for (const name of Object.keys(PART_LOOKS)) for (let look = 0; look < LOOKS; look++) art[`${name}@${look}`] = toArt(CLIMBER_SIZE, lookGrid(name, look));
+  for (const [name, parts] of Object.entries(CLIMBERS)) {
+    for (const p of parts) art[p] = later(CLIMBER_SIZE, () => [climberGrid(p)]);
+    art[name] = later(CLIMBER_SIZE, () => parts.map(climberGrid));
+  }
+  art.ghost = later(CLIMBER_SIZE, () => [silhouette('#c2bedb', CLIMBER_SIZE, CLIMBERS.knight.map(climberGrid))]);
+  for (const name of Object.keys(PART_LOOKS)) for (let look = 0; look < LOOKS; look++) art[`${name}@${look}`] = later(CLIMBER_SIZE, () => [lookGrid(name, look)]);
 
   for (const [type, fig] of Object.entries(ALL_MONSTERS)) {
-    const grids = monsterGrids(fig);
-    const all = fig.parts.map(([name]) => grids[name]);
-    fig.parts.forEach(([name], i) => (art[`${type}${name}`] = toArt(fig.size, all[i])));
+    const all = once(() => {
+      const grids = monsterGrids(fig);
+      return fig.parts.map(([name]) => grids[name]);
+    });
+    fig.parts.forEach(([name], i) => (art[`${type}${name}`] = later(fig.size, () => [all()[i]])));
     // Under the Blood Moon the figure grows a crest of spines (the design page's bestiary): each part as it is, with
     // the spines that stand on it.
-    const crest = moonCrest(fig.size, all);
-    fig.parts.forEach(([name], i) => (art[`${type}${name}${MOON_ART}`] = toArt(fig.size, crest[i])));
-    art[type] = toArt(fig.size, ...all);
+    const crest = once(() => moonCrest(fig.size, all()));
+    fig.parts.forEach(([name], i) => (art[`${type}${name}${MOON_ART}`] = later(fig.size, () => [crest()[i]])));
+    art[type] = later(fig.size, all);
     // a boss does not fit a 32px slot: show its head and shoulders there
-    if (fig.size > 32) art[`${type}Icon`] = crop(32, (fig.size - 32) / 2, fig.iconTop ?? 0, all);
+    if (fig.size > 32) art[`${type}Icon`] = later(32, () => crop(32, (fig.size - 32) / 2, fig.iconTop ?? 0, all()));
   }
   return art;
 }

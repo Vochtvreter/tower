@@ -8,6 +8,7 @@ import type { Move } from '../render/hero';
 import { lying } from '../render/figure';
 import { FOE_RIGS } from '../render/foes';
 import { foeFace, foeLook } from '../render/looks';
+import { isSummit, TOWERS } from '../game/data';
 import { ruleOf, seaMends, skillNumbers, uses } from '../game/sim';
 
 /**
@@ -63,6 +64,16 @@ export function packGap(count: number): number {
  */
 export function enemyLeftOf(e: { boss?: boolean; elite?: boolean }, slot = 0, count = slot + 1): number {
   return ENEMY_MID + slot * packGap(count) - enemySizeOf(e) / 2;
+}
+
+/**
+ * The room as one scene, which slides in when this changes. A tower's gate is one room, whatever the climb, so it
+ * stands as it was when a climb sets off from it, or an attempt on a final boss: a summit is reached from the gate of
+ * the tower under it.
+ */
+export function sceneKeyOf(runCount: number, run: Pick<Run, 'towerId' | 'floor' | 'room'>): string {
+  if (run.floor > 0 || run.room > 0) return `${runCount}-${run.floor}-${run.room}`;
+  return `gate-${isSummit(run.towerId) ? TOWERS[run.towerId].requires : run.towerId}`;
 }
 
 /** The enemies standing in the room, front first: the one being fought and the pack behind it. */

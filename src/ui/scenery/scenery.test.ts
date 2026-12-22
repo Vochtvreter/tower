@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TOWERS, SET_ONE_ORDER } from '../../game/data';
-import { moonPics, moonSceneryCss, sceneryCss, sceneryPics } from './install';
+import { moonPics, moonSceneryCss, moonShapesCss, sceneryCss, sceneryPics } from './install';
 import { SCENERY } from './themes';
 import { CHAIN, LIGHT_PICS, MOON_SETS, ROOM_SETS, dressFor, shaftFloor } from './sets';
 import { MOON_TOWERS, moonTowerPic } from './moonTowers';
@@ -65,7 +65,7 @@ describe('scenery', () => {
   });
 
   it('paints what the moon did to every tower for the Towers screen, each its own picture', () => {
-    const rules = moonSceneryCss((p) => `pic-${p.w}x${p.h}`);
+    const rules = moonShapesCss((p) => `pic-${p.w}x${p.h}`);
     const seen = new Set<string>();
     for (const theme of Object.keys(MOON_TOWERS) as (keyof typeof MOON_TOWERS)[]) {
       const p = moonTowerPic(theme);

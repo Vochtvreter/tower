@@ -616,7 +616,7 @@ function GateCard() {
   const after = TOWER_ORDER[TOWER_ORDER.indexOf(tower.id) + 1];
   const nextTower = r?.outcome === 'cleared' && after && towerOpen(game, after) && hero(game).towers[after].best === 0 ? after : null;
   return (
-    <div class={`gate-card ${r ? r.outcome : 'first'}`}>
+    <div class={`gate-card ${r ? r.outcome : ''}`}>
       {/* Everything above the buttons scrolls if it ever outgrows the stage, so the buttons always stay in view. */}
       <div class="gate-body">
         {awayNews(r) ? (

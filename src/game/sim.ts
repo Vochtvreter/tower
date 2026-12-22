@@ -6,7 +6,7 @@
  */
 
 import { FINAL_PHASES, SKILLS, TOLL_SLOW, T_WALK, SEAR_TIME, swingHead, swingOf } from './data';
-import type { Enemy, Game, Run } from './types';
+import type { Enemy, Game, HeroStats, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
 import { cleaveEvery } from './stats';
@@ -41,7 +41,7 @@ export { levelUp, chooseClass, classProblem, classesShown, findClass, newClassWa
 export * from './upgrades';
 
 /** One tick of a fight: skills fire and echo, the enemy burns or mends, the climber swings, then the enemy does. */
-function stepFight(g: Game, run: Run, dt: number) {
+function stepFight(g: Game, run: Run, stats: HeroStats, dt: number) {
   // Heals and wards echo between enemies too; strikes with nobody to hit are lost.
   if (!run.enemy && run.echoes?.length) landEchoes(g, run, statsAt(g));
   if (!run.enemy) {
@@ -57,7 +57,6 @@ function stepFight(g: Game, run: Run, dt: number) {
     return;
   }
   const c = hero(g);
-  const stats = statsAt(g);
   if ((run.safe ?? 0) > 0) run.safe = Math.max(0, run.safe! - dt);
   // Stunned (the final boss's Toll): no skills and no swings until it wears off.
   const held = (run.stunned ?? 0) > 0;
@@ -191,6 +190,7 @@ function stepClimb(g: Game, dt: number) {
     return;
   }
 
+  let stats: HeroStats | null = null;
   if (run.phase !== 'dead' && run.phase !== 'victory') {
     run.time += dt;
     // The potions working run on while the climber climbs (never at the gate).
@@ -198,7 +198,7 @@ function stepClimb(g: Game, dt: number) {
     // The alchemist's finds come with the time climbed in their tower, at what the time earns (away, less): in the
     // game itself only (`g.away` is set there alone), so a forecast, the bot and a time away's sample never find one.
     if (g.away !== undefined) tickFinds(hero(g), run.towerId, dt * earnRate(g));
-    const stats = statsAt(g);
+    stats = statsAt(g);
     let regen = stats.regen;
     // Unbroken: a knight below half health pulls himself back together.
     if (uses(hero(g), 'unbroken') && run.hp < stats.maxHp * skillNumbers().unbrokenBelow) regen += stats.maxHp * skillNumbers().unbroken;
@@ -237,7 +237,7 @@ function stepClimb(g: Game, dt: number) {
       }
       break;
     case 'fight':
-      stepFight(g, run, dt);
+      stepFight(g, run, stats ?? statsAt(g), dt);
       break;
     case 'loot':
       run.timer -= dt;
