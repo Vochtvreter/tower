@@ -379,10 +379,10 @@ export function notePlan(what: 'add' | 'remove' | 'move' | 'count' | 'on' | 'off
   noteUsage('plan', { what, ...data, steps: p?.steps.length ?? 0, slots: p?.slots ?? 0, xp_held: Math.round(hero(game).xp), ...progress() });
 }
 
-/** The player is back after time away: how long, whether the game was closed, and what it brought. */
-export function noteBack(seconds: number, closed: boolean, gains: { xp: number; gold: number; climbs: number; trophies?: [string, number][]; best?: { floor: number } | null; cleared?: string[] }) {
+/** The player is back after time away: how long, whether the game was closed, what it brought, and how long (ms) the player waited for its climbs to be counted. */
+export function noteBack(seconds: number, closed: boolean, gains: { xp: number; gold: number; climbs: number; trophies?: [string, number][]; best?: { floor: number } | null; cleared?: string[] }, counted: number) {
   const trophies = (gains.trophies ?? []).reduce((t, [, n]) => t + n, 0);
-  noteUsage('back', { seconds: Math.round(seconds), closed, xp: Math.round(gains.xp), gold: Math.round(gains.gold), climbs: gains.climbs, trophies, bestFloor: gains.best?.floor ?? 0, clears: gains.cleared?.length ?? 0, ...progress() });
+  noteUsage('back', { seconds: Math.round(seconds), closed, counted: Math.round(counted), xp: Math.round(gains.xp), gold: Math.round(gains.gold), climbs: gains.climbs, trophies, bestFloor: gains.best?.floor ?? 0, clears: gains.cleared?.length ?? 0, ...progress() });
 }
 
 export { usageLogText };

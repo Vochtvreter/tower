@@ -1,7 +1,8 @@
 /**
  * Saving and what stops the game: `saveNow` (only while this tab plays and no
- * notice is up), `act` (every player action: do it, save, redraw), the stored
- * save for copying out or replacing, and `crash`.
+ * notice is up), `act` (every player action: do it, save, redraw) and `look`
+ * (the same for what only changes what the page shows), the stored save for
+ * copying out or replacing, and `crash`.
  */
 
 import { underwayOf } from '../game/sim';
@@ -12,6 +13,7 @@ import { USAGE_KEY } from '../usage';
 import { notify, notifySoon } from './redraw';
 import { noteBuys } from './usage';
 import { STAMP_KEY, game, live, presence, setTab, storage, ui } from './state';
+import { toast } from './tips';
 
 /** Include the live climb even when the browser will not accept another write. */
 function snapshot(): string {
@@ -48,7 +50,8 @@ export function saveNow() {
   const store = storage();
   if (!store || !writeSave(store)) return warn('Progress is not saving. Use Copy save in Settings before leaving.');
   try {
-    store.setItem(STAMP_KEY, JSON.stringify({ savedAt: Date.now(), seenAt: presence.seenAt }));
+    // Time away that is not paid yet stays owed from when it began, whatever is saved meanwhile.
+    store.setItem(STAMP_KEY, JSON.stringify(presence.owed ?? { savedAt: Date.now(), seenAt: presence.seenAt }));
     warn(null);
   } catch {
     // A previous timestamp would pay again for time this snapshot already played.
@@ -88,6 +91,8 @@ export function replaceSave(save: Save): boolean {
   if (!backUp(store, snapshot(), Date.now())) return false;
   try {
     store.setItem(SAVE_KEY, JSON.stringify(save));
+    // Time this game was away for is not owed to the one put in its place.
+    store.removeItem(STAMP_KEY);
   } catch {
     return false;
   }
@@ -108,8 +113,29 @@ export function crash(error: unknown) {
   notify();
 }
 
-/** Run a player action, then persist and redraw. The gate's countdown runs on (the owner's call: activity never restarts it). */
-export function act(fn: () => void) {
+/**
+ * Whether a change to the game has to wait, since the climbs of a long absence are being counted (store/away.ts): what
+ * the climber holds is about to move, and nothing new may be given the time that has passed. It is a matter of
+ * moments, so the player is told and presses again. `act` asks it; ask it first where more happens around one.
+ */
+export function waitsForCount(): boolean {
+  if (!ui.counting) return false;
+  toast('One moment: the climbs you missed are being counted.');
+  return true;
+}
+
+/**
+ * Run a player action, then persist and redraw. The gate's countdown runs on (the owner's call: activity never
+ * restarts it). Says whether it ran: not while the climbs of time away are counted (`waitsForCount`).
+ */
+export function act(fn: () => void): boolean {
+  if (waitsForCount()) return false;
+  look(fn);
+  return true;
+}
+
+/** As `act`, for what only changes what the page shows (a window, a page, a pick): it never waits for a count. */
+export function look(fn: () => void) {
   fn();
   noteBuys();
   saveNow();

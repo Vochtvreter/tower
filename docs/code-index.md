@@ -46,17 +46,23 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Types: `LiveAudio`
 - **beat.ts** (153 lines): Keeps the page's CSS animations and transitions in the frames the game draws: each is paused and set to its time by the game loop, the loops on a beat of `BEAT_HZ` a second and the rest in every frame drawn, so nothing in the page makes the browser draw a frame of its own (docs/graphics-performance.md).
   - Exports: `BEAT_HZ`, `keepTime`
+- **climbPool.ts** (66 lines): Plays climbs side by side on forecast workers of its own (forecast.worker.ts), off the page's thread: for meditation's searches (meditating.ts) and the climbs of time away (counting.ts).
+  - Exports: `openPool`
+  - Types: `ClimbPool`
 - **codex.ts** (158 lines): The Codex's facts, worked out from the game's own tables so they follow them with no upkeep: who lives in a tower and from which floor, a monster's usual numbers on a floor, what it is like in words, what it drops and how often, and which of them a climber has met.
   - Exports: `dwellers`, `nameIn`, `kindIn`, `codexTowers`, `seen`, `met`, `metCount`, `floorFor`, `figuresAt`, `traitsOf`, `moonMoveOf`, `dropLines`, `everyText`
   - Types: `Dweller`, `DropKind`, `Figures`, `Trait`, `DropLine`
+- **counting.ts** (116 lines): Counts what a long absence brought while the page goes on drawing (docs/specs/idle.md, A11): the pay (`payingAbsence`) asks for climbs, seconds of work, which forecast workers play one climb a job.
+  - Exports: `countAbsence`
+  - Types: `Count`
 - **drawnFrame.ts** (88 lines): Keeps every change the game makes to the page inside the frames it draws (`drawGate`): Preact's renders and effects, restarted animations (`atFrameEnd`) and the CSS animations' times (`keepTime`).
   - Exports: `holdPreactWork`, `runEffects`, `atFrameEnd`, `drawnFrame`
 - **endStats.ts** (116 lines): The end screen's figures (src/ui/EndScreen.tsx), worked out from a climber and the game's tables: the road it took (the time between each stage's first clear, in the order the sets are climbed) and what it did on the way.
   - Exports: `roadOrder`, `stageName`, `roadOf`, `span`, `nemesis`, `counters`, `powerOf`
   - Types: `Leg`
-- **forecast.worker.ts** (36 lines): The web worker that plays forecast climbs (`simulate` in game/forecast.ts) off the main thread, for forecasting.ts and meditating.ts.
+- **forecast.worker.ts** (36 lines): The web worker that plays forecast climbs (`simulate` in game/forecast.ts) off the main thread, for forecasting.ts, pactVision.ts and the pools of climbPool.ts.
   - Types: `ForecastJob`, `ForecastReply`
-- **forecasting.ts** (182 lines): Forecasts for the UI: asks the forecast workers for climbs of the climber as they are or of a planned build, keeps the answers and refines them while something on screen still asks.
+- **forecasting.ts** (184 lines): Forecasts for the UI: asks the forecast workers for climbs of the climber as they are or of a planned build, keeps the answers and refines them while something on screen still asks.
   - Exports: `forecastFor`, `forecastsAvailable`, `forecastForBuild`
   - Types: `BuildForecast`
 - **frameRate.ts** (84 lines): How often the page draws: 60 frames a second, or 30 when the player picks light motion in Settings, whatever the screen's refresh rate.
@@ -69,7 +75,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Exports: `graphicsModeOf`, `onGraphicsChange`, `loadTowerSelectionGraphics`, `applyGraphicsMode`
   - Types: `GraphicsMode`
 - **main.tsx** (22 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
-- **meditating.ts** (1105 lines): Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers: finds the tower, weighs everything there, logs every batch for the meditation screen to replay, keeps the last answer, weighs the path from it as soon as it is found and the tree when asked, and holds that screen's actions, buying from the answer among them.
+- **meditating.ts** (1056 lines): Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers: finds the tower, weighs everything there, logs every batch for the meditation screen to replay, keeps the last answer, weighs the path from it as soon as it is found and the tree when asked, and holds that screen's actions, buying from the answer among them.
   - Exports: `meditation`, `kept`, `planning`, `SHOW_SECONDS`, `addClimbs`, `bestSoFar`, `meditationSeconds`, `noteShown`, `wakeEarly`, `stopMeditation`, `planProblem`, `planSeconds`, `followed`, `onPath`, `nextOnPath`, `sinceKept`, `keptHere`, `MEDITATED`, `meditationInvites`, `meditationWaits`, `meditateFromUpgrades`, `openMeditation`, `showMeditationChoices`, `leaveMeditation`, `closesToAnswer`, `beginMeditation`, `sortMeditation`, `showMeditationKind`, `wakeMeditation`, `showMeditationView`, `planAgain`, `pickTreeNode`, `followBranch`, `riseFromMeditation`, `placeMeditationPoints`, `canBuy`, `buyFromMeditation`, `disarmMeditation`, `stepPlans`, `ALL_READY`, `buyReadySteps`, `showUpgrade`
   - Types: `MeditationConfig`, `Tried`, `TowerFigure`, `Answer`, `Logged`, `Meditation`, `Kept`, `PlanKind`, `Planning`, `OnPath`, `StepPlan`
 - **milestones.ts** (76 lines): One-time firsts for the gate card, worked out from a climb's result and remembered on the climber (`c.firsts`): each climber is shown its own firsts once.
@@ -98,10 +104,10 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **soundEvents.ts** (234 lines): Names the sounds to play (`Sfx`) by comparing the run with how it looked a frame ago.
   - Exports: `MOON_SFX`, `soundSnap`, `soundsSince`
   - Types: `Sfx`, `SoundSnap`
-- **store.ts** (21 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
-  - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `merchantTrade`, `merchantNewOffers`, `planAdd`, `planCount`, `planFollow`, `planMove`, `planRemove`, `planUnlock`, `alchemyAddition`, `alchemyUpgrade`, `pentaCarve`, `alchemyBrew`, `alchemySteep`, `alchemyCondense`, `alchemyResearch`, `alchemyDrink`, `alchemyKeep`, `buyLevels`, `buyPerkRank`, `buyTrainings`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `levelGains`, `openUpgrades`, `pentaBind`, `pentaPick`, `pentaRecut`, `pentaReroll`, `pentaAutoReroll`, `pentaKeepRoll`, `pentaDropRoll`, `pentaDemon`, `pentaGaze`, `pentaSet`, `pentaPut`, `pentaPutAll`, `pentaBulk`, `pentaGrindThese`, `pentaSee`, `pentaTab`, `pentaTakeOut`, `pentaVision`, `pentaTakeVision`, `pentaDropVision`, `showPentagram`, `pentaTap`, `pentaFix`, `pentaAuto`, `pentaLights`, `pentaClose`, `pentaUndo`, `pressTwice`, `showRift`, `shownStat`, `upgradesBack`, `viewUpgrades`, `alchemyRepeat`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `playBloodMoon`, `playEnding`, `passEnding`, `anotherClimber`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `chooseOnward`, `startWarp`, `toggleHunt`, `huntIn`, `huntArrive`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `whenClimberChanges`, `CODEX_NAME`, `CODEX_TABS`, `DOCK_NAME`, `DOCK_PAGES`, `DOCK_TABS`, `closeCodex`, `codexMonster`, `codexTower`, `dockTab`, `dockTo`, `follow`, `goBack`, `openCodex`, `openLore`, `pageName`, `pageOpen`, `tabOfPage`, `toClimber`, `toMonster`, `viewCodex`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
+- **store.ts** (21 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`, and `look` for what only the page shows), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
+  - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `look`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `waitsForCount`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `merchantTrade`, `merchantNewOffers`, `planAdd`, `planCount`, `planFollow`, `planMove`, `planRemove`, `planUnlock`, `alchemyAddition`, `alchemyUpgrade`, `pentaCarve`, `alchemyBrew`, `alchemySteep`, `alchemyCondense`, `alchemyResearch`, `alchemyDrink`, `alchemyKeep`, `buyLevels`, `buyPerkRank`, `buyTrainings`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `levelGains`, `openUpgrades`, `pentaBind`, `pentaPick`, `pentaRecut`, `pentaReroll`, `pentaAutoReroll`, `pentaKeepRoll`, `pentaDropRoll`, `pentaDemon`, `pentaGaze`, `pentaSet`, `pentaPut`, `pentaPutAll`, `pentaBulk`, `pentaGrindThese`, `pentaSee`, `pentaTab`, `pentaTakeOut`, `pentaVision`, `pentaTakeVision`, `pentaDropVision`, `showPentagram`, `pentaTap`, `pentaFix`, `pentaAuto`, `pentaLights`, `pentaClose`, `pentaUndo`, `pressTwice`, `showRift`, `shownStat`, `upgradesBack`, `viewUpgrades`, `alchemyRepeat`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `playBloodMoon`, `playEnding`, `passEnding`, `anotherClimber`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `chooseOnward`, `startWarp`, `toggleHunt`, `huntIn`, `huntArrive`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `whenClimberChanges`, `CODEX_NAME`, `CODEX_TABS`, `DOCK_NAME`, `DOCK_PAGES`, `DOCK_TABS`, `closeCodex`, `codexMonster`, `codexTower`, `dockTab`, `dockTo`, `follow`, `goBack`, `openCodex`, `openLore`, `pageName`, `pageOpen`, `tabOfPage`, `toClimber`, `toMonster`, `viewCodex`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `CodexTab`, `CodexView`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`, `DockTab`
-- **styles.css** (3072 lines): every style in the game. Sections, in order:
+- **styles.css** (3074 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -136,6 +142,8 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
   - Types: `TabState`
 - **testSaves.ts** (19 lines): For tests: a save as it was written before progress became each climber's own (`OWN_SINCE`), to read back through `migrateSave`.
   - Exports: `sharedSave`
+- **testWorkers.ts** (44 lines): Forecast workers for tests, in the test's own thread: they play a job once the test waits (`settled`), or fail as `workers.mode` says. A test puts them in place with `vi.mock('./forecast.worker?worker', () => import('./testWorkers'))`.
+  - Exports: `workers`, `settled`, `TestWorker`
 - **tower-selection-blood.css** (60 lines): every style in the game. Sections, in order:
 - **tower-selection-refined.css** (15 lines): every style in the game. Sections, in order:
 - **tunes.ts** (381 lines): The music as data: a chord per bar, melodies on a 16-step grid, bass, arpeggio and drum patterns, and which tune fits the moment (`tuneFor`).
@@ -151,8 +159,10 @@ Tests:
 - **beat.test.ts**: keeping CSS animations in drawn frames
 - **codex.test.ts**: the Codex\
 - **content.test.ts**: every class; every skill; every tower; gear; every enemy; the main screen under a full-screen scene
+- **counting.test.ts**: counting time away on workers (docs/specs/idle.md, A11)
 - **drawnFrame.test.ts**: a frame drawn
 - **endStats.test.ts**: the road; deeds
+- **forecasting.test.ts**: the forecast
 - **frameRate.test.ts**: frame gate
 - **graphics.test.ts**: approved actor graphics selection
 - **milestones.test.ts**: milestones
@@ -166,43 +176,44 @@ Tests:
 
 The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), saving and `act` (`saving.ts`), tips and toasts, the camera, the Upgrades window, the player's other actions, and the game loop. `store.ts` passes on what the rest of the UI may use; nothing outside imports from here directly (checked by `src/architecture.test.ts`).
 
-- **actions.ts** (535 lines): What the player does outside the Upgrades window: screens, picking a class, travelling, setting off and retreating, speed, settings and a progress reset.
+- **actions.ts** (538 lines): What the player does outside the Upgrades window: screens, picking a class, travelling, setting off and retreating, speed, settings and a progress reset.
   - Exports: `openSettings`, `closeSettings`, `setSetting`, `go`, `whenClimberChanges`, `pickClass`, `settleUnderway`, `travel`, `attemptBoss`, `skipFaceoff`, `passBloodMoon`, `playBloodMoon`, `ENDING`, `endingDue`, `playEnding`, `passEnding`, `anotherClimber`, `leaveFaceoff`, `beginAttempt`, `toggleHunt`, `huntIn`, `huntArrive`, `chooseOnward`, `startClimb`, `doRetreat`, `whenBackAtGate`, `backAtGate`, `recordAway`, `dismissClear`, `cancelTravel`, `toggleLegend`, `setSpeed`, `startWarp`, `warpSpent`, `markClimbStart`, `resetProgress`
-- **away.ts** (207 lines): Time away (docs/specs/idle.md): when the player was last seen (an input, or the tab shown or hidden), how long the climber has been left alone (`game.away`, which the simulation's earnings read), paying for time the game did not play through (the page closed, or frozen by the browser), and, on coming back after `AWAY_GRACE_MINUTES` or more from a real absence (the tab hidden or out of focus, the game closed or frozen, or earnings faded), a notice of what was earned meanwhile.
-  - Exports: `MAX_AWAY`, `awayGains`, `settleClosed`, `seen`, `watching`, `closeAway`, `watchAway`, `startAwayWatch`
+- **away.ts** (274 lines): Time away (docs/specs/idle.md): when the player was last seen (an input, or the tab shown or hidden), how long the climber has been left alone (`game.away`, which the simulation's earnings read), paying for time the game did not play through (the page closed, or frozen by the browser; its climbs are counted in the background, `src/counting.ts`, and the climb waits until they are in), and, on coming back after `AWAY_GRACE_MINUTES` or more from a real absence (the tab hidden or out of focus, the game closed or frozen, or earnings faded), a notice of what was earned meanwhile.
+  - Exports: `MAX_AWAY`, `awayGains`, `seen`, `watching`, `closeAway`, `watchAway`, `startAwayWatch`
 - **camera.ts** (70 lines): The camera between the tower map and the room.
   - Exports: `setCamera`, `moveCamera`, `jumpCamera`, `stepCamera`
 - **dock.ts** (198 lines): The dock (docs/specs/dock.md): which of its five tabs the player is on, going to one, following a link from one page to another with the way back kept (`ui.cameFrom`), and opening and paging the Codex (`ui.codex`).
   - Exports: `DOCK_TABS`, `DOCK_NAME`, `DOCK_PAGES`, `CODEX_TABS`, `CODEX_NAME`, `tabOfPage`, `pageName`, `dockTab`, `dockTo`, `openLore`, `follow`, `toMonster`, `toClimber`, `goBack`, `pageOpen`, `openCodex`, `closeCodex`, `viewCodex`, `codexTower`, `codexMonster`
   - Types: `DockTab`
-- **loop.ts** (269 lines): The game loop: once a frame (and twice a second in a background tab) the climb moves on at the game's speed, catching up in bigger steps after time away, the camera takes its step, sounds and music follow, and the page redraws.
+- **loop.ts** (280 lines): The game loop: once a frame (and twice a second in a background tab) the climb moves on at the game's speed, catching up in bigger steps after time away, the camera takes its step, sounds and music follow, and the page redraws.
   - Exports: `startLoop`
 - **redraw.ts** (240 lines): Redrawing: the listeners every component registers (`useGame` for the page, `useFrame` for the few parts that show the climb as it moves), `notify` for a change the player or the UI made, `notifySoon` for news that can come many times a frame, the frame's own redraw while the climb moves, and what held parts of the page key on (`changeCount`, `saveShown`).
   - Exports: `OUT_OF_SIGHT`, `changeCount`, `saveShown`, `notify`, `notifySoon`, `redrawFrame`, `redrawMissed`, `useFrame`, `useSettle`, `useGame`
-- **saving.ts** (117 lines): Saving and what stops the game: `saveNow` (only while this tab plays and no notice is up), `act` (every player action: do it, save, redraw), the stored save for copying out or replacing, and `crash`.
-  - Exports: `saveNow`, `storedSaveText`, `startOverFromBroken`, `replaceSave`, `crash`, `act`
-- **state.ts** (364 lines): The UI's shared state: the game and its save as loaded, the browser's settings, everything the screens show (`ui`) and the shapes it takes, and whether this tab is the one playing.
-  - Exports: `SETTINGS_KEY`, `storage`, `freshSave`, `settings`, `game`, `underwayAtLoad`, `STAMP_KEY`, `presence`, `stampAtLoad`, `retiredAtLoad`, `riftArrivedAtLoad`, `setTab`, `ui`, `live`, `heroStatsNow`
+- **saving.ts** (143 lines): Saving and what stops the game.
+  - Exports: `saveNow`, `storedSaveText`, `startOverFromBroken`, `replaceSave`, `crash`, `waitsForCount`, `act`, `look`
+- **state.ts** (378 lines): The UI's shared state: the game and its save as loaded, the browser's settings, everything the screens show (`ui`) and the shapes it takes, and whether this tab is the one playing.
+  - Exports: `SETTINGS_KEY`, `storage`, `freshSave`, `settings`, `game`, `underwayAtLoad`, `STAMP_KEY`, `presence`, `retiredAtLoad`, `riftArrivedAtLoad`, `setTab`, `ui`, `live`, `heroStatsNow`
   - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `UpgradesPage`, `CodexTab`, `CodexView`, `GearTab`, `BagKind`, `BagSort`, `MeditationSort`, `PentaTab`, `UpgradesView`, `Tip`, `ClimbSetOff`, `AwayNotice`, `Notice`
 - **tips.ts** (219 lines): Tips and toasts: the hint next to whatever the pointer is over (opened by hover, focus or a tap: `tipProps`, `tipHandlers`), and the short message that comes and goes (`toast`).
   - Exports: `toast`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `watchTouches`, `checkTip`
-- **upgrades.ts** (768 lines): Opening, closing and paging the Upgrades window (`ui.upgrades`). It remembers the page it was left on, and what the climber was like when it opened, for "what this visit has changed".
+- **upgrades.ts** (769 lines): Opening, closing and paging the Upgrades window (`ui.upgrades`). It remembers the page it was left on, and what the climber was like when it opened, for "what this visit has changed".
   - Exports: `shownStat`, `levelGains`, `lastUpgradesPage`, `openUpgrades`, `closeUpgrades`, `upgradesBack`, `pressTwice`, `showRift`, `buyLevels`, `buyTrainings`, `alchemyCondense`, `alchemyResearch`, `alchemyRepeat`, `alchemyUpgrade`, `merchantTrade`, `merchantNewOffers`, `alchemyBrew`, `alchemySteep`, `alchemyDrink`, `alchemyKeep`, `alchemyAddition`, `feedRift`, `buyPerkRank`, `viewUpgrades`, `pentaSet`, `pentaPut`, `pentaBulk`, `pentaPutAll`, `pentaGrindThese`, `pentaSee`, `pentaDemon`, `pentaGaze`, `pentaTab`, `showPentagram`, `pentaPick`, `pentaTap`, `pentaFix`, `pentaAuto`, `pentaLights`, `stepMarks`, `watchStones`, `watchFinds`, `pentaTakeOut`, `pentaClose`, `pentaCarve`, `pentaRecut`, `pentaUndo`, `pentaVision`, `stepVision`, `pentaTakeVision`, `pentaDropVision`, `pentaBind`, `pentaReroll`, `pentaAutoReroll`, `pentaKeepRoll`, `pentaDropRoll`, `planAdd`, `planRemove`, `planMove`, `planCount`, `planFollow`, `planUnlock`
 - **usage.ts** (393 lines): Usage tracking's side in the store (the recorder is `src/usage.ts`): where the player is in the UI, worked out from `ui` (`placeOf`), noted once a frame by the game loop, and the page's clicks, its leaving and the Settings switch passed on to the recorder.
   - Exports: `placeOf`, `collectorFor`, `usageAllowed`, `startUsageWatch`, `watchUsage`, `buildData`, `notePenta`, `forecastData`, `provideForecast`, `climbSetOff`, `noteClimb`, `noteFinal`, `buysBetween`, `noteBuys`, `noteRift`, `noteAlchemy`, `noteMerchant`, `notePlan`, `noteBack`, `followUsageSetting`, `usageLogText`
 
 Tests:
 
-- **actions.test.ts**: a change of climber
+- **actions.test.ts**: a change of climber; while the climbs of time away are counted
+- **away.test.ts**: time the game did not play (docs/specs/idle.md, A10 and A11)
 - **redraw.test.ts**: the visible save
 
 ## src/game/
 
 The simulation: DOM-free and repeatable for a seed. Modules import only from those earlier in this chain (`random` → `skills` → `character` → `gear` → `stats` → `save` → `run` → `combat` → `moves` → `actions` → `sim`, checked by `src/architecture.test.ts`); `data.ts` (the tables in `data/`, passed on) and `types.ts` sit under everything, and `forecast`, `optimize`, `bot` and `progression` build on `sim`. Code outside `src/game/` imports the climb and the build from `./game/sim`, the public face, and tables and types straight from `data.ts` and `types.ts`.
 
-- **absence.ts** (325 lines): Time the game did not play through (docs/specs/idle.md, A10): the page was closed, or the browser had frozen it.
-  - Exports: `payAbsence`
-  - Types: `AbsencePay`
+- **absence.ts** (415 lines): Time the game did not play through (docs/specs/idle.md, A10): the page was closed, or the browser had frozen it.
+  - Exports: `playSample`, `payAbsence`, `payingAbsence`
+  - Types: `AbsencePay`, `Sample`, `Round`
 - **actions.ts** (136 lines): The player's changes to the climber: buying levels, placing stat points, training for skill points, ranking skills up, learning alterations and applying a whole build. Each returns what stopped it, if anything.
   - Exports: `levelUp`, `classProblem`, `newClassWaiting`, `seeClasses`, `chooseClass`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
 - **alchemy.ts** (982 lines): The alchemist (docs/specs/alchemy.md): experience and gold condensed into knowledge, knowledge and a first-set tower's materials brewed into potions from the recipes research has found (each condensing and each brew takes time) kept on a shelf, and a potion drunk strengthening the climber for a while of climbing.
@@ -483,7 +494,7 @@ Preact components and the pixel art of figures and icons.
 
 - **App.tsx** (160 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
   - Exports: `App`
-- **AwayNotice.tsx** (145 lines): The notice on coming back after a long absence (docs/specs/idle.md, A6): how long the player was away and what the climber earned meanwhile, and that earnings fade after the full window. It does not block play.
+- **AwayNotice.tsx** (174 lines): The notice on coming back after a long absence (docs/specs/idle.md, A6): how long the player was away and what the climber earned meanwhile, and that earnings fade after the full window. It does not block play.
   - Exports: `awayTime`, `AwayNotice`
 - **BloodMoon.tsx** (66 lines): The scene after a climber's first win over the final boss (docs/specs/final-boss.md, F22): its power pours into the moon, the moon turns red and the climber is thrown off the summit; then the words that the Blood Moon has begun.
   - Exports: `BloodMoon`
@@ -588,7 +599,7 @@ Preact components and the pixel art of figures and icons.
 - **floats.ts** (499 lines): The room's floating numbers and words: where each one starts, which ones merge (hits that land together, a word said again), and how the live ones stack so that none crosses another. FxLayer starts them and paints them.
   - Exports: `PORTRAIT_FOE_PLATE`, `PORTRAIT_HERO_PLATE`, `newFloats`, `FOE_FLOATS`, `FOE_FLOATS_FAST`, `shownText`, `fitLeft`, `plateBand`, `statusRowsOnPhone`, `addFloats`, `fadeFloats`, `settleFloats`, `drawFloats`
   - Types: `FloatPlace`, `Float`, `Floats`
-- **gate.tsx** (376 lines): The gate's controls, shared by the tower map's gate card and the room's gate bar (`room/Gate.tsx`): the start button with the countdown to the next climb, the boss, the hunt and the last climb's result in a few words (Meditate is in the top bar).
+- **gate.tsx** (377 lines): The gate's controls, shared by the tower map's gate card and the room's gate bar (`room/Gate.tsx`): the start button with the countdown to the next climb, the boss, the hunt and the last climb's result in a few words (Meditate is in the top bar).
   - Exports: `resultTitle`, `awayNews`, `resultLine`, `ClimbButton`, `OnwardSwitch`, `HuntRow`, `BossButton`, `clearShown`, `ClearNews`, `LeaveAsk`, `PanelClear`, `nextTowerOf`, `clearOpened`, `How`
 - **gearArt.ts** (191 lines): The Upgrades window's pixel art as CSS backgrounds: the big climber wearing each piece at its look (one layer per piece, all stepping through the same eight idle frames), each piece alone at each look, and the window's nav icons.
   - Exports: `FIGURE_W`, `FIGURE_H`, `FIGURES`, `figureLayers`, `LAST_LOOK`, `looksOf`, `fitScale`, `pieceStyle`, `moonTouch`, `moonRimFilter`, `moonRim`, `moonMark`, `navIconStyle`

@@ -173,6 +173,8 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .away-cleared { color: var(--amber); }
 .away-trophies { color: #f0c8ff; }
 .away-fade { margin-top: 8px; color: #e8d39a; font-size: 16px; line-height: 1.25; }
+.away-count { margin-top: 6px; color: #c9f7a8; font-size: 16px; }
+.away-count .bar { margin-top: 5px; }
 @keyframes awayIn { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ---- top bar ---- */

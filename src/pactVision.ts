@@ -12,7 +12,7 @@ import { gainOver } from './game/optimize';
 import { isSummit } from './game/data';
 import { charOf, hero, imaginePact, keepPactVision, pactChoices, pactVisionProblem } from './game/sim';
 import type { PactChoice, PactWeighed, Penta, Save } from './game/types';
-import { game, notifySoon, saveNow, toast } from './store';
+import { game, notifySoon, saveNow, toast, waitsForCount } from './store';
 
 /** Climbs each pact (and no pact) is played on: enough to tell a room apart in most towers, quick enough to watch. */
 export const PACT_VISION_CLIMBS = 30;
@@ -55,7 +55,7 @@ export function seekPactVision() {
   if (!game.save.classId) return;
   const c = hero(game);
   const p = c.penta;
-  if (!p || weighing?.p === p || pactVisionProblem(p)) return;
+  if (!p || weighing?.p === p || pactVisionProblem(p) || waitsForCount()) return;
   stop();
   const tower = game.run?.towerId ?? c.towerId;
   const choices = pactChoices(p);

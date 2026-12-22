@@ -3,7 +3,10 @@
  * closed, or the browser had frozen it. The climber is paid for it as time
  * away, by the same rule as a tab left open (`earningSeconds`), from what
  * climbs played now bring, and is credited the floors, the clear and the boss
- * drops the stretch's climbs would bring, as a tab left open would.
+ * drops the stretch's climbs would bring, as a tab left open would. Playing
+ * those climbs is seconds of work, so `payingAbsence` only asks for them, a
+ * round at a time: the game plays them on workers (`src/counting.ts`), and
+ * `payAbsence` on the spot.
  */
 
 import { TOWERS, isSummit } from './data';
@@ -53,6 +56,64 @@ export interface AbsencePay {
   legs?: AbsencePay[];
 }
 
+/** Climbs the pay needs played: the climber of `save` in a tower, once on each of `climbs` dice from the `from`th on. */
+export interface Sample {
+  save: Save;
+  towerId: string;
+  from: number;
+  climbs: number;
+}
+
+/** Climbs that may be played side by side, and how far the whole pay is worked out once they are in (0 to 1). */
+export interface Round {
+  samples: Sample[];
+  share: number;
+}
+
+/** A pay being worked out: it asks for climbs a round at a time, and is answered with each sample's climbs in order, a tally a climb. */
+type Paying = Generator<Round, AbsencePay | null, Tally[][]>;
+
+/** Climbs played already, by whose they are, from the climber's next dice on (`climbsOf`). */
+type Played = Map<string, Tally[]>;
+
+/** A climber a round wants climbs of: `key` tells it from the others, `climbs` is how many from the first dice on. */
+interface Want {
+  key: string;
+  save: Save;
+  climbs: number;
+}
+
+/** The climber as it stands, among the wants of a round (the others are the same climber under other potions). */
+const AS_IT_STANDS = '';
+
+/** The save as the climbs start from it: a copy, since the pay moves on meanwhile, without the history (no climb reads it). */
+function forClimbs(save: Save): Save {
+  return JSON.parse(JSON.stringify({ ...save, climbs: [] })) as Save;
+}
+
+/** A sample's climbs played here and now, a tally each. */
+export function playSample(s: Sample): Tally[] {
+  return Array.from({ length: s.climbs }, (_, i) => simulate(s.save, { towerId: s.towerId, climbs: 1, from: s.from + i }));
+}
+
+/** The climbs of each want: those played already, and a round for the rest. */
+function* climbsOf(wants: Want[], towerId: string, dice: number, played: Played, share: number): Generator<Round, Tally[][], Tally[][]> {
+  const missing = wants.flatMap((w) => {
+    const had = played.get(w.key)?.length ?? 0;
+    return had < w.climbs ? [{ key: w.key, sample: { save: w.save, towerId, from: dice + had, climbs: w.climbs - had } }] : [];
+  });
+  if (missing.length) {
+    const answers = yield { samples: missing.map((m) => m.sample), share };
+    missing.forEach((m, i) => played.set(m.key, [...(played.get(m.key) ?? []), ...answers[i]]));
+  }
+  return wants.map((w) => (played.get(w.key) ?? []).slice(0, w.climbs));
+}
+
+/** Several climbs' tallies as one. */
+function gather(climbs: Tally[]): Tally {
+  return climbs.reduce((a, b) => merge(a, b));
+}
+
 /** A whole number from a share of one: the part is a chance of one more. */
 function whole(g: Game, exact: number): number {
   return Math.floor(exact) + (rand(g) < exact - Math.floor(exact) ? 1 : 0);
@@ -83,9 +144,18 @@ function binomial(g: Game, n: number, p: number): number {
  * stretch pays for, not in lumps of what the sample met (a kill is a clear). A climber out hunting brings its trophies home
  * at the same rate as the rest. The rift's places rest through all of it.
  * Null when no climber was climbing (none chosen, or one that never set out).
+ * The climbs it asks for are played here and now, or by `play`.
  */
-export function payAbsence(g: Game, from: number, to: number): AbsencePay | null {
-  const pay = g.save.classId && planStep(hero(g)) ? payPlanned(g, from, to) : payClimbs(g, from, to);
+export function payAbsence(g: Game, from: number, to: number, play = (round: Round) => round.samples.map(playSample)): AbsencePay | null {
+  const paying = payingAbsence(g, from, to);
+  let next = paying.next();
+  while (!next.done) next = paying.next(play(next.value));
+  return next.value;
+}
+
+/** `payAbsence` a round of climbs at a time, for whoever plays them. The game is paid as it goes: let it end, or pay a copy. */
+export function* payingAbsence(g: Game, from: number, to: number): Paying {
+  const pay = g.save.classId && planStep(hero(g)) ? yield* payPlanned(g, from, to) : yield* payClimbs(g, from, to);
   // Work at the gate continues even before the first climb.
   if (!pay && g.save.classId && to > from && alchemyBusy(hero(g))) tickAlchemy(hero(g), to - from);
   // The merchant's time ran too: back after any absence, with one new stall.
@@ -102,16 +172,22 @@ const PLAN_LEG_MIN = 60;
  * An absence while a farming plan is followed (docs/specs/plan.md): the climber farms where the first step asks, and
  * when the step would be done part way, the stretch is split there and the rest goes to the next step, in its tower.
  * Where a step ends is found on a copy (the stretch played whole, its gain of the step's thing measured), so the real
- * legs are paid once each, by the same rule as any absence. Paid as one: the legs are kept for the climb history.
+ * legs are paid once each, by the same rule as any absence, from the copy's climbs: the same climber on the same dice.
+ * Paid as one: the legs are kept for the climb history.
  */
-function payPlanned(g: Game, from: number, to: number): AbsencePay | null {
+function* payPlanned(g: Game, from: number, to: number): Paying {
   const legs: AbsencePay[] = [];
   let at = from;
+  // How far the count has come: how many legs there will be is not known, so each takes an even part of what is left
+  // of it, among the steps still to do and the rest after them.
+  let counted = 0;
   for (let i = 0; i < PLAN_LEGS_MAX && at < to; i++) {
     const c = hero(g);
     const step = planStep(c);
+    const part: Part = [counted, (1 - counted) / ((c.plan?.steps.length ?? 0) + 1)];
+    counted += part[1];
     if (!step) {
-      const pay = payClimbs(g, at, to);
+      const pay = yield* payClimbs(g, at, to, part);
       if (pay) legs.push(pay);
       break;
     }
@@ -119,13 +195,14 @@ function payPlanned(g: Game, from: number, to: number): AbsencePay | null {
     const here = g.run?.towerId ?? c.towerId;
     if (step.tower !== here && !isSummit(here) && towerOpen(g, step.tower)) enterTower(g, step.tower);
     const need = step.n - step.got;
-    const trial: Game = { ...g, save: structuredClone(g.save), run: structuredClone(g.run) };
+    const trial: Game = { ...g, save: structuredClone({ ...g.save, climbs: [] }), run: structuredClone(g.run) };
     const had = heldOf(hero(trial), step.what);
-    if (!payClimbs(trial, at, to)) break;
+    const played: Played = new Map();
+    if (!(yield* payClimbs(trial, at, to, part, played))) break;
     const gain = heldOf(hero(trial), step.what) - had;
     const end = gain > need ? Math.min(to, at + Math.max(PLAN_LEG_MIN, ((to - at) * need) / gain)) : to;
     const before = heldOf(c, step.what);
-    const pay = payClimbs(g, at, end);
+    const pay = yield* payClimbs(g, at, end, part, played);
     if (!pay) break;
     legs.push(pay);
     countPlan(hero(g), step.what, before);
@@ -149,7 +226,11 @@ function payPlanned(g: Game, from: number, to: number): AbsencePay | null {
   return out;
 }
 
-function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
+/** Where a stretch's rounds stand in the whole count: from which share of it on, and how much of it they are. */
+type Part = [from: number, share: number];
+
+/** One stretch in one tower. `played` are climbs of the climber as it stands here that were played already, and takes those played now. */
+function* payClimbs(g: Game, from: number, to: number, [counted, part]: Part = [0, 1], played: Played = new Map()): Paying {
   // A climber who has never set out does not climb alone.
   if (!g.save.classId || !(to > from) || g.save.runCount === 0) return null;
   const c = hero(g);
@@ -162,22 +243,27 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   c.climbed = (c.climbed ?? 0) + (to - from);
   // Before any clear is credited: the window grows with the towers cleared, and this stretch began before.
   const earning = earningSeconds(g.save, from, to);
-  let sample = simulate(g.save, { towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
+  const dice = g.save.runCount;
+  const now: Want = { key: AS_IT_STANDS, save: forClimbs(g.save), climbs: SAMPLE_CLIMBS };
+  const [first] = yield* climbsOf([now], towerId, dice, played, counted + (part * SAMPLE_CLIMBS) / SAMPLE_MAX);
+  let sample = gather(first);
   const climbs = Math.round(((to - from) * sample.climbs) / sample.elapsed);
   // A long stretch plays more of its climbs, so that how far they reach and how often they clear is the stretch's
   // (not when every one cleared: nothing more to learn, and it keeps a farm's return quick).
-  const more = Math.min(climbs, SAMPLE_MAX) - SAMPLE_CLIMBS;
-  if (more > 0 && sample.clears < sample.climbs) sample = merge(sample, simulate(g.save, { towerId, climbs: more, from: g.save.runCount + SAMPLE_CLIMBS }));
-  const rewards = rewardIntervals(g, from, to, sample);
+  const more = sample.clears < sample.climbs ? Math.max(0, Math.min(climbs, SAMPLE_MAX) - SAMPLE_CLIMBS) : 0;
+  const effects = effectIntervals(g, from, to);
+  const [all, ...under] = yield* climbsOf([{ ...now, climbs: SAMPLE_CLIMBS + more }, ...(effects ?? []).map(({ key, save }) => ({ key, save, climbs: SAMPLE_CLIMBS }))], towerId, dice, played, counted + part);
+  if (more > 0) sample = merge(sample, gather(all.slice(SAMPLE_CLIMBS)));
+  const rewards = effects ? effects.map(({ seconds }, i) => ({ tally: gather(under[i]), seconds })) : [{ tally: sample, seconds: earning }];
   const pay: AbsencePay = { earning, xp: 0, gold: 0, mats: {}, trophies: {}, climbs, played: [], towerId };
   // The alchemist's finds come with the time the stretch earns for (given here; `pay.mats` only tells of them).
   const finds = tickFinds(c, towerId, earning);
   const rooms = totalRooms(towerId);
   const rate = clearRate(sample.clears, sample.climbs, sample.each ?? [], rooms, climbs);
   // How far the climbs reach counts past the cap too: the climber keeps climbing (A2).
-  const first = (sample.each ?? []).slice(0, Math.min(pay.climbs, sample.climbs));
-  pay.played = first.map(([, depth, xp, gold, seconds]) => ({ depth, xp, gold, seconds }));
-  const reach = first.reduce((most, e) => Math.max(most, e[1]), -1);
+  const held = (sample.each ?? []).slice(0, Math.min(pay.climbs, sample.climbs));
+  pay.played = held.map(([, depth, xp, gold, seconds]) => ({ depth, xp, gold, seconds }));
+  const reach = held.reduce((most, e) => Math.max(most, e[1]), -1);
   // The boss drops one a kill (`dropMaterials`): its kills over the climbs the stretch pays for, each at the rate.
   // Drawn before the clear, since a boss kill is a clear (playtest Blood Moon round 1: a Burnt Crown came home
   // from a tower still not cleared).
@@ -188,7 +274,7 @@ function payClimbs(g: Game, from: number, to: number): AbsencePay | null {
   let kills = bossMat && reach >= 0 ? binomial(g, paid, rate) : 0;
   if (reach >= 0) {
     // The climbs past those played clear at the sample's rate: the chance that one of them does.
-    const rest = Math.max(0, climbs - first.length);
+    const rest = Math.max(0, climbs - held.length);
     const cleared = reach >= rooms || kills > 0 || (rest > 0 && rand(g) < 1 - (1 - rate) ** rest);
     const news = noteReached(g, towerId, placeAt(towerId, reach).floor, cleared);
     if (news === 'cleared') {
@@ -274,17 +360,24 @@ function steadyEffects(save: Save, c: Character): Save {
   return { ...save, chars: { ...save.chars, [c.classId]: { ...c, alchemy: a } } };
 }
 
+/** What the climber drank worked on for part of a stretch: the climber under it, to sample, and the seconds of full earnings it held for. */
+interface Interval {
+  key: string;
+  save: Save;
+  seconds: number;
+}
+
 /** Advance through changes of effect, weighting each by the earnings window before any new clear.
- * The common case without potions reuses the ordinary sample. No simulation runs for unpaid intervals.
+ * Null in the common case without potions: the ordinary sample stands for all of it. No climb is asked for unpaid intervals.
  */
-function rewardIntervals(g: Game, from: number, to: number, sample: Tally) {
+function effectIntervals(g: Game, from: number, to: number): Interval[] | null {
   const c = hero(g);
   const a = c.alchemy;
   if (!a || !Object.keys(a.active).length) {
     if (alchemyBusy(c)) tickAlchemy(c, to - from);
-    return [{ tally: sample, seconds: earningSeconds(g.save, from, to) }];
+    return null;
   }
-  const intervals = new Map<string, { tally: Tally; seconds: number }>();
+  const intervals = new Map<string, Interval>();
   let elapsed = 0;
   while (elapsed < to - from) {
     const timers = [
@@ -299,10 +392,7 @@ function rewardIntervals(g: Game, from: number, to: number, sample: Tally) {
       const key = JSON.stringify([potionPowers(c), a.boons]);
       const known = intervals.get(key);
       if (known) known.seconds += seconds;
-      else {
-        const tally = simulate(steadyEffects(g.save, c), { towerId: sample.towerId, climbs: SAMPLE_CLIMBS, from: g.save.runCount });
-        intervals.set(key, { tally, seconds });
-      }
+      else intervals.set(key, { key, save: forClimbs(steadyEffects(g.save, c)), seconds });
     }
     // A brew finishing exactly at expiry can supply the next bottle.
     if (alchemyBusy(c)) tickAlchemy(c, dt);

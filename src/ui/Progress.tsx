@@ -9,7 +9,7 @@ import type { Forecast } from '../game/forecast';
 import { climbsOf, floorsBeaten, hero, isAttempt } from '../game/sim';
 import type { ClimbRecord } from '../game/types';
 import { forecastForBuild, forecastsAvailable } from '../forecasting';
-import { act, changeCount, game, saveShown, tipProps, ui } from '../store';
+import { changeCount, game, look, saveShown, tipProps, ui } from '../store';
 import type { ProgressMetric } from '../store';
 import { Keep } from './Hold';
 import { brokenPath, perMinute, rollingAverages } from './averages';
@@ -394,7 +394,7 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
           {towers.length > 1 && (
             <div class="seg pc-seg" role="group" aria-label="Tower">
               {towers.map((id) => (
-                <button key={id} type="button" class={id === towerId ? 'on' : ''} aria-pressed={id === towerId} onClick={() => act(() => { ui.progressTower = id === here ? null : id; })} {...tipProps(TOWERS[id].name, `Show your climbs in ${TOWERS[id].name}.`)}>
+                <button key={id} type="button" class={id === towerId ? 'on' : ''} aria-pressed={id === towerId} onClick={() => look(() => { ui.progressTower = id === here ? null : id; })} {...tipProps(TOWERS[id].name, `Show your climbs in ${TOWERS[id].name}.`)}>
                   {TOWERS[id].numeral}
                 </button>
               ))}
@@ -402,7 +402,7 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
           )}
           <div class="seg pc-seg" role="group" aria-label="How many climbs to show">
             {WINDOWS.map((n) => (
-              <button key={n} type="button" class={size === n ? 'on' : ''} aria-pressed={size === n} onClick={() => act(() => { ui.progressWindow = n; })}>
+              <button key={n} type="button" class={size === n ? 'on' : ''} aria-pressed={size === n} onClick={() => look(() => { ui.progressWindow = n; })}>
                 {n === 0 ? 'All' : n}
               </button>
             ))}
@@ -412,7 +412,7 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
       <div class="pc-tiles">
         {tiles.map((t) => (
           // The tile charted says so (playtest round 3: a stray click switched the chart to XP/min, with no word why).
-          <button key={t.label} type="button" class={`pc-tile ${t.metric === metric && t.label !== 'Best' ? 'on' : ''}`} onClick={() => t.metric && act(() => { ui.progressMetric = t.metric!; })} {...tipProps(t.tip[0], `${t.tip[1]}${t.label === 'Best' ? '' : t.metric === metric ? ' The chart shows it.' : ' Click to chart it.'}`)}>
+          <button key={t.label} type="button" class={`pc-tile ${t.metric === metric && t.label !== 'Best' ? 'on' : ''}`} onClick={() => t.metric && look(() => { ui.progressMetric = t.metric!; })} {...tipProps(t.tip[0], `${t.tip[1]}${t.label === 'Best' ? '' : t.metric === metric ? ' The chart shows it.' : ' Click to chart it.'}`)}>
             <b class={t.label === 'Best' ? 'amber' : ''}>{t.value}</b>
             <span>
               {t.label}

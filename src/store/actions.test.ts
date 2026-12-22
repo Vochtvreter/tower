@@ -1,11 +1,12 @@
 // What the page remembers of a climber goes before the next one is shown, whether another climber is picked or
 // progress starts over.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SET_ONE_ORDER, SET_TWO_ORDER } from '../game/data';
 import { hero, newSave } from '../game/sim';
-import { pickClass, resetProgress } from './actions';
+import { beginAttempt, go, pickClass, resetProgress, startClimb, travel } from './actions';
 import { closeCodex, codexTower, dockTo, openCodex } from './dock';
 import { game, ui } from './state';
+import { closeUpgrades, openUpgrades, pressTwice, viewUpgrades } from './upgrades';
 
 /** A Knight far along, met with in every way the page remembers: a welcome card, a way back, a place in the Codex. */
 function farKnight() {
@@ -77,5 +78,55 @@ describe('a change of climber', () => {
     openCodex();
     expect(ui.codex?.tower).toBe(SET_TWO_ORDER[2]);
     closeCodex();
+  });
+});
+
+describe('while the climbs of time away are counted', () => {
+  const save = game.save;
+  const run = game.run;
+  // (a toast makes a sound, unless the page is hidden)
+  beforeEach(() => vi.stubGlobal('document', { hidden: true }));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    game.save = save;
+    game.run = run;
+    ui.screen = 'class';
+    ui.upgrades = null;
+    ui.counting = null;
+    ui.toast = null;
+  });
+
+  it('lets the player look at everything, and changes nothing of the game', () => {
+    game.save = newSave(3);
+    game.run = null;
+    pickClass('knight');
+    const c = hero(game);
+    c.towers[SET_ONE_ORDER[0]] = { best: 6, cleared: true, lastDeath: null };
+    ui.counting = { id: 1, seconds: 3600, share: 0, waited: 0, shown: true };
+    const before = JSON.stringify([game.save, game.run]);
+    openUpgrades('gear');
+    expect(ui.upgrades?.page).toBe('gear');
+    viewUpgrades((u) => (u.page = 'skills'));
+    expect(ui.upgrades?.page).toBe('skills');
+    // A button that asks first: it can be armed, and stays so when the second press comes too soon.
+    let done = 0;
+    pressTwice('it', true, () => done++);
+    pressTwice('it', true, () => done++);
+    expect(done).toBe(0);
+    expect(ui.upgrades?.arm?.id).toBe('it');
+    expect(ui.toast?.text).toMatch(/being counted/);
+    closeUpgrades();
+    dockTo('towers');
+    go('main');
+    for (const press of [() => pickClass('spellwright'), () => travel(SET_ONE_ORDER[1]), startClimb, beginAttempt, resetProgress]) {
+      ui.toast = null;
+      press();
+      expect(ui.toast).not.toBeNull();
+      expect(ui.screen).toBe('main');
+      expect(JSON.stringify([game.save, game.run])).toBe(before);
+    }
+    ui.counting = null;
+    travel(SET_ONE_ORDER[1]);
+    expect(game.run!.towerId).toBe(SET_ONE_ORDER[1]);
   });
 });

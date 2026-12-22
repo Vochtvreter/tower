@@ -4,7 +4,7 @@ import { useLayoutEffect, useState } from 'preact/hooks';
 import { applyGraphicsMode, graphicsModeOf } from '../graphics';
 import { parseSave } from '../persist';
 import type { Settings } from '../settings';
-import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, setSetting, settings, storedSaveText, tipProps, ui, usageLogText } from '../store';
+import { closeSettings, game, go, look, openSettings, replaceSave, resetProgress, setSetting, settings, storedSaveText, tipProps, ui, usageLogText } from '../store';
 import { CLASSES } from '../game/data';
 import { newClassWaiting } from '../game/sim';
 import { focusOnce } from './common';
@@ -164,7 +164,7 @@ function Climber() {
             <button type="button" class="btn small danger" onClick={resetProgress}>
               Erase everything
             </button>
-            <button type="button" class="btn small" onClick={() => act(() => { ui.confirmReset = false; })}>
+            <button type="button" class="btn small" onClick={() => look(() => { ui.confirmReset = false; })}>
               Keep
             </button>
           </>
@@ -174,7 +174,7 @@ function Climber() {
               {newClassWaiting(game.save) && <i class="upg-dot" aria-hidden="true" />}
               Change class
             </button>
-            <button type="button" class="btn small danger-line" onClick={() => act(() => { ui.confirmReset = true; })}>
+            <button type="button" class="btn small danger-line" onClick={() => look(() => { ui.confirmReset = true; })}>
               Reset all progress
             </button>
           </>

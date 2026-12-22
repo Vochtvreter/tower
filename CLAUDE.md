@@ -603,7 +603,21 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   long the game was gone from a stamp beside the save (`STAMP_KEY`: when it
   last saved and last saw the player; `settleClosed`, `settleGap` in
   `store/away.ts`). So closing the game is never better or worse than
-  leaving it open: keep it that way.
+  leaving it open: keep it that way. Those climbs are seconds of work, so
+  the page never plays them itself (idle.md A11; the owner had the freeze
+  after a night fixed, 2026-12-22): the pay (`payingAbsence`) asks for
+  climbs a round at a time, `countAbsence` (`src/counting.ts`) has workers
+  play them for a copy of the game, and once all are in `land` pays the
+  game from them in one go, to the last figure what `payAbsence` pays on
+  the spot (the bot, the calendar and tests use that). While it counts
+  (`ui.counting`) the game stands as it is: the loop steps nothing and
+  climbs those seconds after, every save keeps the old stamp
+  (`presence.owed`), so a page closed in the middle is owed it all, and
+  `act` refuses with a word (`waitsForCount`). So whatever changes the game
+  goes through `act` (or asks `waitsForCount` first), and whatever only
+  changes what the page shows through `look`, which never waits. A new part
+  of the pay that needs climbs asks for them as `payClimbs` does (`yield*
+  climbsOf`), never with `simulate`.
 - Forecasts (`src/game/forecast.ts`) replay climbs on a JSON copy of the save
   in a web worker, so everything in the save and the run must stay plain data.
   A change to combat needs no forecast changes; a new way for a climb to end
@@ -1621,7 +1635,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   Upgrades window's body (its header's live strip follows the climb). They redraw only when their inputs change: the save, the
   layout and `changeCount()`, which every `notify()` bumps but the climb's
   own redraws do not. So a held part must never show the climb
-  itself, and UI state must change through `act()` / `notify()`. News that
+  itself, and UI state must change through `act()` / `look()` / `notify()`. News that
   can arrive many times a frame (forecast batches) uses `notifySoon()`. Parts
   of the room that only change with a few inputs (the scenery, the title and
   pips, the feed, the minimap, the top bar), the tower map (which changes

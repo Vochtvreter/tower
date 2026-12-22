@@ -42,7 +42,7 @@ UI, worked out from the store's `ui` by `placeOf`:
 | `alchemy` | the alchemist is used | `what`: `condense`, `research` (how many batches), `brew`, `steep`, `drink`, `keep`, `unkeep`, `addition` (the material set on a recipe), `unaddition`, `upgrade`, `repeat` or `unrepeat`, the recipe or upgrade (`id`) and how many (`n`), the knowledge held after, the experience and gold held, and the build |
 | `merchant` | the merchant trades or is sent away | `what`: `trade` (with the `kind` of offer and the `gold` it moved, never the materials) or `away`; the gold held after |
 | `plan` | the farming plan is changed | `what`: `add` (with `kind`: gold, xp or the material's rarity, the `tower` and `n`), `remove`, `move`, `count`, `on`, `off` or `unlock`; the steps and slots after, the experience held, and the build |
-| `back` | the player is back after time away, with the notice | seconds gone, whether the game was `closed`, experience, gold and climbs it brought, the new best floor (`bestFloor`, 0 for none) and towers cleared (`clears`) |
+| `back` | the player is back after time away, with the notice | seconds gone, whether the game was `closed`, the milliseconds its climbs took to count (`counted`; 0 for a tab that climbed on), experience, gold and climbs it brought, the new best floor (`bestFloor`, 0 for none) and towers cleared (`clears`) |
 | `end` | the page is closed, or usage data switched off | how long the player was in the last place |
 
 Every event sent also names the `build` (the commit the page was built

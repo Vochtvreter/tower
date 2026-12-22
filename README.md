@@ -296,7 +296,9 @@ you shop.
   browser, or the computer asleep) the climber earns by the same rule: on
   coming back it is paid what its climbs here bring for the time gone, as
   if the tab had been open, and reaches the floors and clears its climbs
-  would have reached (the notice says so).
+  would have reached (the notice says so). The game opens at once and those
+  climbs are counted in the background: their earnings follow a moment
+  later, and until then you can look around but not buy.
 - **Meditation.** At any time (the top bar's Meditate, the gate, the
   Upgrades window) the climber can sit down on top of the tower and
   meditate, for free; a climb underway ends where it stands, as a retreat

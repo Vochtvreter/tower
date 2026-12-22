@@ -6,14 +6,6 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
-## Opening the game after a night away holds the page for seconds (code audit, 2026-12-22)
-
-`settleClosed` (`store/away.ts`) plays the absence's climbs (8 to 32, `payAbsence`) on the page's own thread, just
-after the first frame. Nine hours away in the built game: 0.7 to 1.1 s on a cloud CPU, and 3.1 s (a Knight in the
-Hunt) to 4.9 s (a Spellwright at the Blood Needle) at a 4x throttle, about a phone: the game is drawn and answers
-nothing. A farming plan plays the climbs up to twice a step (`payPlanned`). Fix: play them in the forecast worker
-(`simulate` is the same code there) or a climb a frame, the game held until they are in.
-
 ## A long climb history makes every save large, and Chrome then writes it late (code audit, 2026-12-22)
 
 One climb in the history takes about 235 characters, and `CLIMBS_KEPT` (200) are kept for each class in each tower:
@@ -23,6 +15,18 @@ with every save, every few seconds. Chrome writes a page's storage to disk at a 
 million), with a small one 5 seconds behind. Closing the tab or the browser loses nothing; a crash or a power cut
 does. (The usage log had the same effect ten times over, and is small and seldom written since this audit.) Fix:
 keep the history under a key of its own, written when a climb ends, or fewer climbs of the towers left behind.
+
+## What is left of the wait after a night away (2026-12-22)
+
+Time away is counted in the background (idle.md A11) and freezes nothing. Two waits are left:
+
+- A farming plan at the very end of the game counts for about 14 s on four cores (four steps in the last tower: 163
+  climbs, 26 s of one core's work), a phone longer. A step often ends a little short of its count where `payPlanned`
+  splits the stretch, and what is left of it is sampled afresh: 8 legs for 4 steps there. Fix: take that remainder at
+  the rate its first leg found; it moves what such a plan is paid a little.
+- Opening the game itself takes 0.65 to 0.9 s before its first frame on a cloud CPU and 3 to 3.9 s at a 4x throttle,
+  as it did before. Of 0.75 s of script (a Knight in tower III, an iPhone 13's size) painting the scenery
+  (`installScenery`) is 0.17 s and the first redraws about 0.25 s; the rest is spread thin.
 
 ## Small things the code audit saw and left (2026-12-22)
 
