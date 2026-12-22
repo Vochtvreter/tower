@@ -603,7 +603,7 @@ function drawHeld(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
   const alpha = Math.min(1, tint.o);
   if (alpha <= 0) return;
   const m = l.size * HELD_MARGIN;
-  const key = `held:${l.type}${l.moon ? ':moon' : ''}:${l.size}:${px.toFixed(3)}`;
+  const key = `held:${l.type}${l.moon ? ':moon' : ''}${l.chilled ? ':chilled' : ''}:${l.size}:${px.toFixed(3)}`;
   const rest: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
   // its parts at rest, without the moves of the whole figure (drawn as transforms of the images)
   const still: FoeLook = { ...l, actAt: null, hurtAt: null, windupAt: null, dyingAt: null };
