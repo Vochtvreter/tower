@@ -28,7 +28,13 @@ export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | 'venom' | 'ghost'
 /** Cells of margin round every bitmap. */
 export const PAD = 1;
 
-const cache = new Map<string, Bitmap>();
+/** An image and when it was last drawn, counted in images asked for. */
+interface Held {
+  img: Bitmap;
+  used: number;
+}
+const cache = new Map<string, Held>();
+let asked = 0;
 whenGraphicsLost(() => cache.clear());
 // Optional material details use half-cell rectangles over the original opaque cells; bitmap dimensions stay native.
 const RECT = /M(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)h(\d+(?:\.\d+)?)v(\d+(?:\.\d+)?)h-\d+(?:\.\d+)?z/g;
@@ -188,7 +194,7 @@ const boxes = new Map<string, ArtBox>();
 
 /** Release painted variants when the review switches its source art. */
 export function clearBitmapCache() {
-  for (const canvas of cache.values()) canvas.width = canvas.height = 0;
+  for (const { img } of cache.values()) img.width = img.height = 0;
   cache.clear();
   boxes.clear();
   geometry = new WeakMap();
@@ -248,11 +254,13 @@ function paint(name: string, cell: number, tone: Tone, ink: string, box: ArtBox)
 const MAX_CACHED = 600;
 
 function remember(key: string, b: Bitmap) {
-  cache.set(key, b);
+  cache.set(key, { img: b, used: ++asked });
   b.oncontextrestored = graphicsBack;
   if (cache.size > MAX_CACHED) {
-    const oldest = cache.keys().next().value as string;
-    const gone = cache.get(oldest)!;
+    let oldest = key;
+    let since = Infinity;
+    for (const [k, h] of cache) if (h.used < since) [oldest, since] = [k, h.used];
+    const gone = cache.get(oldest)!.img;
     cache.delete(oldest);
     gone.width = 0;
     gone.height = 0;
@@ -260,13 +268,10 @@ function remember(key: string, b: Bitmap) {
 }
 
 function cached(key: string): Bitmap | undefined {
-  const b = cache.get(key);
-  if (b) {
-    // most recently used last, so the oldest is first in line to go
-    cache.delete(key);
-    cache.set(key, b);
-  }
-  return b;
+  const h = cache.get(key);
+  if (!h) return undefined;
+  h.used = ++asked;
+  return h.img;
 }
 
 /**
@@ -341,6 +346,15 @@ export function trimmed(name: string, cell: number, tone: Tone = 'plain', ink = 
   return b;
 }
 
+type Offsets = readonly (readonly [number, number])[];
+/** A set of offsets as text and how far it reaches, worked out once for each list (figure.ts keeps one a width). */
+const stamps = new WeakMap<Offsets, { text: string; reach: number }>();
+function stampOf(offsets: Offsets): { text: string; reach: number } {
+  let s = stamps.get(offsets);
+  if (!s) stamps.set(offsets, (s = { text: offsets.join(';'), reach: Math.max(0, ...offsets.map(([dx, dy]) => Math.max(Math.abs(dx), Math.abs(dy)))) }));
+  return s;
+}
+
 /**
  * The outline of a sprite, baked: its silhouette in `color`, stamped at each
  * of `offsets` (image pixels) with `alpha`, into one image, so an outline is
@@ -348,14 +362,14 @@ export function trimmed(name: string, cell: number, tone: Tone = 'plain', ink = 
  * the same in any order, so this is what drawing them one by one gave.
  * `x`, `y` is the image's top-left on the grid, in cells.
  */
-export function edgeBitmap(name: string, cell: number, color: string, offsets: readonly (readonly [number, number])[], alpha: number, rim?: { color: string; offsets: readonly (readonly [number, number])[] }): { img: Bitmap; x: number; y: number } | null {
-  const src = trimmed(name, cell, color);
-  if (!src) return null;
+export function edgeBitmap(name: string, cell: number, color: string, offsets: Offsets, alpha: number, rim?: { color: string; offsets: Offsets }): { img: Bitmap; x: number; y: number } | null {
   const box = artBox(name);
-  const reach = Math.max(0, ...offsets.map(([dx, dy]) => Math.max(Math.abs(dx), Math.abs(dy))));
-  const key = `${name}@${cell}:${color}:edge:${offsets.join(';')}:${alpha}${rim ? `:rim:${rim.color}:${rim.offsets.join(';')}` : ''}`;
+  if (box.w === 0) return null;
+  const { text, reach } = stampOf(offsets);
+  const key = `${name}@${cell}:${color}:edge:${text}:${alpha}${rim ? `:rim:${rim.color}:${stampOf(rim.offsets).text}` : ''}`;
   let b = cached(key);
   if (!b) {
+    const src = trimmed(name, cell, color)!;
     b = document.createElement('canvas');
     b.width = src.width + 2 * reach;
     b.height = src.height + 2 * reach;

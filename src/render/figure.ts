@@ -173,12 +173,13 @@ export function apply(g: CanvasRenderingContext2D, p: Pose | null, pivot: Pivot,
   const at = p.pivot ?? pivot;
   const ox = at[0] * size;
   const oy = at[1] * size;
-  g.translate(ox + p.x * size, oy + p.y * size);
+  const [dx, dy] = [ox + p.x * size, oy + p.y * size];
+  if (dx !== 0 || dy !== 0) g.translate(dx, dy);
   if (p.scaleFirst && (p.sx !== 1 || p.sy !== 1)) g.scale(p.sx, p.sy);
   if (p.rot) g.rotate((p.rot * Math.PI) / 180);
   if (p.skew) g.transform(1, 0, Math.tan((p.skew * Math.PI) / 180), 1, 0, 0);
   if (!p.scaleFirst && (p.sx !== 1 || p.sy !== 1)) g.scale(p.sx, p.sy);
-  g.translate(-ox, -oy);
+  if (ox !== 0 || oy !== 0) g.translate(-ox, -oy);
   tint.o *= p.o;
   tint.b *= p.b;
   if (p.glow > tint.glow) {
@@ -405,14 +406,18 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     return plain;
   }
 
+  const last = rig.parts[rig.parts.length - 1];
   for (const part of rig.parts) {
-    g.save();
     const t = { ...tint };
     // a part's death replaces its idle loop; every part with an idle loop stops when the figure dies
     const partPose = dying ? run(part.die, since(l.dyingAt, now), speed) : !still ? run(part.idle, idleAt, 1) : null;
-    apply(g, partPose, part.pivot, size, t);
-    apply(g, run(part.hurt, since(l.hurtAt, now), speed), part.pivot, size, t);
+    const hurt = run(part.hurt, since(l.hurtAt, now), speed);
     const act = windup ? run(windupOf(part), since(l.windupAt, now), speed) : run(attackOf(part), since(l.actAt, now), speed);
+    // nothing to put back after a part that nothing moves, nor after the last: the figure's own restore is next
+    const moved = part !== last && (partPose || hurt || act);
+    if (moved) g.save();
+    apply(g, partPose, part.pivot, size, t);
+    apply(g, hurt, part.pivot, size, t);
     apply(g, act, part.pivot, size, t);
     // a static glow shows when no move of the part's own animates it
     if (!act && part.glow?.radius) t.glow = Math.max(t.glow, part.glow.radius);
@@ -420,7 +425,7 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     const art = l.moon ? moonArt(part.art) : part.art;
     if (edge) drawEdge(g, art, size, px, t.o, edge, ELITE_ALPHA, base, edge === MOON_EDGE ? MOON_RIM : undefined);
     else drawPart(g, art, size, px, t, tone, part.glow ? (l.chilled ? chilled(part.glow.color) : part.glow.color) : null);
-    g.restore();
+    if (moved) g.restore();
   }
   g.restore();
   return true;
