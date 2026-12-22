@@ -50,7 +50,8 @@ sold a whole set's levels at its door.
   does not stack with itself.
 - **A5 (must).** **Keep up**: a recipe kept up drinks the next from the shelf
   when one runs out, live and away. This is what makes the shelf a store for
-  time away.
+  time away. A shelf that runs dry only pauses it: the next bottle to stand
+  there is drunk as the climb goes on.
 - **A6 (must).** **Mastery**: every brew counts toward its recipe's mastery;
   each mastery makes its potions `MASTERY_STEP` of their strength stronger, the
   next coming after twice the brews (4, 12, 28, 60, ...), up to `MASTERY_MAX`.
@@ -326,3 +327,8 @@ sold a whole set's levels at its door.
   hunt moves with any change to research timing (the old rules with
   research merely faster moved it from +13.5% to +15.0%); on 12 hunts the
   branch is +14.7% and main +16.5%, so it is luck on 4 seeds.
+- 2026-12-22, A5 mended: a recipe kept up whose shelf had run dry stayed off
+  for good, though its switch said On and new bottles stood there (76 of 80 bot saves
+  that keep a potion held such bottles). It drinks again now (`keepUp`), in the
+  game itself and for time away. The bot and the forecasts play as before:
+  all 69 golden fingerprints match.

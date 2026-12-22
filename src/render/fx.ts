@@ -200,7 +200,9 @@ function paintBox(g: CanvasRenderingContext2D, paint: Paint, w: number, h: numbe
     g.shadowColor = toned(tint.glowColor!, tone);
     g.shadowBlur = 2 * tint.glow * Math.hypot(t.a, t.b);
   };
+  const lit = glowing || ('fill' in paint && !!paint.shadow);
   const glowOff = () => {
+    if (!lit) return;
     g.shadowColor = 'transparent';
     g.shadowBlur = 0;
   };
@@ -292,9 +294,12 @@ function textWidth(text: string, font: string): number {
 
 /**
  * Draw an effect tree `t` seconds after it started. The context's origin is
- * the parent box's top-left and one unit is one design pixel.
+ * the parent box's top-left and one unit is one design pixel. `last` is a box
+ * with nothing drawn after it in its parent's place: it leaves the context
+ * moved, for the parent's own restore to put back (a save costs as much as a
+ * drawn image).
  */
-export function drawFx(g: CanvasRenderingContext2D, n: FxNode, t: number, speed: number, px: number, tint: Tint, tone: Tone) {
+export function drawFx(g: CanvasRenderingContext2D, n: FxNode, t: number, speed: number, px: number, tint: Tint, tone: Tone, last = false) {
   const pose = n.clip ? playAll(n.clip, t, speed) : null;
   const p = pose ?? (n.rest ? restPose(n.rest) : null);
   // Not to be seen (yet, or any more), and nothing inside it either: opacity only ever goes down a tree.
@@ -316,13 +321,14 @@ export function drawFx(g: CanvasRenderingContext2D, n: FxNode, t: number, speed:
     tn.glow = n.glow[1];
   }
   const toneHere = n.tone ?? tone;
-  g.save();
-  g.translate(l, top);
+  if (!last) g.save();
+  if (l !== 0 || top !== 0) g.translate(l, top);
   const [ox, oy] = n.origin ?? [0.5, 0.5];
   apply(g, p, [ox * w, oy * h], 1, tn);
   if (n.paint) paintBox(g, n.paint, w, h, px, tn, toneHere);
-  if (n.kids) for (const k of n.kids) drawFx(g, k, t, speed, px, tn, toneHere);
-  g.restore();
+  const kids = n.kids;
+  if (kids) for (let i = 0; i < kids.length; i++) drawFx(g, kids[i], t, speed, px, tn, toneHere, i === kids.length - 1);
+  if (!last) g.restore();
 }
 
 /** Seconds until everything in a tree has finished at speed 1 (loops do not count: something else must end them). */

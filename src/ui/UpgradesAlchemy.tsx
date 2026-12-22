@@ -632,7 +632,7 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
                   data-track="alchemy-research-recipe"
                   disabled={busy || !reagents(id).length}
                   onClick={() => setPicked(reagents(id))}
-                  {...tipProps(POTIONS[id].name, `Found. Made of ${matsOf(id).map((m) => `${MAT_NAME[m]} (tier ${roman(researchTier(c, m))})`).join(' and ')}.${bonus > 0 ? ` Research makes it ${pct(bonus)} stronger.` : ''} ${!further ? 'Its materials are researched in full.' : reagents(id).length ? 'Press to pick its materials for research.' : `Research takes ${RESEARCH_BATCH} of each, and you hold too few.`}`)}
+                  {...tipProps(POTIONS[id].name, `Found. Made of ${matsOf(id).map((m) => `${MAT_NAME[m]} (tier ${roman(researchTier(c, m))})`).join(' and ')}.${bonus > 0 ? ` Research makes it ${pct(bonus)} stronger.` : ''} ${!further ? 'Its materials are researched in full.' : busy ? 'A research is under way.' : reagents(id).length ? 'Press to pick its materials for research.' : `Research takes ${RESEARCH_BATCH} of each, and you hold too few.`}`)}
                 >
                   <Sprite name={ICON[id]} size={30} />
                   <span class="alc-recname">

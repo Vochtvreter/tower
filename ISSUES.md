@@ -32,27 +32,90 @@ Time away is counted in the background (idle.md A11) and freezes nothing. Two wa
   thin: the script itself, the page's first tree and first layout, the Spire's scenery (about 0.1 s of it) and the
   figures in the first room.
 
-## Small things the code audit saw and left (2026-12-22)
+## What the audits of 2026-12-22 saw and left
+
+Two audits in one day: the code read whole, then speed, drawing and the player's side by measuring, by pictures at many
+window sizes and by play at every stage, each finding checked by someone who had not made it. What was certain is mended.
+Left, as each is a choice, rare, or not certain:
+
+**Choices for the owner**
+
+- An alteration's Learn takes two presses because it cannot be undone, and a double click gives both (`learnTwice` in
+  `ui/Upgrades.tsx`; `pressTwice` in `store/upgrades.ts` is written the same way). Passing over a second press within
+  about 400 ms of the first would close it; the comment there says that nothing runs on a clock.
+- A second tap lands on what has come under the finger: Settings' Close and then the Timewarp's button (phones), the top
+  bar's Warp and then the rift's page, Retreat and then Meditate, the plan's X twice for two steps. One press undoes
+  each. A guard over every button was built and left out: it would also swallow a quick press on another button. If it is
+  taken up, place by place, as `LeaveAsk` does (what comes under the finger is harmless, or dead for a moment).
+- On a phone held upright the Towers screen opens at Tower I: from Tower V on the climber's own tower is out of view (the
+  Codex brings it into view). And the "... cleared!" button leaves the window's header as the next climb sets off, which
+  moves the page under it up 41 pixels beneath the finger.
+- The welcome card after time away stands on the Climb tab only, and the map's gate card then names nothing to do where
+  the room's does.
+- The merchant says "He takes it at a fair price" beside "10% under usual"; and his whole stall falls by 40% in front of
+  the player as the climber first sets foot in the next tower (`WORTH_BEHIND`).
+- The plan's − and + do not come back to the same count (60, 54, 59), and it offers what brings 0 an hour.
+- Smaller words and figures: regen reads "0.0" early on; the Pentagram's page can say "7 better stones" and then "Set 8
+  better stones" (one of them only once the others are in); Research's Repeat does not start again after a short batch
+  (its tip says so); meditation's first guess of its length was 5 to 7 minutes where it took 45 seconds; the Handbook
+  writes 2,152 where the panel writes 2152; the bag's filters are gone once the window closes; on the Towers screen the
+  tune stays the gate's while the climb's own sounds go on.
+- Toasts stand over the gate card and, on a phone, over the Map and Room tabs; the welcome card and a clear's card up
+  together squeeze the chart low; a summit reads "Floor 1 of 1"; the text font's made-up bold on "Cleared.", on the
+  tower's name in the clear's news and on the rules' names in Tower lore.
+
+**Drawing, small or rare**
+
+- The strip "Progress is not saving" covers the words of meditation's buttons for as long as the browser refuses to save.
+- Near-square windows under 500 high take the phone-on-its-side layout with a panel too narrow for it (575x499: 141
+  pixels); from 700 wide it is fine. On a phone on its side the longest names in meditation's "Weighed" list end in dots.
+- Coming back to the room (from a window, the map, another tab) can start a monster's last lunge once more, with no
+  effect and no number to it: `FoeFigure` takes a changed count of blows for news (4 of 24 returns with the Hunter at
+  1x, none of 24 with the Knight at 4x). The canvas's own rule for this is `JUMP_S` in `FxLayer.tsx`.
+- With four of a pack standing the Eclipse's corona lies over the first letters of the last one's name; a pack's status
+  words end in "2 m..." on phones; a claw or the hammer crosses the last digit of the climber's health for one to three
+  frames; at 1420x800 a star peeks out behind the "F12" of the map.
+- The page's very first frame shows the room without its wall for about a tenth of a second, while its pictures decode;
+  meditation's first opening shows the climber on black for one frame; switching from Classic to Enhanced and opening the
+  Towers screen at once can show the plain shapes for a moment.
+- Chrome on Android may flash its pale blue tap highlight over the game's buttons (nothing in the stylesheet turns it off;
+  not seen, as no real phone was at hand). On an iPhone that flash may be a tap's only answer: try both before changing it.
+- The dials page is 68 pixels wider than a phone.
+
+**Cost, small**
+
+- The action bar's skill tiles are the largest part left that Preact draws in a fight (about 14 ms a second), and the
+  enemy's tip is put together again in every frame (`foeTip` in `ui/room/Foe.tsx`).
+- In Enhanced graphics a monster's detailed art is worked out in the frame it first shows in (2 to 37 ms at a 4x throttle,
+  once a kind). The Pentagram's first opening still paints and encodes up to 60 pictures of stones.
+- The page's script is one file of 940 kB (344 kB gzipped). What few players open at once (the Codex, meditation,
+  the Pentagram's painter, the end screen) could load when first opened; a tab left open over a deploy would then ask for
+  files that are gone.
+- The sound's audio context runs on, silent, while the tab is hidden, and the music's volume is set again about
+  twelve times a second (`tick` in `music.ts`). Suspending it as the tab hides would let a phone's sound rest; not
+  measured, and coming back must be tried on a real iPhone.
+- An addition that ends with its bottle counts in the forecast for up to one climb longer.
+- The bot leaves a recipe be once its shelf has run dry, where a player's climber drinks again as soon as a bottle
+  stands there (`keepUp`), so the pacing counts fewer potions than a player with Auto-drink on drinks.
+
+**Code and tools**
 
 - A tab frozen (or a computer asleep) mid-climb, with a farming plan whose first step is in another tower, comes
   back with that climb gone from the history: `payPlanned` goes to the step's tower without ending it. The time is
   paid right.
 - The enemy in the room leads to its Bestiary entry (`role="button"` in `room/Foe.tsx`), but the keyboard cannot
   reach it: a stop that comes and goes with every fight would be worse. The Codex has the same page.
-- The sound's audio context runs on, silent, while the tab is hidden, and the music's volume is set again about
-  twelve times a second (`tick` in `music.ts`). Suspending it as the tab hides would let a phone's sound rest; not
-  measured, and coming back must be tried on a real iPhone.
 - `index.html` forbids zooming by pinch (`maximum-scale=1`): Android follows it (iPhones do not), and the small text
   on a phone cannot be made larger there.
 - The Check workflow runs twice for every push to a branch with an open pull request.
 - `scripts/` is not type checked: the actor art scripts had been broken unseen. `tsc` over them finds nothing else
   today (the frozen copies in `scripts/baselines/` apart).
-- The page's script is one file of 940 kB (344 kB gzipped). What few players open at once (the Codex, meditation,
-  the Pentagram's painter, the end screen) could load when first opened.
 - `stepUpCost`, `graftStepUps`, `junkSpare` and `afterSet` in `pentagram.ts` are used by tests alone since the
   page's rework, as `transmute` is (below).
 - Many entries in this file are from before the retune and name things that are gone (`skillLean`, `bulwarkArmor`,
   `UP_PAY`, `FIRST_RANK_PRICE`): worth a pass that measures each again or drops it.
+
+Not tried in either: a real phone or tablet, Safari and Firefox, a machine with a graphics card, and a session of hours.
 
 ## Set two is off the pacing function (2026-12-20)
 
@@ -142,7 +205,8 @@ The Power shown is what a swing does. Where a class's damage table is
 nearly flat, speed from a gear rank or a level adds less to a swing's weight
 than the swing rate takes from it, and the Power shown falls by up to 0.4
 (the Hunter's Trigger at the win: 581 to 580.7; 17 of the 57 idle-audit
-saves have one such line, in both sets, and one a level, by 0.04). Damage a second rises every time.
+saves have one such line, in both sets, and one a level, by 0.04), and by more for a
+new climber: a level 2 Knight's first rank of Balance takes it from 24.5 to 23.4. Damage a second rises every time.
 It was there before the Blood Moon's slowing, which makes it smaller. The
 owner's rule is that numbers never go down: the fix is a table whose slope
 stays over the swing rate's (about 0.16 late), and a refit of both sets

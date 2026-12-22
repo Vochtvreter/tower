@@ -96,12 +96,23 @@ interface FxState {
   scene: { key: string; at: number };
   /** The scene whose victory already put the floats away. */
   victory: string;
+  /** The climb's own clock when it was last followed, seconds. */
+  time: number;
 }
+
+/**
+ * The climb moving on by more real seconds than this between two frames is a jump, and what it did in it is history: a
+ * tab back from the background (its last moves would all start in one frame), or a long catch-up. The sounds have the
+ * same rule (store/loop.ts).
+ */
+const JUMP_S = 0.5;
 
 /** Bring the state up to date with the run: note new moves, flinches and changes of place, and start new effects. */
 function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolean, scene: Scene | null) {
   const c = hero(game);
   const speed = game.save.speed;
+  if (run.time - (s.run === run ? s.time : 0) > JUMP_S * speed) spawn = false;
+  s.time = run.time;
   if (s.run !== run) {
     // a new climb: nothing seen yet
     s.run = run;
@@ -217,7 +228,12 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     }
     s.loot = null;
   }
-  if (!spawn) return;
+  if (!spawn) {
+    // back in view: what the pack and the moon did meanwhile is history too
+    for (const m of run.pack ?? []) if (m.uid !== undefined) s.packSwings.set(m.uid, m.swings ?? 0);
+    s.moonSeq = run.moonSeq ?? 0;
+    return;
+  }
   const siphon = uses(c, 'siphon');
   for (const a of newActs) {
     const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && !!MOVE_LOOKS[a.kind].drains, still, gap: s.gap });
@@ -315,6 +331,7 @@ export function FxLayer() {
     floats: newFloats(),
     scene: { key: '', at: 0 },
     victory: '',
+    time: 0,
   });
   // Moves already made when the room comes into view are history, not news.
   const started = useRef(false);

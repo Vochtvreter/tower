@@ -693,18 +693,22 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
   // (data-act stays on after a move ends, so the part stays in front until the next move)
   const front = (p: HeroPart) => !!p.front && ((l.act !== null && p.front.acts.includes(l.act)) || (p.front.bulwark && l.bulwark));
   const order = [...rig.parts.filter((p) => !front(p)), ...rig.parts.filter(front)];
+  const last = order[order.length - 1];
   for (const part of order) {
-    g.save();
     const t = { ...tint };
     let pose = null;
     if (fallen) pose = run(part.fallen, since(l.moveAt, now), 1);
     else if (l.stance === 'cheer' && part.stance.cheer) pose = still ? null : run(part.stance.cheer, stanceT, speed);
     else if (l.bulwark && part.stance.bulwark) pose = run(still ? GUARD_STILL : part.stance.bulwark, stanceT, speed);
     else if (!still) pose = run(part.stance[l.stance] ?? part.stance.idle, stanceT, speed);
-    apply(g, pose, part.pivot, size, t);
-    apply(g, run(l.act ? part.swing?.[l.act] : undefined, since(l.actAt, now), speed), part.pivot, size, t);
+    const swing = run(l.act ? part.swing?.[l.act] : undefined, since(l.actAt, now), speed);
     const actClip = l.act ? part.acts?.[l.act] : undefined;
     const act = run(actClip, since(l.actAt, now), speed);
+    // nothing to put back after a part that nothing moves, nor after the last: the figure's own restore is next
+    const moved = part !== last && (pose || swing || act);
+    if (moved) g.save();
+    apply(g, pose, part.pivot, size, t);
+    apply(g, swing, part.pivot, size, t);
     apply(g, act, part.pivot, size, t);
     const art = lookPart(part.art, l.looks);
     // a part's own glow shows unless its move sets one of its own
@@ -714,7 +718,7 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
     }
     if (edge) drawEdge(g, art, size, px, t.o, edge, 1, base);
     else drawPart(g, art, size, px, t, 'plain', null);
-    g.restore();
+    if (moved) g.restore();
   }
   g.restore();
 }
