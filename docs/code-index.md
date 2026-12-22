@@ -194,7 +194,7 @@ The UI's store by job: the shared state (`state.ts`), redrawing (`redraw.ts`), s
 - **state.ts** (379 lines): The UI's shared state: the game and its save as loaded, the browser's settings, everything the screens show (`ui`) and the shapes it takes, and whether this tab is the one playing.
   - Exports: `SETTINGS_KEY`, `storage`, `freshSave`, `settings`, `game`, `underwayAtLoad`, `STAMP_KEY`, `presence`, `retiredAtLoad`, `riftArrivedAtLoad`, `setTab`, `ui`, `live`, `heroStatsNow`
   - Types: `Screen`, `Camera`, `WakeStep`, `ProgressMetric`, `UpgradesPage`, `CodexTab`, `CodexView`, `GearTab`, `BagKind`, `BagSort`, `MeditationSort`, `PentaTab`, `UpgradesView`, `Tip`, `ClimbSetOff`, `AwayNotice`, `Notice`
-- **tips.ts** (238 lines): Tips and toasts: the hint next to whatever the pointer is over (opened by hover, focus or a tap: `tipProps`, `tipHandlers`), and the short message that comes and goes (`toast`).
+- **tips.ts** (239 lines): Tips and toasts: the hint next to whatever the pointer is over (opened by hover, focus or a tap: `tipProps`, `tipHandlers`), and the short message that comes and goes (`toast`).
   - Exports: `toast`, `showTip`, `hideTip`, `tipHandlers`, `tipProps`, `watchTouches`, `checkTip`
 - **upgrades.ts** (785 lines): Opening, closing and paging the Upgrades window (`ui.upgrades`). It remembers the page it was left on, and what the climber was like when it opened, for "what this visit has changed".
   - Exports: `shownStat`, `levelGains`, `lastUpgradesPage`, `openUpgrades`, `closeUpgrades`, `upgradesBack`, `pressTwice`, `showRift`, `buyLevels`, `buyTrainings`, `alchemyCondense`, `alchemyResearch`, `alchemyRepeat`, `alchemyUpgrade`, `merchantTrade`, `merchantNewOffers`, `alchemyBrew`, `alchemySteep`, `alchemyDrink`, `alchemyKeep`, `alchemyAddition`, `feedRift`, `buyPerkRank`, `viewUpgrades`, `pentaSet`, `pentaPut`, `pentaBulk`, `pentaPutAll`, `pentaGrindThese`, `pentaSee`, `pentaDemon`, `pentaGaze`, `pentaTab`, `showPentagram`, `pentaPick`, `pentaTap`, `pentaFix`, `pentaAuto`, `pentaLights`, `stepMarks`, `watchStones`, `watchFinds`, `pentaTakeOut`, `pentaClose`, `pentaCarve`, `pentaRecut`, `pentaUndo`, `pentaVision`, `stepVision`, `pentaTakeVision`, `pentaDropVision`, `pentaBind`, `pentaReroll`, `pentaAutoReroll`, `pentaKeepRoll`, `pentaDropRoll`, `planAdd`, `planRemove`, `planMove`, `planCount`, `planFollow`, `planUnlock`
@@ -564,7 +564,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `AlchemyPage`
 - **UpgradesGear.tsx** (717 lines): The Upgrades window's Gear page: a tab for each piece with its tiers (its looks), its lines and raising it to the next tier, and the material bag (every material, where it drops, what is held).
   - Exports: `MatIcon`, `GearPage`
-- **UpgradesHunt.tsx** (283 lines): The Upgrades window's Hunt page (docs/specs/perks.md): the tree of perks against the tainted, the chosen perk in words with its price against the trophies held, and the hunting grounds: every tower's trophies, with a button that starts the hunt there (and one on each trophy a price is short of).
+- **UpgradesHunt.tsx** (291 lines): The Upgrades window's Hunt page (docs/specs/perks.md): the tree of perks against the tainted, the chosen perk in words with its price against the trophies held, and the hunting grounds: every tower's trophies, with a button that starts the hunt there (and one on each trophy a price is short of).
   - Exports: `HuntPage`
 - **UpgradesMerchant.tsx** (183 lines): The merchant's page in Camp (docs/specs/merchant.md; the owner's pick, 2026-12-19: "the stall"): one card an offer, what you give and what you get, its price against the usual one, why, each traded once; "New offers" sends him away a while.
   - Exports: `MerchantFace`, `MerchantPage`
@@ -601,8 +601,8 @@ Preact components and the pixel art of figures and icons.
   - Exports: `climberOrnaments`
 - **climberRefinement.ts** (163 lines): Native climber materials from the existing gear keys and masks; Enhanced graphics selects the approved Forged finish.
   - Exports: `climberMaterial`, `climberRefinement`, `CLIMBER_STUDY_PARTS`
-- **common.tsx** (325 lines): Small shared UI pieces: number formats, bars, coins, skill tiles, material chips, tooltip and toast.
-  - Exports: `useBroughtUp`, `fmt`, `compact`, `clock`, `Bar`, `focusOnce`, `Coin`, `skillsTitle`, `matTip`, `MatChip`, `SkillTile`, `Tooltip`, `Toast`, `XpGlyph`, `CoinGlyph`
+- **common.tsx** (330 lines): Small shared UI pieces: number formats, bars, coins, skill tiles, material chips, tooltip and toast.
+  - Exports: `bringUp`, `useBroughtUp`, `fmt`, `compact`, `clock`, `Bar`, `focusOnce`, `Coin`, `skillsTitle`, `matTip`, `MatChip`, `SkillTile`, `Tooltip`, `Toast`, `XpGlyph`, `CoinGlyph`
 - **css.ts** (19 lines): `css()`: inline style objects with `px` added to numbers (Preact 11 does not).
   - Exports: `css`
 - **floats.ts** (512 lines): The room's floating numbers and words: where each one starts, which ones merge (hits that land together, a word said again), and how the live ones stack so that none crosses another. FxLayer starts them and paints them.

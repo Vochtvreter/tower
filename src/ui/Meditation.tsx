@@ -1301,9 +1301,9 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
         )}
         <div class={`med-foot ${ready > 1 || stale ? 'busy' : ''} ${u.armed === ALL_READY ? 'wrap' : ''}`}>
           <span class="med-dim">
-            {view === 'tree' ? (
+            {view === 'tree' ? !!tree?.branches.length && (
               <>
-                Each branch weighed step by step, the steps before bought and paid · dashed: the same buys, joined{' '}
+                Each branch weighed step by step, the steps before bought and paid{tree.branches.length > 1 ? ' · dashed: the same buys, joined' : ''}{' '}
                 <Ask title="The tree" text={`Your best first steps by value, each grown into its own path. Branches that come to the same buys join. Each is judged by the gain it holds over the first ${TREE_SPAN} minutes, so one that gets there sooner comes first. Follow makes a branch your path, and it is bought there.`} />
               </>
             ) : u.armed === ALL_READY ? (
