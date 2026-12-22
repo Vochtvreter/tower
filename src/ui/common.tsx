@@ -3,7 +3,7 @@
  * material chips, tooltip and toast.
  */
 
-import { CLASSES, MAT_NAME, SKILLS, TOWERS } from '../game/data';
+import { CLASSES, MAT_NAME, SKILLS, TOWERS, rarityOf } from '../game/data';
 import { hero, hitHere, matInfo, skillCooldown, skillEvery, skillText } from '../game/sim';
 import { Fragment } from 'preact';
 import type { Ref } from 'preact';
@@ -24,7 +24,6 @@ export function fmt(n: number): string {
   return WHOLE.format(Math.round(n));
 }
 
-/** A large number to three figures: 20,349 as 20.3k. */
 /**
  * A tip's title, broken only between its parts (" · "), never inside one: "Moon-touched" broke at its hyphen
  * (playtest round 3, Ada: "MOON- / TOUCHED · DRINK").
@@ -41,6 +40,7 @@ function tipTitle(title: string) {
       ));
 }
 
+/** A large number to three figures: 20,349 as 20.3k. */
 export function compact(n: number): string {
   const a = Math.abs(Math.round(n));
   if (a < 10000) return fmt(a);
@@ -122,6 +122,15 @@ export function Bar({ value, max, color, class: cls, ghost, box }: { value: numb
   );
 }
 
+/**
+ * A `ref` that puts the keyboard on a dialog's first button as it appears, and only then: a ref written in the markup
+ * is a new function, and runs again, with every redraw, which took the keyboard back from wherever the player had
+ * tabbed to.
+ */
+export function focusOnce(el: HTMLElement | null) {
+  el?.focus({ preventScroll: true });
+}
+
 export function Coin({ size = 16 }: { size?: number }) {
   return <Sprite name="coin" size={size} />;
 }
@@ -137,7 +146,7 @@ export function matTip(mat: string): string {
   const info = matInfo(mat);
   if (!info) return '';
   const tower = TOWERS[info.towerId].name;
-  if (info.kind === 'rare') return `A rare find from ${tower}. Each line of your gear takes one for its last rank in ${tower}'s band, and it can stand in for an earlier tower's rare.`;
+  if (info.kind === 'rare') return `A rare find from ${tower}. Each line of your gear takes one for its last rank in ${tower}'s band.`;
   if (info.kind === 'boss') return `Dropped by the boss of ${tower}. Raises a piece of gear to its next tier, which opens its next ranks.`;
   if (info.kind === 'chest') return `Found only in the treasure chests of ${tower}, about one chest in two. Raising a piece of gear to that tower's tier takes a few, and the alchemist's upgrades take them.`;
   return `From the monsters of ${tower}. Raises the ranks of your gear.`;
@@ -145,8 +154,7 @@ export function matTip(mat: string): string {
 
 /** A material and how many: "12 Iron", with where it comes from in its tip. */
 export function MatChip({ mat, n, short }: { mat: string; n: number; short?: boolean }) {
-  const kind = matInfo(mat)?.kind;
-  const cls = `mat-chip ${kind === 'rare' ? 'rare' : kind === 'boss' ? 'boss' : kind === 'chest' ? 'chest' : ''} ${short ? 'short' : ''}`;
+  const cls = `mat-chip rar-${rarityOf(mat)} ${short ? 'short' : ''}`;
   return (
     <span class={cls} tabIndex={0} {...tipProps(MAT_NAME[mat] ?? mat, matTip(mat))}>
       <b>{fmt(n)}</b> {MAT_NAME[mat] ?? mat}

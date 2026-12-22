@@ -8,7 +8,7 @@
 import { POINTS_PER_LEVEL, SUMMIT, TOWER_ORDER } from './data';
 import { differs, merge, simulate, summarize } from './forecast';
 import type { Forecast, Tally } from './forecast';
-import { WEIGH_ALL, buyImagined, changedSince, costOf, earn, finalOpen, hero, totalRooms, imagine, holdings, outOfReach, pointsAfter, towerOpen, upgradeKey, upgradeName, upgradesOf, waitFor } from './sim';
+import { WEIGH_ALL, buyImagined, changedSince, costOf, earn, finalOpen, hero, huntProblem, totalRooms, imagine, holdings, leftOf, outOfReach, pointsAfter, towerOpen, upgradeKey, upgradeName, upgradesOf, waitFor } from './sim';
 import type { Income, Upgrade, WeighChoices } from './sim';
 import type { Build, Character, Game, PointId, Save } from './types';
 import { POINT_IDS, STAT_IDS } from './types';
@@ -682,6 +682,16 @@ export function meditationTowers(g: Game, goal: Goal): string[] {
   return goal === 'depth' ? open.slice(-1) : open;
 }
 
+/**
+ * The climbs a meditation for the final boss plays first, to see what the towers bring: an attempt pays nothing, so
+ * its waits are counted across these (`waitAcross`). Every tower the climber has cleared is climbed plain, and hunted
+ * where a hunt still brings trophies: once the Hunt's tree is whole none does (`huntProblem`), but the towers go on
+ * paying experience, gold and materials.
+ */
+export function farmClimbs(g: Game): { towerId: string; hunt: boolean }[] {
+  return TOWER_ORDER.filter((id) => hero(g).towers[id]?.cleared).flatMap((towerId) => (huntProblem(g, towerId) ? [false] : [true, false]).map((hunt) => ({ towerId, hunt })));
+}
+
 /** Why meditating cannot start now, in words for the player, or null if it can. */
 export function meditationProblem(g: Game, weigh: WeighChoices = WEIGH_ALL): string | null {
   if (!g.run || g.run.phase !== 'gate') return 'Meditation happens at the gate, between climbs.';
@@ -1047,24 +1057,39 @@ function holdsAll(now: Character, c: Character): boolean {
   return changedSince(now, c).bought.length === 0;
 }
 
+/** How far the climber has come along a path. */
+export interface PathProgress {
+  /** The steps done, counted from the first: a step is done when it and every one before it is. */
+  done: number;
+  /** They bought something the whole path does not hold: it no longer says what to buy next. */
+  off: boolean;
+  /** For each step, whether it is had already, in order or not (the point move when each stat has at least the points it asked for). */
+  had: boolean[];
+  /** For each step, what is left to buy of it (`leftOf`): part of it may have been bought another way. Null when it is had, and for the point move. */
+  left: (Upgrade | null)[];
+}
+
 /**
- * How far the climber has come along a path weighed when they were `then`
- * (`save` holds that climber): the steps done, counted from the first, a step
- * done when every step up to it is (the point move when each stat has at
- * least the points it asked for), and whether they have bought something the
- * whole path does not hold (off the path: the path no longer says what to
- * buy next). Buying a later step first is not off the path.
+ * How far the climber has come along a path weighed when they were as `save`
+ * holds them. Buying a later step first, or part of one by hand, is not off
+ * the path: what is left of the steps is what is still to buy.
  */
-export function pathDone(tree: TreeResult, steps: number[], save: Save, now: Character): { done: number; off: boolean } {
+export function pathDone(tree: TreeResult, steps: number[], save: Save, now: Character): PathProgress {
   const s = JSON.parse(JSON.stringify(save)) as Save;
-  let done = 0;
-  let open = true;
+  const had: boolean[] = [];
+  const left: (Upgrade | null)[] = [];
   for (const i of steps) {
     const n = tree.nodes[i];
-    if (n.up) imagine(s, n.up);
-    const ok = n.up ? holdsAll(now, s.chars[s.classId!]) : POINT_IDS.every((p) => (now.points[p] ?? 0) >= (n.points?.[p] ?? 0));
-    if (open && ok) done++;
-    else open = false;
+    if (n.up) {
+      const before = { ...s.chars[s.classId!] };
+      imagine(s, n.up);
+      left.push(leftOf(n.up, before, s.chars[s.classId!], now));
+      had.push(!left.at(-1));
+    } else {
+      left.push(null);
+      had.push(POINT_IDS.every((p) => (now.points[p] ?? 0) >= (n.points?.[p] ?? 0)));
+    }
   }
-  return { done, off: !holdsAll(s.chars[s.classId!], now) };
+  const open = had.indexOf(false);
+  return { done: open < 0 ? had.length : open, off: !holdsAll(s.chars[s.classId!], now), had, left };
 }

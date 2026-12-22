@@ -72,7 +72,6 @@ export type Sfx =
 /** The sound of each class's plain attack. */
 const ATTACK: Record<ClassId, Sfx> = { knight: 'swing', spellwright: 'cast', hunter: 'shoot' };
 
-/** The sound of each enemy's attack. Every enemy but the bosses needs one here (a new one missing does not compile). */
 /** What each monster's moon move sounds like (blood-moon.md, B8): keyed by its type, so a new monster needs one. */
 export const MOON_SFX: Record<EnemyType, Sfx> = {
   slime: 'moonBurst',
@@ -105,6 +104,7 @@ function moonSfx(by: NonNullable<Run['moonBy']>): Sfx {
   return (MOON_SFX as Partial<Record<string, Sfx>>)[by.type] ?? 'moon';
 }
 
+/** The sound of each enemy's attack. Every enemy but the bosses needs one here (a new one missing does not compile). */
 const FOE_ATTACK: Record<Exclude<EnemyType, BossType>, Sfx> = {
   slime: 'squelch',
   bat: 'screech',

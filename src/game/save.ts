@@ -1,6 +1,6 @@
 /** Saves: a new one, reading a stored one (putting right what a broken one holds), and the climb history kept in it. */
 
-import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, isSummit, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER, canResumeRoom, TROPHIES, PLAN_FREE_STEPS, PLAN_GOLD, PLAN_MAX_STEPS, PLAN_XP, WARP_GAIN, WARP_MAX, WARP_START, xpWorth } from './data';
+import { CLASSES, CLASS_IDS, CLASS_SKILLS, CRAVINGS, FINAL_PHASES, GEAR_LINES, LEVEL_CAP, MERCHANT_AWAY_MINUTES, MOON_LEVEL_CAP, MAT_NAME, PERKS, PERK_IDS, SKILL_MAX_RANK, STAGES, SUMMIT, isSummit, TIER_CHEST, TOWERS, TOWER_MATS, TOWER_ORDER, canResumeRoom, TROPHIES, PLAN_FREE_STEPS, PLAN_GOLD, PLAN_MAX_STEPS, PLAN_XP, WARP_GAIN, WARP_MAX, WARP_START, xpWorth } from './data';
 import type {
   Character,
   ClassId,
@@ -8,14 +8,17 @@ import type {
   Craving,
   Deeds,
   Game,
+  Merchant,
+  MerchantOffer,
   Piece,
   Plan,
   Save,
   TowerProgress,
+  TradeSide,
   PointId,
   Underway,
 } from './types';
-import { PIECES, POINT_IDS } from './types';
+import { OFFER_KINDS, PIECES, POINT_IDS } from './types';
 import { skillPointsSpent, tidySkills } from './skills';
 import { newCharacter, newRift, riftSeed, unspentPoints, levelCap, moonRisen } from './character';
 import { bandStart, maxRank, towerGives } from './gear';
@@ -34,6 +37,7 @@ import { repairAlchemy } from './alchemy';
  * 20: the Pentagram starts empty (`EMPTY_BOARD_SINCE`).
  * 21: climbs loop by themselves, and the save's `autoClimb` switch is gone.
  * 22: chests hold more than gold, and a piece's tier takes what only its tower's chests hold (`CHEST_SINCE`).
+ * 23: experience is counted smaller (`SMALL_XP_SINCE`). 24: so is gold (`SMALL_GOLD_SINCE`).
  */
 export const SAVE_VERSION = 24;
 /**
@@ -130,6 +134,11 @@ function isObject<T>(x: T): x is Exclude<T, null | undefined> & object {
 /** A whole number of at least `min`, or `min` for anything else. */
 function count(x: unknown, min: number): number {
   return typeof x === 'number' && Number.isFinite(x) ? Math.max(min, Math.floor(x)) : min;
+}
+
+/** Whether a saved value is a finite number, nothing or more. */
+function isAmount(x: unknown): x is number {
+  return typeof x === 'number' && Number.isFinite(x) && x >= 0;
 }
 
 /** Put right the numbers of a saved climber that a broken save could hold. */
@@ -234,7 +243,9 @@ function repairProgress(c: Character) {
   repairAlchemy(c);
   repairDeeds(c);
   repairPlan(c);
-  if (c.climbed !== undefined && !(typeof c.climbed === 'number' && Number.isFinite(c.climbed) && c.climbed >= 0)) delete c.climbed;
+  repairMerchant(c);
+  if (c.climbed !== undefined && !isAmount(c.climbed)) delete c.climbed;
+  if (c.moonFrom !== undefined && !isAmount(c.moonFrom)) delete c.moonFrom;
   // Nor does the clear under the summit wait to be seen once the summit has fallen: it said the summit waits.
   if (moonRisen(c) && c.newClear === SUMMIT.requires) delete c.newClear;
 }
@@ -253,6 +264,28 @@ function repairPlan(c: Character) {
     .slice(0, slots)
     .map((s) => ({ id: Math.max(1, Math.round(Number(s.id)) || 1), what: s.what, n: Math.round(Number(s.n)), got: Math.max(0, Math.min(Math.round(Number(s.n)), Number(s.got) || 0)), tower: s.tower }));
   c.plan = { steps, slots, on: p.on !== false, next: Math.max(Math.round(Number(p.next)) || 1, ...steps.map((s) => s.id + 1)), ...(Number(p.finished) > 0 ? { finished: Math.round(Number(p.finished)) } : {}) };
+}
+
+/** The merchant as saved, put right: offers of things there are, prices and times that are numbers. One whose stall or prices cannot be read goes, and he comes anew (`tickMerchant`). */
+function repairMerchant(c: Character) {
+  const m = c.merchant as Partial<Merchant> | undefined;
+  if (m === undefined) return;
+  if (!isObject(m) || !isObject(m.glut) || !Array.isArray(m.offers) || !isAmount(m.seed)) {
+    delete c.merchant;
+    return;
+  }
+  const isSides = (raw: unknown, least: number): raw is TradeSide[] =>
+    Array.isArray(raw) && raw.length >= least && raw.every((s) => isObject(s) && typeof s.mat === 'string' && (s.mat === GOLD || !!MAT_NAME[s.mat]) && isAmount(s.n));
+  // He buys for gold and sells for gold: that side is worked out from the price as it stands, so it is saved empty.
+  const isOffer = (o: MerchantOffer) =>
+    isObject(o) && isAmount(o.id) && OFFER_KINDS.includes(o.kind) && typeof o.mat === 'string' && !!MAT_NAME[o.mat] && isAmount(o.mood) && isAmount(o.left) && isSides(o.give, o.kind === 'sells' ? 0 : 1) && isSides(o.get, o.kind === 'buys' ? 0 : 1);
+  c.merchant = {
+    seed: m.seed! >>> 0,
+    away: isAmount(m.away) ? Math.min(MERCHANT_AWAY_MINUTES * 60, m.away!) : 0,
+    offers: m.offers.filter(isOffer),
+    glut: Object.fromEntries(Object.entries(m.glut).filter(([mat, x]) => !!MAT_NAME[mat] && isAmount(x) && x > 0)),
+    visits: count(m.visits, 0),
+  };
 }
 
 /** A climber's deeds as saved, put right: every counter a number, and a first clear only of a stage it has cleared. */
@@ -428,6 +461,7 @@ export function migrateSave(raw: unknown): Save | null {
   // A class added since the save was made starts with a new climber.
   for (const id of CLASS_IDS) save.chars[id] ??= newCharacter(id);
   save.climbs = Array.isArray(save.climbs) ? save.climbs.filter(isClimbRecord) : [];
+  save.runCount = count(save.runCount, 0);
   // Experience is counted smaller since `SMALL_XP_SINCE`: the bank, the climbs remembered and the climb underway are turned into it.
   if (save.version < SMALL_XP_SINCE) {
     for (const c of Object.values(save.chars)) c.xp = Math.round(c.xp * xpWorth(c.level));

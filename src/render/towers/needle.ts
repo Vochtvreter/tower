@@ -893,10 +893,10 @@ function eclipseLances(): FxNode[] {
   ];
 }
 
-/** The Eclipse, second form: hands of shadow close on the climber from above and below. */
 /** How solid the Eclipse's hands are at their fullest. */
 const HAND_O = 0.75;
 
+/** The Eclipse, second form: hands of shadow close on the climber from above and below. */
 function eclipseHands(): FxNode[] {
   // a long finger of shadow: fanned out as it comes, curled in as it closes
   const finger = (x: number, up: boolean, d: number): FxNode => {

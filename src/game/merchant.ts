@@ -62,8 +62,9 @@ export function usualPrice(c: Pick<Character, 'classId' | 'towers'>, mat: string
   if (!info) return 0;
   const k = TOWER_ORDER.indexOf(info.towerId) + 1;
   const lines = GEAR_LINES[c.classId];
-  const common = info.kind === 'rare' || info.kind === 'boss' || info.kind === 'chest';
-  const takes = common ? lines : lines.filter((l) => TOWER_MATS[info.towerId][l.role] === mat);
+  // A rare, a boss drop and a chest find are priced from every line, a common from the lines that take it.
+  const special = info.kind === 'rare' || info.kind === 'boss' || info.kind === 'chest';
+  const takes = special ? lines : lines.filter((l) => TOWER_MATS[info.towerId][l.role] === mat);
   const mid = Math.max(1, Math.round((bandStart(k) + bandTop(k)) / 2));
   let per = 0;
   for (const l of takes.length ? takes : lines) {

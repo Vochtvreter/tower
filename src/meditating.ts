@@ -9,13 +9,12 @@ import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
 import { FORECAST_BATCH, buildKey, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
-import { MEDITATION_SCALE, PATH_STEPS, TREE_WIDTH, emptyTree, finishTree, goalFigure, goalScore, incomeOf, meditationTowers, pathDone, rowsSoFar, searchBudget, searchPoints, searchTree, searchUpgrades, stepsOf, tryKey } from './game/optimize';
-import type { Goal, ListPlan, PlanResult, Points, SearchResult, SearchStep, TreeNode, TreeResult, UpgradeRow, Why } from './game/optimize';
-import { WEIGH_ALL, WEIGH_HUNT, applyBuild, changedSince, nextRank, costOf, imagine, purchase, purchaseProblem, hero, holdings, huntProblem, isAttempt, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
+import { MEDITATION_SCALE, PATH_STEPS, TREE_WIDTH, emptyTree, farmClimbs, finishTree, goalFigure, goalScore, incomeOf, meditationTowers, pathDone, rowsSoFar, searchBudget, searchPoints, searchTree, searchUpgrades, stepsOf, tryKey } from './game/optimize';
+import type { Goal, ListPlan, PathProgress, PlanResult, Points, SearchResult, SearchStep, TreeNode, TreeResult, UpgradeRow, Why } from './game/optimize';
+import { WEIGH_ALL, WEIGH_HUNT, applyBuild, changedSince, nextRank, costOf, imagine, purchase, purchaseProblem, hero, holdings, isAttempt, outOfReach, outOfReachAcross, touchGate, upgradeHome, upgradesOf, waitAcross, waitFor } from './game/sim';
 import type { Cost, Income, Upgrade, WeighKind } from './game/sim';
 import type { Build, Character, Game, Save } from './game/types';
-import { TOWER_ORDER } from './game/data';
-import { act, closeUpgrades, doRetreat, game, notifySoon, openUpgrades, toast, ui, whenBackAtGate } from './store';
+import { act, closeUpgrades, doRetreat, game, notifySoon, openUpgrades, toast, ui, whenBackAtGate, whenClimberChanges } from './store';
 import { atFrameEnd } from './drawnFrame';
 import { forecastFor } from './forecasting';
 import type { MeditationSort } from './store';
@@ -82,6 +81,8 @@ export interface Answer {
   climbMinutes: number;
   /** What a climb of the climber as they are brings in a minute (none for points alone): what a path waits with. */
   income: Income | null;
+  /** For the final boss: what climbs and hunts in the towers bring, which its waits were counted across (`Meditation.incomes`). */
+  incomes: Income[] | null;
   tried: number;
   /** Climbs imagined. */
   climbs: number;
@@ -453,8 +454,8 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
   // The Hunt's perks count only against the tainted: weighed for the boss, and when a hunt is switched on.
   const ups = upgradesOf(save, boss || Object.keys(c.hunt ?? {}).length ? WEIGH_HUNT : WEIGH_ALL);
   const where = meditationTowers(game, config.goal);
-  // For the boss, the towers are looked at for what they bring: every one that can be hunted in.
-  const farms = boss ? TOWER_ORDER.filter((id) => !huntProblem(game, id)) : [];
+  // For the boss, the towers are looked at for what they bring: every one cleared.
+  const farms = boss ? farmClimbs(game) : [];
   const m: Meditation = {
     config,
     start,
@@ -462,7 +463,7 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
     save,
     budget,
     ups: ups.length,
-    where: boss ? farms : where.length > 1 ? where : [],
+    where: boss ? [...new Set(farms.map((f) => f.towerId))] : where.length > 1 ? where : [],
     towerId: boss || where.length <= 1 ? (where[0] ?? game.run!.towerId) : null,
     towers: [],
     incomes: null,
@@ -480,7 +481,7 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
   const searchFrom = m.where.length ? WHERE_SHARE : 0;
   const answerOf = (r: PlanResult | SearchResult): Answer => {
     const s = m.builds.get(m.startKey)?.tally;
-    const base = { towerId: m.towerId!, towers: m.towers, start: r.start, climbMinutes: s ? s.elapsed / s.climbs / 60 : 1, tried: r.tried, climbs: m.climbs, early: false };
+    const base = { towerId: m.towerId!, towers: m.towers, start: r.start, climbMinutes: s ? s.elapsed / s.climbs / 60 : 1, incomes: m.incomes, tried: r.tried, climbs: m.climbs, early: false };
     return 'rows' in r ? { ...base, rows: r.rows, out: r.out, points: r.points, income: r.income } : { ...base, rows: [], out: [], points: r, income: null };
   };
   const finish = (r: PlanResult | SearchResult) => {
@@ -537,9 +538,9 @@ function startMeditation(config: MeditationConfig, onDone: () => void): boolean 
   if (boss && farms.length) {
     // What a climb (the commons) and a hunt (the trophies) in each tower bring a minute, the climber as they are.
     // The hunt switch is the climber's own: a copy of the save whose climber hunts in every tower farmed, and one whose climber hunts nowhere.
-    const withHunt = (on: boolean): Save => ({ ...save, chars: { ...save.chars, [c.classId]: { ...save.chars[c.classId], hunt: on ? Object.fromEntries(farms.map((id) => [id, true])) : {} } } });
+    const withHunt = (on: boolean): Save => ({ ...save, chars: { ...save.chars, [c.classId]: { ...save.chars[c.classId], hunt: on ? Object.fromEntries(farms.map((f) => [f.towerId, true])) : {} } } });
     const [hunts, climbs] = [withHunt(true), withHunt(false)];
-    const wants: Want[] = farms.flatMap((towerId) => [true, false].map((hunt): Want => ({ points: start.points, why: { kind: 'start' }, where: towerId, hunt, save: hunt ? hunts : climbs, fresh: false, from: 0, climbs: FARM_CLIMBS, towerId })));
+    const wants = farms.map(({ towerId, hunt }): Want => ({ points: start.points, why: { kind: 'start' }, where: towerId, hunt, save: hunt ? hunts : climbs, fresh: false, from: 0, climbs: FARM_CLIMBS, towerId }));
     play(wants, [0, WHERE_SHARE], (parts) => {
       m.incomes = parts.map(incomeOf);
       search();
@@ -579,7 +580,7 @@ export function wakeEarly(): void {
     points = { points: best.points, best: summarize(b), start: summarize(s), better: best.key !== m.startKey, tried: m.builds.size };
   }
   const climbMinutes = start.tally.elapsed / start.tally.climbs / 60;
-  m.result = { towerId: m.towerId, towers: m.towers, rows, out: [], points, start: summarize(start.tally), climbMinutes, income: incomeOf(start.tally), tried: m.builds.size, climbs: m.climbs, early: true };
+  m.result = { towerId: m.towerId, towers: m.towers, rows, out: [], points, start: summarize(start.tally), climbMinutes, income: incomeOf(start.tally), incomes: m.incomes, tried: m.builds.size, climbs: m.climbs, early: true };
   keep(m, m.result);
 }
 
@@ -691,14 +692,12 @@ export function followed(k: Kept): { tree: TreeResult; branch: number; kind: Pla
   return k.path?.branches.length ? { tree: k.path, branch: 0, kind: 'path' } : null;
 }
 
-/** Where the climber is on the path they follow: its steps, how many are done, and whether something off the path was bought. */
-export interface OnPath {
+/** Where the climber is on the path they follow: its steps, and how far they are along them. */
+export interface OnPath extends PathProgress {
   tree: TreeResult;
   branch: number;
   kind: PlanKind;
   steps: TreeNode[];
-  done: number;
-  off: boolean;
 }
 
 /** Where the climber is on the path they follow, if there is one for this climber. */
@@ -707,16 +706,16 @@ export function onPath(): OnPath | null {
   const f = k && followed(k);
   if (!k || !f) return null;
   const ids = stepsOf(f.tree, f.branch);
-  const { done, off } = pathDone(f.tree, ids, k.save, hero(game));
+  const on = pathDone(f.tree, ids, k.save, hero(game));
   // A path walked to its end is done, not left: what is bought after it is no step astray.
-  return { ...f, steps: ids.map((i) => f.tree.nodes[i]), done, off: off && done < ids.length };
+  return { ...f, ...on, steps: ids.map((i) => f.tree.nodes[i]), off: on.off && on.done < ids.length };
 }
 
 /** The next upgrade on the path followed, for the Upgrades window to mark; none when it is done or left. */
 export function nextOnPath(): Upgrade | null {
   const p = onPath();
   if (!p || p.off) return null;
-  return p.steps.slice(p.done).find((n) => n.up)?.up ?? null;
+  return p.left.find((up) => up) ?? null;
 }
 
 /* ---- the kept answer ---- */
@@ -725,6 +724,11 @@ export function nextOnPath(): Upgrade | null {
 export function sinceKept(k: Kept): { bought: string[]; points: boolean } {
   return changedSince(k.then, hero(game));
 }
+
+// Each climber's answer waits for it, but progress that starts over takes the climber the answer was for with it.
+whenClimberChanges((startedOver) => {
+  if (startedOver) kept = null;
+});
 
 /** The kept answer, if it is this climber's. */
 export function keptHere(): Kept | null {
@@ -1005,32 +1009,34 @@ export function disarmMeditation(): void {
   if (ui.meditation?.armed) act(() => void (ui.meditation && (ui.meditation.armed = null)));
 }
 
-/** A step of the path followed that is still to do: what it costs with the steps before it bought, and whether it is ready. */
+/** A step of the path followed, from the first still to do: what it costs with the steps before it bought, and whether it is ready. */
 export interface StepPlan {
-  /** Its price once every step before it is bought and paid; null for the point move, which is free. */
+  /** Its price once every step before it is bought and paid; null for the point move, which is free, and for a step had already. */
   cost: Cost | null;
   /** It, and every step before it, can be paid now, in order, from what the climber holds. */
   ready: boolean;
 }
 
 /**
- * The steps of the path not yet done, each with its price after the steps before it (a training is dearer after
- * another) and whether what the climber holds pays for all of them up to it, in order: played on a copy of the
- * save by the game's own buying. Nothing is ready off the path.
+ * The steps of the path from the first not yet done, each with the price of what is left of it (`PathProgress.left`)
+ * after the steps before it (a training is dearer after another) and whether what the climber holds pays for all of
+ * them up to it, in order: played on a copy of the save by the game's own buying. Nothing is ready off the path, nor
+ * is a step had already.
  */
 export function stepPlans(on: OnPath): StepPlan[] {
   const copy: Game = { save: JSON.parse(JSON.stringify({ ...game.save, climbs: [] })) as Save, run: null };
   let ready = !on.off;
-  return on.steps.slice(on.done).map((n) => {
-    if (!n.up) return { cost: null, ready };
-    if (n.up.kind === 'rank' && !nextRank(hero(copy), n.up.line)) {
+  return on.left.slice(on.done).map((up, k) => {
+    if (on.had[on.done + k]) return { cost: null, ready: false };
+    if (!up) return { cost: null, ready };
+    if (up.kind === 'rank' && !nextRank(hero(copy), up.line)) {
       ready = false;
       return { cost: null, ready };
     }
-    const cost = costOf(n.up, hero(copy));
+    const cost = costOf(up, hero(copy));
     // Past the first step that cannot be paid, the rest are priced as if it had been (imagined bought, unpaid).
-    if (ready && purchase(copy, n.up) !== null) ready = false;
-    if (!ready) imagine(copy.save, n.up);
+    if (ready && purchase(copy, up) !== null) ready = false;
+    if (!ready) imagine(copy.save, up);
     return { cost, ready };
   });
 }
@@ -1048,18 +1054,18 @@ export function buyReadySteps(): void {
     const on = onPath();
     if (!u || !on) return;
     const plans = stepPlans(on);
-    const steps = on.steps.slice(on.done).filter((_, i) => plans[i].ready);
-    if (steps.some((n) => n.up?.kind === 'alter') && u.armed !== ALL_READY) {
+    const ready = on.steps.flatMap((n, i) => (plans[i - on.done]?.ready ? [{ points: n.points, up: on.left[i] }] : []));
+    if (ready.some(({ up }) => up?.kind === 'alter') && u.armed !== ALL_READY) {
       u.armed = ALL_READY;
       return;
     }
     u.armed = null;
-    for (const n of steps) {
-      if (!n.up) {
-        if (n.points) applyBuild(game, { points: { ...n.points } });
+    for (const { up, points } of ready) {
+      if (!up) {
+        if (points) applyBuild(game, { points: { ...points } });
         continue;
       }
-      const why = purchase(game, n.up);
+      const why = purchase(game, up);
       if (why) {
         toast(why);
         return;

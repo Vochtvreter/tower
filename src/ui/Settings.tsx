@@ -7,15 +7,10 @@ import type { Settings } from '../settings';
 import { act, closeSettings, game, go, openSettings, replaceSave, resetProgress, setSetting, settings, storedSaveText, tipProps, ui, usageLogText } from '../store';
 import { CLASSES } from '../game/data';
 import { newClassWaiting } from '../game/sim';
+import { focusOnce } from './common';
 import { css } from './css';
 import { CopyButton } from './Notice';
 import { Sprite } from './Sprite';
-
-function focusOnce(el: HTMLElement | null) {
-  if (!el || el.dataset.focused) return;
-  el.dataset.focused = '1';
-  el.focus();
-}
 
 interface ChoiceProps<K extends keyof Settings> {
   id: K;

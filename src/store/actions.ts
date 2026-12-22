@@ -75,6 +75,34 @@ export function go(screen: Screen) {
   });
 }
 
+/** What else is forgotten with a climber (`whenClimberChanges`). */
+const newClimber: ((startedOver: boolean) => void)[] = [];
+/**
+ * Called as another climber is played, or as progress starts over (`startedOver`), to forget what was remembered of
+ * the one before. What this module cannot know of (the Codex's place, meditation's answer) registers here, from above it.
+ */
+export function whenClimberChanges(then: (startedOver: boolean) => void) {
+  newClimber.push(then);
+}
+
+/** What the page was saying of one climber goes before the next is shown: its welcome card, its firsts, what it was asked and the way back. */
+function forgetClimber(startedOver: boolean) {
+  ui.away = null;
+  ui.milestones = [];
+  ui.climbStart = null;
+  ui.progressTower = null;
+  ui.towersSet = null;
+  ui.confirmTravel = null;
+  ui.confirmFrom = null;
+  ui.confirmClass = null;
+  ui.cameFrom = null;
+  ui.codex = null;
+  ui.upgrades = null;
+  ui.tip = null;
+  if (startedOver) ui.speeds = {};
+  for (const then of newClimber) then(startedOver);
+}
+
 /**
  * Climb as another class. Mid-climb the first press only asks (`ui.confirmClass`), since the climb ends there, as
  * travelling does (playtest Blood Moon round 2: it ended without asking). The climber left keeps its speed for this
@@ -96,7 +124,7 @@ export function pickClass(classId: ClassId) {
       leaveClimb();
       chooseClass(game, classId);
       enterTower(game);
-      ui.progressTower = null;
+      forgetClimber(false);
       // A phone's map has no room for the gate's card: its first screen is the room, with the start button and how the game goes.
       jumpCamera(ui.layout.portrait && game.save.runCount === 0 ? 'room' : 'tower');
       const speed = ui.speeds[classId];
@@ -496,15 +524,12 @@ export function markClimbStart() {
 export function resetProgress() {
   game.save = freshSave();
   game.run = null;
+  forgetClimber(true);
   ui.screen = 'class';
   jumpCamera('tower');
-  ui.progressTower = null;
-  ui.tip = null;
   ui.confirmReset = false;
   ui.settingsOpen = false;
-  ui.milestones = [];
   ui.legendOpen = null;
-  ui.upgrades = null;
   saveNow();
   notify();
 }

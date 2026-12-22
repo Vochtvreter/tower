@@ -124,13 +124,16 @@ export function repairPenta(c: Character) {
     seen.add(s.id);
     return s.id;
   });
+  // The last grind's stones can come back (`undoGrind`), so they are mended like the rest.
+  const ground = (Array.isArray(p.ground) ? p.ground : []).filter((s) => good(s) && !ids.has(s.id));
+  if (ground.length) p.ground = ground;
+  else delete p.ground;
   p.dust = Number.isFinite(p.dust) && p.dust! > 0 ? Math.floor(p.dust!) : 0;
-  p.next = Math.max(Number.isInteger(p.next) ? p.next! : 1, ...p.stones.map((s) => s.id + 1));
+  p.next = Math.max(Number.isInteger(p.next) ? p.next! : 1, ...[...p.stones, ...ground].map((s) => s.id + 1));
   p.seed = Number.isFinite(p.seed) ? p.seed! >>> 0 : 1;
   p.rev = Number.isInteger(p.rev) ? p.rev! : 1;
   if (Number.isFinite(p.chisels) && p.chisels! >= 1) p.chisels = Math.floor(p.chisels!);
   else delete p.chisels;
-  if (!Array.isArray(p.ground)) delete p.ground;
   if (p.auto !== true) delete p.auto;
   const turns = p.turns as Penta['turns'] | undefined;
   if (!turns || typeof turns.key !== 'string' || !Array.isArray(turns.order) || turns.order.length !== PLACES.length || !turns.order.every((k) => Number.isInteger(k) && k >= 0 && k < ORDERS.length)) delete p.turns;
@@ -138,16 +141,23 @@ export function repairPenta(c: Character) {
   p.binds = Number.isInteger(p.binds) && p.binds! > 0 ? p.binds : 0;
   if (!Number.isInteger(p.seen) || p.seen! < 0) delete p.seen;
   if (!p.vision || !Array.isArray(p.vision.board) || !visionFits(p as Penta, p.vision.board)) delete p.vision;
-  // Pacts: only whole demons' offers, in order, each figure's roll between 0 and 1.
+  // Pacts: only whole demons' offers, in order, each figure's roll between 0 and 1. A reroll's figures waiting to be
+  // kept or dropped are part of it: they are paid for.
   const pacts = Array.isArray(p.pacts) ? p.pacts : [];
+  const rolls = (id: PactId, q: unknown) => PACTS[id].rolls.map((_, i) => Math.min(1, Math.max(0, Number((q as number[] | undefined)?.[i]) || 0)));
   const kept: Pact[] = [];
   for (const demon of DEMONS) {
     const mine = demon.pacts.map((id) => pacts.find((x) => x && x.id === id));
     if (mine.some((x) => !x)) break;
-    kept.push(...mine.map((x) => ({ id: x!.id, q: PACTS[x!.id].rolls.map((_, i) => Math.min(1, Math.max(0, Number(x!.q?.[i]) || 0))) })));
+    kept.push(...mine.map((x) => ({ id: x!.id, q: rolls(x!.id, x!.q), ...(Array.isArray(x!.offer) && x!.offer.length === PACTS[x!.id].rolls.length ? { offer: rolls(x!.id, x!.offer) } : {}) })));
   }
   p.pacts = kept;
   if (!kept.some((x) => x.id === p.bound)) delete p.bound;
+  // The last vision of the pacts: only rows whose figures can be read, weighed in a tower there is.
+  const v = p.pactVision as Partial<PactVision> | undefined;
+  const rows = (Array.isArray(v?.rows) ? v.rows : []).filter((r) => r && r.id in PACTS && Array.isArray(r.q) && Number.isFinite(r.gain) && Number.isFinite(r.error));
+  if (rows.length && typeof v?.tower === 'string' && v.tower in TOWERS && Number.isFinite(v.climbs)) p.pactVision = { tower: v.tower, climbs: v.climbs!, rows };
+  else delete p.pactVision;
   answer(p as Penta);
 }
 

@@ -1,8 +1,8 @@
 /**
  * Upgrades as data, for meditation: what the climber could buy next (a level,
  * a gear rank, a piece's next tier, a skill rank or an alteration, each with the
- * training it needs, or a rank of a perk of the Hunt), what it costs, how long until it can be paid, and
- * imagining it bought on a copy of the save. Nothing here buys anything.
+ * training it needs, or a rank of a perk of the Hunt), what it costs, how long until it can be paid,
+ * imagining it bought on a copy of the save, and buying it for real when the player presses (`purchase`).
  */
 
 import { CLASSES, CLASS_SKILLS, GEAR_LINES, MAT_NAME, PERKS, PERK_IDS, POINTS_PER_LEVEL, SKILLS, SKILL_MAX_RANK, TOWER_MATS, TOWER_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
@@ -46,7 +46,6 @@ export type Upgrade =
  * not one (the owner's call, 2026-12-19): its stones and pacts are weighed on its own page, by its visions.
  */
 export type WeighKind = 'points' | 'level' | 'gear' | 'skills' | 'tier' | 'perks';
-export const WEIGH_KINDS: WeighKind[] = ['points', 'level', 'gear', 'skills', 'tier', 'perks'];
 
 /** What the player asked meditation to weigh: the kinds, and (from "More choices") which lines and skills, and what to keep unspent. */
 export interface WeighChoices {
@@ -643,6 +642,41 @@ export function boughtSince(up: Upgrade, then: Character, now: Character): boole
     case 'perk':
       return perkRank(now, up.perk) > perkRank(then, up.perk);
   }
+}
+
+/**
+ * What is left to buy of an upgrade that takes the climber from `before` to `after`, for one (`now`) who has bought
+ * some of what it holds another way: itself, the ranks still missing of a bundle (or of a tier already raised), or
+ * null when all of it is held.
+ */
+export function leftOf(up: Upgrade, before: Character, after: Character, now: Character): Upgrade | null {
+  const held = ((): boolean => {
+    switch (up.kind) {
+      case 'level':
+        return now.level >= after.level;
+      case 'rank':
+        return (now.ranks[up.line] ?? 0) >= (after.ranks[up.line] ?? 0);
+      case 'skill':
+        return rankOf(now.skillRanks, up.skill) >= rankOf(after.skillRanks, up.skill);
+      case 'alter':
+        return now.skills.includes(up.skill);
+      case 'perk':
+        return perkRank(now, up.perk) >= perkRank(after, up.perk);
+      case 'tier':
+        return tierOf(now, up.piece) >= tierOf(after, up.piece);
+      case 'ranks':
+        return true;
+    }
+  })();
+  if (!held) return up;
+  if (up.kind !== 'tier' && up.kind !== 'ranks') return null;
+  const lines: Record<string, number> = {};
+  for (const { id } of tierLines(now, up.piece)) {
+    let rank = Math.max(before.ranks[id] ?? 0, now.ranks[id] ?? 0);
+    for (; rank < (after.ranks[id] ?? 0); rank = rankAfter(now, rank)) lines[id] = (lines[id] ?? 0) + 1;
+  }
+  if (up.kind === 'ranks' && Object.entries(up.lines).every(([id, n]) => (lines[id] ?? 0) === n)) return up;
+  return Object.keys(lines).length ? { kind: 'ranks', piece: up.piece, lines } : null;
 }
 
 /**

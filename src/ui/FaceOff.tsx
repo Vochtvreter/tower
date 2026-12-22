@@ -13,6 +13,7 @@ import { beginAttempt, game, leaveFaceoff, notifySoon, skipFaceoff, ui } from '.
 import { FACE_BEATS, FACE_H, FACE_W, beatAt, paintFaceoff } from '../render/faceoff';
 import type { FaceBeat } from '../render/faceoff';
 import { addPainter, reducedMotion } from '../render/loop';
+import { focusOnce } from './common';
 import { css } from './css';
 import { climberLook } from './lantern';
 
@@ -91,7 +92,7 @@ export function FaceOff() {
               <button type="button" class="btn" data-track="faceoff-back" onClick={leaveFaceoff}>
                 Turn back
               </button>
-              <button type="button" class="btn primary" data-track="faceoff-begin" onClick={beginAttempt} ref={(el) => el?.focus()}>
+              <button type="button" class="btn primary" data-track="faceoff-begin" onClick={beginAttempt} ref={focusOnce}>
                 Begin
               </button>
             </div>

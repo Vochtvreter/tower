@@ -20,8 +20,10 @@ UI, worked out from the store's `ui` by `placeOf`:
 | --- | --- |
 | `class`, `towers` | the class select and Towers screens |
 | `main/tower`, `main/room` | the main screen, by the camera's view |
-| `upgrades/char`, `upgrades/skills`, `upgrades/gear/<piece or bag>`, `upgrades/rift`, `upgrades/hunt`, `upgrades/pentagram`, `upgrades/alchemy`, `upgrades/plan` | the Upgrades window's page (and gear tab) |
-| `meditation/<config, run, done, kept>[/path, /tree]` | the meditation screen's part; `/path` or `/tree` when the answer is shown that way (or `run/…` while one is weighed) |
+| `upgrades/char`, `upgrades/skills`, `upgrades/gear/<piece or bag>`, `upgrades/rift`, `upgrades/hunt`, `upgrades/pentagram`, `upgrades/alchemy`, `upgrades/merchant`, `upgrades/plan` | the Upgrades window's page (and gear tab) |
+| `codex/<bestiary, handbook, towers, materials>` | the Codex's tab, the tower lore behind the Towers tab included |
+| `faceoff`, `bloodmoon`, `ending` | a scene over the main screen: a final boss's face-off, the Blood Moon rising, the ending |
+| `meditation/<config, run, done, kept>[/tree]` | the meditation screen's part; `/tree` when the answer is shown that way (or `run/tree` while one is weighed) |
 | `settings` | the settings window, over any screen |
 | `notice/<kind>` | a notice that stops the game |
 | `away` | the tab is hidden |
@@ -37,7 +39,8 @@ UI, worked out from the store's `ui` by `placeOf`:
 | `buy` | something is bought | `what` (`level`, `train`, `skill`, `alter`, `gear`, `tier`, `perk`), its `id`, the level or rank it is at now (`to`), how many were bought at once (`n`: Level up ×N, a line's Max), gold and experience held after, the climb's phase |
 | `rift` | the rift is used | `what`: `fed` (the material, how much, the gauge it filled), `warp` (one started) or `spent`; warps ready |
 | `pentagram` | the Pentagram is changed | `what`: `set`, `out`, `graft`, `recut`, `transmute`, `grind`, `undo`, `bind`, `reroll`, `keep-roll` or `drop-roll`, the place and stone, dust after, and the build (with `penta_lit`, the lines lit, `pact`, the pact bound, and `penta`, each place's stone as kind and tier) |
-| `alchemy` | the alchemist is used | `what`: `condense`, `brew`, `drink`, `keep` or `unkeep`, the recipe (`id`) and how many (`n`), the knowledge held after, the experience and gold held, and the build |
+| `alchemy` | the alchemist is used | `what`: `condense`, `research` (how many batches), `brew`, `steep`, `drink`, `keep`, `unkeep`, `addition` (the material set on a recipe), `unaddition`, `upgrade`, `repeat` or `unrepeat`, the recipe or upgrade (`id`) and how many (`n`), the knowledge held after, the experience and gold held, and the build |
+| `merchant` | the merchant trades or is sent away | `what`: `trade` (with the `kind` of offer and the `gold` it moved, never the materials) or `away`; the gold held after |
 | `plan` | the farming plan is changed | `what`: `add` (with `kind`: gold, xp or the material's rarity, the `tower` and `n`), `remove`, `move`, `count`, `on`, `off` or `unlock`; the steps and slots after, the experience held, and the build |
 | `back` | the player is back after time away, with the notice | seconds gone, whether the game was `closed`, experience, gold and climbs it brought, the new best floor (`bestFloor`, 0 for none) and towers cleared (`clears`) |
 | `end` | the page is closed, or usage data switched off | how long the player was in the last place |
@@ -86,11 +89,19 @@ attribute, where its words change or say little (an icon button).
 
 ## Where it goes
 
-1. **This browser**, always (while switched on): the last 2000 events, in
-   `localStorage` under `tower-usage-v1`, kept apart from the save and the
-   settings (a progress reset keeps it). Settings > Usage data > **Copy log**
-   copies it, so a playtester can send it along with what they found
-   confusing.
+1. **This browser**, always (while switched on): the last events, at most
+   2000 (`LOG_MAX`) and 200,000 characters (`LOG_CHARS`: about 160 climbs with
+   their builds, or a day of clicks), in `localStorage` under `tower-usage-v1`,
+   kept apart from the save and the settings (a progress reset keeps it).
+   Settings > Usage data > **Copy log** copies it, so a playtester can send it
+   along with what they found confusing. It is written down every ten minutes
+   and when the page is hidden or closed, never with every batch: the save
+   shares that storage, Safari has room for 2.5 million characters in all, and
+   Chrome writes a page's storage to the disk at a limited rate, so a log of
+   2.5 million characters written every 30 seconds kept the save off the disk
+   for minutes (measured, 2026-12-22: a browser killed after nine minutes of
+   play had lost all but the first five seconds). Where there is no room left,
+   the log makes way for the save (`writeSave` in `src/store/saving.ts`).
 2. **PostHog**, from the live site: `POSTHOG` in `src/usage.ts` is the one
    place its host (`https://eu.i.posthog.com`) and project key are named
    (the key is the public, send-only one). `collectorFor` in

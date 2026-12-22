@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, TOWERS, TOWER_ORDER } from './game/data';
+import { ENEMIES, MOON_NAMES, TOWERS, TOWER_MATS, TOWER_ORDER } from './game/data';
 import { beginClimb, chooseClass, enterTower, hero, newGame as freshGame, step } from './game/sim';
 import type { Game } from './game/types';
-import { codexTowers, dropLines, dwellers, everyText, figuresAt, floorFor, met, metCount, traitsOf } from './codex';
+import { codexTowers, dropLines, dwellers, everyText, figuresAt, floorFor, kindIn, met, metCount, nameIn, traitsOf } from './codex';
 
 function newGame(): Game {
   const g: Game = freshGame(42);
@@ -18,6 +18,19 @@ describe('the Codex\'s facts', () => {
       expect(all.at(-1)).toEqual({ type: TOWERS[id].boss, from: TOWERS[id].floors.length, boss: true });
       expect(all.map((d) => d.from)).toEqual([...all.map((d) => d.from)].sort((a, b) => a - b));
       for (const d of all) expect(ENEMIES[d.type]).toBeTruthy();
+    }
+  });
+
+  it('calls a monster what the room calls it: a blood tower\'s have names of their own', () => {
+    for (const id of TOWER_ORDER) {
+      for (const d of dwellers(id)) expect(nameIn(id, d.type), `${id} ${d.type}`).toBe(TOWERS[id].moon ? MOON_NAMES[d.type as keyof typeof MOON_NAMES] : ENEMIES[d.type].name);
+    }
+  });
+
+  it('says what kind of drop a material is, what only the chests hold apart from the commons', () => {
+    for (const id of TOWER_ORDER) {
+      const { rare, boss, chest, offense } = TOWER_MATS[id];
+      expect([rare, boss, chest, offense].map((m) => kindIn(id, m))).toEqual(['rare', 'boss', 'chest', 'common']);
     }
   });
 

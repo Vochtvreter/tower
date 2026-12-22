@@ -13,7 +13,7 @@ import { placeAt } from '../game/forecast';
 import type { Tally } from '../game/forecast';
 import { PATH_HORIZON, PATH_STEPS, SMALL, SURE, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, inDepth, meditationProblem, meditationTowers } from '../game/optimize';
 import type { Goal, Points, TreeNode, TreeResult, Why } from '../game/optimize';
-import { bloodMoon, boughtSince, costOf, finalOpen, hero, holdings, moonRisen, outOfReach, shortOf, skillText, trophyHome, upgradeKey, upgradeName, waitFor, weighKindOf } from '../game/sim';
+import { bloodMoon, boughtSince, costOf, finalOpen, hero, holdings, moonRisen, outOfReachAcross, shortOf, skillText, trophyHome, upgradeKey, upgradeName, waitAcross, weighKindOf } from '../game/sim';
 import type { Cost, Upgrade, WeighKind } from '../game/sim';
 import type { Character, ClassId, PointId } from '../game/types';
 import { PERK_ICON } from './huntArt';
@@ -258,7 +258,6 @@ function pointsText(ids: PointId[]): string {
   return ids.map((p) => STAT_INFO[p].name).join(' / ');
 }
 
-/** A time guessed ahead, rounded up so it never promises less than it takes: "≈ 45 s", "≈ 2 min". */
 /** A guess of a meditation's length, rounded up, as a span over a minute: "≈ 6-8 min" (a single figure read as a promise). */
 const aboutTime = (secs: number) => {
   if (secs < 50) return `${Math.ceil(secs / 5) * 5} s`;
@@ -292,10 +291,10 @@ function Ask({ title, text }: { title: string; text: string }) {
   );
 }
 
-/** The canvas the scene is painted on: the art's own size, scaled up to cover the stage. */
 /** Held upright, how far down the answer starts: the scene shows as a band across the top. */
 const PORTRAIT_BAND = 150;
 
+/** The canvas the scene is painted on: the art's own size, scaled up to cover the stage. */
 function SceneCanvas({ classId, deep, moon }: { classId: ClassId; deep: boolean; moon: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const deepRef = useRef(deep);
@@ -404,6 +403,8 @@ function usePresenter(m: Meditation | null): Shown {
       }
       p.ghosts = p.ghosts.filter((g) => now - g.born < 1000);
       setTick((n) => n + 1);
+      // All of it shown: the answer stands still, and is redrawn when something in it changes.
+      if ((m.result || m.failed) && p.upTo >= m.log.length && !p.queue.length && !p.ghosts.length) clearInterval(timer);
     };
     const timer = setInterval(tick, 60);
     return () => clearInterval(timer);
@@ -1081,14 +1082,16 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   // Why there is no path, when there is none; with no reason, it can be weighed on a tap (woken before it was).
   const noPath = view === 'path' && !on ? ((planning?.kind === 'path' && planning.failed) || planProblem()) : null;
 
+  // What a wait is counted from: the climb weighed, or for the boss, whose attempts pay nothing, the climbs and hunts in the towers.
+  const pays = answer.incomes ?? (answer.income ? [answer.income] : null);
   /** A row of everything else: the path's columns, with no step number. */
   const restRow = (r: ListRow) => {
     const moved = !!r.up && !r.bought && !!k && overtaken(r.up, k.then, c);
     const cost = r.up && !r.bought && !moved ? costOf(r.up, c) : null;
     const pay = !!r.up && !r.bought && !moved && canBuy(r.up);
     // Weighed, a row's wait is the search's (the boss's counts hunts across towers); after a buy it is worked out again from what is held now.
-    const wait = r.bought ? 0 : pay ? 0 : stale && cost && answer.income ? waitFor(cost, have, answer.income) : r.wait !== null && r.wait <= 0 && !pay && r.up ? null : r.wait;
-    const need = wait === null ? ((cost && answer.income ? outOfReach(cost, have, answer.income) : null) ?? r.need ?? 'Not yet') : '';
+    const wait = r.bought ? 0 : pay ? 0 : stale && cost && pays ? waitAcross(cost, have, pays) : r.wait !== null && r.wait <= 0 && !pay && r.up ? null : r.wait;
+    const need = wait === null ? ((cost && pays ? outOfReachAcross(cost, have, pays) : null) ?? r.need ?? 'Not yet') : '';
     const armKey = `row:${r.key}`;
     const armed = u.armed === armKey && pay;
     const cls = ['med-prow', 'rest', r.kind === 'points' ? 'pts' : '', r.bought ? 'bought' : '', stale && !r.bought ? 'stale' : '', !r.better && r.wait !== null && !r.bought ? 'luck' : '', armed ? 'armed' : ''].join(' ');
@@ -1361,13 +1364,16 @@ function nodeParts(n: TreeNode): { main: string; sub: string } {
  */
 const whenText = (min: number) => (min <= 0 ? 'now' : `in ${waitText(min)}`);
 
+/** How many of the path's steps the climber has, one bought before its turn counted too, as the rows tick it. */
+const stepsHad = (on: OnPath) => on.had.filter(Boolean).length;
+
 /** The path in one line: steps, time and gain, or where the climber is on it. */
 function pathSummary(on: OnPath | null, plan: TreeResult, goal: Goal): string {
   const steps = on?.steps ?? [];
   if (!steps.length) return 'No steps';
-  if (on && on.done > 0 && !on.off) {
+  if (on && stepsHad(on) > 0 && !on.off) {
     const next = steps[on.done];
-    return next ? `${on.done} of ${steps.length} done · next: ${nodeText(next)}` : `All ${steps.length} done: meditate again`;
+    return next ? `${stepsHad(on)} of ${steps.length} done · next: ${nodeText(next)}` : `All ${steps.length} done: meditate again`;
   }
   const last = steps[steps.length - 1];
   return `${steps.length} steps · about ${waitText(last.when)} · ${pctText(last.total, plan.start)} ${MORE[goal]}`;
@@ -1380,7 +1386,7 @@ function PathStatus({ on }: { on: OnPath }) {
     const since = sinceKept(k).bought;
     return <span class="med-since">Since: {since.join(' · ')}</span>;
   }
-  return <span class="med-since good">On the path · {on.done} of {on.steps.length} done</span>;
+  return <span class="med-since good">On the path · {stepsHad(on)} of {on.steps.length} done</span>;
 }
 
 /**
@@ -1392,7 +1398,7 @@ function PathStatus({ on }: { on: OnPath }) {
 function PathSteps({ on, kept, plans, stale, bar }: { on: OnPath; kept: Kept; plans: StepPlan[]; stale: boolean; bar: number }) {
   const c = hero(game);
   const u = ui.meditation!;
-  const { tree, steps, done, off } = on;
+  const { tree, steps, done, off, had, left } = on;
   const s0 = tree.start;
   const max = Math.max(1e-9, ...steps.map((n) => n.total));
   // Once steps are done, the rest are timed from the last one done.
@@ -1425,7 +1431,8 @@ function PathSteps({ on, kept, plans, stale, bar }: { on: OnPath; kept: Kept; pl
         <span />
       </div>
       {steps.map((n, i) => {
-        const isDone = i < done;
+        // A step bought before its turn is had too; one bought in part is priced and bought for what is left of it.
+        const isDone = had[i];
         const isNext = i === done && !off;
         const plan = isDone ? null : plans[i - done];
         const was = n.total - n.adds;
@@ -1433,7 +1440,7 @@ function PathSteps({ on, kept, plans, stale, bar }: { on: OnPath; kept: Kept; pl
         const pay = isNext && !!n.up && !!plan?.ready;
         const armed = pay && u.armed === armKey;
         const cls = ['med-prow', i === 0 ? 'top' : '', i === steps.length - 1 && !end ? 'last' : '', isDone ? 'done' : '', isNext ? 'next' : '', off && !isDone ? 'stale' : '', n.up ? '' : 'pts', armed ? 'armed' : ''].join(' ');
-        const act = n.up ? () => showUpgrade(n.up!) : placeMeditationPoints;
+        const act = n.up ? () => showUpgrade(left[i] ?? n.up!) : placeMeditationPoints;
         return (
           <Fragment key={i}>
             <div class={cls} {...rowProps(isDone ? undefined : act)}>
@@ -1444,6 +1451,7 @@ function PathSteps({ on, kept, plans, stale, bar }: { on: OnPath; kept: Kept; pl
               <span class="what">
                 {n.up ? nodeParts(n).main : nodeText(n)}
                 {n.up && nodeParts(n).sub && <small>{nodeParts(n).sub}</small>}
+                {left[i] && left[i] !== n.up && <small>part bought already</small>}
                 {!n.up && n.points && <small>{pointsMoved(n.points, kept.then.points)}</small>}
               </span>
               {isDone ? (
@@ -1468,7 +1476,7 @@ function PathSteps({ on, kept, plans, stale, bar }: { on: OnPath; kept: Kept; pl
               {isDone ? (
                 <span class="med-act" />
               ) : pay && n.up ? (
-                <BuyButton up={n.up} armKey={armKey} />
+                <BuyButton up={left[i] ?? n.up} armKey={armKey} />
               ) : isNext && !n.up ? (
                 <button
                   type="button"

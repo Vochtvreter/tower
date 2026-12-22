@@ -225,7 +225,12 @@ M11 (the chart beside the path: the rows say the same).
   it, and one button buys every step that is ready, in the path's order
   (`stepPlans`, `buyReadySteps` in `src/meditating.ts`). Each step shows its
   price with the steps before it bought (a training is dearer after
-  another). Bought in order, the path's figures stay exact.
+  another). Bought in order, the path's figures stay exact. A step bought
+  before its turn is ticked and never bought again, and one bought in part
+  by hand (a tier raised without its ranks, some ranks of a bundle) is
+  marked, priced and bought for what is left of it (`leftOf` in
+  `src/game/upgrades.ts`), so the buttons end at the path's end and never
+  past it.
 - **B3 (Must)** Under the path, on the same screen, is everything else: the
   list's rows that the path does not hold, each weighed alone, with its
   price and Buy, sorted and narrowed as the list was. With no path (the boss

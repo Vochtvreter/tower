@@ -590,7 +590,6 @@ function FocusFoeBar() {
   return e ? <Bar box={box} value={e.hp} max={e.maxHp} color="#6fdc5c" class="thin" /> : null;
 }
 
-/** Shown while the climber waits at the gate: last climb's results and the start button. */
 /** The map's gate card after time away played climbs, as the room's gate says it (`awayNews`). */
 function AwayBody({ news }: { news: NonNullable<ReturnType<typeof awayNews>> }) {
   return (
@@ -608,6 +607,7 @@ function AwayBody({ news }: { news: NonNullable<ReturnType<typeof awayNews>> }) 
   );
 }
 
+/** Shown while the climber waits at the gate: last climb's results and the start button. */
 function GateCard() {
   const run = game.run!;
   const tower = TOWERS[run.towerId];

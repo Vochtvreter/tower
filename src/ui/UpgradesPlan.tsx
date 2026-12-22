@@ -43,11 +43,11 @@ function rateOf(w: string, tower: string): number | undefined {
 
 function dur(hours: number | undefined): string {
   if (hours === undefined) return '…';
-  if (!Number.isFinite(hours)) return 'none come';
   const m = Math.max(1, Math.round(hours * 60));
   return m < 60 ? `${m}m` : m < 60 * 48 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${Math.round(m / 1440)} days`;
 }
 
+/** The hours a step still takes: endless when the climber, as strong as it is, brings none of it back. */
 const hoursLeft = (s: PlanStep) => {
   const r = rateOf(s.what, s.tower);
   return r === undefined ? undefined : r > 0 ? Math.max(0, s.n - s.got) / r : Infinity;
@@ -97,6 +97,7 @@ function LiveCount({ c, s }: { c: Character; s: PlanStep }) {
 function StepCard({ c, s, i, count, on }: { c: Character; s: PlanStep; i: number; count: number; on: boolean }) {
   const now = i === 0 && on;
   const by = nudge(s.n);
+  const left = hoursLeft(s);
   return (
     <div class={`upg-card pl-step rar-${rar(s.what)} ${now ? 'now' : ''}`}>
       <div class="row upg-gap6 pl-top">
@@ -117,7 +118,7 @@ function StepCard({ c, s, i, count, on }: { c: Character; s: PlanStep; i: number
             <span class="pl-name">{nameOf(s.what)}</span>
           </b>
           <span class="dim fs14">
-            in {towerName(s.tower)} · {now ? `${dur(hoursLeft(s))} left` : `about ${dur(hoursLeft(s))}`}
+            in {towerName(s.tower)} · {left === Infinity ? 'none come at this strength' : now ? `${dur(left)} left` : `about ${dur(left)}`}
           </span>
         </div>
         <span class="pl-tools">
@@ -245,7 +246,7 @@ export function PlanPage() {
     ? 'No steps yet: add what to farm, and the climber works through it in order.'
     : !p.on
       ? `Set aside: ${p.steps.length} ${p.steps.length === 1 ? 'step waits' : 'steps wait'}.`
-      : `Step 1 of ${p.steps.length} · farming ${nameOf(first.what)} in ${towerName(first.tower)} · all done in about ${dur(total)}`;
+      : `Step 1 of ${p.steps.length} · farming ${nameOf(first.what)} in ${towerName(first.tower)} · ${total === Infinity ? 'not every step brings something at this strength' : `all done in about ${dur(total)}`}`;
   return (
     <div class={`pl ${picking ? 'picking' : ''}`}>
       <div class="pl-head">

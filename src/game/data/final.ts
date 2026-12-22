@@ -73,6 +73,7 @@ export let FINAL_FURY = 0.2;
  * the phases' `tough` on a save from every two hours of the bot's Hunt; rerun `scripts/final.cjs --ladder` and
  * the Hunt's pins after changing one.
  */
+
 /**
  * How fast Venom's and the Echo's pressure grows without the keystone: each blow's is this share of the first
  * blow's more than the one before (the other three have no pressure at all with their keystone, so their own

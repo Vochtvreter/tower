@@ -6,11 +6,11 @@
  */
 
 import { useLayoutEffect } from 'preact/hooks';
-import { AWAY_GRACE_MINUTES, AWAY_SHARE, BEHIND_PAY, ELITE_COMMONS, ELITE_GOLD, ELITE_POWER, ELITE_XP, ENEMIES, ENEMY_FURY, FURY_GRACE, FURY_MAX, MAT_NAME, MAX_CRIT, PACK_FROM, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_MATS, TOWER_RULES, weightOf, VENOM_TIME, eliteHp, floorDepth, hitSize, ruleText, blockShare } from '../game/data';
+import { AWAY_GRACE_MINUTES, AWAY_SHARE, BEHIND_PAY, ELITE_COMMONS, ELITE_GOLD, ELITE_POWER, ELITE_XP, ENEMY_FURY, FURY_GRACE, FURY_MAX, MAT_NAME, MAX_CRIT, PACK_FROM, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_MATS, TOWER_RULES, weightOf, VENOM_TIME, eliteHp, floorDepth, hitSize, rarityOf, ruleText, blockShare } from '../game/data';
 import { awayWindow, boonOf, droppersOf, hero, heroStats, huntShown, moonRisen, shownAmount, shownPart } from '../game/sim';
 import type { Character, HeroStats } from '../game/types';
-import { codexTowers, dropLines, dwellers, everyText, figuresAt, met, metCount, moonMoveOf, seen, traitsOf } from '../codex';
-import type { Dweller } from '../codex';
+import { codexTowers, dropLines, dwellers, everyText, figuresAt, kindIn, met, metCount, moonMoveOf, nameIn, seen, traitsOf } from '../codex';
+import type { DropKind, Dweller } from '../codex';
 import { CODEX_NAME, CODEX_TABS, closeCodex, codexMonster, codexTower, dockTo, game, tipProps, ui, viewCodex } from '../store';
 import type { CodexView } from '../store';
 import { fmt } from './common';
@@ -52,7 +52,6 @@ function Entry({ v, c }: { v: CodexView; c: Character }) {
   const tower = TOWERS[v.tower];
   const all = dwellers(v.tower);
   const d = all.find((x) => x.type === v.monster) ?? all[0];
-  const def = ENEMIES[d.type];
   const upright = ui.layout.portrait && !ui.layout.side;
   const size = upright ? 80 : ui.layout.side ? 96 : 128;
   if (!met(c, v.tower, d))
@@ -72,7 +71,7 @@ function Entry({ v, c }: { v: CodexView; c: Character }) {
           <div class="cx-lbl">Drops</div>
           <div class="cx-drops">
             {dropLines(c, v.tower, d.from, d.type).map((dr) => (
-              <div key={dr.mat} class={`cx-drop ${dr.kind}`}>
+              <div key={dr.mat} class={`cx-drop rar-${rarityOf(dr.mat)}`}>
                 <Mat mat={dr.mat} />
                 <div>
                   <b>{MAT_NAME[dr.mat]}</b>
@@ -103,7 +102,7 @@ function Entry({ v, c }: { v: CodexView; c: Character }) {
           <Figure type={d.type} size={size} known />
         </div>
         <div>
-          <h3>{def.name}</h3>
+          <h3>{nameIn(v.tower, d.type)}</h3>
           <p>{traits.slice(0, 2).map((t) => t.text).join(' ')}</p>
           <div class="cx-chips">
             {traits.map((t) => (
@@ -180,7 +179,7 @@ function Entry({ v, c }: { v: CodexView; c: Character }) {
         <div class="cx-lbl">Drops on floor {floor}</div>
         <div class="cx-drops">
           {drops.map((dr) => (
-            <div key={dr.mat} class={`cx-drop ${dr.kind}`}>
+            <div key={dr.mat} class={`cx-drop rar-${rarityOf(dr.mat)}`}>
               <Mat mat={dr.mat} />
               <div>
                 <b>{MAT_NAME[dr.mat]}</b>
@@ -235,7 +234,7 @@ function Bestiary({ v }: { v: CodexView }) {
             return (
               <button type="button" key={d.type} class={`cx-mon ${d.type === v.monster ? 'on' : ''} ${d.boss ? 'boss' : ''} ${known ? '' : 'un'}`} aria-pressed={d.type === v.monster} data-track="codex-monster" onClick={() => codexMonster(d.type)}>
                 <Figure type={d.type} size={size} known={known} boss={d.boss} />
-                <b>{known ? ENEMIES[d.type].name : '? ? ?'}</b>
+                <b>{known ? nameIn(v.tower, d.type) : '? ? ?'}</b>
                 <em>{d.boss ? `Boss · floor ${d.from}` : `From floor ${d.from}`}</em>
               </button>
             );
@@ -433,7 +432,7 @@ function TowersPage() {
                 <span class="cx-lbl">{p?.cleared ? 'Cleared' : `Best floor ${p?.best ?? 0} of ${t.floors.length}`}</span>
                 <span class="cx-who">
                   {dwellers(id).map((d) => (
-                    <button type="button" key={d.type} class="cx-mini" aria-label={met(c, id, d) ? ENEMIES[d.type].name : 'Not met yet'} data-track="codex-tower-monster" onClick={() => codexMonster(d.type, id)}>
+                    <button type="button" key={d.type} class="cx-mini" aria-label={met(c, id, d) ? nameIn(id, d.type) : 'Not met yet'} data-track="codex-tower-monster" onClick={() => codexMonster(d.type, id)}>
                       <Figure type={d.type} size={32} known={met(c, id, d)} boss={d.boss} />
                     </button>
                   ))}
@@ -447,9 +446,9 @@ function TowersPage() {
   );
 }
 
-const KIND_WORD: Record<string, string> = { rare: 'Rare', boss: 'Boss drop' };
+const KIND_WORD: Record<DropKind, string> = { common: 'Common', rare: 'Rare', boss: 'Boss drop', chest: 'Chest find' };
 /** What each kind of material pays for on the Gear page. */
-const PAYS = { common: "pays this tower's gear ranks", rare: "pays a gear line's last rank here", boss: 'raises a gear piece a tier' } as const;
+const PAYS: Record<DropKind, string> = { common: "pays this tower's gear ranks", rare: "pays a gear line's last rank here", boss: 'raises a gear piece a tier', chest: "raises a gear piece a tier with the boss's drop" };
 
 function MaterialsPage() {
   const c = hero(game);
@@ -467,17 +466,18 @@ function MaterialsPage() {
             </h3>
             <div class="cx-matrows">
               {mats.map((m) => {
-                const kind = (Object.entries(TOWER_MATS[id]).find(([k, x]) => x === m && (k === 'rare' || k === 'boss')) ?? ['common'])[0];
+                const kind = kindIn(id, m);
                 const known = open || (c.mats[m] ?? 0) > 0;
                 const from = droppersOf(m);
+                const source = kind === 'chest' ? 'only in its treasure chests' : from.map((x) => (dwellers(id).some((d) => d.type === x && !met(c, id, d)) ? '? ? ?' : nameIn(id, x))).join(', ');
                 return (
-                  <button type="button" key={m} class={`cx-drop ${kind} ${known ? '' : 'un'}`} disabled={!known || !from.length} data-track="codex-material" onClick={() => from[0] && codexMonster(from[0], id)}>
+                  <button type="button" key={m} class={`cx-drop rar-${rarityOf(m)} ${known ? '' : 'un'}`} disabled={!known || !from.length} data-track="codex-material" onClick={() => from[0] && codexMonster(from[0], id)}>
                     <span class={known ? '' : 'cx-shade'}>
                       <Mat mat={m} />
                     </span>
                     <div>
                       <b>{known ? MAT_NAME[m] : '? ? ?'}</b>
-                      <em>{known ? `${KIND_WORD[kind] ?? 'Common'} · ${PAYS[kind as 'common'] ?? ''} · ${from.map((x) => (dwellers(id).some((d) => d.type === x && !met(c, id, d)) ? '? ? ?' : ENEMIES[x].name)).join(', ')}` : 'Not found yet'}</em>
+                      <em>{known ? `${KIND_WORD[kind]} · ${PAYS[kind]} · ${source}` : 'Not found yet'}</em>
                     </div>
                     <u>{fmt(c.mats[m] ?? 0)} held</u>
                   </button>

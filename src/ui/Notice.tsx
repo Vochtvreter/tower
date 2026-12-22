@@ -8,11 +8,11 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { crash, startOverFromBroken, storedSaveText, ui } from '../store';
 import { takeTab } from '../tabLock';
+import { focusOnce } from './common';
 
-function focusOnce(el: HTMLElement | null) {
-  if (!el || el.dataset.focused) return;
-  el.dataset.focused = '1';
-  el.focus();
+/** A `ref` that selects a box's text as it appears (named, so a redraw does not run it again). */
+function selectAll(el: HTMLTextAreaElement | null) {
+  el?.select();
 }
 
 /**
@@ -33,14 +33,18 @@ export function CopyButton({ label, text, primary }: { label: string; text: () =
         {state === 'copied' ? 'Copied' : label}
       </button>
       {typeof state === 'object' && (
-        <textarea class="save-text" readOnly value={state.manual} aria-label="Save to copy" ref={(el) => el?.select()} />
+        <textarea class="save-text" readOnly value={state.manual} aria-label="Save to copy" ref={selectAll} />
       )}
     </>
   );
 }
 
-/** Catches an error while drawing the page and stops the game with a notice, instead of leaving it half drawn. */
-export class ErrorBoundary extends Component<{ children: ComponentChildren }, { failed: boolean }> {
+/**
+ * Catches an error while drawing the page and stops the game with a notice, instead of leaving it half drawn. Anything
+ * drawn outside one takes the notice down with it. `bare` leaves nothing in the part's place, for what stands beside
+ * the stage, where the notice shows.
+ */
+export class ErrorBoundary extends Component<{ children: ComponentChildren; bare?: boolean }, { failed: boolean }> {
   state = { failed: false };
 
   componentDidCatch(error: unknown) {
@@ -52,6 +56,7 @@ export class ErrorBoundary extends Component<{ children: ComponentChildren }, { 
     // Never a blank page: the crash notice shows over this, and if it cannot, this still says what to do
     // (a player once saw only the stage's navy after Show: room-bugs T6).
     if (!this.state.failed) return this.props.children;
+    if (this.props.bare) return null;
     return (
       <div class="crash-fallback" role="alert">
         <h1>Something broke</h1>

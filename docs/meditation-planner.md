@@ -136,8 +136,8 @@ planner has to weigh:
 | Stat points | free, move freely | `applyBuild` (what meditation does today) |
 
 XP is a choice between levels and training; gold between training and gear;
-materials come only from their tower (and stand in for earlier towers'
-commons at `UP_PAY`). That is why "what next" is a real question.
+materials come only from their tower, and pay for its band alone. That is
+why "what next" is a real question.
 
 ## What it costs to think (measured 2026-12-07)
 

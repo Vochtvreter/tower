@@ -402,9 +402,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   change that makes one stat good at everything flattens the build choice
   again. Judge stat changes by forecasting every split of the points in
   quarters at a few checkpoints, not only by the pacing test.
-  `heroStats` keeps its last answer for each climber until something it
-  reads changes (level, points, gear ranks, tiers, the skill-ranks object,
-  the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
+  `heroStats` keeps its last answer for each climber under each tower's rule
+  until something it reads changes (level, points, gear ranks, tiers, the
+  skill-ranks object, or any dial: every dial's setter bumps `tuningChanges`).
   Its answer is shared, so never change it; and anything new it reads must
   be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
 - The fights' health scale (the owner's call, 2026-12-15: the fights are
@@ -687,7 +687,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   every step of the path that is ready, in its order. A press buys exactly
   what the row names, trainings included, all or nothing, through `purchase`
   in `upgrades.ts` (the player's own actions; a test holds it equal to
-  `buyImagined`); an alteration takes two presses, as on the Skills page
+  `buyImagined`), and a step of the path bought before its turn or in part by
+  hand is bought only for what is left of it (`leftOf`; ask `left` on
+  `onPath()`, never the step's own upgrade); an alteration takes two presses, as on the Skills page
   (`ui.meditation.armed`); "Use" places the points in place. Nothing is ever
   bought without a press, and meditating stays free. A bought row stays
   where it stood; the other rows' prices and waits are worked out again
@@ -1479,7 +1481,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   explains itself on hover. They also open on a tap, so touch screens get the
   same information; do not wire `onMouseEnter` by hand. A touch opens a tip
   as the finger lifts where it landed, never under a finger that drags to
-  scroll (the owner's report), and a scroll closes a tip a touch opened. `Tooltip` is mounted
+  scroll (the owner's report), and a scroll closes a tip a touch opened. A tap
+  on a button does its job and opens nothing; on one greyed out (`disabled` or
+  `aria-disabled`) it opens the tip, so say there why it cannot be pressed. `Tooltip` is mounted
   in `App`, over every screen. A tip opens on hover only once the pointer has
   moved in its element (browsers send "enter" when the page changes under a
   still pointer), on focus only for the keyboard, and `checkTip` closes it in
@@ -1522,6 +1526,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   while `live()` in `store/state.ts` holds (this tab plays, no notice is up), so new
   writes go through `saveNow()`. The loops ask for their next frame before
   doing the work, so an error stops the game with a notice, not a freeze.
+  A new field on the save or the climber needs its repair beside the others
+  (`repairCharacter`, `repairProgress`, or its system's own `repair…`):
+  `save.test.ts` damages every field of a late save in turn and expects it
+  to play on. Keep what is stored beside the save small and seldom written:
+  Chrome writes a page's storage to disk at a limited rate, everything in
+  turn, and the usage log once kept the save waiting for minutes, which a
+  crash then lost (`LOG_CHARS`, `KEEP_MS` in `usage.ts`; the log makes way
+  when a save finds no room, `writeSave`).
 - Usage tracking (`docs/usage-tracking.md`): `src/usage.ts` records where
   the player goes in the UI, what they click and the tips they read;
   `src/store/usage.ts` works out the place from `ui` (`placeOf`) once a frame.
@@ -1539,7 +1551,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   say little (an icon) a `data-track`, and anything that explains itself a
   `tipProps` (its `data-tip` keeps a click on it from counting as a click on
   nothing). Never record anything of the save beyond those figures (no
-  materials, no climb history, no seed), typed text, names, or anything that
+  materials held, no climb history, no seed), typed text, names, or anything that
   identifies a player; the only ids are
   random (`visitorId`, the page load's `session`). It sends to the game's
   PostHog project (`POSTHOG` in `src/usage.ts`, EU Cloud, the one place its
@@ -1551,6 +1563,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   preferences, stored apart from the save so a progress reset keeps them. A
   new one needs a default, a line in `readSettings` and a `Choice` or `Slider`
   in `src/ui/Settings.tsx`.
+- What the page remembers of a climber outside the save (its welcome card, a
+  page's place, meditation's last answer) goes when another is played or
+  progress starts over: `forgetClimber` in `store/actions.ts`, where a module
+  above it registers its own with `whenClimberChanges`. A new thing kept in
+  `ui` or a module about a climber belongs in one of the two.
 - Performance: a moving climb redraws in two lanes (`store/redraw.ts`). The
   whole page redraws only when the climb's shape changes (`climbShape`: a new
   room, enemy, phase, kill, log line or save), on `notify()`, when the camera

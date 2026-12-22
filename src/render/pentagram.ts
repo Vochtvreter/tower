@@ -960,7 +960,6 @@ export interface BoardPainter {
   drop(): void;
 }
 
-/** How awake the board is, in a word: the canvas's caption. */
 /** A burning line: its red halo, its edge with a wave of light running along it, the black of the rift and the dark specks in it. */
 function rift(g: Ctx, ci: number, t: number, heat: number, fresh: number, reach: number, edgeCol: string): void {
   const path = PATHS[ci];
@@ -990,7 +989,7 @@ function rift(g: Ctx, ci: number, t: number, heat: number, fresh: number, reach:
 const WAVE_S = (Math.PI * 2) / 3;
 const WAVE_STEPS = 16;
 
-
+/** How awake the board is, in a word: the canvas's caption. */
 export function boardMood(lit: number): string {
   return lit >= LINES.length ? 'Awake' : lit >= 15 ? 'Burning' : lit >= 10 ? 'Stirring' : 'Dormant';
 }

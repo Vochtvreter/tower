@@ -89,7 +89,7 @@ export function moveStep(g: Game, id: number, by: -1 | 1): boolean {
   const j = i + by;
   if (!p || i < 0 || j < 0 || j >= p.steps.length) return false;
   [p.steps[i], p.steps[j]] = [p.steps[j], p.steps[i]];
-  if (i === 0 || j === 0) p.steps[0].got = 0;
+  if (i === 0 || j === 0) p.steps[0].got = p.steps[1].got = 0;
   return true;
 }
 

@@ -405,9 +405,8 @@ export function bandCost(classId: ClassId, mat: string): number {
  * What the climber's gear still takes of each material in the material's
  * own band: the ranks not yet bought there, their capstones' rares, and the
  * tiers not yet raised. The ranks past the last band are left out (they
- * have no end worth waiting for), and so is what another tower's material
- * could stand in for. What is held beyond this is spare (`spareOf` in
- * rift.ts).
+ * have no end worth waiting for). What is held beyond this is spare
+ * (`spareOf` in rift.ts).
  */
 export function gearNeeds(c: Character): Record<string, number> {
   const out: Record<string, number> = {};
@@ -728,14 +727,6 @@ export function droppersOf(mat: string): string[] {
 }
 
 /**
- * What a kill drops, added to the climber's materials and the climb's tally.
- * A boss always drops its own material; an elite drops `ELITE_COMMONS`
- * commons; anything else its common on 1 kill in `DROP_COMMON`. A monster
- * with a rare drops it on 1 kill in `rareEvery` (an elite `ELITE_RARE` times
- * as often), and always by the `rareEvery`th kill without one. Chances grow
- * with the floor and with luck (`boonOf`). Returns what dropped.
- */
-/**
  * How much more often things drop on the climb's floor than `DROP_COMMON` and the rares' rates say: from
  * `DROP_BOTTOM` on a tower's first floor to `DROP_TOP` at its top, and more with luck (not the boss's drop, nor a
  * rare's pity). A chest's commons are counted with it too (`chest.ts`).
@@ -745,6 +736,14 @@ export function dropWeight(c: Character, run: Pick<Run, 'towerId' | 'floor'>): n
   return (DROP_BOTTOM + ((DROP_TOP - DROP_BOTTOM) * run.floor) / Math.max(1, floors - 1)) * (1 + boonOf(c, 'luck'));
 }
 
+/**
+ * What a kill drops, added to the climber's materials and the climb's tally.
+ * A boss always drops its own material; an elite drops `ELITE_COMMONS`
+ * commons; anything else its common on 1 kill in `DROP_COMMON`. A monster
+ * with a rare drops it on 1 kill in `rareEvery` (an elite `ELITE_RARE` times
+ * as often), and always by the `rareEvery`th kill without one. Chances grow
+ * with the floor and with luck (`boonOf`). Returns what dropped.
+ */
 export function dropMaterials(g: Game, run: Run, type: string, elite: boolean, boss: boolean, part = 1): Record<string, number> {
   const c = hero(g);
   const out: Record<string, number> = {};

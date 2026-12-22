@@ -6,7 +6,7 @@
 
 import { shownPart } from '../game/sim';
 import { lens } from './lens';
-import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, monsterName, statText } from '../game/data';
+import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, RARITIES, RARITY_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, monsterName, rarityOf, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
 import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
 import type { Character, EffectId, Game, Piece } from '../game/types';
@@ -391,12 +391,6 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
   const matsLater = lines.filter(opensLater).map((l) => nextRank(c, l.id)?.mat);
   const mats = [...new Set([...matsNow, ...matsLater].filter((m): m is string => !!m))];
   const afterRaise = new Set(matsLater.filter((m) => m && !matsNow.includes(m)));
-  // What can be paid of each, as the lines' costs count it (other towers' materials stand in): the chip and the row agree (ux T3).
-  const payable = (m: string) => {
-    // A material can serve two lines in two roles (a common for one, a rare for another): the most any of them can pay (R2 ux T10).
-    const pays = lines.map((l) => ({ l, nr: nextRank(c, l.id) })).filter(({ nr }) => nr?.mat === m || nr?.rare === m);
-    return pays.length ? Math.max(...pays.map(({ l, nr }) => (nr!.mat === m ? canPay(c, nr!.band, l.role) : canPay(c, nr!.band, 'rare')))) : (c.mats[m] ?? 0);
-  };
   const next = prog.tier + 1;
   const cost = prog.last ? null : costOf(next);
   const raiseWhy = tierProblem(game, piece);
@@ -460,7 +454,6 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
             {mats.map((m) => {
               const info = matInfo(m);
               const held = c.mats[m] ?? 0;
-              const can = payable(m);
               const later = afterRaise.has(m);
               return (
                 // Where it drops is the next question after a cost that is short: the tower is named, and a click finds it in the
@@ -475,9 +468,9 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                 >
                   <MatIcon mat={m} size={30} />
                   <span class="upg-col upg-min0">
-                    {/* What can be paid leads, as the rows count it. Three lines on every chip, so the card keeps its height after a
-                        buy (playtest Blood Moon round 2: the rows under it moved 18px when "after the raise" came or went). */}
-                    <span class="fs19 clip">{compact(can)}</span>
+                    {/* What is held leads. Three lines on every chip, so the card keeps its height after a buy (playtest
+                        Blood Moon round 2: the rows under it moved 18px when "after the raise" came or went). */}
+                    <span class="fs19 clip">{compact(held)}</span>
                     {/* On its own line: beside the figure it was cut to "after the r…" (round 4, Nora). */}
                     <span class="dim fs15 clip">{MAT_NAME[m]}</span>
                     {/* Where the rest comes from, in words: "⇄" alone was read as nothing (playtest Blood Moon round 2). */}
@@ -500,7 +493,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
             </span>
           </span>
           {cost && (
-            <span class="upg-cost" {...tipProps(MAT_NAME[cost.mat], `Dropped by the boss of ${TOWERS[TOWER_ORDER[next - 1]].name}, one each time it falls. A later tower's boss drop will do.`)}>
+            <span class="upg-cost" {...tipProps(MAT_NAME[cost.mat], `Dropped by the boss of ${TOWERS[TOWER_ORDER[next - 1]].name}, one each time it falls.`)}>
               <MatIcon mat={cost.mat} size={24} />
               <span class={canRaise < cost.n ? 'short' : ''}>
                 {fmt(canRaise)}/{fmt(cost.n)}
@@ -508,7 +501,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
             </span>
           )}
           {chest && chest.n > 0 && (
-            <span class="upg-cost" {...tipProps(MAT_NAME[chest.mat], `Found only in the treasure chests of ${TOWERS[TOWER_ORDER[next - 1]].name}, about one chest in two. A later tower's will do.`)}>
+            <span class="upg-cost" {...tipProps(MAT_NAME[chest.mat], `Found only in the treasure chests of ${TOWERS[TOWER_ORDER[next - 1]].name}, about one chest in two.`)}>
               <MatIcon mat={chest.mat} size={24} />
               <span class={canChest < chest.n ? 'short' : ''}>
                 {fmt(canChest)}/{fmt(chest.n)}
@@ -585,7 +578,7 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
                 {/* In the pips' row, not a row of its own (in the value's row it squeezed "+30% → +31.3%" into four lines, round 4, Ada): coming and going, a row of its own moved every card under it (QA systems 2.11). */}
                 {rare && next && (
                   <span class="ml-auto upg-gochip">
-                    <GoChip towerId={rare} mat={next.rare} from={line.id} why={`Rank ${next.rank} also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}, which drops in ${TOWERS[rare].name} (a later tower's will do).`} />
+                    <GoChip towerId={rare} mat={next.rare} from={line.id} why={`Rank ${next.rank} also takes ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}, which drops in ${TOWERS[rare].name}.`} />
                   </span>
                 )}
               </div>
@@ -600,19 +593,16 @@ function OnePiece({ c, u, piece }: { c: Character; u: UpgradesView; piece: Piece
 
 /* ---------------------------------------------------------------- the material bag */
 
-const RARITY: Record<'common' | 'rare' | 'boss' | 'chest', [name: string, color: string]> = { common: ['Common', '#b9b3d9'], rare: ['Rare', '#c9a7ff'], boss: ['Boss', '#ffb84a'], chest: ['Chest', '#f2b53a'] };
-const rarityOf = (kind: MatKind): 'common' | 'rare' | 'boss' | 'chest' => (kind === 'rare' || kind === 'boss' || kind === 'chest' ? kind : 'common');
-
 function Bag({ c, u }: { c: Character; u: UpgradesView }) {
   const b = u.bag;
   const roles = new Set(GEAR_LINES[c.classId].map((l) => l.role));
   const all = MAT_IDS.map((id) => {
     const info = matInfo(id)!;
     const towerId = info.towerId;
-    const rarity = rarityOf(info.kind);
+    const rarity = rarityOf(id);
     const held = c.mats[id] ?? 0;
     const reached = (hero(game).towers[towerId]?.best ?? 0) > 0 || hero(game).towers[towerId]?.cleared === true;
-    // Rares pay for each band's last ranks and boss drops for tiers; a common pays for the lines of its role.
+    // Rares pay for each band's last ranks, boss drops and chest finds for tiers; a common pays for the lines of its role.
     const used = rarity !== 'common' || (Object.keys(TOWER_MATS[towerId]) as MatKind[]).some((k) => TOWER_MATS[towerId][k] === id && roles.has(k as never));
     return { id, name: MAT_NAME[id], towerId, tower: TOWERS[towerId].name, rarity, held, found: held > 0 || reached, used, by: info.kind === 'chest' ? 'Treasure chests' : droppedBy(id).join(', ') };
   });
@@ -642,16 +632,8 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
           ))}
         </div>
         <span class="upg-lbl soft upg-mt4">Rarity</span>
-        <div class="row">
-          {(
-            [
-              ['all', 'All'],
-              ['common', 'Common'],
-              ['rare', 'Rare'],
-              ['boss', 'Boss'],
-              ['chest', 'Chest'],
-            ] as [BagKind, string][]
-          ).map(([id, label]) => (
+        <div class="row wrap">
+          {[['all', 'All'] as [BagKind, string], ...RARITIES.filter((r) => all.some((m) => m.rarity === r)).map((r): [BagKind, string] => [r, RARITY_NAME[r]])].map(([id, label]) => (
             <button type="button" key={id} class={`upg-seg ${b.kind === id ? 'on' : ''}`} aria-pressed={b.kind === id} onClick={() => set({ kind: id })}>
               {label}
             </button>
@@ -711,9 +693,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
                 {m.by}
               </span>
               <span role="cell">
-                <span class="upg-rarity" style={{ color: RARITY[m.rarity][1], borderColor: RARITY[m.rarity][1] }}>
-                  {RARITY[m.rarity][0]}
-                </span>
+                <span class={`upg-rarity rar-${m.rarity}`}>{RARITY_NAME[m.rarity]}</span>
               </span>
               <span role="cell" class="dim">
                 {m.tower}
@@ -727,7 +707,7 @@ function Bag({ c, u }: { c: Character; u: UpgradesView }) {
         {list.length === 0 && <span class="dim fs17 upg-empty">No material matches these filters.</span>}
         {hidden > 0 && (
           <span class="dim fs15 upg-pager">
-            {hidden} more in towers you have not climbed yet. Pick a tower on the left to see them.
+            {hidden} more in towers you have not climbed yet. Pick a tower to see them.
           </span>
         )}
       </section>

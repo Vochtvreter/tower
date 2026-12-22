@@ -3,7 +3,7 @@ import type { Tally } from './forecast';
 import { everySplit, gainOver, meditateNow, meditationProblem, meditationTowers, pathDone, playNow, quarterSplits, searchIds, searchPoints, searchTree, searchUpgrades, stepsOf } from './optimize';
 import type { SearchStep, TreeResult, Want } from './optimize';
 import type { Upgrade } from './sim';
-import { boonAt, buyRank, costOf, holdings, levelUp, upgradeKey, waitFor } from './sim';
+import { boonAt, buyRank, costOf, holdings, imagine, levelUp, pieceCap, purchase, tierUp, upgradeKey, waitFor } from './sim';
 import type { Points } from './optimize';
 import { chooseClass, enterTower, hero, newGame } from './sim';
 import type { Character, Game, Save } from './types';
@@ -441,14 +441,62 @@ describe('the path and the tree', () => {
     const list = listOf(g, ups);
     const { result: path } = play(g, searchTree(g.save, hero(g).points, list, { width: 1 }));
     const steps = stepsOf(path, 0);
-    expect(pathDone(path, steps, save, hero(g))).toEqual({ done: 0, off: false });
+    expect(pathDone(path, steps, save, hero(g))).toMatchObject({ done: 0, off: false });
     // The second step first: nothing done in order yet, and not off the path.
     levelUp(g);
-    expect(pathDone(path, steps, save, hero(g))).toEqual({ done: 0, off: false });
+    expect(pathDone(path, steps, save, hero(g))).toMatchObject({ done: 0, off: false });
     buyRank(g, 'edge');
-    expect(pathDone(path, steps, save, hero(g))).toEqual({ done: 2, off: false });
+    expect(pathDone(path, steps, save, hero(g))).toMatchObject({ done: 2, off: false });
     // Something the path never buys.
     buyRank(g, GEAR_LINES.knight.find((l) => l.id !== 'edge')!.id);
-    expect(pathDone(path, steps, save, hero(g))).toEqual({ done: 2, off: true });
+    expect(pathDone(path, steps, save, hero(g))).toMatchObject({ done: 2, off: true });
   }, 30_000);
+
+  it('says what is left of each step when part of the path was bought by hand or out of order, and buying that ends at the path’s end', () => {
+    const lines = GEAR_LINES.knight.filter((l) => l.piece === 'weapon');
+    const [edge, other] = lines.map((l) => l.id);
+    // At the top of the weapon's first tier: the path raises it with two ranks a line, then a bundle on top of those.
+    const g = richAt(6);
+    const c = hero(g);
+    c.towers.crooked.cleared = true;
+    c.gold = 1e9;
+    for (const t of SET_ONE_ORDER) for (const m of Object.values(TOWER_MATS[t])) c.mats[m] = 1e6;
+    for (const l of lines) c.ranks[l.id] = pieceCap(c, 'weapon');
+    const top = c.ranks[edge];
+    const ups: Upgrade[] = [{ kind: 'tier', piece: 'weapon', ranks: 2 }, { kind: 'level' }, { kind: 'ranks', piece: 'weapon', lines: { [edge]: 2, [other]: 1 } }, { kind: 'level' }];
+    const path = { nodes: ups.map((up) => ({ up })) } as unknown as TreeResult;
+    const steps = ups.map((_, i) => i);
+    const save = JSON.parse(JSON.stringify(g.save)) as Save;
+    const at = () => pathDone(path, steps, save, hero(g));
+    const end = JSON.parse(JSON.stringify(g.save)) as Save;
+    for (const up of ups) imagine(end, up);
+
+    // Untouched, every step is still to buy as it is.
+    expect(at()).toEqual({ done: 0, off: false, had: [false, false, false, false], left: ups });
+    expect(at().left[2]).toBe(ups[2]);
+
+    // The tier raised by hand: only its ranks are left of the step, never the tier after it.
+    expect(tierUp(g, 'weapon')).toBe(true);
+    const two = Object.fromEntries(lines.map((l) => [l.id, 2]));
+    expect(at().left[0]).toEqual({ kind: 'ranks', piece: 'weapon', lines: two });
+    // One rank of a line by hand is not bought again.
+    buyRank(g, edge);
+    expect(at().left[0]).toEqual({ kind: 'ranks', piece: 'weapon', lines: { ...two, [edge]: 1 } });
+    // A level out of order is had already, and the next one is not.
+    levelUp(g);
+    expect(at()).toMatchObject({ done: 0, off: false, had: [false, true, false, false] });
+    expect(at().left[1]).toBeNull();
+    // Past the first step's ranks, a line counts towards the bundle after it.
+    buyRank(g, edge);
+    buyRank(g, edge);
+    expect(hero(g).ranks[edge]).toBe(top + 3);
+    expect(at().left[2]).toEqual({ kind: 'ranks', piece: 'weapon', lines: { [edge]: 1, [other]: 1 } });
+
+    // Buying what is left, in the path's order, brings the climber to the path's end and never past it.
+    for (const up of at().left) if (up) expect(purchase(g, up)).toBeNull();
+    expect(at()).toEqual({ done: 4, off: false, had: [true, true, true, true], left: [null, null, null, null] });
+    expect(hero(g).ranks).toEqual(end.chars.knight.ranks);
+    expect(hero(g).tiers).toEqual(end.chars.knight.tiers);
+    expect(hero(g).level).toBe(end.chars.knight.level);
+  });
 });

@@ -105,6 +105,9 @@ function settleTap() {
 let usingTouch = false;
 let lastTouchAt = 0;
 
+/** Whether an element is a button that does something when pressed: not one greyed out, by `disabled` or `aria-disabled`. */
+const acts = (el: Element) => el.tagName === 'BUTTON' && !(el as HTMLButtonElement).disabled && el.getAttribute('aria-disabled') !== 'true';
+
 /**
  * Handlers that show a tip for an element: on hover and focus, and on a tap
  * for touch screens, where there is no hover. A second tap, or a tap anywhere
@@ -128,9 +131,9 @@ export function tipHandlers(show: (el: Element) => void) {
   };
   const tap = (e: PointerEvent) => {
     const el = e.currentTarget as Element;
-    // A button's tap does its job, so it opens no tip; one that cannot (`aria-disabled`) has nothing else to do, so its
-    // tip is what a tap means (playtest Blood Moon round 2: Graft and Transmute explained nothing on a phone).
-    if (e.pointerType !== 'touch' || (el.tagName === 'BUTTON' && el.getAttribute('aria-disabled') !== 'true')) return;
+    // A button's tap does its job, so it opens no tip; one that cannot act has nothing else to do, so its tip, which says
+    // why, is what a tap means (playtest Blood Moon round 2: Graft and Transmute explained nothing on a phone).
+    if (e.pointerType !== 'touch' || acts(el)) return;
     // The tip waits for the finger to lift where it landed: a finger that drags is scrolling, not asking (`settleTap`).
     pressed = { el, show, id: e.pointerId, x: e.clientX, y: e.clientY, open: touchedTip === el && !!ui.tip };
   };
@@ -186,8 +189,9 @@ export function watchTouches() {
   document.addEventListener(
     'click',
     (e) => {
-      // A button that cannot act (`aria-disabled`) keeps the tip its tap opened.
-      if (ui.tip && (e.target as Element | null)?.closest?.('button[data-tip]:not([aria-disabled="true"])')) hideTip();
+      // A button that cannot act keeps the tip its tap opened.
+      const button = ui.tip && (e.target as Element | null)?.closest?.('button[data-tip]');
+      if (button && acts(button)) hideTip();
     },
     true,
   );

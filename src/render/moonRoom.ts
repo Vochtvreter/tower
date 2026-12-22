@@ -175,8 +175,7 @@ function runeLights(g: { x: number; y: number; w: number; h: number }, still: bo
 /** By the dress itself (`dressFor` keeps one object a room), so a frame pays a lookup and never reads the dress through. */
 const built = new WeakMap<MoonDress, Map<string, FxNode>>();
 
-/** Everything that moves in one blood room, built once for each way a room is dressed. */
-/** `ladder`: the room has a ladder up on its right, which the cages keep clear of. */
+/** Everything that moves in one blood room, built once for each way a room is dressed. `ladder`: it has a ladder up on its right, which the cages keep clear of. */
 export function moonRoomFx(m: MoonDress, still: boolean, ladder = false): FxNode {
   const key = `${still}|${ladder}`;
   const top = m.top ?? HALL_CEILING;

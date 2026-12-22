@@ -54,6 +54,3 @@ export function moonPose(type: string, landed = false): Clip | undefined {
   const pose = (MOON_POSE as Partial<Record<string, MoonPose>>)[type];
   return pose && POSES[landed ? 'snap' : pose];
 }
-
-/** Every pose's name, for tests. */
-export const MOON_POSES = Object.keys(POSES) as MoonPose[];

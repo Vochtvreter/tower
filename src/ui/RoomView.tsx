@@ -21,7 +21,7 @@ import { BossPlate, RoomPlate } from './room/RoomPlate';
 import { Crowd, DyingFoe, FoeSpot } from './room/Foe';
 import { HeroSpot } from './room/HeroSpot';
 import { RoomBell } from './room/Bell';
-import { ActionBar, Feed, Minimap, highlightsOf } from './room/RoomHud';
+import { ActionBar, Feed, Minimap, feedLines } from './room/RoomHud';
 import { enemiesDown, foesOf } from './climbView';
 import { GateBar, GateNews } from './room/Gate';
 
@@ -116,7 +116,7 @@ export function RoomView() {
             </>
           ) : (
             <>
-              <Keep deps={[run.gold, run.xp, run.kills, highlightsOf(run).map((l) => l.id).join(), changeCount()]}>
+              <Keep deps={[run.gold, run.xp, run.kills, feedLines(run).map((l) => `${l.line.id}${l.quiet}`).join(), changeCount()]}>
                 <Feed run={run} />
               </Keep>
               <ActionBar />

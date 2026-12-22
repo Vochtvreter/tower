@@ -45,20 +45,25 @@ function curved(stat: StatId, total: number, base: number): number {
  * change stats (the Weighing). A climb asks for them every tick, but they
  * change only when the climber does (a level, a point, a gear rank or
  * tier, another skill rank set) or a tuning number does, so the last
- * answer for each climber is kept and given again until then. The answer is
- * shared: read it, never change it.
+ * answer for each climber under each rule is kept and given again until
+ * then. The answer is shared: read it, never change it.
  */
 export function heroStats(c: Character, rule?: TowerRule): HeroStats {
-  const kept = KEPT.get(c);
-  if (kept && kept.ranks === c.skillRanks && sameInputs(kept.inputs, c, rule)) return kept.stats;
+  let all = KEPT.get(c);
+  if (!all) KEPT.set(c, (all = new Map()));
+  const kept = all.get(rule);
+  if (kept && kept.ranks === c.skillRanks && sameInputs(kept.inputs, c)) return kept.stats;
   const stats = workOutStats(c, rule);
-  KEPT.set(c, { inputs: inputsOf(c, rule), ranks: c.skillRanks, stats });
+  all.set(rule, { inputs: inputsOf(c), ranks: c.skillRanks, stats });
   return stats;
 }
 
-/** The last stats worked out for each climber, with what they were worked out from. */
-const KEPT = new WeakMap<Character, { inputs: number[]; ranks: Character['skillRanks']; stats: HeroStats }>();
-const RULES: (TowerRule | undefined)[] = [undefined, 'stacking', 'mending', 'weighing', 'echoes'];
+/**
+ * The last stats worked out for each climber, with what they were worked out from: one answer a rule, since the final
+ * boss's Weighing asks for the plain stats and the weighed ones in turn (with one kept in all, each asking worked
+ * both out again, and an attempt took five times as long to forecast).
+ */
+const KEPT = new WeakMap<Character, Map<TowerRule | undefined, { inputs: number[]; ranks: Character['skillRanks']; stats: HeroStats }>>();
 
 /** Where the Blood Moon's slowing starts for a climber: its class's measure, or its own at the win if that was more. */
 function moonFromOf(c: Character): number {
@@ -75,8 +80,8 @@ export function moonMeasureOf(c: Character): number {
 }
 
 /** Everything `workOutStats` reads that can change, as numbers in a fixed order (the class's lines, then the pieces). */
-function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
-  const out = [tuningChanges(), RULES.indexOf(rule), c.level];
+function inputsOf(c: Character): number[] {
+  const out = [tuningChanges(), c.level];
   for (const stat of STAT_IDS) out.push(c.points[stat]);
   for (const line of GEAR_LINES[c.classId]) out.push(c.ranks[line.id] ?? 0);
   for (const piece of PIECES) out.push(c.tiers[piece] ?? 0);
@@ -87,9 +92,9 @@ function inputsOf(c: Character, rule: TowerRule | undefined): number[] {
 }
 
 /** Whether a climber's inputs are still those kept, without building them anew. */
-function sameInputs(kept: number[], c: Character, rule: TowerRule | undefined): boolean {
-  if (kept[0] !== tuningChanges() || kept[1] !== RULES.indexOf(rule) || kept[2] !== c.level) return false;
-  let i = 3;
+function sameInputs(kept: number[], c: Character): boolean {
+  if (kept[0] !== tuningChanges() || kept[1] !== c.level) return false;
+  let i = 2;
   for (const stat of STAT_IDS) if (kept[i++] !== c.points[stat]) return false;
   const lines = GEAR_LINES[c.classId];
   if (kept.length !== i + lines.length + PIECES.length + 3) return false;

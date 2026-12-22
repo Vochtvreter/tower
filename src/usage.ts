@@ -42,6 +42,17 @@ export const POSTHOG: Collector = { url: 'https://eu.i.posthog.com', key: 'phc_x
 
 /** Events kept in this browser, the newest last. */
 export const LOG_MAX = 2000;
+/**
+ * The log kept takes at most this many characters of the browser's storage, the oldest events going first. The save
+ * shares that storage, and Safari holds 2.5 million characters in all: two thousand climbs with their builds were as many.
+ */
+export const LOG_CHARS = 200_000;
+/**
+ * The log is written down this often (ms), and when the page is left. Chrome writes a page's storage to the disk at a
+ * limited rate, everything in turn: a large log written with every batch kept the save waiting for minutes, and a
+ * browser that crashed lost them.
+ */
+const KEEP_MS = 10 * 60_000;
 /** Events waiting to be sent at most; older ones are dropped while the collector cannot be reached. */
 const PENDING_MAX = 500;
 /** A batch is sent this often (ms), or sooner once this many events wait. */
@@ -84,6 +95,7 @@ interface State {
   tip: { title: string; at: number } | null;
   /** The log has changed since it was last kept. */
   dirty: boolean;
+  lastKept: number;
   storage: UsageStorage | null;
   collector: Collector | null;
   send: Send;
@@ -104,6 +116,7 @@ const state: State = {
   sending: false,
   tip: null,
   dirty: false,
+  lastKept: 0,
   storage: null,
   collector: null,
   send: sendBatch,
@@ -152,11 +165,18 @@ export function readLog(raw: string | null): UsageEvent[] {
   }
 }
 
+/** Write the log down, within its room (`LOG_CHARS`). */
 function keep() {
+  state.lastKept = state.now();
   if (!state.dirty) return;
   state.dirty = false;
+  let text = JSON.stringify(state.log);
+  while (text.length > LOG_CHARS) {
+    state.log.splice(0, Math.ceil(state.log.length / 10));
+    text = JSON.stringify(state.log);
+  }
   try {
-    state.storage?.setItem(USAGE_KEY, JSON.stringify(state.log));
+    state.storage?.setItem(USAGE_KEY, text);
   } catch {
     /* storage full or unavailable: the log lives until the page closes */
   }
@@ -199,7 +219,14 @@ export function startUsage(opts: { on: boolean; consent?: () => boolean; place: 
   state.session = randomUuid();
   state.build = opts.build ?? '';
   state.visitor = opts.on ? visitorId(opts.storage) : '';
-  state.log = readLog(safeGet(opts.storage));
+  const kept = safeGet(opts.storage);
+  state.log = readLog(kept);
+  // A log from before it had a size to keep to is cut at once: the save needs the room.
+  if (kept && kept.length > LOG_CHARS) {
+    state.dirty = true;
+    keep();
+  }
+  state.lastKept = state.now();
   state.pending = [];
   state.failures = 0;
   state.place = opts.place;
@@ -346,7 +373,7 @@ async function sendBatch(collector: Collector, body: string): Promise<boolean> {
 }
 
 /**
- * Keep the log and send what waits, if it is time (`force` when the page is
+ * Send what waits and write the log down, each if it is time (`force` when the page is
  * being left). Called from the game loop, which runs in a background tab too.
  */
 export function flushUsage(force = false) {
@@ -354,7 +381,7 @@ export function flushUsage(force = false) {
   if (!force && now - state.lastFlush < FLUSH_MS && state.pending.length < FLUSH_COUNT) return;
   if (!allowed()) return;
   state.lastFlush = now;
-  keep();
+  if (force || now - state.lastKept >= KEEP_MS) keep();
   const collector = state.collector;
   // Leaving the page, the last batch goes even while another is on its way.
   if (!collector || (state.sending && !force) || !state.pending.length || state.failures >= MAX_FAILURES) return;
