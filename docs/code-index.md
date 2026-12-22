@@ -65,7 +65,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **forecasting.ts** (205 lines): Forecasts for the UI: asks the forecast workers for climbs of the climber as they are or of a planned build, keeps the answers and refines them while something on screen still asks.
   - Exports: `forecastFor`, `forecastsAvailable`, `forecastForBuild`
   - Types: `BuildForecast`
-- **frameRate.ts** (84 lines): How often the page draws: 60 frames a second, or 30 when the player picks light motion in Settings, whatever the screen's refresh rate.
+- **frameRate.ts** (95 lines): How often the page draws: 60 frames a second, or 30 when the player picks light motion in Settings, whatever the screen's refresh rate.
   - Exports: `MOTION_FPS`, `DEFAULT_MOTION`, `DRAIN_MS`, `frameGate`, `drawGate`
   - Types: `Motion`, `FrameGate`
 - **graphics-refinement.css** (104 lines): every style in the game. Sections, in order:
@@ -107,7 +107,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (21 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`, and `look` for what only the page shows), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `onBeat`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `look`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `waitsForCount`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `merchantTrade`, `merchantNewOffers`, `planAdd`, `planCount`, `planFollow`, `planMove`, `planRemove`, `planUnlock`, `alchemyAddition`, `alchemyUpgrade`, `pentaCarve`, `alchemyBrew`, `alchemySteep`, `alchemyCondense`, `alchemyResearch`, `alchemyDrink`, `alchemyKeep`, `buyLevels`, `buyPerkRank`, `buyTrainings`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `levelGains`, `openUpgrades`, `pentaBind`, `pentaPick`, `pentaRecut`, `pentaReroll`, `pentaAutoReroll`, `pentaKeepRoll`, `pentaDropRoll`, `pentaDemon`, `pentaGaze`, `pentaSet`, `pentaPut`, `pentaPutAll`, `pentaBulk`, `pentaGrindThese`, `pentaSee`, `pentaTab`, `pentaTakeOut`, `pentaVision`, `pentaTakeVision`, `pentaDropVision`, `showPentagram`, `pentaTap`, `pentaFix`, `pentaAuto`, `pentaLights`, `pentaClose`, `pentaUndo`, `pressTwice`, `showRift`, `shownStat`, `upgradesBack`, `viewUpgrades`, `alchemyRepeat`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `playBloodMoon`, `playEnding`, `passEnding`, `anotherClimber`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `chooseOnward`, `startWarp`, `toggleHunt`, `huntIn`, `huntArrive`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `whenClimberChanges`, `CODEX_NAME`, `CODEX_TABS`, `DOCK_NAME`, `DOCK_PAGES`, `DOCK_TABS`, `closeCodex`, `codexMonster`, `codexTower`, `dockTab`, `dockTo`, `follow`, `goBack`, `openCodex`, `openLore`, `pageName`, `pageOpen`, `tabOfPage`, `toClimber`, `toMonster`, `viewCodex`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `CodexTab`, `CodexView`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`, `DockTab`
-- **styles.css** (3126 lines): every style in the game. Sections, in order:
+- **styles.css** (3144 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -246,7 +246,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **optimize.ts** (1095 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and settle on the split that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`). It plays no climb itself.
   - Exports: `inDepth`, `searchIds`, `goalFigure`, `goalScore`, `MEDITATION_SCALE`, `tryKey`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `rowOrder`, `SMALL`, `SURE`, `gainOver`, `incomeOf`, `searchUpgrades`, `rowsSoFar`, `meditateNow`, `playNow`, `searchBudget`, `meditationTowers`, `farmClimbs`, `meditationProblem`, `PATH_STEPS`, `TREE_WIDTH`, `PATH_HORIZON`, `TREE_SPAN`, `boughtKey`, `emptyTree`, `finishTree`, `searchTree`, `stepsOf`, `pathDone`
   - Types: `Points`, `Goal`, `Why`, `Want`, `SearchStep`, `SearchResult`, `SearchOptions`, `UpgradeRow`, `PlanResult`, `PlanOptions`, `Named`, `TreeNode`, `TreeBranch`, `TreeResult`, `ListPlan`, `TreeOptions`, `PathProgress`
-- **pentagram.ts** (1607 lines): The Pentagram (docs/specs/blood-moon.md, B16): the board the Blood Moon gives, the stones of power set in it, how their shards settle to light its lines, what the stones give, and what is done with dust.
+- **pentagram.ts** (1609 lines): The Pentagram (docs/specs/blood-moon.md, B16): the board the Blood Moon gives, the stones of power set in it, how their shards settle to light its lines, what the stones give, and what is done with dust.
   - Exports: `PLACE_LINES`, `fits`, `newPenta`, `fullPenta`, `givePenta`, `repairPenta`, `stoneById`, `placeOf`, `pouchOf`, `settle`, `litCount`, `burnAt`, `stoneValue`, `stoneText`, `calling`, `answered`, `demonOf`, `pactOf`, `pactFigure`, `pactText`, `pactRange`, `pactNews`, `seePacts`, `bindCost`, `bindProblem`, `bind`, `rerollCost`, `rerollProblem`, `reroll`, `isUpgradeRoll`, `upgradeChance`, `autoRerollProblem`, `autoReroll`, `offerOf`, `keepRoll`, `dropRoll`, `pactChoices`, `imaginePact`, `pactVisionProblem`, `keepPactVision`, `pactVisionOf`, `PACT_SURE`, `pactAlike`, `NO_PACT`, `pactPowers`, `leastStat`, `gainSoul`, `tideAfter`, `NO_STONES`, `stonePowers`, `bleedSeconds`, `stoneTierOf`, `stoneTierOdds`, `rollStoneTier`, `grindOf`, `dropStone`, `findStone`, `stonesAway`, `setProblem`, `setStone`, `takeOut`, `setJunk`, `grindJunk`, `undoGrind`, `recutCost`, `graftCost`, `transmuteCost`, `recutProblem`, `carveProblem`, `carve`, `recut`, `graftProblem`, `graft`, `transmuteProblem`, `transmute`, `shardLines`, `recutOdds`, `litAfterSet`, `afterSet`, `bestPlaceFor`, `isStepUp`, `spareStones`, `isSpare`, `setAuto`, `lightsAt`, `lineFixes`, `stepUps`, `emptyFills`, `setFills`, `stepUpCost`, `graftStepUps`, `junkSpare`, `putWay`, `put`, `putBetter`, `grindStones`, `boardWorth`, `arrange`, `arranging`, `visionCost`, `visionProblem`, `seekVision`, `keepVision`, `visionOf`, `takeVision`, `dropVision`, `botPenta`
   - Types: `Settled`, `PactPowers`, `StonePowers`, `LineFixes`
 - **perks.ts** (325 lines): The Hunt (docs/specs/perks.md): when a monster comes up tainted, what a perk's rank costs in trophies and gold, whether it can be bought, and what the perks held do in a fight with the tainted (`perkVs`).
@@ -407,10 +407,10 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **anim.ts** (265 lines): Keyframe animation as data, for figures drawn on a canvas.
   - Exports: `clip`, `still`, `NONE`, `REST`, `ease`, `progress`, `poseAt`, `play`, `playAll`
   - Types: `Ease`, `Key`, `Pivot`, `Clip`, `ClipOptions`, `Pose`
-- **bitmaps.ts** (412 lines): Sprites as images for the canvas: text art painted once per sharpness and tone (frost, gray, venom, elite outline, glows) and cached.
+- **bitmaps.ts** (415 lines): Sprites as images for the canvas: text art painted once per sharpness and tone (frost, gray, venom, elite outline, glows) and cached.
   - Exports: `PAD`, `chilled`, `toned`, `clearBitmapCache`, `artBox`, `baked`, `bakedRegion`, `bitmap`, `trimmed`, `edgeBitmap`, `glowBitmap`, `gridOf`, `cellFor`
   - Types: `Bitmap`, `Tone`, `ArtBox`, `BakedRegion`
-- **effects.ts** (847 lines): Every effect on the room's canvas: each skill's move (`moveFx`), what a first-tower enemy's attack does to the climber (`foeFx`), auras, status, elite embers, motes and floating numbers.
+- **effects.ts** (848 lines): Every effect on the room's canvas: each skill's move (`moveFx`), what a first-tower enemy's attack does to the climber (`foeFx`), auras, status, elite embers, motes and floating numbers.
   - Exports: `moveFx`, `foeFx`, `bulwarkAura`, `wardAura`, `foeStatusFx`, `eliteEmbers`, `eliteRoar`, `motes`, `chestFx`, `chestGold`, `chestLoot`, `FLOAT_POP`, `floatFx`, `FLOAT_PEAK`, `floatWidth`, `floatSize`, `floatReach`, `floatRise`
   - Types: `MoveFxParams`, `FoeStatus`, `FoeFxParams`
 - **faceoff.ts** (698 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10, level B): the Needle's summit under the pale moon, the climber walking in as it looks now, the glass cracking, the Unsealed rising, and the split frame with both close up (one over the other on a phone held upright); on the Blood Summit the Reborn's own version: the red moon sends its light down into the ring of shards and the thing rises inside it; and the scene after a first win on the same summit (F22): the thing's power pours into the moon, the moon turns red and the pulse throws the climber off, and the scene follows the fall down the Needle's flank into black (the owner's design page); and the act's ending, after the Blood Needle's first clear (blood-moon.md, B22): the red drains from the moon.
@@ -423,18 +423,20 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
   - Exports: `CROWD`, `HIDE_PARTS`, `HIDDEN`, `hideParts`
 - **foes.ts** (575 lines): The enemy rigs (`FOE_RIGS`): how each enemy's parts move when idle, winding up, attacking, flinching, arriving and dying. Later towers' rigs come from render/towers/.
   - Exports: `FOE_RIGS`
-- **fx.ts** (345 lines): Effects as small trees of boxes, written the way the CSS effects were: the node shape (`FxNode`) and drawing a tree on a canvas.
+- **fx.ts** (348 lines): Effects as small trees of boxes, written the way the CSS effects were: the node shape (`FxNode`) and drawing a tree on a canvas.
   - Exports: `forgetText`, `drawFx`, `lifeOf`, `startFx`, `playFx`
   - Types: `Grad`, `Paint`, `FxNode`, `FxRun`
-- **fxKit.ts** (57 lines): Building blocks for writing effects (effects.ts and the later towers' enemy attacks in render/towers/).
-  - Exports: `fx`, `loop`, `bit`, `at`, `streak`, `clear`, `POW`, `IMPACT`, `GOO_BURST`, `HERO_X`, `HERO_Y`
+- **fxKit.ts** (60 lines): Building blocks for writing effects (effects.ts and the later towers' enemy attacks in render/towers/).
+  - Exports: `fx`, `loop`, `bit`, `at`, `streak`, `clear`, `POW`, `IMPACT`, `GOO_BURST`, `HERO_X`, `HERO_Y`, `wholeRoom`
   - Types: `Keys`, `FoeFxParams`
 - **hero.ts** (778 lines): The climbers' rigs (`HERO_RIGS`): stance loops, a clip for every move, walking and falling, and drawing a climber.
   - Exports: `HERO_BOX`, `HERO_RIGS`, `newHeroLook`, `heroPlace`, `drawHero`
   - Types: `Stance`, `Move`, `HeroPart`, `HeroRig`, `HeroLook`
 - **images.ts** (16 lines): Painted images (PNG sheets) for the small pixel canvases: loaded once by address and handed out when ready.
   - Exports: `img`
-- **looks.ts** (83 lines): How each enemy stands in the room (`FOE_LOOKS`) and what each move does to it (`MOVE_LOOKS`), as records read by the canvas, the room and the stylesheet.
+- **kept.ts** (17 lines): What is painted once and kept (sprites, letters, the Pentagram's stones), when the browser loses its graphics: a driver reset or a graphics process started again hands every canvas back blank.
+  - Exports: `whenGraphicsLost`, `graphicsBack`
+- **looks.ts** (87 lines): How each enemy stands in the room (`FOE_LOOKS`) and what each move does to it (`MOVE_LOOKS`), as records read by the canvas, the room and the stylesheet.
   - Exports: `FOE_LOOKS`, `foeLook`, `MOVE_LOOKS`
   - Types: `FoeLook`, `MoveLook`
 - **loop.ts** (56 lines): One animation-frame loop for everything drawn on canvases. Canvas figures are not redrawn by Preact: a component registers a painter while it is on the page, and the loop calls every painter once a frame.
@@ -452,10 +454,10 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **pace.ts** (72 lines): The room canvas's share of its resolution: stepped down while its frames come late, and back in full where fewer pixels bring no more frames (a browser that caps every page at 30 a second).
   - Exports: `newPace`, `PACE_FRAMES`, `PACE_FLOOR`, `paceShare`
   - Types: `Pace`
-- **pactVision.ts** (277 lines): The vision of the pacts as a scene (the owner's pick of three designs, 2026-12-21: "the altar"): the Blood Moon hangs shut and cracked over the five demons on their plinths; while the vision weighs the pacts its eye opens, veins tear across the sky and its gaze sweeps the demons that answered one by one; when it lands, the gaze holds on the demon whose pact it picked.
+- **pactVision.ts** (284 lines): The vision of the pacts as a scene (the owner's pick of three designs, 2026-12-21: "the altar"): the Blood Moon hangs shut and cracked over the five demons on their plinths; while the vision weighs the pacts its eye opens, veins tear across the sky and its gaze sweeps the demons that answered one by one; when it lands, the gaze holds on the demon whose pact it picked.
   - Exports: `SCENE_W`, `SCENE_H`, `sceneHeight`, `DEMON_FIGURES`, `DEMON_FACES`, `scenePainter`
   - Types: `SceneView`, `ScenePainter`
-- **pentagram.ts** (1252 lines): The Pentagram's board and its stones as pixel art, after the owner's design page "The Blood Moon": a disc of worn black stone with a band of runes, a carved groove for each of the twenty lines and an iron socket for each place; star-cut stones whose four shards are crystals of their colours aimed along their lines; lit lines that burn red (the board never shows which colours met); and a blood eclipse at its heart that opens an eye when all twenty are lit.
+- **pentagram.ts** (1263 lines): The Pentagram's board and its stones as pixel art, after the owner's design page "The Blood Moon": a disc of worn black stone with a band of runes, a carved groove for each of the twenty lines and an iron socket for each place; star-cut stones whose four shards are crystals of their colours aimed along their lines; lit lines that burn red (the board never shows which colours met); and a blood eclipse at its heart that opens an eye when all twenty are lit.
   - Exports: `PENTA_ART`, `SHARD_INK`, `SHARD_HI`, `SHARD_LO`, `PRISM_INK`, `STONE_GLYPH`, `STONE_INK`, `TIER_METAL`, `placeBox`, `stoneArt`, `boardMood`, `boardPainter`
   - Types: `ArtStone`, `BoardView`, `BoardPainter`
 - **rigKit.ts** (30 lines): Building blocks for writing enemy rigs (the later towers' rigs in render/towers/).
@@ -498,7 +500,7 @@ Each later tower's enemy rigs and attack effects.
 
 Preact components and the pixel art of figures and icons.
 
-- **App.tsx** (161 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
+- **App.tsx** (166 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
   - Exports: `App`
 - **AwayNotice.tsx** (174 lines): The notice on coming back after a long absence (docs/specs/idle.md, A6): how long the player was away and what the climber earned meanwhile, and that earnings fade after the full window. It does not block play.
   - Exports: `awayTime`, `AwayNotice`
@@ -516,18 +518,18 @@ Preact components and the pixel art of figures and icons.
   - Exports: `EndScreen`
 - **FaceOff.tsx** (121 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10): the scene on its canvas (render/faceoff.ts) with its few words over it, a tap to skip to the split frame, then Begin or Turn back.
   - Exports: `FaceOff`, `sceneBox`
-- **FoeFigure.tsx** (127 lines): An enemy in the room: notes when its moves start, joins the room's scene for the canvas to draw, and leaves an empty box for its plate and shadow.
+- **FoeFigure.tsx** (129 lines): An enemy in the room: notes when its moves start, joins the room's scene for the canvas to draw, and leaves an empty box for its plate and shadow.
   - Exports: `FoeFigure`
 - **ForecastView.tsx** (362 lines): The build bar: the next climb's forecast, how it reads against another, and the Upgrades button with the chores waiting.
   - Exports: `CLEARS_SHOWN`, `clearsShown`, `clearShare`, `reachText`, `roomShare`, `healthLeft`, `COMPARE_CLIMBS`, `reachDiff`, `depthDiff`, `readings`, `diffSentence`, `paceWait`, `Diff`, `BuildBar`
   - Types: `Reading`
-- **FxLayer.tsx** (394 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
+- **FxLayer.tsx** (396 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
   - Exports: `FxLayer`
 - **HeroFigure.tsx** (80 lines): A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own.
   - Exports: `HeroFigure`
 - **Hold.tsx** (39 lines): `Hold` and `Keep`: components that stop their children redrawing until their inputs change.
   - Exports: `Hold`, `Keep`
-- **MainScreen.tsx** (149 lines): The main screen: the stage with its two camera layers (the tower map and the room), the top bar, the management panel, tooltip and toast.
+- **MainScreen.tsx** (155 lines): The main screen: the stage with its two camera layers (the tower map and the room), the top bar, the management panel, tooltip and toast.
   - Exports: `MainScreen`
 - **Meditation.tsx** (1775 lines): The meditation screen: the goal to pick, the search shown as it happened, and the answer (the tower, the path of the next steps in the order to buy them, and under it everything else, sorted and narrowed on the spot; or a tree of the best first steps), bought from with a press and kept for when it is opened again.
   - Exports: `MeditationScreen`
@@ -541,7 +543,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `nextOnPathIs`, `PathMark`, `TrainMark`
 - **Progress.tsx** (509 lines): The progress chart: the last climbs of this class in a tower, plotted and listed, against the forecast.
   - Exports: `floorPos`, `ProgressView`
-- **RoomView.tsx** (132 lines): The room (zoomed-in) view: the framed scene with its scenery, enemies' boxes, plates, the canvas, the feed (at the gate, the gate's news and buttons) and the minimap.
+- **RoomView.tsx** (134 lines): The room (zoomed-in) view: the framed scene with its scenery, enemies' boxes, plates, the canvas, the feed (at the gate, the gate's news and buttons) and the minimap.
   - Exports: `RoomView`
 - **SceneLayer.tsx** (20 lines): Holds the room's scene for the canvas to paint; enemies (FoeFigure) join it.
   - Exports: `SceneContext`, `SceneLayer`
@@ -680,9 +682,9 @@ The room view's parts: its scenery, the plate over it and the readouts under it,
   - Exports: `HeroSpot`
 - **RoomHud.tsx** (162 lines): The readouts under the room: the climb's feed (tallies and the moments worth a glance), the action bar (the next swing and each skill's cooldown, redrawn every frame the climb moves) and the minimap.
   - Exports: `feedLines`, `feedShown`, `Feed`, `ActionBar`, `Minimap`
-- **RoomPlate.tsx** (126 lines): The plate over the room: the floor and the room's name, the rooms of the floor, and a pip for every enemy in the room with how the room stands. It changes with the room and each kill, not from frame to frame.
+- **RoomPlate.tsx** (129 lines): The plate over the room: the floor and the room's name, the rooms of the floor, and a pip for every enemy in the room with how the room stands. It changes with the room and each kill, not from frame to frame.
   - Exports: `RoomPlate`, `BossPlate`
-- **Scenery.tsx** (155 lines): The room's scenery: its walls, floor and ceiling, the pieces on the wall, its lights, doors and ladder, or the bridge. It changes from room to room (and when a chest is opened), never from frame to frame.
+- **Scenery.tsx** (161 lines): The room's scenery: its walls, floor and ceiling, the pieces on the wall, its lights, doors and ladder, or the bridge. It changes from room to room (and when a chest is opened), never from frame to frame.
   - Exports: `RoomScenery`
 
 Tests:
@@ -720,7 +722,7 @@ The rooms' and the tower map's scenery, painted once a tower: the first at start
   - Types: `SceneryTheme`
 - **selectorArt.ts** (424 lines): Authoring-only painters for the approved ordinary tower picker; the game loads their baked illustrations from tower-selection-refined.css.
   - Exports: `SELECTOR_ART_SIZE`, `SELECTOR_THEMES`, `SPIRE_SELECTOR_LIGHTS`, `selectorTowerPic`, `selectorProgressPic`
-- **sets.ts** (1016 lines): How each tower dresses its rooms (`ROOM_SETS`): the pieces on the wall and the lights, per room kind, placed by RoomView.
+- **sets.ts** (1019 lines): How each tower dresses its rooms (`ROOM_SETS`): the pieces on the wall and the lights, per room kind, placed by RoomView.
   - Exports: `LIGHT_PICS`, `CHAIN`, `ROOM_SETS`, `EGGS_W`, `FLOOR_Y`, `shaftFloor`, `FLOAT_W`, `MOON_SETS`, `dressFor`
   - Types: `Prop`, `LightAt`, `RoomDress`, `MoonDress`, `LightKind`, `TowerSet`
 - **themes.ts** (274 lines): Each tower's scenery materials (`SCENERY`): colour ramps, how its walls are laid, its touch on the stones and its own pictures.

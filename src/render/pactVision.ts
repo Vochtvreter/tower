@@ -8,6 +8,7 @@
  */
 
 import { DEMONS } from '../game/data';
+import { graphicsBack, whenGraphicsLost } from './kept';
 import corvaneFace from '../ui/pacts/corvane-bg.png';
 import corvane from '../ui/pacts/corvane.png';
 import merrowFace from '../ui/pacts/merrow-bg.png';
@@ -97,6 +98,7 @@ function sprites(img: HTMLImageElement): Sprite {
   const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d')!; x.drawImage(img, 0, 0, 64, 64);
   const d = x.getImageData(0, 0, 64, 64).data;
   const lit = document.createElement('canvas'); lit.width = 32; lit.height = 32; const lx = lit.getContext('2d')!;
+  lit.oncontextrestored = graphicsBack;
   const sil = document.createElement('canvas'); sil.width = 32; sil.height = 32; const sx = sil.getContext('2d')!;
   const at = (X: number, Y: number) => d[(Y * 64 + X) * 4 + 3] > 0;
   for (let y = 0; y < 32; y++) for (let X = 0; X < 32; X++) {
@@ -144,6 +146,7 @@ function backdrop(awake: number): HTMLCanvasElement {
     for (let i = 0; i < 5; i++) P(x - 8 + i * 4, LAND - 1, awake ? '#5a1626' : '#2a1220');
   }
   g = keep;
+  c.oncontextrestored = graphicsBack;
   return (BACK[key] = c);
 }
 
@@ -226,6 +229,10 @@ function frame(ctx: Ctx, t: number, state: SceneView['state'], e: number, o: Sce
 
 
 let figures: (Sprite | null)[] | null = null;
+whenGraphicsLost(() => {
+  figures = null;
+  for (const key of Object.keys(BACK)) delete BACK[key];
+});
 /** The demons' figures, loaded once; null until each has loaded. */
 function figuresNow(): (Sprite | null)[] {
   if (!figures) {

@@ -356,7 +356,7 @@ const warden: FoeRig = {
       pivot: [0.156, 0.5],
       // wardenArmL, wardenFist, wardenArmsDownL, wardenFistUp, wardenArmsUpL, wardenArmOffL
       idle: loop(3, [[0, { rot: 3 }], [0.5, { rot: -4 }], [1, { rot: 3 }]]),
-      attack: move(0.52, 'ease-out', [[0, { rot: 152, s: 1.2 }], [0.34, { rot: 38, s: 1.7 }], [0.56, { rot: 44, s: 1.6 }], [1, { rot: 0, s: 1 }]]),
+      attack: move(0.52, 'ease-out', [[0, { rot: 152, s: 1.2 }], [0.34, { rot: 38, s: 1.3 }], [0.56, { rot: 44, s: 1.25 }], [1, { rot: 0, s: 1 }]]),
       attackB: move(0.62, 'ease-out', [[0, { rot: 122 }], [0.4, { rot: 112 }], [1, { rot: 0 }]]),
       windup: held(0.3, 'ease-out', [[0, { rot: 0, s: 1 }], [1, { rot: 152, s: 1.2 }]]),
       windupB: held(0.3, 'ease-out', [[0, { rot: 0 }], [1, { rot: 122 }]]),
@@ -464,8 +464,8 @@ const serpent: FoeRig = {
       pivot: [0.39, 0.53],
       // serpentWeave, serpentStrike, serpentRear, serpentDroop
       idle: loop(1.2, [[0, { x: 0 }], [0.5, { x: -0.04, y: -0.03, rot: -5 }], [1, { x: 0 }]]),
-      attack: move(0.38, 'ease-out', [[0, { x: 0.12, y: -0.1, rot: 12 }], [0.3, { x: -0.95, y: 0.26, rot: -14 }], [0.46, { x: -0.86, y: 0.22, rot: -6 }], [1, { x: 0 }]]),
-      windup: held(0.24, 'ease-out', [[0, { x: 0 }], [1, { x: 0.12, y: -0.1, rot: 12 }]]),
+      attack: move(0.38, 'ease-out', [[0, { rot: 16 }], [0.3, { rot: -46, s: 1.15 }], [0.46, { rot: -38, s: 1.12 }], [1, { rot: 0 }]]),
+      windup: held(0.24, 'ease-out', [[0, { rot: 0 }], [1, { rot: 16 }]]),
       die: held(0.4, 'ease-in', [[0, { x: 0 }], [1, { x: -0.06, y: 0.34, rot: -40 }]]),
     },
   ],
@@ -476,7 +476,7 @@ const serpent: FoeRig = {
   // serpentSlither: slithers in along the floor
   enter: entrance(0.6, 'ease-out', [[0, { x: 1.6, sx: 1.3, sy: 0.7, o: 0 }], [0.3, { o: 1 }], [0.7, { x: -0.06, sx: 0.96, sy: 1.05 }], [1, { s: 1 }]]),
   // serpentSnap: the head whips out and back
-  attack: move(0.38, 'ease-out', [[0, { x: 0.06, sx: 1.08, sy: 0.9 }], [0.3, { x: -0.34, sx: 0.92, sy: 1.06 }], [1, { s: 1 }]]),
+  attack: move(0.38, 'ease-out', [[0, { x: 0.06, sx: 1.08, sy: 0.9 }], [0.3, { x: -0.62, sx: 0.92, sy: 1.06 }], [1, { s: 1 }]]),
   // serpentTense: rears its head back
   windup: held(0.24, 'ease-out', [[0, { s: 1 }], [1, { x: 0.06, sx: 1.08, sy: 0.9 }]]),
   hurt: FLINCH,

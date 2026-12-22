@@ -38,6 +38,8 @@ const AUTHORED_LEFT = 250 - (200 * 2) / 3;
 const AUTHORED_TOP = 380 - (594 * 2) / 3;
 /** Each room slides in (`sceneIn` in styles.css), and the dust and the enemies on this canvas with it. Offsets are room pixels. */
 const SCENE_IN = clip(0.5, [0.2, 0.8, 0.2, 1], [[0, { o: 0, x: 46 }], [1, { o: 1, x: 0 }]], { scaled: false });
+/** How far into its slide a new room is first drawn (`.scene`'s delay in styles.css says the same): from its very start, its first frame was the bare back wall. */
+const SCENE_HEAD = 0.07;
 
 /**
  * The most pixels the canvas's backing store may have. The canvas is redrawn
@@ -355,7 +357,7 @@ export function FxLayer() {
       // the dust in the air and the enemies, sliding in with the room
       const dusty = currentRoom(run).type !== 'bridge';
       if (dusty || (scene && scene.figures.size > 0)) {
-        const slide = play(SCENE_IN, (now - s.scene.at) / 1000, 1);
+        const slide = play(SCENE_IN, (now - s.scene.at) / 1000 + SCENE_HEAD, 1);
         g.setTransform(px, 0, 0, px, (slide?.x ?? 0) * px, 0);
         const alpha = slide?.o ?? 1;
         if (dusty) drawFx(g, motes(still), now / 1000, 1, px, { o: alpha, b: 1, glow: 0, gray: 0 }, 'plain');

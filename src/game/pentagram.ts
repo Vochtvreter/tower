@@ -1382,7 +1382,9 @@ export function putBetter(p: Penta, lights: Iterable<readonly [number, number]> 
     if (!way || boardWorth(way.after).worth <= boardWorth(p).worth + 1e-9) continue;
     if (way.graft ? graft(p, place, id) : setStone(p, place, id)) n++;
   }
-  for (const [id, place] of lights) {
+  // The highest tier first, then the oldest, whatever order they were weighed in.
+  const tierOf = (id: number) => stoneById(p, id)?.tier ?? 0;
+  for (const [id, place] of [...lights].sort((a, b) => tierOf(b[0]) - tierOf(a[0]) || a[0] - b[0])) {
     if (place < 0 || placeOf(p, id) >= 0 || setProblem(p, place, id)) continue;
     if (litAfterSet(p, place, id) > litCount(p) && setStone(p, place, id)) n++;
   }

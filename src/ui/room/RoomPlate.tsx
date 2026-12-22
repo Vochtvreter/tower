@@ -15,7 +15,7 @@ import { phaseIcon } from '../huntArt';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 import { iconOf } from '../sprites';
-import { enemiesDown, foesOf, lineupOf } from '../climbView';
+import { enemiesDown, foesOf, foeStatusWords, lineupOf } from '../climbView';
 
 /** What the room is up to, in a few words: under the pips. */
 function statusOf(run: Run, defeated: number): string {
@@ -100,11 +100,14 @@ export function BossPlate() {
   // Before it rises the bar is full; once it has fallen, or the climber has, it shows how far the attempt got.
   const taken = e ? 1 - Math.max(0, e.hp) / e.maxHp : run.phase === 'victory' ? 1 : (run.finalShare ?? 0);
   const at = e ? (e.phase ?? 1) : run.phase === 'victory' ? count + 1 : (run.finalPhase ?? 1);
+  // What is being done to it stands here too: the canvas draws the figure over anything written at its brow.
+  const status = e ? foeStatusWords(run, e) : [];
   return (
     <div ref={box} class="room-plate boss-plate">
       <div class="room-title">
         <span class="pix16b shadowed">{finalOf(run.towerId)?.boss.name ?? FINAL_BOSS.name}</span>
         <span class="boss-hp">{e ? dmgText(Math.max(0, e.hp)) : ''}</span>
+        {status.length > 0 && <span class="plate-text shadowed status-tag">{status.join(' · ')}</span>}
       </div>
       <div class="boss-bar">
         {FINAL_PHASES.map((p, i) => {

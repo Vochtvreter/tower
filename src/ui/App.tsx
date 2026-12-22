@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
+import { drawGate } from '../frameRate';
 import { TOWERS } from '../game/data';
 import { bloodMoon } from '../game/sim';
 import { installTower } from './scenery/install';
@@ -112,6 +113,10 @@ export function App() {
   const layout = useLayout(dock);
   ui.layout = layout;
   const covered = !!ui.meditation || !!ui.faceoff || !!ui.bloodMoon || !!ui.ending;
+  // As in MainScreen: the frame in which the screen under it comes back is drawn.
+  useLayoutEffect(() => {
+    if (!covered) drawGate.drawNext();
+  }, [covered]);
   // A tower's scenery is painted the first time it can be seen: the one the climber stands in.
   if (game.run) installTower(TOWERS[game.run.towerId].theme, !!TOWERS[game.run.towerId].moon);
   return (

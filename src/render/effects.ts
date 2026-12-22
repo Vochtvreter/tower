@@ -10,7 +10,7 @@ import type { ActKind, ChestLoot, ClassId } from '../game/types';
 import { clip, play } from './anim';
 import { foeLook } from './looks';
 import type { FxNode } from './fx';
-import { at, bit, fx, GOO_BURST, HERO_X, HERO_Y, IMPACT, loop, POW, streak } from './fxKit';
+import { at, bit, fx, GOO_BURST, HERO_X, HERO_Y, IMPACT, loop, POW, streak, wholeRoom } from './fxKit';
 import type { FoeFxParams, Keys } from './fxKit';
 import type { Grad } from './fx';
 import { TOWER_FOE_FX } from './towers';
@@ -219,7 +219,7 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
     at(0, 0, [
       // the Cross flares in his hand and the light rolls out over the enemy
       at(...AT.cross, [{ box: [-70, -70, 140, 140], paint: { sprite: 'holy' }, glow: ['#ffffff', 14], clip: fx(0.4, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.25, { o: 1, s: 1.2 }], [1, { o: 0, s: 1.6 }]]) }]),
-      ...(p.still ? [] : [{ box: [-592, p.ey - 744, 900, 744] as [number, number, number, number], paint: { fill: '#fffbe8' }, clip: fx(0.32, 'ease-out', [[0, { o: 0 }], [0.2, { o: 0.12 }], [1, { o: 0 }]], 0.12) }]),
+      ...(p.still ? [] : [{ box: wholeRoom(), paint: { fill: '#fffbe8' }, clip: fx(0.32, 'ease-out', [[0, { o: 0 }], [0.2, { o: 0.12 }], [1, { o: 0 }]], 0.12) }]),
       onFoe(p.ey, [
         { box: [-70, -70, 140, 140], paint: { sprite: 'flash' }, glow: ['#ffe9a8', 10], clip: fx(0.45, 'ease-out', POW, 0.18) },
         { box: [-60, -60, 120, 120], paint: { ring: 6, color: '#fffbe8' }, clip: fx(0.5, 'ease-out', [[0, { o: 0, s: 0.2 }], [0.15, { o: 0.9 }], [1, { o: 0, s: 1.7 }]], 0.2) },
@@ -360,7 +360,7 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
   storm: (p) =>
     onFoe(p.ey, [
       // wSky (one soft flash), wStrike, kPow
-      ...(p.still ? [] : [{ box: [-592, p.ey - 744, 900, 744] as [number, number, number, number], paint: { fill: '#e6f7ff' }, clip: fx(0.3, 'ease-out', [[0, { o: 0 }], [0.15, { o: 0.09 }], [1, { o: 0 }]], 0.1) }]),
+      ...(p.still ? [] : [{ box: wholeRoom(...AT.enemy(p.ey)), paint: { fill: '#e6f7ff' }, clip: fx(0.3, 'ease-out', [[0, { o: 0 }], [0.15, { o: 0.09 }], [1, { o: 0 }]], 0.1) }]),
       {
         box: [-68, -480, 120, 480],
         glow: ['#7fd4ff', 6],
@@ -556,11 +556,12 @@ export function foeStatusFx(s: FoeStatus, type: string, w: number, still: boolea
 
 function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean): FxNode[] {
   const out: FxNode[] = [];
+  const feet = foeLook(type).feet ?? 1;
   if (s.frozen) {
     // held in ice: crystals grow from the floor at its feet and cling to its sides (the figure itself turns to frost, figure.ts)
     const grow = (d: number) => clip(0.3, 'ease-out', [[0, { o: 0, sy: 0.2 }], [1, { o: 1, sy: 1 }]], { delay: d });
     const ice = (x: number, size: number, d: number, flip = false) => ({
-      box: [x, w * 0.99 - size, size, size] as [number, number, number, number],
+      box: [x, w * 0.99 * feet - size, size, size] as [number, number, number, number],
       origin: [0.5, 1] as [number, number],
       paint: { sprite: 'icicle' },
       rest: flip ? { sx: -1 } : undefined,
@@ -576,7 +577,7 @@ function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean):
         // a few shards caught on its flanks
         { box: [w * 0.16, w * 0.5, w * 0.08, w * 0.08], paint: { sprite: 'shard' }, rest: { rot: -20 } },
         { box: [w * 0.78, w * 0.42, w * 0.07, w * 0.07], paint: { sprite: 'shard' }, rest: { rot: 25 } },
-        { box: [w * 0.7, w * 0.72, w * 0.06, w * 0.06], paint: { sprite: 'shard' }, rest: { rot: 10 } },
+        { box: [w * 0.7, w * 0.72 * feet, w * 0.06, w * 0.06], paint: { sprite: 'shard' }, rest: { rot: 10 } },
       ],
     });
   }
@@ -589,7 +590,7 @@ function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean):
     out.push(
       at(
         w * 0.5,
-        w * 0.9,
+        w * 0.9 * feet,
         [[-44, 0, 32, 0], [-10, 18, 40, -0.2], [22, 0, 32, -0.35]].map(([x, b, size, d]) => ({
           box: [x, -b - size, size, size] as [number, number, number, number],
           origin: [0.5, 1] as [number, number],

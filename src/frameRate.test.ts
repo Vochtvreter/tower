@@ -62,6 +62,16 @@ describe('frame gate', () => {
     expect(gate.drawsAt(3000 / 60)).toBe(true);
   });
 
+  it('draws the next frame when asked to, and counts on from it', () => {
+    const gate = frameGate(30);
+    const tick = 1000 / 60;
+    gate.drawsAt(0);
+    gate.drawNext();
+    expect(gate.drawsAt(tick)).toBe(true);
+    expect(gate.drawsAt(tick)).toBe(true);
+    expect([2, 3, 4, 5].map((i) => gate.drawsAt(i * tick))).toEqual([false, true, false, true]);
+  });
+
   it('leaves out a frame once a second on a faster screen, and never draws two frames a screen frame apart', () => {
     const gate = frameGate(60);
     const tick = 1000 / 120;

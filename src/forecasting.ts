@@ -35,7 +35,7 @@ interface Wanted {
 }
 
 const MAX_KEPT = 200;
-/** Background tabs redraw twice a second, so anything asked for less often than this is gone. */
+/** The page redraws a few times a second at the least while it is on screen, so anything asked for less often than this is gone. */
 const STALE_MS = 1500;
 
 const known = new Map<string, Known>();

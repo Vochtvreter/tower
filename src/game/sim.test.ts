@@ -933,6 +933,11 @@ describe('gear', () => {
     expect(upgradesReady(g)).toBe(PIECES.length);
     c.mats = { glyph: TIER_BOSS - 1 };
     expect(upgradesReady(g)).toBe(0);
+    // It counts by spending on a copy (`spendable`): the climber stays as it was.
+    c.mats = { iron: 1e6, glyph: 1e6, wax: 1e6 };
+    const was = JSON.stringify(c);
+    expect(upgradesReady(g)).toBeGreaterThan(PIECES.length);
+    expect(JSON.stringify(c)).toBe(was);
   });
 
   it('counts them on a purse of its own: nothing of the climber is spent, whatever it holds', () => {
