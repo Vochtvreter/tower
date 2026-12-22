@@ -9,13 +9,13 @@
  */
 
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { ADDITION_IDS, BELLOWS_STEP, RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MASTERY_STEP, MAT_NAME, POTIONS, RARITIES, RARITY_NAME, BLOOD_IDS, SET_ONE_ORDER, SET_TWO_ORDER, PALE_IDS, MOON_POTENCY, moonOf, paleOf, TOWER_MATS, TOWERS, rarityOf, ADD_COST, BOONS, FINDS, RESEARCH_TIER_POTENCY } from '../game/data';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { an, ADDITION_IDS, BELLOWS_STEP, RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MASTERY_STEP, MAT_NAME, POTIONS, RARITIES, RARITY_NAME, BLOOD_IDS, SET_ONE_ORDER, SET_TWO_ORDER, PALE_IDS, MOON_POTENCY, moonOf, paleOf, TOWER_MATS, TOWERS, rarityOf, ADD_COST, BOONS, FINDS, RESEARCH_TIER_POTENCY } from '../game/data';
 import type { PotionDef, PotionId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
-import { additionOf, additionWords, additionsWorking, knownAdditions, potionCover, potionWords, upgradeCost, upgradeLevel, upgradeMax, upgradeProblem, brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen, batchOf, boonWords, bottleSeconds, findSeen, shelfMax, moonRisen, potionWaits, steepCost, steepProblem, steepSeconds, researchGauge, researchTier, researchBonus, recipeDepth } from '../game/sim';
+import { additionOf, additionWords, additionsWorking, knownAdditions, potionCover, potionWords, upgradeCost, upgradeLevel, upgradeMax, upgradeProblem, brewCost, brewProblem, brewSeconds, brewing, brewsOf, stillLeft, stills, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen, batchOf, boonWords, bottleSeconds, findSeen, shelfMax, moonRisen, potionWaits, steepCost, steepProblem, steepSeconds, researchGauge, researchTier, researchBonus, recipeDepth } from '../game/sim';
 import type { Character } from '../game/types';
-import { alchemyAddition, alchemyUpgrade, alchemyBrew, alchemySteep, alchemyResearch, alchemyCondense, alchemyDrink, alchemyKeep, changeCount, game, onBeat, tipProps, useFrame, alchemyRepeat } from '../store';
+import { alchemyAddition, alchemyUpgrade, alchemyBrew, alchemySteep, alchemyResearch, alchemyCondense, alchemyDrink, alchemyKeep, changeCount, game, onBeat, tipProps, toast, useFrame, whenClimberChanges, alchemyRepeat } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
 import { Keep } from './Hold';
 import { MatIcon } from './UpgradesGear';
@@ -421,7 +421,7 @@ function Lane({ c, id, open, toggle }: { c: Character; id: PotionId; open: boole
 /** Steep pale bottles into a moon form: what it takes is on its tip. */
 function SteepButton({ c, id, n }: { c: Character; id: PotionId; n: number }) {
   const why = steepProblem(c, id);
-  const cost = steepCost(id as Parameters<typeof steepCost>[0]);
+  const cost = steepCost(id as Parameters<typeof steepCost>[0], c);
   const takes = Object.entries(cost.mats).map(([m, k]) => `${k} ${MAT_NAME[m]} (${fmt(c.mats[m] ?? 0)} held)`).join(' and ');
   return (
     <button
@@ -431,7 +431,7 @@ function SteepButton({ c, id, n }: { c: Character; id: PotionId; n: number }) {
       {...guarded(why, () => alchemySteep(id, n))}
       {...tipProps(
         n > 1 ? `Steep ×${n}` : 'Steep',
-        why ?? `Turns a ${POTIONS[cost.bottle].name} from the shelf (${c.alchemy?.shelf[cost.bottle] ?? 0} held) into this one, ${MOON_POTENCY}× as strong, with ${takes}, no knowledge. Ready in ${minutes(steepSeconds(c))} at the still${n > 1 ? `, up to ${n}` : ''}.`,
+        why ?? `Turns ${an(POTIONS[cost.bottle].name)} from the shelf (${c.alchemy?.shelf[cost.bottle] ?? 0} held) into this one, ${MOON_POTENCY}× as strong, with ${takes}, no knowledge. Ready in ${minutes(steepSeconds(c))} at the still${n > 1 ? `, up to ${n}` : ''}.`,
       )}
     >
       {n > 1 ? `Steep ×${n}` : 'Steep'}
@@ -443,7 +443,7 @@ function SteepButton({ c, id, n }: { c: Character; id: PotionId; n: number }) {
 function Opened({ c, id, toResearch }: { c: Character; id: PotionId; toResearch: () => void }) {
   const def = POTIONS[id];
   const level = masteryOf(c, id);
-  const brewed = (c.alchemy?.brewed[paleOf(id)] ?? 0) + (c.alchemy?.brewed[moonOf(paleOf(id))] ?? 0);
+  const brewed = brewsOf(c, id);
   const why = brewProblem(c, id);
   const drinkWhy = drinkProblem(c, id);
   const next = level < MASTERY_MAX ? masteryBrews(level + 1) : null;
@@ -601,7 +601,11 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
   const full = (m: string) => { const g = researchGauge(c, m); return g.tier >= g.top; };
   const chosen = picked.filter((m) => (c.mats[m] ?? 0) >= batchOf(m) && !full(m));
   const why = researchProblem(c, chosen);
-  const toggle = (m: string) => setPicked(picked.includes(m) ? picked.filter((x) => x !== m) : picked.length >= RESEARCH_SLOTS ? picked : [...picked, m]);
+  const toggle = (m: string) => {
+    if (picked.includes(m)) setPicked(picked.filter((x) => x !== m));
+    else if (picked.length < RESEARCH_SLOTS) setPicked([...picked, m]);
+    else toast(`Research takes ${RESEARCH_SLOTS} at the most: take one out first.`, 'bad');
+  };
   // A found recipe pressed picks its reagents that can go further and are held.
   const pickRecipe = (id: PotionId) => setPicked(matsOf(id).filter((m) => !full(m) && (c.mats[m] ?? 0) >= batchOf(m)).slice(0, RESEARCH_SLOTS));
   const wantTower = want && !recipeOpen(c, want) ? POTIONS[want].tower : null;
@@ -912,13 +916,18 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
 /* The page                                                             */
 /* ------------------------------------------------------------------ */
 
+/** The page as it was left (its tab, what stood open, the materials picked), so it opens there again, as the Gear and Pentagram tabs do. */
+let left: { tab?: 'potions' | 'research'; open?: PotionId | 'still' | null; picked?: string[] } = {};
+whenClimberChanges(() => (left = {}));
+
 export function AlchemyPage() {
   const c = hero(game);
   const known = knownRecipes(c);
-  const [tab, setTab] = useState<'potions' | 'research'>(() => (known.length ? 'potions' : 'research'));
-  const [open, setOpen] = useState<PotionId | 'still' | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
+  const [tab, setTab] = useState<'potions' | 'research'>(() => left.tab ?? (known.length ? 'potions' : 'research'));
+  const [open, setOpen] = useState<PotionId | 'still' | null>(left.open ?? null);
+  const [picked, setPicked] = useState<string[]>(left.picked ?? []);
   const [want, setWant] = useState<PotionId | null>(null);
+  useEffect(() => void (left = { tab, open, picked }));
   const toResearch = (id: PotionId | null) => {
     setWant(id);
     setTab('research');

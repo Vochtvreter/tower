@@ -256,7 +256,7 @@ export function FinalCard({ inPanel = false, summit = SUMMIT.id }: { inPanel?: b
                 </button>
               </>
             )}
-            <button type="button" class="btn primary small" data-track={blood ? 'attempt-reborn' : 'attempt-final'} onClick={() => attemptBoss(summit)} title={out ? 'Your current climb ends as a retreat.' : undefined}>
+            <button type="button" class="btn primary small" data-track={blood ? 'attempt-reborn' : 'attempt-final'} onClick={() => attemptBoss(summit)} {...(out ? tipProps(boss.name, 'Your climb underway ends where it stands, as a retreat: the floor reward is paid.') : {})}>
               {progress?.attempts ? 'Attempt again' : 'Attempt'}
             </button>
           </span>

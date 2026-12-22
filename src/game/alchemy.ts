@@ -8,7 +8,7 @@
 import {
   BAND_GOLD, BELLOWS_CHEST, BELLOWS_GOLD, BELLOWS_STEP, STILLS, BREW_QUEUE, BREW_SECONDS, BREW_SPEED, BREW_STILLS, CONDENSE_SECONDS, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, FLOOR_XP_BASE, FLOOR_XP_GROWTH, GOLD_ROLL_MIN, GOLD_ROLL_SPAN, KNOW_GOLD_KILLS, KNOW_KILLS,
   KNOW_SHELF, MOON_POTENCY, STEEP_SHARE, STEEP_TIME, SET_TWO_ORDER, moonOf, paleOf, MAT_NAME, BOONS, BOON_BELLOWS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, BOON_MOONBREW, BOON_SHELF, BOON_STEEP, BOON_MASTERY, BOON_CONDENSE, ofTheMoon, FINDS, FIND_BATCH, FIND_EPIC_HOURS, FIND_IDS, FIND_LEGEND_HOURS, FIND_RARE_HOURS, FIND_SPREAD, ADDITIONS, ADDITION_IDS, ADD_COST, JOURNAL_KEPT, RESEARCH_BATCH, RESEARCH_SECONDS, RESEARCH_SLOTS, SET_ONE_ORDER, TOWER_MATS, MASTERY_FIRST, MASTERY_MAX, MASTERY_STEP, POTIONS, POTION_IDS, POTION_SECONDS, POTION_SHELF, REAGENT_MULT, SUMMIT, RESEARCH_PASSES, RESEARCH_PASSES_STEP, RESEARCH_TIERS, RESEARCH_TIER_POTENCY,
-  TOWERS, TOWER_ORDER, TOWER_TUNE, floorDepth, rewardSteps, tuningChanges,
+  TOWERS, TOWER_ORDER, TOWER_TUNE, an, floorDepth, rewardSteps, tuningChanges,
 } from './data';
 import type { BoonKind, MoonId, PaleId, PotionDef, PotionGives, PotionId } from './data';
 import { randOf } from './random';
@@ -621,7 +621,7 @@ export function steepProblem(c: Character, id: PotionId): string | null {
   if (!recipeOpen(c, id)) return brewProblem(c, id);
   const a = c.alchemy;
   const cost = steepCost(id as MoonId, c);
-  if ((a?.shelf[cost.bottle] ?? 0) < 1) return `Steeping takes a ${POTIONS[cost.bottle].name} from the shelf.`;
+  if ((a?.shelf[cost.bottle] ?? 0) < 1) return `Steeping takes ${an(POTIONS[cost.bottle].name)} from the shelf.`;
   if ((a?.shelf[id] ?? 0) + brewing(c, id) >= shelfMax(c)) return `The shelf keeps ${shelfMax(c)} of each, those brewing counted.`;
   if (brewing(c) >= BREW_QUEUE) return `The still takes ${BREW_QUEUE} brews at a time.`;
   for (const [m, n] of Object.entries(cost.mats)) if ((c.mats[m] ?? 0) < n) return `Steeping takes ${n} ${MAT_NAME[m] ?? m}.`;
@@ -694,11 +694,15 @@ export function masteryBrews(level: number): number {
   return MASTERY_FIRST * (Math.pow(2, level) - 1);
 }
 
+/** The brews that count to a recipe's mastery: both its forms', each for two with the gift that says so. */
+export function brewsOf(c: Pick<Character, 'alchemy'>, id: PotionId): number {
+  const pale = paleOf(id);
+  return ((c.alchemy?.brewed[pale] ?? 0) + (c.alchemy?.brewed[moonOf(pale)] ?? 0)) * (hasBoon(c, 'mastery') ? BOON_MASTERY : 1);
+}
+
 /** A recipe's mastery: how many of its levels the climber's brews have reached. */
 export function masteryOf(c: Pick<Character, 'alchemy'>, id: PotionId): number {
-  // The two forms of a recipe share their mastery.
-  const pale = paleOf(id);
-  const n = ((c.alchemy?.brewed[pale] ?? 0) + (c.alchemy?.brewed[moonOf(pale)] ?? 0)) * (hasBoon(c, 'mastery') ? BOON_MASTERY : 1);
+  const n = brewsOf(c, id);
   let level = 0;
   while (level < MASTERY_MAX && n >= masteryBrews(level + 1)) level++;
   return level;

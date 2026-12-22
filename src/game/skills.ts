@@ -4,7 +4,7 @@
  * gives. Buying any of them is in `sim.ts`.
  */
 
-import { CLASS_SKILLS, SKILLS, SKILL_MAX_RANK, trainCost } from './data';
+import { CLASSES, CLASS_SKILLS, SKILLS, SKILL_MAX_RANK, trainCost } from './data';
 import type { SkillId } from './data';
 import type { Character, ClassId } from './types';
 
@@ -234,7 +234,7 @@ export function skillPointsInAll(classId: ClassId): number {
 
 /** Why a climber cannot train for another skill point, in words for the player, or null if it can. */
 export function trainProblem(c: Character, gold: number): string | null {
-  if ((c.trained ?? 0) >= skillPointsInAll(c.classId)) return 'There is nothing left to spend a skill point on.';
+  if ((c.trained ?? 0) >= skillPointsInAll(c.classId)) return `There is nothing left to spend a ${CLASSES[c.classId].skillWord} point on.`;
   const cost = trainCost(c.trained ?? 0, c.level);
   if (c.xp < cost.xp) return `${Math.ceil(cost.xp - c.xp).toLocaleString('en-US')} more XP to train.`;
   if (gold < cost.gold) return `${Math.ceil(cost.gold - gold).toLocaleString('en-US')} more gold to train.`;
@@ -246,7 +246,7 @@ export function skillRankProblem(c: Character, skillId: string): string | null {
   const skill = SKILLS[skillId];
   if (!skill || skill.classId !== c.classId || skill.alters) return 'That is not one of your skills.';
   if (rankOf(c.skillRanks, skillId) >= SKILL_MAX_RANK) return `Rank ${SKILL_MAX_RANK} is the highest.`;
-  if (skillPoints(c) < 1) return 'A rank takes a skill point. Train for one.';
+  if (skillPoints(c) < 1) return `A rank takes a ${CLASSES[c.classId].skillWord} point. Train for one.`;
   return null;
 }
 
@@ -257,6 +257,6 @@ export function learnProblem(c: Character, skillId: string): string | null {
   if (c.skills.includes(skillId)) return 'Already learned.';
   const cost = skill.cost ?? 0;
   const have = skillPoints(c);
-  if (have < cost) return `Takes ${cost} skill points. You have ${have}.`;
+  if (have < cost) return `Takes ${cost} ${CLASSES[c.classId].skillWord} points. You have ${have}.`;
   return null;
 }

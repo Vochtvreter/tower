@@ -13,6 +13,11 @@ export function pluralName(def: Pick<EnemyDef, 'name' | 'plural'>): string {
   return def.plural ?? `${def.name}s`;
 }
 
+/** A thing's name after "a" or "an": "a Bell Glyph", "an Egg-sac Silk", "an Hourstone". */
+export function an(name: string): string {
+  return `${/^([AEIOU]|Hour)/.test(name) ? 'an' : 'a'} ${name}`;
+}
+
 export interface EnemyDef {
   id: string;
   name: string;

@@ -33,7 +33,7 @@ import {
   TRANSMUTE_COST,
   tuningChanges,
 } from './data';
-import { AUTO_REROLLS, DEMONS, PACTS, PACT_BIND, PACT_REROLL, SOUL_BOSS, SOUL_PER_TIER, TIDE_MAX, VISION_SOUL } from './data';
+import { an, AUTO_REROLLS, DEMONS, PACTS, PACT_BIND, PACT_REROLL, SOUL_BOSS, SOUL_PER_TIER, TIDE_MAX, VISION_SOUL } from './data';
 import type { BigStone, PactId, StoneKind } from './data';
 import type { Character, Game, Pact, PactChoice, PactVision, PactWeighed, Penta, Run, Stone } from './types';
 import { STAT_IDS } from './types';
@@ -910,7 +910,7 @@ export function setProblem(p: Penta, place: number, id: number): string | null {
   const s = stoneById(p, id);
   if (!s) return 'That stone is gone.';
   if (place < 0 || place >= PLACES.length) return 'There is no such place.';
-  if (!fits(place, s.kind)) return PLACES[place].kind ? `Only a ${STONES[PLACES[place].kind as BigStone].name} sits on this point.` : 'Only a small stone sits on a crossing.';
+  if (!fits(place, s.kind)) return PLACES[place].kind ? `Only ${an(STONES[PLACES[place].kind as BigStone].name)} sits on this point.` : 'Only a small stone sits on a crossing.';
   if (p.board[place] === id) return 'It is set there already.';
   return null;
 }

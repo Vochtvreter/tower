@@ -7,11 +7,11 @@
 
 import { PERKS, PERK_BRANCHES, PERK_IDS, SET_ONE_ORDER, TOWERS, TROPHIES } from '../game/data';
 import type { EnemyType, PerkId } from '../game/data';
-import { finalOpen, hero, huntProblem, hunting, perkOpen, perkPrice, perkProblem, perkRank, perkText, trophyHome, trophySource } from '../game/sim';
+import { finalOpen, hero, huntProblem, hunting, moonRisen, perkOpen, perkPrice, perkProblem, perkRank, perkText, trophyHome, trophySource } from '../game/sim';
 import type { Character } from '../game/types';
 import { buyPerkRank, closeUpgrades, game, huntArrive, huntIn, tipProps, ui, viewUpgrades } from '../store';
 import type { UpgradesView } from '../store';
-import { CoinGlyph, fmt } from './common';
+import { CoinGlyph, fmt, useBroughtUp } from './common';
 import { LeaveAsk } from './gate';
 import { PERK_ICON, PERK_PLACE } from './huntArt';
 import { Sprite } from './Sprite';
@@ -137,14 +137,15 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
   const full = rank >= def.max;
   const problem = perkProblem(game, id);
   const price = full ? null : perkPrice(id, rank + 1);
+  const card = useBroughtUp(id);
   return (
-    <div class="upg-card hunt-detail">
+    <div ref={card} class="upg-card hunt-detail">
       <span class="upg-lbl">
         {PERK_BRANCHES[def.branch]}
         {KIND_WORD[def.kind] ? ` · ${KIND_WORD[def.kind]}` : ''}
       </span>
       <span class="pix16b">{def.name}</span>
-      <span class="soft fs16" tabIndex={0} {...tipProps(def.name, 'A perk counts only against the tainted, and a rank bought is never taken back.')}>
+      <span class="soft fs16" tabIndex={0} {...tipProps(def.name, `A perk counts only against the tainted${moonRisen(c) ? ' and the moon-touched' : ''}, and a rank bought is never taken back.`)}>
         Rank {rank} of {def.max}
       </span>
       {rank > 0 && (
@@ -215,7 +216,7 @@ function trophiesOf(towerId: string): EnemyType[] {
 function Trophies({ c, wanted }: { c: Character; wanted: EnemyType[] }) {
   return (
     <div class="upg-card hunt-trophies">
-      <span class="upg-lbl" tabIndex={0} {...tipProps('Trophies', 'The tainted drop them, on a hunt in a tower you have cleared. Hunt starts one from here.')}>
+      <span class="upg-lbl" tabIndex={0} {...tipProps('Trophies', 'The tainted drop them, on a hunt in a tower you have cleared. A tower\'s name starts one from here.')}>
         Trophies
       </span>
       {SET_ONE_ORDER.map((towerId) => {
@@ -230,10 +231,10 @@ function Trophies({ c, wanted }: { c: Character; wanted: EnemyType[] }) {
                   trophiesOf(towerId).map((type) => {
                     const home = trophyHome(type)!;
                     const held = c.trophies[type] ?? 0;
-                    const wants = PERK_IDS.filter((id) => PERKS[id].takes.includes(type)).map((id) => PERKS[id].name);
+                    const wants = PERK_IDS.filter((id) => PERKS[id].takes.includes(type) && perkRank(c, id) < PERKS[id].max).map((id) => PERKS[id].name);
                     const where = home.from === home.to ? `floor ${home.from}` : `floors ${home.from} to ${home.to}`;
                     return (
-                      <span key={type} class={`hunt-chip ${wanted.includes(type) ? 'wanted' : ''} ${held ? '' : 'none'}`} tabIndex={0} {...tipProps(TROPHIES[type], `From ${trophySource(type)} (${where}). Wanted by ${wants.join(' and ')}.`)}>
+                      <span key={type} class={`hunt-chip ${wanted.includes(type) ? 'wanted' : ''} ${held ? '' : 'none'}`} tabIndex={0} {...tipProps(TROPHIES[type], `From ${trophySource(type)} (${where}).${wants.length ? ` Wanted by ${wants.join(', ')}.` : ''}`)}>
                         <Sprite name={iconOf(type)} size={24} />
                         <b>{fmt(held)}</b>
                       </span>
@@ -255,7 +256,7 @@ export function HuntPage({ u }: { u: UpgradesView }) {
   return (
     <div class="hunt">
       <div class="upg-card hunt-tree">
-        <span class="upg-lbl" tabIndex={0} {...tipProps('The Hunt', 'What you have learned about the thing beneath the towers and its brood. Every perk counts only against the tainted. A diamond is a keystone: it answers one phase of the final boss.')}>
+        <span class="upg-lbl" tabIndex={0} {...tipProps('The Hunt', `What you have learned about the thing beneath the towers and its brood. Every perk counts only against the tainted${moonRisen(c) ? ' and the moon-touched' : ''}. A diamond is a keystone: it answers one phase of the final boss.`)}>
           The Hunt
         </span>
         <div class="hunt-graph">

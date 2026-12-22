@@ -38,7 +38,7 @@ function Hud() {
         {tower.numeral ? `Tower ${tower.numeral} · ${tower.name}` : tower.name}
       </div>
       <div class="hud-right">
-        <div class="hud-gold" {...goldTipProps('Earned from enemies, chests and the reward at the end of every climb. Spend it in Upgrades: on raising your gear and on training.')}>
+        <div class="hud-gold" {...goldTipProps('Earned from enemies, chests and the reward at the end of every climb. Spend it under Climber: on raising your gear and on training.')}>
           <Coin size={18} />
           <span key={hero(game).gold} class="gold-pop">
             {/* Short on a phone, where the top bar has no room for millions (round 5: Pia's Settings went off its edge). */}

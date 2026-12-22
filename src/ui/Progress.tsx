@@ -412,7 +412,7 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
       <div class="pc-tiles">
         {tiles.map((t) => (
           // The tile charted says so (playtest round 3: a stray click switched the chart to XP/min, with no word why).
-          <button key={t.label} type="button" class={`pc-tile ${t.metric === metric && t.label !== 'Best' ? 'on' : ''}`} onClick={() => t.metric && look(() => { ui.progressMetric = t.metric!; })} {...tipProps(t.tip[0], `${t.tip[1]}${t.label === 'Best' ? '' : t.metric === metric ? ' The chart shows it.' : ' Click to chart it.'}`)}>
+          <button key={t.label} type="button" class={`pc-tile ${t.metric === metric && t.label !== 'Best' ? 'on' : ''}`} aria-pressed={t.label === 'Best' ? undefined : t.metric === metric} onClick={() => t.metric && look(() => { ui.progressMetric = t.metric!; })} {...tipProps(t.tip[0], `${t.tip[1]}${t.label === 'Best' ? '' : t.metric === metric ? ' The chart shows it.' : ' Click to chart it.'}`)}>
             <b class={t.label === 'Best' ? 'amber' : ''}>{t.value}</b>
             <span>
               {t.label}

@@ -7,8 +7,8 @@ import { shownAmount } from '../game/sim';
 import { lens } from './lens';
 import { AwayNotice } from './AwayNotice';
 import { POTION_ICON } from './potionArt';
-import { CLASSES, MEND_KILL, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, weightOf, xpToNext } from '../game/data';
-import { hero, hitHere, potionShare, potionWaits, potionWords, levelCap, moonTiers, weighedStats, wornOf } from '../game/sim';
+import { CLASSES, GEAR_LINES, MEND_KILL, CRIT_MULT, MAX_CRIT, POTIONS, POTION_IDS, STAT_INFO, TOWERS, TOWER_RULES, WEIGH, blockShare, statText, swingOf, weightOf, xpToNext } from '../game/data';
+import { hero, hitHere, potionShare, potionWaits, potionWords, levelCap, levelProblem, moonRisen, moonTiers, weighedStats, wornOf } from '../game/sim';
 import { moonRimFilter } from './gearArt';
 import { climberLook } from './lantern';
 import type { BonusStat, HeroStats, StatId } from '../game/types';
@@ -60,7 +60,7 @@ function PotionsWorking() {
         const left = a!.active[id];
         const more = a!.keep[id] ? (a!.shelf[id] ?? 0) : 0;
         return (
-          <span key={id} class="potion-on" tabIndex={0} {...tipProps(POTIONS[id].name, `+${Math.round(potionShare(hero(game), id) * 1000) / 10}% ${potionWords(hero(game), id)} while it works: ${Math.ceil(left / 60)} more minutes of climbing${more ? `, then ${more} more from the shelf (kept up)` : ''}. The Alchemist is in Upgrades.`)}>
+          <span key={id} class="potion-on" tabIndex={0} {...tipProps(POTIONS[id].name, `+${Math.round(potionShare(hero(game), id) * 1000) / 10}% ${potionWords(hero(game), id)} while it works: ${Math.ceil(left / 60)} more ${left > 60 ? 'minutes' : 'minute'} of climbing${more ? `, then ${more} more from the shelf` : ''}. The Alchemist is in Camp.`)}>
             <Sprite name={POTION_ICON[id]} size={18} />
             <b>{Math.ceil(left / 60)} min</b>
             {more > 0 && <i>+{more}</i>}
@@ -103,10 +103,10 @@ function HeroId() {
         </div>
         <Bar value={Math.min(c.xp, need)} max={need} color={ready ? '#ffb84a' : '#8be05c'} class={`thin ${ready ? 'xp-ready' : ''}`} />
         <div class="row-between muted small">
-          <span {...tipProps('Experience', 'Kept until you spend it: on levels, or on training for skill points, in Upgrades.')}>
+          <span {...tipProps('Experience', 'Kept until you spend it: on levels, or on training for skill points, under Climber.')}>
             <span class="text">{fmt(c.xp)} XP</span> banked
           </span>
-          <span class={big ? 'next-up big' : 'next-up'} {...tipProps(`Level ${nextLevel}`, 'A level gives growth in every stat and a stat point. It is bought with banked experience, in Upgrades.')}>{nextUp}</span>
+          <span class={big ? 'next-up big' : 'next-up'} {...tipProps(c.level >= levelCap(c) ? 'Level cap' : `Level ${nextLevel}`, c.level >= levelCap(c) ? levelProblem(c)! : 'A level gives growth in every stat and a stat point. It is bought with banked experience, under Climber.')}>{nextUp}</span>
         </div>
       </div>
     </div>
@@ -125,9 +125,9 @@ function StatChips() {
     power: `A swing deals about ${fmt(shownAmount(values.power))} damage on average before the enemy's armor, crits counted. Big hits lose less to armor than small ones.`,
     speed: speedText(stats),
     crit: stats.critOver > 0
-      ? `${statText('crit', stats.crit)} of hits are crits, the most there can be; the crit past it makes them deal ${Math.round((CRIT_MULT + stats.critOver) * 100) / 100} times a hit (more against the tainted with Killing Blow).`
+      ? `${statText('crit', stats.crit)} of hits are crits, the most there can be; the crit past it makes them deal ${Math.round((CRIT_MULT + stats.critOver) * 100) / 100} times a hit (more against the tainted${moonRisen(hero(game)) ? ' and the moon-touched' : ''} with Killing Blow).`
       : `${statText('crit', stats.crit)} of hits deal double damage, up to ${MAX_CRIT}%. Crit past that makes crits hit harder. Raise it with your gear.`,
-    regen: `Restores ${values.regen.toFixed(1)} health per second while climbing${MEND_KILL > 0 ? ` and ${fmt(Math.round(values.regen * MEND_KILL))} on every kill` : ''}. Comes from your gear.`,
+    regen: `Restores ${values.regen.toFixed(1)} health per second while climbing${MEND_KILL > 0 ? ` and ${fmt(Math.round(values.regen * MEND_KILL))} on every kill` : ''}. ${GEAR_LINES[hero(game).classId].some((l) => l.stats?.regen) ? 'Comes from your gear.' : 'No piece of yours gives any.'}`,
   };
   // The Weighing marks its heavy and light stats here too, as the Character page does (R2 ux T11).
   const scales = TOWERS[game.run?.towerId ?? hero(game).towerId]?.rule === 'weighing' ? weighedStats(hero(game).points) : null;

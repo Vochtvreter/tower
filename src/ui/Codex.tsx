@@ -298,7 +298,7 @@ function ownLine(c: Character, s: HeroStats, id: BookStat): string | null {
     const size = hitSize(floorDepth(tower, floor));
     return `On floor ${floor} of ${tower.name} you block ${pct(blockShare(weightOf(s), size))} of a usual hit and ${pct(blockShare(weightOf(s), size * 2))} of one twice that size. Armor is weighed against the size of the hit: the bigger the blow, the smaller the share it stops, and hits grow with every floor.`;
   }
-  if (id === 'speed') return s.tempo >= 2 ? `Your skills come back ${s.tempo.toFixed(1)} times as fast for it.` : `Your skills come back ${Math.round((s.tempo - 1) * 100)}% faster for it.`;
+  if (id === 'speed') return s.tempo >= 2 ? `Your skills come back ${s.tempo.toFixed(1)} times as fast for it.` : Math.round((s.tempo - 1) * 100) > 0 ? `Your skills come back ${Math.round((s.tempo - 1) * 100)}% faster for it.` : "Your skills come back at your class's usual pace.";
   if (id === 'crit') return s.critOver > 0 ? `The chance stops at ${MAX_CRIT}%. What you have past it makes each crit ${Math.round(s.critOver * 100)}% of a hit bigger.` : `The chance stops at ${MAX_CRIT}%; crit past that makes each crit bigger.`;
   if (id === 'health') return 'Enemies hit harder the longer a fight lasts, which is the one thing health cannot fix.';
   return null;
@@ -309,9 +309,9 @@ function rules(c: Character): { name: string; tone: 'bad' | 'good' | 'plain'; te
   const hours = awayWindow(game.save);
   return [
     { name: 'Fury', tone: 'bad', text: `After ${FURY_GRACE} seconds of a fight the enemy hits ${Math.round(ENEMY_FURY * 100)}% harder every second, up to ${FURY_MAX} times as hard. Killing faster is a defense.` },
-    { name: 'Venom', tone: 'bad', text: `Some bites leave a poison that keeps hurting for ${VENOM_TIME} seconds. A bite your armor, ward or shield stops leaves none.` },
+    { name: 'Venom', tone: 'bad', text: `Some bites leave a poison that keeps hurting for ${VENOM_TIME} seconds. A bite you dodge, or that your ward or shield stops whole, leaves none.` },
     { name: 'Elites', tone: 'bad', text: `An elite has about ${eliteHp(floorDepth(TOWERS[c.towerId], 1)).toFixed(1)} times the health and ${ELITE_POWER} times the hit of its kind. It pays ${ELITE_XP} times the experience, ${ELITE_GOLD} times the gold and ${ELITE_COMMONS} of its material.` },
-    { name: 'Bosses', tone: 'plain', text: 'The top floor holds the tower\'s boss. It always drops its own material, which raises a piece of gear to its next tier.' },
+    { name: 'Bosses', tone: 'plain', text: 'The top floor holds the tower\'s boss. It always drops its own material, which raises a piece of gear to its next tier with two finds from the tower\'s chests.' },
     huntShown(c) && { name: 'The tainted', tone: 'plain' as const, text: `On a hunt in a cleared tower some monsters come up tainted: they fight and pay as one ${TAINT_DEPTH} floors deeper and carry trophies for the Hunt.` },
     moonRisen(c) && { name: 'Moon-touched', tone: 'bad' as const, text: `In a blood tower every monster has a move of its own, and from floor ${PACK_FROM} they may come as a pack that strikes all at once.` },
     { name: 'A tower left behind', tone: 'plain', text: `Once you have cleared a tower and a later one stands open, kills there pay at most ${pct(BEHIND_PAY)} of what the later towers pay. Its materials drop as before.` },

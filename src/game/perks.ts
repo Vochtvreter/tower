@@ -133,7 +133,8 @@ export function perkProblem(g: Game, id: PerkId): string | null {
   const price = perkPrice(id, rank + 1);
   for (const [type, n] of price.trophies) {
     const held = c.trophies?.[type] ?? 0;
-    if (held < n) return `Needs ${n} ${TROPHIES[type]} (you hold ${held}): from ${trophySource(type)}, once that tower is cleared.`;
+    const home = trophyHome(type);
+    if (held < n) return `Needs ${n} ${TROPHIES[type]} (you hold ${held}): from ${trophySource(type)}${home && !c.towers[home.towerId]?.cleared ? ', once that tower is cleared' : ''}.`;
   }
   if (hero(g).gold < price.gold) return `Needs ${price.gold.toLocaleString('en-US')} gold.`;
   return null;
