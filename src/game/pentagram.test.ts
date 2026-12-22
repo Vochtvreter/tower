@@ -974,6 +974,52 @@ describe('the Pentagram', () => {
     expect(c.penta).toBeUndefined();
   });
 
+  it('keeps what a reroll offered when the save is read again: its soul power is spent', () => {
+    const p = climber(true).save.chars.knight.penta!;
+    allLit(p);
+    takeOut(p, 5);
+    setStone(p, 5, pouchOf(p)[0].id);
+    expect(answered(p)).toBe(1);
+    p.soul = 1e6;
+    const id = p.pacts![0].id;
+    expect(reroll(p, id)).toBe(true);
+    const offer = pactOf(p, id)!.offer!;
+    p.pactVision = { tower: SET_TWO_ORDER[0], climbs: 40, rows: [{ id, q: [...offer], offer: true, gain: 3, error: 1 }] };
+    const c = { penta: structuredClone(p) } as unknown as Parameters<typeof repairPenta>[0];
+    repairPenta(c);
+    expect(pactOf(c.penta!, id)!.offer).toEqual(offer);
+    expect(c.penta!.pacts!.filter((x) => x.offer)).toHaveLength(1);
+    // The vision's row for it still stands: it is matched by its figures.
+    expect(pactVisionOf(c.penta!)?.rows).toHaveLength(1);
+    // Figures that make no sense are no offer.
+    pactOf(c.penta!, id)!.offer = 'x' as never;
+    repairPenta(c);
+    expect(pactOf(c.penta!, id)!.offer).toBeUndefined();
+  });
+
+  it('mends the last vision of the pacts and the stones of the last grind, which can come back', () => {
+    for (const bad of [{}, 'x', { tower: 'nowhere', climbs: 5, rows: [{ id: 'dread', q: [1], offer: false, gain: 1, error: 1 }] }, { tower: SET_TWO_ORDER[0], climbs: 5, rows: [null, { id: 'nonsense', q: [1] }, { id: 'dread' }] }]) {
+      const c = hero(climber(true));
+      c.penta!.pactVision = bad as never;
+      repairPenta(c);
+      expect(c.penta!.pactVision, JSON.stringify(bad)).toBeUndefined();
+      expect(pactVisionOf(c.penta!)).toBeNull();
+    }
+    const c = hero(climber(true));
+    const p = c.penta!;
+    const good = { id: p.next + 4, kind: 'heart' as const, tier: 2, shards: [0, 1, 2, 3] };
+    p.dust = 1000;
+    p.ground = [null as never, { id: 3 } as never, good];
+    repairPenta(c);
+    expect(p.ground).toEqual([good]);
+    expect(p.next).toBeGreaterThan(good.id);
+    expect(undoGrind(p)).toBe(true);
+    expect(stoneById(p, good.id)).toBeTruthy();
+    p.ground = [null as never];
+    repairPenta(c);
+    expect(undoGrind(p)).toBe(false);
+  });
+
   it('a vision costs soul power, finds an arrangement worth no less than the board, and is laid only when taken', () => {
     const p = newPenta(5);
     expect(visionProblem(p)).toMatch(/no stones/);
