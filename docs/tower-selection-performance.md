@@ -14,7 +14,7 @@ Approved candidate: `spire-selector-73d90b878aa8b9ed34e3`. The five ordinary pic
 | Five visible illustrations plus progress overlay | 2.15 MiB |
 | CPU decode median, 11 samples after 3 warm-ups | 17.06 ms |
 
-The stylesheet is requested when the Towers screen opens in Enhanced graphics, or switches to Enhanced while open. Classic graphics and Blood Moon silhouettes retain the native art. There is no new runtime painting or animation loop. The production graph contains no authoring module or unrelated graphics study.
+In Enhanced graphics the stylesheet is requested three seconds after the game starts, or as the Towers screen opens or switches to Enhanced before that: asked for only at the opening, it came after the screen's first frames. Classic graphics and Blood Moon silhouettes retain the native art. There is no new runtime painting or animation loop. The production graph contains no authoring module or unrelated graphics study.
 
 These figures describe encoded bytes, source-resolution RGBA, and CPU decoding on the execution host. They do not measure browser memory, GPU compositing, interaction or frame rate. Managed browser preview was unavailable during review, so no browser FPS claim is made.
 
@@ -23,7 +23,7 @@ These figures describe encoded bytes, source-resolution RGBA, and CPU decoding o
 - All 11 WebP payloads and canonical decoded RGBA hashes match approval; committed CSS reproduces byte-for-byte from the independent editable painters.
 - Enhanced ordinary towers use static 224×420 illustrations; original dimensions, compact portrait layout, lock badges and hit targets remain. Classic and Blood Moon selectors are outside the CSS scope.
 - Native clip checks at best floors 0, 7 and 12 reveal exactly 0, 18 and 29 lamps; each source halo is restricted to its own 28-pixel floor band.
-- The Towers mount/mode observer requests the stylesheet only in Enhanced mode. Entry HTML has no selector CSS; production has a dynamic import, no authoring module, and no pending map or floor study.
+- The game's start and the Towers mount/mode observer request the stylesheet only in Enhanced mode. Entry HTML has no selector CSS; production has a dynamic import, no authoring module, and no pending map or floor study.
 - Current emitted CSS and all image dimensions/bytes are measured; decoded RGBA is a source-resolution upper bound, not observed browser memory.
 
 ## Reproduce

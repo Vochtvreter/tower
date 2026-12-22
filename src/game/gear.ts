@@ -25,7 +25,6 @@ import {
   CLASSES,
   GEAR_LINES,
   MAT_NAME,
-  aMat,
   MAT_YIELD,
   FIRST_RANKS,
   RARE_EVERY,
@@ -42,6 +41,7 @@ import {
   trainCost,
   tuningChanges,
   isSummit,
+  an,
 } from './data';
 import type { EnemyType, LineDef, MatKind } from './data';
 import type { BonusStat, Character, ClassId, EffectId, Effects, Game, GearStats, Piece, Run } from './types';
@@ -222,6 +222,12 @@ export function tierCost(tier: number): { mat: string; n: number } {
 /** And what it takes of that tower's chest material beside the boss's drop (`TIER_CHEST`). */
 export function tierChest(tier: number): { mat: string; n: number } {
   return { mat: TOWER_MATS[TOWER_ORDER[Math.min(BANDS, tier) - 1]].chest, n: Math.max(0, Math.round(TIER_CHEST)) };
+}
+
+/** What a tier takes, in words: "1 Bell Glyph and 2 Sealing Wax". */
+export function tierCostWords(tier: number): string {
+  const [boss, chest] = [tierCost(tier), tierChest(tier)];
+  return `${boss.n} ${MAT_NAME[boss.mat]}${chest.n > 0 ? ` and ${chest.n} ${MAT_NAME[chest.mat]}` : ''}`;
 }
 
 /** Whether what the climber holds pays for a tier: its boss's drop and its chest material. */
@@ -535,13 +541,12 @@ export function rankProblem(g: Game, lineId: string): string | null {
   if (next.band > bandsOpen(hero(g))) return `These ranks open with ${TOWERS[TOWER_ORDER[next.band - 1]].name}.`;
   if (next.rank > pieceCap(c, line.piece)) {
     const tier = tierOf(c, line.piece) + 1;
-    const cost = tierCost(tier);
-    return `${line.name} is at the top of its tier: raise the ${CLASSES[c.classId].pieces[line.piece].short} to ${lookName(c.classId, line.piece, tier)} first (${cost.n} ${MAT_NAME[cost.mat]}).`;
+    return `${line.name} is at the top of its tier: raise the ${CLASSES[c.classId].pieces[line.piece].short} to ${lookName(c.classId, line.piece, tier)} first (${tierCostWords(tier)}).`;
   }
   if (canPay(c, next.band, line.role) < next.n) return `Needs ${next.n} ${MAT_NAME[next.mat]}.`;
   if (hero(g).gold < next.gold) return `Needs ${next.gold.toLocaleString('en-US')} gold.`;
   if (next.rares > 0 && canPay(c, next.band, 'rare') < next.rares)
-    return `Needs ${next.rares === 1 ? aMat(next.rare) : `${next.rares} ${MAT_NAME[next.rare]}`}: rank ${next.rank} is the last of ${line.name}'s band.`;
+    return `Needs ${next.rares === 1 ? an(MAT_NAME[next.rare]) : `${next.rares} ${MAT_NAME[next.rare]}`}: rank ${next.rank} is the last of ${line.name}'s band.`;
   return null;
 }
 
@@ -570,7 +575,7 @@ export function tierProblem(g: Game, piece: Piece): string | null {
   if (tier > BANDS) return `It is ${lookName(c.classId, piece, tier - 1)}: as high as it goes.`;
   const cost = tierCost(tier);
   const tower = TOWERS[TOWER_ORDER[tier - 1]];
-  if (canPay(c, tier, 'boss') < cost.n) return `Needs ${cost.n === 1 ? aMat(cost.mat) : `${cost.n} ${MAT_NAME[cost.mat]}`}, dropped by the boss of ${tower.name}.`;
+  if (canPay(c, tier, 'boss') < cost.n) return `Needs ${cost.n === 1 ? an(MAT_NAME[cost.mat]) : `${cost.n} ${MAT_NAME[cost.mat]}`}, dropped by the boss of ${tower.name}.`;
   const chest = tierChest(tier);
   if (canPay(c, tier, 'chest') < chest.n) return `Needs ${chest.n} ${MAT_NAME[chest.mat]}, found in the chests of ${tower.name}.`;
   return null;

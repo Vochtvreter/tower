@@ -4,7 +4,7 @@ import { BLOOD_SUMMIT, LAST_SUMMIT, SUMMITS, finalOf, CLASSES, CROOKED_SPIRE, FI
 import { useLayoutEffect } from 'preact/hooks';
 import { climbing, hasKeystone, hero, towerOpen, towerPay, payAt } from '../game/sim';
 import { forecastFor } from '../forecasting';
-import { loadTowerSelectionGraphics, onGraphicsChange } from '../graphics';
+import { bloodTowersCovered, loadTowerSelectionGraphics, onGraphicsChange } from '../graphics';
 import { attemptBoss, game, go, look, openLore, playBloodMoon, playEnding, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
@@ -36,6 +36,7 @@ interface ShapeProps {
 
 /** What the moon did to a tower, laid over its silhouette (a still picture, `scenery/moonTowers.ts`). */
 function BloodArt({ theme }: { theme: TowerTheme }) {
+  if (bloodTowersCovered()) return null;
   const p = moonTowerPic(theme);
   const at = MOON_TOWERS[theme];
   return <div class={`t-blood theme-${theme}`} aria-hidden="true" style={css({ left: at.left, top: at.top, width: p.w * MOON_TOWER_SCALE, height: p.h * MOON_TOWER_SCALE })} />;
@@ -256,7 +257,7 @@ export function FinalCard({ inPanel = false, summit = SUMMIT.id }: { inPanel?: b
                 </button>
               </>
             )}
-            <button type="button" class="btn primary small" data-track={blood ? 'attempt-reborn' : 'attempt-final'} onClick={() => attemptBoss(summit)} title={out ? 'Your current climb ends as a retreat.' : undefined}>
+            <button type="button" class="btn primary small" data-track={blood ? 'attempt-reborn' : 'attempt-final'} onClick={() => attemptBoss(summit)} {...(out ? tipProps(boss.name, 'Your climb underway ends where it stands, as a retreat: the floor reward is paid.') : {})}>
               {progress?.attempts ? 'Attempt again' : 'Attempt'}
             </button>
           </span>
@@ -338,7 +339,7 @@ export function TowerSelect() {
               const tower = TOWERS[id];
               const progress = hero(game).towers[id];
               const Shape = SHAPES[tower.theme];
-              if (tower.moon) installMoonShapes();
+              if (tower.moon && !bloodTowersCovered()) installMoonShapes();
               return <Shape key={id} open={towerOpen(game, id)} best={progress.cleared ? tower.floors.length : Math.max(0, progress.best)} moon={!!tower.moon} />;
             })}
           </div>

@@ -5,7 +5,7 @@
  */
 
 import { CHEST_BONUSES, CHEST_COMMON_KILLS, CHEST_GOLD, CHEST_JACKPOT, CHEST_ONLY_DRY, CHEST_TABLE, DROP_COMMON, FLOOR_GOLD_BASE, FLOOR_GOLD_GROWTH, TOWERS, TOWER_MATS, floorDepth, rewardSteps } from './data';
-import { MAT_NAME, POTIONS, STONES } from './data';
+import { MAT_NAME, POTIONS, STONES, an } from './data';
 import type { ChestBonus, PotionId } from './data';
 import type { Character, ChestLoot, Game, Run } from './types';
 import { rand } from './random';
@@ -158,8 +158,8 @@ export function bonusesAway(c: Character, towerId: string, n: number, luck: () =
 export function chestWords(loot: ChestLoot): string {
   const parts = [`${loot.gold.toLocaleString('en-US')} gold`];
   for (const [m, n] of Object.entries(loot.mats)) parts.push(`${n} ${MAT_NAME[m] ?? m}`);
-  if (loot.stone) parts.push(`a ${STONES[loot.stone.kind].name}`);
-  if (loot.potion) parts.push(`a ${POTIONS[loot.potion as PotionId]?.name ?? 'potion'}`);
+  if (loot.stone) parts.push(an(STONES[loot.stone.kind].name));
+  if (loot.potion) parts.push(an(POTIONS[loot.potion as PotionId]?.name ?? 'potion'));
   if (loot.bonus === 'chisel') parts.push('a Moon Chisel');
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
 }

@@ -28,7 +28,7 @@ export function toast(text: string, tone: 'good' | 'bad' = 'good', ms = 2600, bi
 // Progress from before the rework starts over (its save is backed up): say so once, on the first screen.
 if (retiredAtLoad) toast('The game has changed: progress starts over. Your old save is kept as a backup.', 'good', 9000);
 // Speed is earned since the rift: the game is back at 1x, with a warp ready to try (docs/specs/time-magic.md, R16).
-else if (riftArrivedAtLoad) toast('Speed is earned now: the game runs at 1x, and 2x or 4x while a warp runs. You have a warp ready. Feed the rift in Upgrades > Timewarp for more.', 'good', 12000);
+else if (riftArrivedAtLoad) toast('Speed is earned now: the game runs at 1x, and 2x or 4x while a warp runs. You have a warp ready. Feed the rift in Camp > Timewarp for more.', 'good', 12000);
 
 /** The element the open tip belongs to: the tip goes when it leaves the page or the pointer leaves it (`checkTip`). */
 let anchor: Element | null = null;
@@ -38,8 +38,9 @@ let anchor: Element | null = null;
  * pointer that really moves opens a tip (playtest round 1, ux T1). A real move sends its "enter" just before.
  */
 let entered: { el: Element; show: (el: Element) => void } | null = null;
-/** A tip opened by a touch closes by itself after this long (there is no "mouse leave" on a touch screen). */
+/** A tip opened by a touch closes by itself after this long (there is no "mouse leave" on a touch screen), or when there has been time to read it: this much a letter. */
 const TOUCH_TIP_MS = 6000;
+const TOUCH_READ_MS = 60;
 let touchTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Show a tip anchored to an element (coordinates are converted into stage space). */
@@ -95,7 +96,7 @@ function settleTap() {
     if (touchedTip !== el) return;
     touchedTip = null;
     hideTip();
-  }, TOUCH_TIP_MS);
+  }, Math.max(TOUCH_TIP_MS, TOUCH_READ_MS * (ui.tip?.body.length ?? 0)));
 }
 /**
  * True while the player is using a touch screen. Browsers follow every tap
@@ -153,6 +154,13 @@ export function tipProps(title: string, body: string) {
   return { ...tipHandlers((el) => showTip(el, { kind: 'text', title, body })), 'data-tip': title };
 }
 
+/** A touch that landed on the open tip itself: it closes the tip and presses nothing of what the tip hid. */
+let onTip = false;
+const inside = (e: PointerEvent) => {
+  const r = document.querySelector('.tip')?.getBoundingClientRect();
+  return !!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+};
+
 /** Follow whether the player is on a touch screen, and close an open tip when a touch lands outside it. */
 export function watchTouches() {
   // A touch anywhere outside an open tip closes it (there is no "mouse leave" on a touch screen).
@@ -162,7 +170,9 @@ export function watchTouches() {
       usingTouch = e.pointerType === 'touch';
       if (usingTouch) lastTouchAt = performance.now();
       pressed = null;
-      if (!usingTouch || !touchedTip || touchedTip.contains(e.target as Node)) return;
+      onTip = usingTouch && !!ui.tip && inside(e);
+      if (onTip) e.stopPropagation();
+      else if (!usingTouch || !touchedTip || touchedTip.contains(e.target as Node)) return;
       touchedTip = null;
       hideTip();
     },
@@ -172,7 +182,10 @@ export function watchTouches() {
   document.addEventListener('pointerup', (e) => {
     if (pressed && e.pointerId === pressed.id) settleTap();
   });
-  document.addEventListener('pointercancel', () => (pressed = null));
+  document.addEventListener('pointercancel', () => {
+    pressed = null;
+    onTip = false;
+  });
   document.addEventListener(
     'scroll',
     () => {
@@ -189,6 +202,12 @@ export function watchTouches() {
   document.addEventListener(
     'click',
     (e) => {
+      if (onTip) {
+        onTip = false;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       // A button that cannot act keeps the tip its tap opened.
       const button = ui.tip && (e.target as Element | null)?.closest?.('button[data-tip]');
       if (button && acts(button)) hideTip();

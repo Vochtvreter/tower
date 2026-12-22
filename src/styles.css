@@ -389,8 +389,6 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-live-room { font-size: 17px; overflow: hidden; text-overflow: ellipsis; }
 .upg-live .dim { font-size: 16px; }
 .upg-live-bar { flex: none; width: 70px; height: 7px; border: 1px solid #262248; }
-/* At a tower's boss the button names the enemy: the strip leaves out what it can spare, so it stays in its box. */
-.viewport:not(.portrait) .upg-live.boss > :is(.upg-lbl, .dim) { display: none; }
 .upg-clear { flex: none; padding: 6px 12px; border: 2px solid var(--amber); background: #2a2010; color: var(--amber); font-family: var(--pix); font-size: 11px; letter-spacing: 1px; white-space: nowrap; cursor: pointer; box-shadow: 0 0 12px #ffb84a44; }
 .upg-purse { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 22px; white-space: nowrap; }
 .upg-purse .row { gap: 6px; }
@@ -547,6 +545,8 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .upg-btn.upg-max.warn { outline: 2px dashed #ffd27a; outline-offset: 2px; }
 .upg-fc .up { color: #a5ec7c; } .upg-fc .down { color: #ff8087; }
 .upg-fc .upg-fc-at { display: block; }
+/* a forecast without the room's bar keeps its place, so the page under the box stays where it is */
+.upg-fc .upg-fc-at:not(:has(> .bb-room)) { padding-bottom: 3px; }
 .upg-fc .upg-fc-diff { color: var(--muted); }
 /* The Weighing's heavy and light stats (R2 ux T11): a line under the chip, its tip says which. */
 .chip.heavy { box-shadow: inset 0 -3px 0 #a5ec7c; } .chip.light { box-shadow: inset 0 -3px 0 #ff8087; }
@@ -624,6 +624,8 @@ button.upg-matc:not(.upg-here):hover { border-color: var(--amber); }
 .settings-foot { font-size: 15px; }
 .setting.progress { flex-wrap: wrap; }
 .setting-actions { flex: none; display: flex; gap: 12px; }
+/* Reset all progress, and the Keep that answers it: one width, so Keep stands where Reset stood. */
+.reset-spot { min-width: 176px; }
 .save-text { flex: 1 1 100%; height: 88px; padding: 8px; border: 0; resize: none; background: var(--ink); color: var(--text); font-family: monospace; font-size: 12px; box-shadow: 0 0 0 2px var(--line); }
 .save-load { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; }
 .save-load .row { display: flex; align-items: center; gap: 12px; }
@@ -1019,6 +1021,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .gate-news .feed-line { opacity: 1; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.05; flex: 0 1 auto; min-height: 1.05em; max-height: 2.1em; }
 .gate-news .feed-tally { gap: 10px; padding-bottom: 5px; margin-bottom: 0; }
 .gate-news .feed-line.gate-news-more { -webkit-line-clamp: 1; font-size: 15px; color: #c9f7a8; }
+.gate-news .feed-line:has(+ .gate-news-more) { -webkit-line-clamp: 1; flex: none; }
 .gate-news .feed-tally .pix12 { white-space: nowrap; }
 .gate-news-title { flex: none; font-family: var(--pix); font-weight: 700; font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gate-news-title span { font-weight: 400; font-size: 11px; }
@@ -1439,7 +1442,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .med-tag.dim { background: #3a3557; color: #dcd8f0; }
 .med-thought .med-tag { animation: medPop .35s steps(3, end); }
 .med-right .med-q, .med-left .med-q { margin-left: 8px; }
-.med-wrow { position: relative; height: 34px; display: grid; grid-template-columns: 22px minmax(0, 1fr) 110px 62px; align-items: center; gap: 0 10px; }
+.med-wrow { position: relative; height: 34px; display: grid; grid-template-columns: 22px minmax(0, 1fr) 100px 62px; align-items: center; gap: 0 10px; }
 .med-wrow.where { grid-template-columns: 22px minmax(0, 1fr) 110px 118px; }
 .med-wrow .label { font-size: 18px; text-shadow: var(--shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .med-wrow .med-bar { position: relative; height: 20px; }
@@ -1813,7 +1816,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 /* tower rules: the tag under the floor plate, the line on the gate card, the Weighing in Upgrades */
 .rule-tag { height: 26px; display: inline-flex; align-items: center; padding: 0 10px; white-space: nowrap; background: rgba(11, 10, 20, .55); box-shadow: inset 0 0 0 2px var(--line); color: var(--soft); font-size: 15px; cursor: help; }
 .rule-line { color: var(--soft); line-height: 1.15; }
-.rule-line b { color: var(--amber); }
+.rule-line b { color: var(--amber); font-weight: 400; }
 .weighed { font-size: 14px; cursor: help; }
 .weighed.up { color: #8be05c; }
 .weighed.down { color: #ff5d6c; }
@@ -1937,7 +1940,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .pg-fixrow.on { border-color: var(--amber); }
 .pg-fixgem { display: grid; place-items: center; }
 .pg-fixgem .pg-art { width: 30px; height: 30px; }
-.pg-fixrow .upg-btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.pg-fixrow .upg-btn { white-space: nowrap; display: inline-flex; align-items: center; }
+.pg-fixrow .upg-btn > .sprite { margin-right: 6px; }
 /* The pouch: the better stones first, the spare ones apart at its foot. */
 .pg .upg-card.pg-pouch { flex: 1; min-height: 0; gap: 8px; padding: 10px 14px; overflow: hidden; }
 .pg-pouchhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -2198,7 +2202,7 @@ button.alc-pickslot { padding: 0; background: #0c0a1c; border-style: solid; bord
 .hunt-lines line.open { stroke: #4a4580; }
 .hunt-lines line.lit { stroke: #7fe0c8; }
 .hunt-node { position: absolute; width: 128px; margin: -44px 0 0 -64px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; font: inherit; color: var(--soft); background: none; border: 0; cursor: pointer; }
-.hunt-node b { padding: 0 3px; font-size: 15px; font-weight: normal; color: #e8e4ff; white-space: nowrap; background: #171430; }
+.hunt-node b { padding: 0 3px; font-size: 15px; font-weight: normal; color: #e8e4ff; white-space: nowrap; background: #171430; box-shadow: 0 -3px 0 #171430, 0 3px 0 #171430; }
 .hunt-node.keystone b { margin-top: 10px; }
 .hunt-frame { position: relative; width: 52px; height: 52px; display: grid; place-items: center; background: var(--night); border: 2px solid #3a3566; }
 .hunt-node.keystone .hunt-frame { transform: rotate(45deg); border-color: #7a5aa8; background: #1d1730; }
@@ -2269,7 +2273,7 @@ button.hunt-go:hover i { opacity: 1; }
 .hunt-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .hunt-btn.on { background: #4a2a80; border-color: #d9b3ff; color: #fff; box-shadow: 0 0 10px rgba(176, 84, 255, .45); }
 .gate-bar-row.tight { gap: 6px; }
-.gate-bar-row.tight .onward { padding: 0 6px; gap: 5px; font-size: 10px; }
+.gate-bar-row.tight:has(.hunt-btn) .onward { padding: 0 6px; gap: 5px; font-size: 10px; }
 .gate-bar-row.tight .btn { padding: 0 6px; font-size: 10px; }
 .gate-bar-row.tight .hunt-btn { gap: 5px; }
 .btn.boss-waits { position: relative; border-color: #b0447e; }
@@ -2304,6 +2308,8 @@ button.hunt-go:hover i { opacity: 1; }
 .pl-top { align-items: center; }
 .pl-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; font-size: 19px; }
 .pl-amt { display: inline-flex; align-items: center; gap: 2px; }
+/* Room for the count to grow, so + stays under the finger that presses it. */
+.pl-n { min-width: 6ch; text-align: center; }
 .pl-nudge { width: 20px; height: 20px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
 .pl-nudge:hover:not(:disabled) { color: var(--amber); }
 .pl-nudge:disabled { opacity: .3; cursor: default; }
@@ -2332,7 +2338,8 @@ button.hunt-go:hover i { opacity: 1; }
 /* ---------------------------------------------------------------- touch screens (ux T16) */
 /* Small buttons get a bigger, invisible hit area on a touch screen: up to 6 design pixels round them, less where the scale already makes them big. */
 @media (pointer: coarse) {
-  .upg-btn, .seg button { position: relative; }
+  .upg-btn, .seg button, .gate-news .chore { position: relative; }
+  .gate-news .chore::after { content: ''; position: absolute; inset: -12px 0; }
   .upg-btn::after, .seg button::after, .btn.small:not(.todo)::after { content: ''; position: absolute; inset: calc(-1 * clamp(0px, (44px / var(--scale, 1) - 32px) / 2, 6px)); }
 }
 
@@ -2468,7 +2475,7 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-live-room { order: 9; flex: 1 1 100%; min-width: 0; font-size: 15px; line-height: 1.1; }
 .portrait .upg-live > .dim { display: none; }
 .portrait .upg-live-bar { width: 44px; }
-.portrait:not(.side) .upg-live-watch { order: 8; flex: 1 1 100%; min-width: 0; padding: 4px 6px; white-space: normal; }
+.portrait:not(.side) .upg-live-watch { order: 8; flex: 1 1 auto; min-width: 0; padding: 4px 6px; white-space: normal; }
 .portrait .upg-clear { order: 5; flex: 1 1 100%; min-height: 44px; }
 .portrait .upg-purse { order: 1; margin-left: 0; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 17px; line-height: 1.1; }
 .portrait .upg-purse .dim { font-size: 13px; }
@@ -2664,10 +2671,12 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .med-question { font-size: 22px; }
 .portrait .med-glyphs { gap: 14px; flex-wrap: wrap; }
 .portrait .med-glyphs > div { gap: 8px; }
-.portrait .med-right { left: 24px; right: 10px; top: 262px; width: auto; }
+.portrait .med-right { left: 24px; right: 10px; width: auto; }
+.portrait:not(.side) .med-wrow:not(.where) { grid-template-columns: 22px minmax(0, 1fr) 88px 62px; }
 .portrait .med-tree { flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
 .portrait:not(.side) .med-tree .tlabel { white-space: normal; font-size: 14px; }
 .portrait:not(.side) .med-tree .tres { grid-template-columns: 80px 100px 90px; gap: 0 10px; }
+.portrait:not(.side) .med-tree .tres .med-act:not(.solid) { background: #0b0a15; }
 .portrait:not(.side) .med-tree .tcard { width: calc(100% - 36px); }
 .portrait .med-stages { gap: 8px; padding: 10px 8px 12px; }
 .portrait .med-stage-row { gap: 12px; flex-wrap: wrap; justify-content: center; }

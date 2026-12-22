@@ -121,7 +121,7 @@ const KIND_WORDS: Record<WeighKind, { name: string; text: string }> = {
   level: { name: 'Level', text: 'The next level, bought with experience.' },
   gear: { name: 'Gear', text: 'The next rank of each gear line, bought with materials and gold.' },
   skills: { name: 'Skills', text: 'A rank or an alteration of each skill, with the training it takes (experience and gold).' },
-  tier: { name: 'Tiers', text: "A piece's next tier, with its tower's boss drop." },
+  tier: { name: 'Tiers', text: "A piece's next tier, with its tower's boss drop and chest finds." },
   perks: { name: 'Perks', text: 'The next rank of each perk of the Hunt, bought with trophies and gold. They count only against the tainted.' },
 };
 
@@ -623,7 +623,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
   const curT = cur ? tallyOf(cur, final) : null;
   const topT = best ? tallyOf(best, final) : null;
   const startT = start ? tallyOf(start, final) : null;
-  const { height, portrait, side } = ui.layout;
+  const { width, height, portrait, side } = ui.layout;
 
   // The vision of the tower: floors bottom to top, each as tall as fits.
   const floors = tower.floors;
@@ -655,8 +655,9 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
   const pool = [...builds.values()].filter((t) => !!t.where === looking && tallyOf(t, final));
   const score = (t: Tried) => goalScore(tallyOf(t, final)!, goal);
   const ranked = pool.sort((a, b) => score(b) - score(a));
-  // Held upright, as many rows as stand clear of the stages at the foot.
-  const most = portrait && !side ? Math.max(3, Math.min(8, Math.floor((height - 454) / 42))) : 8;
+  // Held upright, the list stands under the scene's band, with as many rows as stand clear of the stages at the foot.
+  const listTop = portrait && !side ? Math.round((ART_H * width) / ART_W) + 14 : undefined;
+  const most = listTop === undefined ? 8 : Math.max(3, Math.min(8, Math.floor((height - listTop - 192) / 42)));
   let board = ranked.slice(0, most);
   if (start && !board.includes(start)) board = [...board.slice(0, most - 1), start];
   const means = board.map(score);
@@ -770,7 +771,7 @@ function Vision({ m, p }: { m: Meditation; p: Shown }) {
       </div>
 
       {/* Right: everything weighed */}
-      <div class="med-right">
+      <div class="med-right" style={listTop === undefined ? undefined : css({ top: listTop })}>
         <div class="med-head">
           <span class="med-head-small">
             Weighed <Ask title="Weighed" text="Everything weighed so far, best first. The glow is how sure: more climbs, a tighter glow. Blue is yours, and every other figure is how much better or worse than yours." />
@@ -1301,7 +1302,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
             ) : (
               <>
                 {on ? 'Each step weighed with the steps before it bought and paid' : 'Each weighed on its own, against you now'}{' '}
-                {on && <Ask title="The path" text={`The best step by value, then the best after it with it bought and paid, and so on: each step's gain counts the steps before it, and its time counts what they cost. Bought in order, the steps after stay true. It ends where nothing more is surely better, past ${PLAN_HOURS} hours of climbing, or after ${PATH_LEN} steps. The Upgrades window marks the next step too.`} />}
+                {on && <Ask title="The path" text={`The best step by value, then the best after it with it bought and paid, and so on: each step's gain counts the steps before it, and its time counts what they cost. Bought in order, the steps after stay true. It ends where nothing more is surely better, past ${PLAN_HOURS} hours of climbing, or after ${PATH_LEN} steps. Its next step is marked under Climber too.`} />}
               </>
             )}
           </span>
@@ -1548,7 +1549,7 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
   // Room above the first row for the "Over 45 min" label.
   const top = 56;
   // On a phone on its side the tree scrolls, and no row's circles stand on the words of the row above.
-  const rowH = under ? 156 : Math.max(ui.layout.side ? 84 : 64, Math.min(110, Math.floor((height - top) / rows)));
+  const rowH = under ? 176 : Math.max(ui.layout.side ? 84 : 64, Math.min(110, Math.floor((height - top) / rows)));
   // On a phone, where the tree scrolls and cuts off what stands over its top, always room for a step's card.
   const tall = Math.max(top + rows * rowH, ui.layout.portrait ? 250 : 0);
   const midY = top + ((rows - 1) * rowH) / 2;
@@ -1556,6 +1557,9 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
   const colW = Math.min(180, Math.floor((width - leafW - 40) / cols));
   const r = 20;
   const x0 = 40;
+  // How far right of a circle's middle its line forks to the branches: halfway to them where the columns are narrow, clear of their circles.
+  const bend = Math.min(r + 20, Math.floor(colW / 2));
+  const labelW = colW - (under ? 2 : 8);
   const pos = new Map<number, { x: number; y: number }>();
   const trunkX = x0 + colW;
   if (tree.trunk !== null) pos.set(tree.trunk, { x: trunkX, y: midY });
@@ -1566,15 +1570,15 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
   const branchOf = (n: number) => tree.nodes[n].branch;
   const lit = (n: number) => picked === null || (tree.nodes[picked].branch === -1 ? true : branchOf(n) === tree.nodes[picked].branch || n === tree.trunk);
   const onBest = (n: number) => n === tree.trunk || branchOf(n) === best;
-  // Right of the line that forks from you, so it crosses none of them.
-  const resX = under ? x0 + r + 32 : width - leafW;
+  // Right of the line that forks to the branches, so it crosses none of them.
+  const resX = under ? (tree.trunk !== null ? trunkX : x0) + bend + 12 : width - leafW;
 
   const edges: ComponentChildren[] = [];
   for (const [i, p] of pos) {
     const n = tree.nodes[i];
     const from = at(n.parent);
     const hot = onBest(i);
-    const dd = from.y === p.y ? `M${from.x + r} ${from.y} H${p.x - r}` : `M${from.x + r} ${from.y} H${from.x + r + 20} V${p.y} H${p.x - r}`;
+    const dd = from.y === p.y ? `M${from.x + r} ${from.y} H${p.x - r}` : `M${from.x + r} ${from.y} H${from.x + bend} V${p.y} H${p.x - r}`;
     edges.push(<path key={`e${i}`} d={dd} class={`edge ${hot ? 'hot' : ''}`} opacity={lit(i) ? 1 : 0.28} />);
     if (n.joins !== undefined) {
       // Into the edge just before the node it joins, from below or above, so no label is crossed.
@@ -1624,7 +1628,7 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
       <div class="tnode root" style={css({ left: x0, top: midY })} {...tipProps('You', `Your climber now: ${goalText(goal, kept.answer.towerId, tree.start)}.`)}>
         <Sprite name="crown" size={20} />
       </div>
-      <div class="tlabel" style={css({ left: x0, top: midY + r + 4, width: colW - 8 })}>
+      <div class="tlabel" style={css({ left: x0, top: midY + r + 4, width: labelW })}>
         You<small>{goalText(goal, kept.answer.towerId, tree.start)}</small>
       </div>
       {[...pos].map(([i, p]) => {
@@ -1635,10 +1639,17 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
             <button type="button" class={`tnode ${onBest(i) ? 'best' : ''} ${picked === i ? 'picked' : ''} ${lit(i) ? '' : 'dimmed'}`} style={css({ left: p.x, top: p.y })} aria-label={nodeText(n)} onClick={() => pickTreeNode(picked === i ? null : i)}>
               {n.up ? <Sprite name={upIcon(n.up, c)} size={20} /> : <PointsIcon size={20} />}
             </button>
-            <div class={`tlabel ${onBest(i) ? 'best' : ''} ${lit(i) ? '' : 'dimmed'}`} style={css({ left: p.x, top: p.y + r + 4, width: colW - 8 })}>
-              {first && <span class="letter">{LETTERS[n.branch]}</span>}
-              {n.up ? nodeParts(n).main : 'Move points'}
-              <small>{n.up?.kind === 'level' && n.up.point ? `${STAT_INFO[n.up.point].name} · ` : ''}{waitText(n.when)}</small>
+            <div class={`tlabel ${onBest(i) ? 'best' : ''} ${lit(i) ? '' : 'dimmed'}`} style={css({ left: p.x, top: p.y + r + 4, width: labelW })}>
+              <span class={under ? 'upg-clamp3' : undefined}>
+                {first && (
+                  <>
+                    <span class="letter">{LETTERS[n.branch]}</span>
+                    {under && <wbr />}
+                  </>
+                )}
+                {n.up ? nodeParts(n).main : 'Move points'}
+              </span>
+              <small>{n.up?.kind === 'level' && n.up.point ? `${STAT_INFO[n.up.point].name} · ` : ''}{waitText(n.when).replace(' ', '\u00a0')}</small>
             </div>
           </Fragment>
         );
@@ -1653,13 +1664,13 @@ function TreeView({ tree, kept, goal, width, height }: { tree: TreeResult; kept:
         const sub = joined ? `at ${waitText(last.when)}` : b.end === 'open' ? 'woken early' : `by ${waitText(last?.when ?? 0)}`;
         const isBest = bi === best;
         return (
-          <div key={`r${bi}`} class={`tres ${isBest ? 'best' : ''} ${joined ? 'joined' : ''} ${picked === null || tree.nodes[picked].branch === bi || tree.nodes[picked].branch === -1 ? '' : 'dimmed'}`} style={css({ left: resX, top: top + bi * rowH + (under ? 88 : 0) })}>
+          <div key={`r${bi}`} class={`tres ${isBest ? 'best' : ''} ${joined ? 'joined' : ''} ${picked === null || tree.nodes[picked].branch === bi || tree.nodes[picked].branch === -1 ? '' : 'dimmed'}`} style={css({ left: resX, top: top + bi * rowH + (under ? 112 : 0) })}>
             {spark(b.curve, tree.branches[best].curve)}
             <span class="fig">
               {fig}
               <small>{sub}</small>
             </span>
-            <button type="button" class={`med-act ${isBest ? 'solid' : ''} ${follow === bi ? 'on' : ''}`} onClick={() => followBranch(bi)} {...tipProps(`Follow ${LETTERS[bi]}`, `Make branch ${LETTERS[bi]} your path: the Upgrades window marks its next step, and the path view ticks them off as you buy.`)}>
+            <button type="button" class={`med-act ${isBest ? 'solid' : ''} ${follow === bi ? 'on' : ''}`} onClick={() => followBranch(bi)} {...tipProps(`Follow ${LETTERS[bi]}`, `Make branch ${LETTERS[bi]} your path: its next step is marked under Climber, and the path view ticks them off as you buy.`)}>
               {follow === bi ? 'Followed' : 'Follow'}
             </button>
           </div>
