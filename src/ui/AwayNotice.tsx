@@ -5,13 +5,16 @@
  * until closed or until the player has moved on: travelling, or a climb begun
  * after it opened ending a minute or more later (R2 ux T8: it went by itself
  * before its icons could be read; round 3: it then lingered for hours).
+ * While the climbs of a long absence are still being counted
+ * (`ui.counting`), a line fills in its place.
  */
 
+import { useRef } from 'preact/hooks';
 import { AWAY_SHARE, MAT_NAME, POUCH_CAP, TOWERS, TROPHIES } from '../game/data';
 import type { EnemyType } from '../game/data';
-import { act, closeAway, game, tipProps, ui } from '../store';
+import { closeAway, game, look, tipProps, ui, useFrame } from '../store';
 import { gearNeeds, hero, isAttempt, matInfo, spareOf } from '../game/sim';
-import { CoinGlyph, XpGlyph, fmt } from './common';
+import { Bar, CoinGlyph, XpGlyph, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
 import { ClearNews, clearShown, nextTowerOf } from './gate';
 
@@ -43,7 +46,33 @@ function bossBeyond(mat: string): number | null {
   return spareOf(c, mat, needs) > 0 ? (needs[mat] ?? 0) : null;
 }
 
+/** How far the counting has come, followed in every drawn frame. */
+function CountLine() {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const share = ui.counting?.share ?? 1;
+  return (
+    <div ref={box} class="away-count" role="progressbar" aria-label="Counting the climbs you missed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+      Counting your climbs
+      <Bar value={share} max={1} color="var(--green)" ghost />
+    </div>
+  );
+}
+
 export function AwayNotice() {
+  const c = ui.counting;
+  // The notice of what they brought takes its place, under the same key, so it does not slide in twice.
+  if (c?.shown) {
+    return (
+      <div class="away-notice" key={c.id} role="status">
+        <div class="away-head">
+          <span class="away-title">Welcome back</span>
+          <span class="away-time">away {awayTime(c.seconds)}</span>
+        </div>
+        <CountLine />
+      </div>
+    );
+  }
   const a = ui.away;
   // Out of the way of an attempt on the final boss; it is back at the gate (Leo, playtest round 3).
   if (!a || isAttempt(game.run)) return null;
@@ -108,7 +137,7 @@ export function AwayNotice() {
           })}
           {/* A button, so a tap lands on it and not on the × (round 3: "+1 more" closed the card on a phone). */}
           {rest > 0 && (
-            <button type="button" class="away-more" data-track="away-more" onClick={() => act(() => (a.allMats = true))} {...tipProps(`${rest} more`, mats.slice(MATS_SHOWN).map(([m, n]) => `${fmt(n)} ${MAT_NAME[m] ?? m}`).join(', '))}>
+            <button type="button" class="away-more" data-track="away-more" onClick={() => look(() => (a.allMats = true))} {...tipProps(`${rest} more`, mats.slice(MATS_SHOWN).map(([m, n]) => `${fmt(n)} ${MAT_NAME[m] ?? m}`).join(', '))}>
               +{rest} more
             </button>
           )}

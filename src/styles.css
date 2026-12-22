@@ -173,6 +173,8 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .away-cleared { color: var(--amber); }
 .away-trophies { color: #f0c8ff; }
 .away-fade { margin-top: 8px; color: #e8d39a; font-size: 16px; line-height: 1.25; }
+.away-count { margin-top: 6px; color: #c9f7a8; font-size: 16px; }
+.away-count .bar { margin-top: 5px; }
 @keyframes awayIn { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ---- top bar ---- */
@@ -2369,7 +2371,8 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .gate-news .feed-tally { padding-bottom: 3px; margin-bottom: 0; }
 .portrait .gate-news .chore { padding: 1px 8px; }
 .portrait .room-hud > .minimap { grid-row: 2; width: auto; padding: 8px 0; }
-.portrait .minimap span { left: 6px; }
+/* A tower's nine columns are wider than the box here: each row is drawn narrower, or it runs out over the frame. */
+.portrait .minimap span { left: 6px; transform: scaleX(.88); transform-origin: 0 0; }
 .portrait .feed-tally { padding-bottom: 5px; gap: 10px; }
 .portrait .gate-bar { gap: 6px; }
 .portrait .gate-bar .climb-btn { flex: none; height: 52px; }

@@ -112,19 +112,29 @@ function advance() {
   setTune(live() ? tuneFor(ui.screen, game.run, !!ui.meditation) : null);
   const cameraStepped = stepCamera();
   checkTip();
-  stepVision();
+  if (!ui.counting) stepVision();
   stepMarks();
   watchUsage();
   // How long the player has been gone: earnings fall after a while (docs/specs/idle.md).
-  // A gap too long to play through (a frozen tab, a sleeping computer) was paid for as time away instead.
-  // A climb the game closed on ends where it stood (once, before the time it was closed is paid).
+  // A gap too long to play through (a frozen tab, a sleeping computer) is paid for as time away instead.
+  // A climb the game closed on ends where it stood (once, before the time it was closed is counted).
   settleUnderway();
-  const gapPaid = watchAway();
-  watchStones(!!gapPaid || !live());
-  watchFinds(!!gapPaid || !live());
+  const { gap, paid } = watchAway(elapsed);
+  watchStones(paid || !live());
+  watchFinds(paid || !live());
   // The act's ending plays once the player is there to see the last blood tower's first clear (blood-moon.md, B22).
   const away = game.away ?? 0;
   if (live() && (away < PRESENT_SECONDS || (away < WATCHING_SECONDS && watching())) && endingDue()) playEnding();
+  // While the climbs of time away are counted the game stands as it is, and the seconds that takes are climbed after
+  // (at the gate the rest's line runs on meanwhile, `GateRest`).
+  if (ui.counting) {
+    acc = gap ? 0 : Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
+    ui.counting.waited = acc / game.save.speed;
+    heard = soundSnap(game);
+    redrawFrame(true, cameraStepped);
+    return;
+  }
+  if (paid) heard = soundSnap(game);
   // While meditating the climber sits still at the gate: the next climb waits (the one thing that stops the climbs).
   if (ui.screen !== 'main' || !game.run || !live() || ui.meditation || ui.faceoff || ui.bloodMoon || ui.ending) {
     acc = 0;
@@ -142,18 +152,19 @@ function advance() {
   // started a climb under the Stay / Travel card). A tab left alone farms on, as the owner wants (f2e96ae).
   // Nothing else holds the gate: not Settings, not the Upgrades window (the owner's call: climbs loop).
   if (game.run.phase === 'gate' && hero(game).newClear === game.run.towerId && (game.away ?? 0) < PRESENT_SECONDS) touchGate(game);
-  acc = gapPaid ? 0 : Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
+  acc = gap ? 0 : Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
   // A long way behind (back from another tab or a sleep), the climb catches up in bigger
   // steps and, while the page is on screen, a few milliseconds per frame, so it never freezes.
   const catchingUp = acc > CATCH_UP_AFTER;
   const budgeted = !document.hidden;
+  const from = performance.now();
   let steps = 0;
   let changed = false;
   // What the alchemist finishes in these steps shows on the held pages too.
   const made = alchemyMade(hero(game));
   const planDone = hero(game).plan?.finished ?? 0;
   while (acc >= DT && game.run) {
-    if (budgeted && (++steps & 31) === 0 && performance.now() - now > CATCH_UP_BUDGET_MS) break;
+    if (budgeted && (++steps & 31) === 0 && performance.now() - from > CATCH_UP_BUDGET_MS) break;
     const dt = acc > CATCH_UP_AFTER ? CATCH_UP_DT : DT;
     const before = game.run.phase;
     const towerBefore = game.run.towerId;

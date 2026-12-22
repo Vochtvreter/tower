@@ -234,10 +234,13 @@ if (game.save.classId) enterTower(game);
  * how long it was gone and how long the climber had been alone already.
  */
 export const STAMP_KEY = 'tower-seen-v1';
-export const presence = { seenAt: Date.now() };
+interface Stamp {
+  savedAt: number;
+  seenAt: number;
+}
 
 /** The stamp the last session left, or null (a first visit, a cleared browser, a reset). */
-function readStamp(): { savedAt: number; seenAt: number } | null {
+function readStamp(): Stamp | null {
   try {
     const o = JSON.parse(storage()?.getItem(STAMP_KEY) ?? 'null') as { savedAt?: unknown; seenAt?: unknown } | null;
     if (!o || typeof o.savedAt !== 'number' || typeof o.seenAt !== 'number' || !Number.isFinite(o.savedAt) || !Number.isFinite(o.seenAt)) return null;
@@ -247,8 +250,12 @@ function readStamp(): { savedAt: number; seenAt: number } | null {
   }
 }
 
-/** The stamp as it was when this page loaded, if a save was loaded with it: how long the game was closed (store/away.ts pays for it once). */
-export const stampAtLoad = loaded.save ? readStamp() : null;
+/**
+ * When the player was last seen, and time the game did not play that is still to be paid (`owed`: the stamp as it was
+ * when that time began; from the start, how long the game was closed). Until the pay lands (store/away.ts) every save
+ * keeps that stamp, so a page closed while its climbs are counted is owed all of it at the next opening.
+ */
+export const presence: { seenAt: number; owed: Stamp | null } = { seenAt: Date.now(), owed: loaded.save ? readStamp() : null };
 
 /** The old save was retired at load (see `load`), which the player is told once. */
 export const retiredAtLoad = !!loaded.retired;
@@ -284,6 +291,13 @@ export const ui = {
   toast: null as { id: number; text: string; tone: 'good' | 'bad'; ms: number; big: boolean; upg: boolean } | null,
   /** What the time away brought, shown for a few seconds on coming back (store/away.ts), or null. */
   away: null as AwayNotice | null,
+  /**
+   * While the climbs of a long absence are counted (store/away.ts): the seconds away, how far the count has come (0 to
+   * 1), the seconds the climb has waited for it (climbed once it is in), and whether the card says so yet (a short
+   * count is over before it is worth a word). Everything that would change the game waits too (`act`). `id` is the
+   * notice's to be.
+   */
+  counting: null as { id: number; seconds: number; share: number; waited: number; shown: boolean } | null,
   confirmReset: false,
   /** Which set of towers the Towers screen shows once the Blood Moon has risen (1 the first five, 2 the blood towers); null for the one the climber stands in. */
   towersSet: null as number | null,

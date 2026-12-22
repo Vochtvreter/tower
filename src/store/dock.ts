@@ -7,7 +7,7 @@ import { CLASSES, TOWERS, TOWER_ORDER } from '../game/data';
 import { alchemyOpen, merchantOpen, hero, huntShown } from '../game/sim';
 import { codexTowers, dwellers, floorFor, metCount } from '../codex';
 import { go, whenClimberChanges } from './actions';
-import { act } from './saving';
+import { look } from './saving';
 import { game, ui } from './state';
 import type { CodexTab, CodexView, UpgradesPage } from './state';
 import { closeUpgrades, lastUpgradesPage, openUpgrades } from './upgrades';
@@ -68,7 +68,7 @@ export function dockTo(tab: DockTab) {
   if (!game.save.classId || !game.run) return;
   if (tab === dockTab() && !(tab === 'towers' && ui.codex)) return;
   leave();
-  act(() => (ui.cameFrom = null));
+  look(() => (ui.cameFrom = null));
   if (tab === 'towers') return go('towers');
   if (ui.screen !== 'main') go('main');
   if (tab === 'codex') openCodex(lastCodex && lastCodex.tab !== 'towers' ? lastCodex.tab : 'bestiary');
@@ -94,7 +94,7 @@ export function follow(to: () => void) {
   const back = ui.cameFrom;
   to();
   // A second link from the page a link led to keeps the first way back: the trail is one step, to where the player set out.
-  act(() => (ui.cameFrom = back ?? from));
+  look(() => (ui.cameFrom = back ?? from));
 }
 
 /** From the room to an enemy's Bestiary entry, when the Codex has one for it (the final bosses have none). */
@@ -117,7 +117,7 @@ export function goBack() {
   if (!from) return;
   leave();
   if (ui.screen !== from.screen) go(from.screen);
-  act(() => {
+  look(() => {
     ui.cameFrom = null;
     ui.upgrades = from.upgrades;
     ui.codex = from.codex;
@@ -150,7 +150,7 @@ function freshCodex(): CodexView {
 }
 
 export function openCodex(tab?: CodexTab) {
-  act(() => {
+  look(() => {
     if (!game.save.classId) return;
     ui.codex = { ...(lastCodex ?? freshCodex()), ...(tab ? { tab } : {}) };
     ui.upgrades = null;
@@ -159,7 +159,7 @@ export function openCodex(tab?: CodexTab) {
 }
 
 export function closeCodex() {
-  act(() => {
+  look(() => {
     if (ui.codex) lastCodex = ui.codex;
     ui.codex = null;
     ui.tip = null;
@@ -167,7 +167,7 @@ export function closeCodex() {
 }
 
 export function viewCodex(change: (v: CodexView) => void) {
-  act(() => {
+  look(() => {
     if (ui.codex) change(ui.codex);
   });
 }

@@ -10,7 +10,7 @@ import { FORECAST_BATCH, FORECAST_CLIMBS, buildKey, merge, summarize } from './g
 import type { Forecast, Tally } from './game/forecast';
 import { hero, towerPay } from './game/sim';
 import type { Build, Save } from './game/types';
-import { game, notify, notifySoon, provideForecast, saveShown } from './store';
+import { game, notify, notifySoon, provideForecast, saveShown, ui } from './store';
 
 /**
  * Forecasts for the UI. Components ask for one while rendering. A first batch
@@ -103,7 +103,8 @@ function climbsDone(key: string): number {
 }
 
 function startNext() {
-  if (working) return;
+  // The climbs of time away come first: they hold the game up (`ui.counting`), and a forecast does not.
+  if (working || ui.counting) return;
   const w = getWorker();
   if (!w) return;
   const now = performance.now();
@@ -136,6 +137,7 @@ export function forecastFor(build: Build | null, climbs = FORECAST_CLIMBS, tower
     if (queued) {
       queued.asked = asked;
       queued.climbs = Math.max(queued.climbs, climbs);
+      startNext();
     } else if (working?.key !== key) {
       waiting.push({ key, build, tower, climbs, asked });
       startNext();

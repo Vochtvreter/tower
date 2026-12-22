@@ -5,7 +5,7 @@ import { useLayoutEffect } from 'preact/hooks';
 import { climbing, hasKeystone, hero, towerOpen, towerPay, payAt } from '../game/sim';
 import { forecastFor } from '../forecasting';
 import { loadTowerSelectionGraphics, onGraphicsChange } from '../graphics';
-import { act, attemptBoss, game, go, openLore, playBloodMoon, playEnding, tipProps, travel, ui } from '../store';
+import { attemptBoss, game, go, look, openLore, playBloodMoon, playEnding, tipProps, travel, ui } from '../store';
 import { Bar } from './common';
 import { Sprite } from './Sprite';
 import { phaseIcon } from './huntArt';
@@ -322,7 +322,7 @@ export function TowerSelect() {
           {open > 1 && (
             <div class="t-sets" role="tablist">
               {TOWER_SETS.slice(0, open).map((s, i) => (
-                <button type="button" role="tab" aria-selected={set === i + 1} class={`btn small ${set === i + 1 ? 'on' : ''} ${s.style ?? ''}`} data-track={`towers-set-${i + 1}`} onClick={() => act(() => (ui.towersSet = i + 1))} key={s.id}>
+                <button type="button" role="tab" aria-selected={set === i + 1} class={`btn small ${set === i + 1 ? 'on' : ''} ${s.style ?? ''}`} data-track={`towers-set-${i + 1}`} onClick={() => look(() => (ui.towersSet = i + 1))} key={s.id}>
                   {s.name} {TOWERS[s.towers[0]].numeral}–{TOWERS[s.towers.at(-1)!].numeral}
                 </button>
               ))}

@@ -85,15 +85,16 @@ function ordinal(n: number): string {
 
 /**
  * The short rest before the next climb sets off by itself, as a line filling: nothing to press (the owner's call:
- * climbs loop). Redrawn every frame the rest runs.
+ * climbs loop). Redrawn every frame the rest runs, and it runs on while the climbs of time away are counted.
  */
 function GateRest() {
   const box = useRef<HTMLDivElement>(null);
   useFrame(box);
   const run = game.run!;
+  const left = run.timer - (ui.counting?.waited ?? 0);
   return (
     <div ref={box} class="gate-rest" role="progressbar" aria-label="The next climb sets off by itself">
-      <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />
+      <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - left / run.phaseDuration))})` })} />
     </div>
   );
 }

@@ -55,7 +55,7 @@ import {
 import type { Answer, Kept, Logged, Meditation, OnPath, PlanKind, Planning, StepPlan, Tried } from '../meditating';
 import { ART_H, ART_W, paintMeditation, preloadMeditation } from '../render/meditation';
 import { addPainter } from '../render/loop';
-import { act, game, showTip, tipProps, ui } from '../store';
+import { game, look, showTip, tipProps, ui } from '../store';
 import type { MeditationSort } from '../store';
 import { css } from './css';
 import { actorSheetUrl } from './actorSheetRegistry';
@@ -1258,7 +1258,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
               </div>
               {sorted.map(restRow)}
               {folded > 1 && (
-                <button type="button" class="med-prow rest med-fold" data-track="med-unfold" onClick={() => act(() => { if (ui.meditation) ui.meditation.flat = true; })}>
+                <button type="button" class="med-prow rest med-fold" data-track="med-unfold" onClick={() => look(() => { if (ui.meditation) ui.meditation.flat = true; })}>
                   <span class="node" />
                   <span />
                   <span class="what med-dim">{folded} more</span>

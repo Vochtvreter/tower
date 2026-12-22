@@ -107,6 +107,21 @@ often to spend is worth more. Later, upgrades will make the window longer.
   holds when the game last saved and last saw the player, so time alone
   before the game closed counts toward the window. The notice (A6) shows
   what it brought.
+- **A11 (Must, 2026-12-22)** Working out what an absence brought never
+  holds the page (the owner, on the code audit's finding that the game froze
+  for seconds after a night away). The page opens and answers at once; the
+  climbs A10 plays are counted in the background, and what they brought is
+  paid in one go when they are in, exactly as if paid on the spot. Until
+  then the game stands as it is: the player can look at everything, and what
+  would change the game (a buy, a level, travelling) is refused with a word
+  rather than kept for later, since what the climber holds is about to move
+  and nothing begun now may be given the hours that have passed. The seconds
+  the count takes are climbed after it. A count that takes a while says so
+  where the notice will stand (A6). The page closed, or another tab taking
+  over, in the middle loses nothing: the whole time stays owed and is paid
+  at the next opening. A second gap in the middle is one absence with the
+  first. Where the browser has no workers, or they fail, the page plays the
+  climbs a few milliseconds a frame.
 - **A8 (Should)** The numbers are dials (family `away`), so the tuning
   suite and the dials page show them.
 - **A9 (Should)** Being away never changes how a climb plays apart from what
@@ -123,13 +138,30 @@ often to spend is worth more. Later, upgrades will make the window longer.
 - `src/store/away.ts`: when the player was last seen, `g.away` each frame
   (from `Date.now()`, so a sleeping computer counts), what the climber held
   when the absence began, and the notice on return (`ui.away`).
-- `AwayNotice` in `src/ui/common.tsx`, beside the toast.
+- `AwayNotice` (`src/ui/AwayNotice.tsx`), in the panel's flow.
+- The count (A11): `payingAbsence` (`src/game/absence.ts`) is the pay as a
+  generator that asks for climbs a round at a time (`climbsOf`; `payAbsence`
+  runs it and plays them on the spot, for the bot, the calendar and tests).
+  `countAbsence` (`src/counting.ts`) runs it on a copy of the game, has the
+  climbs played by a pool of forecast workers (`src/climbPool.ts`,
+  meditation's too) one climb a job, and keeps the answers; `land` pays the
+  game itself from them. `store/away.ts` starts a count, gives it a turn a
+  frame, lands it and lets it go; `ui.counting` is what the page knows of
+  it; `presence.owed` is the stamp every save keeps until it lands; `act`
+  asks `waitsForCount`, and `look` is `act` for what only the page shows.
 
 ## Checks
 
 - `src/game/away.test.ts`: the rate at the window's edges; earnings at full
   rate are the same as with `g.away` unset, step for step; at the cap a
   climb brings nothing and still climbs.
+- `src/counting.test.ts`: a count pays what the spot pays to the last
+  figure, for a night, a moment, a plan with potions and a climb underway,
+  with workers that work, fail, fall silent or are not there; let go, it
+  has changed nothing.
+- `src/store/away.test.ts`: a page opened after a night, one closed in the
+  middle of the count, another tab taking over, a frozen page, a computer
+  that sleeps twice, and who is greeted when.
 - The idle experiment below, rerun.
 
 ## Measured
@@ -226,3 +258,19 @@ A night and a day away now buy 1 to 3 levels in the Ziggurat, against 6 to
   share too (A4): telling a watcher from a sleeper would let a tab left
   open overnight earn in full. Not rerun: `npm run pacing` and `npm run
   balance` (the bot is never away, so game-time pacing does not read it).
+- 2026-12-22: A11 built (time away is counted in the background). Before
+  the change the game's own code paid 198 absences (57 bot saves, every
+  class at 19 stages: a night, 15 minutes, 90 seconds, plans, potions, a
+  hunt, a climb underway); after it, counted on a copy and landed, all 198
+  give the same pay, save and run to the last figure, with a climb history
+  on the save too. A night took one thread 0.2 s early on, 1 s in the
+  middle and up to 7.8 s at the very end, and up to 52 s with a farming plan
+  there; a plan's climbs are now played once, not twice, which halved that.
+  In the built game nine hours after it was left, an iPhone 13's size, the
+  page's thread slowed four times (its workers are not): the longest stretch
+  without a frame once the game shows went from 9.3 s to 0.3 s for a
+  Spellwright at the Blood Needle (its earnings show 3.3 s after the game)
+  and from 3.9 s to 0.4 s for a Knight in the middle of tower III (2.1 s
+  after). The slowest count found, a plan of four steps in the last tower,
+  takes about 14 s in the background on four cores. Landing it takes 1 to
+  16 ms. Not tried: a real phone, Safari.

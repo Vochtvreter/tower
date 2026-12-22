@@ -18,21 +18,21 @@ import type { Settings } from '../settings';
 import { play, setSoundEnabled } from '../sound';
 import { jumpCamera } from './camera';
 import { notify } from './redraw';
-import { act, saveNow } from './saving';
+import { act, look, saveNow, waitsForCount } from './saving';
 import { SETTINGS_KEY, freshSave, game, live, settings, ui, underwayAtLoad } from './state';
 import { toast } from './tips';
 import { climbSetOff, followUsageSetting, usageAllowed, noteClimb, noteFinal, noteRift } from './usage';
 import type { Screen } from './state';
 
 export function openSettings() {
-  act(() => {
+  look(() => {
     ui.settingsOpen = true;
     ui.tip = null;
   });
 }
 
 export function closeSettings() {
-  act(() => {
+  look(() => {
     ui.settingsOpen = false;
     ui.confirmReset = false;
   });
@@ -59,7 +59,7 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 }
 
 export function go(screen: Screen) {
-  act(() => {
+  look(() => {
     ui.screen = screen;
     // The class select seen: a class that joined since is no longer news (the Settings button's mark).
     if (screen === 'class') seeClasses(game.save);
@@ -112,7 +112,7 @@ export function pickClass(classId: ClassId) {
   if (classProblem(game.save, classId)) return;
   const other = game.save.classId !== classId;
   if (other && climbing(game.run) && ui.confirmClass !== classId) {
-    act(() => {
+    look(() => {
       ui.confirmClass = classId;
     });
     return;
@@ -165,7 +165,7 @@ export function settleUnderway() {
  */
 export function travel(towerId: string, opts: { ask?: boolean; from?: string } = {}) {
   if ((opts.ask || climbing(game.run)) && (ui.confirmTravel !== towerId || ui.confirmFrom !== (opts.from ?? null))) {
-    act(() => {
+    look(() => {
       ui.confirmTravel = towerId;
       ui.confirmFrom = opts.from ?? null;
     });
@@ -209,7 +209,7 @@ export function attemptBoss(summit?: unknown) {
 
 /** A tap on the face-off: on to its last frame. */
 export function skipFaceoff() {
-  act(() => {
+  look(() => {
     if (ui.faceoff) ui.faceoff.vs = true;
   });
 }
@@ -220,14 +220,14 @@ export function skipFaceoff() {
  */
 export function passBloodMoon() {
   if (ui.bloodMoon?.done) {
-    act(() => (ui.bloodMoon = null));
+    look(() => (ui.bloodMoon = null));
     go('towers');
-  } else if (ui.bloodMoon) act(() => (ui.bloodMoon!.done = true));
+  } else if (ui.bloodMoon) look(() => (ui.bloodMoon!.done = true));
 }
 
 /** Play the Blood Moon's rising again, from the Towers screen (the owner's design page has a replay). */
 export function playBloodMoon() {
-  act(() => {
+  look(() => {
     ui.screen = 'main';
     ui.tip = null;
     ui.bloodMoon = { done: false, at: performance.now() };
@@ -251,7 +251,7 @@ export function endingDue(): boolean {
   if (!game.save.classId || ui.ending) return false;
   const c = hero(game);
   if (!c.towers[LAST_SUMMIT.id]?.cleared || c.firsts?.includes(ENDING)) return false;
-  return ui.screen === 'main' && !ui.upgrades && !ui.settingsOpen && !ui.meditation && !ui.faceoff && !ui.bloodMoon && !ui.notice && game.run?.phase !== 'victory';
+  return ui.screen === 'main' && !ui.upgrades && !ui.settingsOpen && !ui.meditation && !ui.faceoff && !ui.bloodMoon && !ui.notice && !ui.counting && game.run?.phase !== 'victory';
 }
 
 /** Play the ending: once by itself for each climber (`endingDue`), and again from the Towers screen, where `done` opens it at the end screen. */
@@ -269,24 +269,25 @@ export function playEnding(again = false, done = false) {
 export function passEnding() {
   const e = ui.ending;
   if (e?.done) {
-    act(() => (ui.ending = null));
+    look(() => (ui.ending = null));
     if (e.again) go('towers');
-  } else if (e) act(() => (e.done = true));
+  } else if (e) look(() => (e.done = true));
 }
 
 /** From the end screen to the class select, to start or go on with another climber. */
 export function anotherClimber() {
-  act(() => (ui.ending = null));
+  look(() => (ui.ending = null));
   go('class');
 }
 
 /** Turn back from the face-off: the game goes on as it was. */
 export function leaveFaceoff() {
-  act(() => (ui.faceoff = null));
+  look(() => (ui.faceoff = null));
 }
 
 /** Start an attempt on the final boss from wherever the climber is: a climb in progress ends as a retreat first. */
 export function beginAttempt(summit?: unknown) {
+  if (waitsForCount()) return;
   const id = typeof summit === 'string' ? summit : (ui.faceoff?.summit ?? summitNow(game) ?? undefined);
   if (ui.faceoff) act(() => (ui.faceoff = null));
   if (climbing(game.run)) doRetreat();
@@ -335,6 +336,7 @@ export function chooseOnward(on: boolean) {
 }
 
 export function startClimb() {
+  if (waitsForCount()) return;
   markClimbStart();
   act(() => beginClimb(game));
 }
@@ -477,7 +479,7 @@ export function dismissClear() {
 
 /** The player thought better of travelling mid-climb. */
 export function cancelTravel() {
-  act(() => {
+  look(() => {
     ui.confirmTravel = null;
     ui.confirmFrom = null;
   });
@@ -522,6 +524,7 @@ export function markClimbStart() {
 }
 
 export function resetProgress() {
+  if (waitsForCount()) return;
   game.save = freshSave();
   game.run = null;
   forgetClimber(true);

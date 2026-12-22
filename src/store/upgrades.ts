@@ -21,7 +21,7 @@ import { boonOf, buyPerk, huntDone, huntShown, feedCraving, hero, levelProblem, 
 import { play } from '../sound';
 import type { BoonId, HeroStats, Penta, StatId } from '../game/types';
 import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
-import { act } from './saving';
+import { act, look, waitsForCount } from './saving';
 import { game, heroStatsNow, ui } from './state';
 import { toast } from './tips';
 import { noteAlchemy, noteMerchant, notePenta, notePlan, noteRift } from './usage';
@@ -63,7 +63,7 @@ function gearTab(): GearTab {
 
 /** Open the Upgrades window (on `page`, or where it was last left). The climb keeps going behind it. */
 export function openUpgrades(page?: UpgradesPage) {
-  act(() => {
+  look(() => {
     if (!game.save.classId) return;
     const c = hero(game);
     const stats = heroStatsNow();
@@ -100,7 +100,7 @@ export function openUpgrades(page?: UpgradesPage) {
 }
 
 export function closeUpgrades() {
-  act(() => {
+  look(() => {
     const u = ui.upgrades;
     if (u) lastPage = { page: u.page, gear: u.gear, skill: u.skill, perk: u.perk, pentaTab: u.pentaTab };
     ui.upgrades = null;
@@ -133,13 +133,14 @@ export function pressTwice(key: string, ask: boolean, run: () => void) {
     viewUpgrades((v) => (v.arm = { id: key, at: Date.now() }));
     return;
   }
+  if (waitsForCount()) return;
   viewUpgrades((v) => (v.arm = null));
   run();
 }
 
 /** Show the Timewarp page: the rift names its cravings from what the climber can spare now (the gear may have been bought since). */
 export function showRift() {
-  act(() => {
+  look(() => {
     if (!ui.upgrades || !game.save.classId) return;
     ui.upgrades.page = 'rift';
     topUpCravings(hero(game));
@@ -322,7 +323,7 @@ export function buyPerkRank(id: PerkId) {
 
 /** Change what the Upgrades window shows (no game state changes). */
 export function viewUpgrades(change: (u: UpgradesView) => void) {
-  act(() => {
+  look(() => {
     if (ui.upgrades) change(ui.upgrades);
   });
 }
@@ -331,9 +332,9 @@ export function viewUpgrades(change: (u: UpgradesView) => void) {
 /* The Pentagram                                                       */
 /* ------------------------------------------------------------------ */
 
-/** Do something to the climber's Pentagram (each says itself why it cannot), and note it when it was done. */
-function onPenta(what: string, run: (p: NonNullable<ReturnType<typeof hero>['penta']>) => boolean | number, data: Record<string, string | number> = {}, said?: string | ((done: number | true) => string)) {
-  act(() => {
+/** Do something to the climber's Pentagram (each says itself why it cannot), and note it when it was done. Says what `act` does: whether it was tried. */
+function onPenta(what: string, run: (p: NonNullable<ReturnType<typeof hero>['penta']>) => boolean | number, data: Record<string, string | number> = {}, said?: string | ((done: number | true) => string)): boolean {
+  return act(() => {
     const p = game.save.classId ? hero(game).penta : undefined;
     if (!p) return;
     const done = run(p);
@@ -345,7 +346,7 @@ function onPenta(what: string, run: (p: NonNullable<ReturnType<typeof hero>['pen
 
 /** Set a stone in a place (what sat there goes to the pouch). */
 export function pentaSet(place: number, id: number) {
-  onPenta('set', (p) => setStone(p, place, id), { place, id });
+  if (!onPenta('set', (p) => setStone(p, place, id), { place, id })) return;
   viewUpgrades((u) => {
     u.place = place;
     u.stone = null;
@@ -361,7 +362,7 @@ export function pentaSet(place: number, id: number) {
 export function pentaPut(place: number, id: number) {
   const p = game.save.classId ? hero(game).penta : undefined;
   const way = p && putWay(p, place, id);
-  onPenta(way?.graft ? 'graft' : 'set', (q) => put(q, place, id), { place, id });
+  if (!onPenta(way?.graft ? 'graft' : 'set', (q) => put(q, place, id), { place, id })) return;
   pentaClose();
 }
 
@@ -373,13 +374,13 @@ export function pentaBulk(on: boolean) {
 
 /** Put in every better stone (`putBetter`): the empty places, the sure steps up, then the Sets that light more lines. */
 export function pentaPutAll() {
-  onPenta('put-all', (p) => putBetter(p, pentaLights(p)), {}, (n) => (n === 1 ? '1 stone set' : `${n} stones set`));
+  if (!onPenta('put-all', (p) => putBetter(p, pentaLights(p)), {}, (n) => (n === 1 ? '1 stone set' : `${n} stones set`))) return;
   pentaClose();
 }
 
 /** Grind these stones of the pouch to dust at once; the pouch's Undo brings them back while the dust is unspent. */
 export function pentaGrindThese(ids: number[]) {
-  onPenta('grind', (p) => grindStones(p, ids), { n: ids.length }, (dust) => `Ground to ${dust} dust`);
+  if (!onPenta('grind', (p) => grindStones(p, ids), { n: ids.length }, (dust) => `Ground to ${dust} dust`)) return;
   viewUpgrades((u) => {
     if (u.stone != null && ids.includes(u.stone)) u.stone = null;
   });
@@ -394,7 +395,7 @@ export function pentaSee(see: { place: number; id: number } | null) {
 
 /** Put a demon on the Pacts page's altar (its place in `DEMONS`): the altar shows it rather than the vision. */
 export function pentaDemon(i: number) {
-  act(() => {
+  look(() => {
     const u = ui.upgrades;
     if (!u) return;
     u.demon = i;
@@ -405,14 +406,14 @@ export function pentaDemon(i: number) {
 
 /** The altar shows the moon's vision of the pacts: while it weighs them and after, until a demon is picked. */
 export function pentaGaze() {
-  act(() => {
+  look(() => {
     if (ui.upgrades) ui.upgrades.gaze = true;
   });
 }
 
 /** Give the Pentagram page's panel to the stones, the pacts or the vision; the pacts shown, every demon that answered has been seen (the eye's mark). */
 export function pentaTab(tab: PentaTab) {
-  act(() => {
+  look(() => {
     const u = ui.upgrades;
     if (!u) return;
     u.pentaTab = tab;
@@ -430,7 +431,7 @@ export function pentaTab(tab: PentaTab) {
 
 /** Open the Pentagram page, on the tab it was left at (the pacts there count as seen). */
 export function showPentagram() {
-  act(() => {
+  look(() => {
     const u = ui.upgrades;
     if (!u) return;
     u.page = 'pentagram';
@@ -441,7 +442,7 @@ export function showPentagram() {
 
 /** Pick a stone in the pouch (or put it down): its target is `place` (where the page found it better), else where it is best put (`bestPlaceFor`), until a place is tapped. */
 export function pentaPick(id: number, place?: number) {
-  act(() => {
+  look(() => {
     const u = ui.upgrades;
     const p = game.save.classId ? hero(game).penta : undefined;
     if (!u || !p) return;
@@ -579,7 +580,7 @@ export function watchFinds(quiet: boolean) {
 }
 
 export function pentaTakeOut(place: number) {
-  onPenta('out', (p) => takeOut(p, place), { place });
+  if (!onPenta('out', (p) => takeOut(p, place), { place })) return;
   pentaClose();
 }
 
@@ -600,13 +601,13 @@ export function pentaClose() {
 
 /** Carve a shard to a colour with a Moon Chisel (a chest's bonus). */
 export function pentaCarve(id: number, shard: number, colour: number) {
-  onPenta('carve', (p) => carve(p, id, shard, colour), { id, shard, colour }, 'Shard carved');
+  if (!onPenta('carve', (p) => carve(p, id, shard, colour), { id, shard, colour }, 'Shard carved')) return;
   viewUpgrades((u) => delete u.carve);
   fixDone();
 }
 
 export function pentaRecut(id: number, shard: number) {
-  onPenta('recut', (p) => recut(p, id, shard), { id, shard });
+  if (!onPenta('recut', (p) => recut(p, id, shard), { id, shard })) return;
   fixDone();
 }
 
@@ -675,13 +676,13 @@ export function stepVision() {
 
 /** Lay the vision's arrangement on the board. */
 export function pentaTakeVision() {
-  onPenta('vision-take', (p) => takeVision(p), {}, 'The board is laid as the vision showed');
+  if (!onPenta('vision-take', (p) => takeVision(p), {}, 'The board is laid as the vision showed')) return;
   pentaClose();
 }
 
 /** Let the vision go. */
 export function pentaDropVision() {
-  onPenta('vision-drop', (p) => dropVision(p));
+  if (!onPenta('vision-drop', (p) => dropVision(p))) return;
   pentaClose();
 }
 

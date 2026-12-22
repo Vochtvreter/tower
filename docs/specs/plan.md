@@ -37,7 +37,8 @@ hour of climbing there brings and how many the gear is short.
   and tests never follow it, so the pacing (`npm run pacing`, the mostly idle player) does not move.
 - P7 (must) Time away follows it (owner's call, my recommendation, 2026-12-20): `payAbsence` splits the stretch at
   the point a trial run says the step is done (`payPlanned`, at most `PLAN_LEGS_MAX` legs, none under `PLAN_LEG_MIN`
-  seconds), enters the next step's tower and pays the rest there.
+  seconds), enters the next step's tower and pays the rest there. The trial's climbs pay the leg too: the same climber
+  on the same dice (2026-12-22; they were played twice).
 - P8 (should) The page shows each step's count, a live bar for the first, how long each will take at the forecast's
   rate there, and the whole plan's time; −/+ change a count, ▲▼ move a step, ✕ removes it. The picker suggests the
   count the gear is short, else a handful by rarity, or an hour's worth of gold or experience.
