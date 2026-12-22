@@ -10,6 +10,7 @@ import { hero, wornOf, newClassWaiting } from '../game/sim';
 import { game, passBloodMoon, ui } from '../store';
 import { FACE_H, FACE_W, MOON_END, paintMoonrise } from '../render/faceoff';
 import { addPainter, reducedMotion } from '../render/loop';
+import { focusOnce } from './common';
 import { css } from './css';
 import { climberLook } from './lantern';
 
@@ -53,7 +54,7 @@ export function BloodMoon() {
             <li>You keep the Pentagram, and monsters there drop stones of power to set in it</li>
           </ul>
           {newClassWaiting(game.save) && <p>A new climber has come: the {CLASSES[newClassWaiting(game.save)!].name} (Settings › Change class).</p>}
-          <button type="button" class="btn primary" data-track="bloodmoon-continue" onClick={passBloodMoon} ref={(el) => el?.focus()}>
+          <button type="button" class="btn primary" data-track="bloodmoon-continue" onClick={passBloodMoon} ref={focusOnce}>
             Continue
           </button>
         </div>

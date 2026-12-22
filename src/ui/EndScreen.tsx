@@ -10,7 +10,7 @@ import { hero } from '../game/sim';
 import { counters, powerOf, roadOf, span } from '../endStats';
 import type { Leg } from '../endStats';
 import { anotherClimber, game, passEnding, tipProps } from '../store';
-import { compact, fmt } from './common';
+import { compact, fmt, focusOnce } from './common';
 import { css } from './css';
 
 /** Each tower theme's colour on the road, under the pale moon and under the red one. */
@@ -111,7 +111,7 @@ export function EndScreen() {
           <div class="end-side">
             <p>This is the top, for now. New towers will rise, and {c.name} keeps everything.</p>
             <div class="end-btns">
-              <button type="button" class="btn primary" data-track="ending-continue" onClick={passEnding} ref={(el) => el?.focus({ preventScroll: true })}>
+              <button type="button" class="btn primary" data-track="ending-continue" onClick={passEnding} ref={focusOnce}>
                 Keep climbing
               </button>
               <button type="button" class="btn" data-track="ending-another" onClick={anotherClimber}>

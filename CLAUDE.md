@@ -1526,6 +1526,14 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   while `live()` in `store/state.ts` holds (this tab plays, no notice is up), so new
   writes go through `saveNow()`. The loops ask for their next frame before
   doing the work, so an error stops the game with a notice, not a freeze.
+  A new field on the save or the climber needs its repair beside the others
+  (`repairCharacter`, `repairProgress`, or its system's own `repair…`):
+  `save.test.ts` damages every field of a late save in turn and expects it
+  to play on. Keep what is stored beside the save small and seldom written:
+  Chrome writes a page's storage to disk at a limited rate, everything in
+  turn, and the usage log once kept the save waiting for minutes, which a
+  crash then lost (`LOG_CHARS`, `KEEP_MS` in `usage.ts`; the log makes way
+  when a save finds no room, `writeSave`).
 - Usage tracking (`docs/usage-tracking.md`): `src/usage.ts` records where
   the player goes in the UI, what they click and the tips they read;
   `src/store/usage.ts` works out the place from `ui` (`placeOf`) once a frame.
@@ -1555,6 +1563,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   preferences, stored apart from the save so a progress reset keeps them. A
   new one needs a default, a line in `readSettings` and a `Choice` or `Slider`
   in `src/ui/Settings.tsx`.
+- What the page remembers of a climber outside the save (its welcome card, a
+  page's place, meditation's last answer) goes when another is played or
+  progress starts over: `forgetClimber` in `store/actions.ts`, where a module
+  above it registers its own with `whenClimberChanges`. A new thing kept in
+  `ui` or a module about a climber belongs in one of the two.
 - Performance: a moving climb redraws in two lanes (`store/redraw.ts`). The
   whole page redraws only when the climb's shape changes (`climbShape`: a new
   room, enemy, phase, kill, log line or save), on `notify()`, when the camera

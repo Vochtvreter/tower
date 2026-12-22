@@ -80,9 +80,11 @@ describe('the farming plan (docs/specs/plan.md)', () => {
     c.plan!.steps[1].got = 7;
     const [a, b] = c.plan!.steps.map((s) => s.id);
     expect(moveStep(g, a, -1)).toBe(false);
+    planStep(c)!.got = 3;
     expect(moveStep(g, b, -1)).toBe(true);
+    // The one that comes to the top counts from here, and the one that left it keeps nothing: its time is for all of it.
     expect(planStep(c)!.id).toBe(b);
-    expect(planStep(c)!.got).toBe(0);
+    expect(planOf(c).steps.map((s) => s.got)).toEqual([0, 0]);
     expect(removeStep(g, b)).toBe(true);
     expect(planStep(c)!.id).toBe(a);
     expect(planStep(c)!.got).toBe(0);

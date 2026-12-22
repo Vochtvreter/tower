@@ -7,15 +7,14 @@
 import { useRef } from 'preact/hooks';
 import { CLASSES, CLASS_SKILLS, TOWERS, floorRuns } from '../../game/data';
 import type { LogLine, Run } from '../../game/types';
-import { hero, huntOpen, isAttempt } from '../../game/sim';
+import { hero, huntOpen, isAttempt, shownLine } from '../../game/sim';
 import { game, setCamera, tipProps, useFrame } from '../../store';
 import { Bar, SkillTile, compact } from '../common';
-import { shownLine } from '../../game/sim';
 import { css } from '../css';
 import { Sprite } from '../Sprite';
 
 /** The feed keeps the moments worth a glance; blows and ordinary kills are in the scene and the tallies. */
-export function highlightsOf(run: Run) {
+function highlightsOf(run: Run) {
   return run.log.filter((line) => line.tone !== 'plain' && !line.minor).slice(-3);
 }
 
@@ -25,13 +24,19 @@ const FEED_FRESH_S = 8;
  * A line of the feed that is no longer what is happening: said more than FEED_FRESH_S ago, or about an enemy that has
  * since gone (Blood Moon round 2, Ada: a Red Rite line outlived its priest).
  */
-export function pastLine(run: Run, line: LogLine): boolean {
+function pastLine(run: Run, line: LogLine): boolean {
   if (line.at === undefined) return false;
   return run.time - line.at > FEED_FRESH_S || (line.foe !== undefined && line.foe !== run.enemy?.uid);
 }
 
-export function Feed({ run }: { run: Run }) {
+/** The lines the feed shows, and which of them are dimmed: the last moments worth a glance or, before there is one, the last plain lines (no standing caption: ux T15). */
+export function feedLines(run: Run): { line: LogLine; quiet: boolean }[] {
   const highlights = highlightsOf(run);
+  if (highlights.length > 0) return highlights.map((line) => ({ line, quiet: pastLine(run, line) }));
+  return run.log.filter((line) => !line.minor).slice(-2).map((line) => ({ line, quiet: true }));
+}
+
+export function Feed({ run }: { run: Run }) {
   const trophies = Object.values(run.trophies ?? {}).reduce((a, b) => a + b, 0);
   return (
     <div class={`climb-feed ${run.hunt ? 'hunting' : ''}`} aria-live="off">
@@ -69,9 +74,8 @@ export function Feed({ run }: { run: Run }) {
           )}
         </div>
       )}
-      {/* With no moment worth a glance yet, the last plain lines, dimmed: no standing caption (ux T15). */}
-      {(highlights.length > 0 ? highlights : run.log.filter((line) => !line.minor).slice(-2)).map((line) => (
-        <div key={line.id} class={`feed-line log-${line.tone} ${highlights.length && !pastLine(run, line) ? '' : 'feed-quiet'}`}>
+      {feedLines(run).map(({ line, quiet }) => (
+        <div key={line.id} class={`feed-line log-${line.tone} ${quiet ? 'feed-quiet' : ''}`}>
           {line.unit ? shownLine(line.text, compact) : line.text}
         </div>
       ))}

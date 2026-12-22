@@ -116,7 +116,11 @@ export function App() {
   return (
     // `overflow: clip` keeps it from scrolling; where clip is missing (Safari before 16), it is put back at once.
     <div class="fit" onScroll={unscroll} style={css({ width: (layout.width + layout.dockW) * layout.scale, height: (layout.height + layout.dockH) * layout.scale })}>
-      {dock && <Dock off={covered || ui.settingsOpen || !!ui.notice} />}
+      {dock && (
+        <ErrorBoundary bare>
+          <Dock off={covered || ui.settingsOpen || !!ui.notice} />
+        </ErrorBoundary>
+      )}
       <div class={`viewport ${layout.portrait ? 'portrait' : ''} ${layout.side ? 'side' : ''} ${game.save.classId && bloodMoon(game) ? 'blood-moon' : ''}`} style={css({ left: layout.dockW * layout.scale, width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, '--panel-w': `${layout.panel}px`, '--stage-h': `${layout.stageH}px`, '--scale': String(layout.scale) })}>
         <ErrorBoundary>
           <div style="display: contents" inert={ui.settingsOpen || !!ui.notice}>
