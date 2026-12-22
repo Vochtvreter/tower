@@ -1364,13 +1364,16 @@ function nodeParts(n: TreeNode): { main: string; sub: string } {
  */
 const whenText = (min: number) => (min <= 0 ? 'now' : `in ${waitText(min)}`);
 
+/** How many of the path's steps the climber has, one bought before its turn counted too, as the rows tick it. */
+const stepsHad = (on: OnPath) => on.had.filter(Boolean).length;
+
 /** The path in one line: steps, time and gain, or where the climber is on it. */
 function pathSummary(on: OnPath | null, plan: TreeResult, goal: Goal): string {
   const steps = on?.steps ?? [];
   if (!steps.length) return 'No steps';
-  if (on && on.done > 0 && !on.off) {
+  if (on && stepsHad(on) > 0 && !on.off) {
     const next = steps[on.done];
-    return next ? `${on.done} of ${steps.length} done · next: ${nodeText(next)}` : `All ${steps.length} done: meditate again`;
+    return next ? `${stepsHad(on)} of ${steps.length} done · next: ${nodeText(next)}` : `All ${steps.length} done: meditate again`;
   }
   const last = steps[steps.length - 1];
   return `${steps.length} steps · about ${waitText(last.when)} · ${pctText(last.total, plan.start)} ${MORE[goal]}`;
@@ -1383,7 +1386,7 @@ function PathStatus({ on }: { on: OnPath }) {
     const since = sinceKept(k).bought;
     return <span class="med-since">Since: {since.join(' · ')}</span>;
   }
-  return <span class="med-since good">On the path · {on.done} of {on.steps.length} done</span>;
+  return <span class="med-since good">On the path · {stepsHad(on)} of {on.steps.length} done</span>;
 }
 
 /**

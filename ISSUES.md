@@ -105,8 +105,8 @@ every step that is ready (`docs/specs/meditation-path.md`, "Buying"). Not built 
   worth buying" while a point move of +11% stood in the rows: the path does not start on a point move alone.
 - A tablet held upright shows the path and only the head of the rows under it; the rows need a scroll.
 - Checked in a cloud browser only (1420x800, 1920x1080, iPhone 13 both ways, 360x780, an iPad upright), on
-  two bot saves (a Spellwright in the Ziggurat, a Knight in the Fangs). Not checked: perks bought from a row (only
-  the test buys them), a real phone, `scripts/frame-steps.cjs` and the bench.
+  bot saves: a Spellwright in the Ziggurat, a Knight in the Fangs, and a Knight in the Hunt with the final boss as
+  the goal, a perk bought from its row. Not checked: a real phone, `scripts/frame-steps.cjs` and the bench.
 
 ## Experience has nothing to buy for the last third of the game (idle audit, 2026-12-16)
 
