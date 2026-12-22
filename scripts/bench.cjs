@@ -120,7 +120,7 @@ async function scenario(browser, name, camera, opts = {}) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url, { waitUntil: 'networkidle' });
   if (extraCss) await page.addStyleTag({ content: extraCss });
-  if (boss) await page.getByRole('button', { name: /^Face The Unsealed/ }).first().click();
+  if (boss) await page.getByRole('button', { name: /^Face / }).first().click();
   else {
     // Only a climber's first climb waits for the player; the rest set off by themselves (`idleAtGate`).
     await page.getByRole('button', { name: 'Speed 4x' }).waitFor();
