@@ -1,6 +1,7 @@
 # The Clown
 
-Status: Building
+Status: Building (built and tested on the branch `claude/epic-johnson-cytrsp`,
+not on `main` yet; his balance and his Enhanced art wait for the owner).
 
 Pippo the Clown: the fourth climber, and the game's one secret. The owner asked
 for him on 2026-12-06 ("an easter egg [...] that allows you to unlock a "clown"
@@ -96,6 +97,11 @@ If you play the game and would rather find him yourself, stop reading.
   one wins it, and waits while the final boss's Toll holds him.
 - What a gag says is what it does: the peel's own hit does not count the enemy as
   down, since it is what puts it there.
+- A point in Health gives him 3% and one in Speed 4.2%, where the usual point is
+  5% (`pointShare`): a bow heals a share of his health and his speed brings his
+  gags round sooner, so at 5% every point in either beat any spread of them. The
+  Character page says so, as it does for the Spellwright's armor. His health in
+  the fights' table (`REAL_HEALTH`) makes up for it.
 - His own numbers are in `SKILL_NUMBERS` and the class tables like everyone's.
 
 ## Calls made without the owner
@@ -129,7 +135,12 @@ If you play the game and would rather find him yourself, stop reading.
   skill loops, and the terrace he meditates on (a whoopee cushion).
 - 2026-12-22: `main` merged again as it moved; the other three climbers checked
   against it (forecasts, journeys and stepped climbs of one seed unchanged, C10).
-- 2026-12-22: his second act measured and his blood bands sized (`BAND_SIZE`): it
-  takes him about as long as the pacing function asks, with every climb finishing
-  it, but not evenly tower by tower. The figures and what is left are in
-  `ISSUES.md`.
+- 2026-12-22: his second act measured and his blood bands sized (`BAND_SIZE`).
+- 2026-12-22: five reviewers went over him (the secret, the page, the drawing,
+  the rules, a player's hours up to both final bosses); what they found is
+  mended. From it: custard never turns two blows running.
+- 2026-12-22: tuned against the tests and the pacing function: his first act is in
+  every band, with tables of his own for his health and hits in the fights and the
+  smaller points above. `main` merged twice more, the other three climbers checked
+  against it each time (C10). What is left of his balance, and what was not tried,
+  is in `ISSUES.md`.

@@ -6,6 +6,46 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## The secret climber: his second act, and what was not tried (docs/specs/clown.md, 2026-12-22)
+
+The owner: his balance is for later. The bot's medians against the pacing function (`node scripts/pacing.cjs --class
+clown`; 24 seeds of set one, 4 hunts, 16 climbs of set two). None of it is in `scripts/pacing/known.json`, which is the
+owner's, so `npm run pacing` exits with 1 for him:
+
+- Set one is in every band: 1.9, 2.5, 5.2, 8.2 and 10.7 h, 28.5 in all (target 30.2). His hunt takes 30.8 h (band to
+  31.3) with one wait of 115 minutes for something new (line 60).
+- Set two takes him 60.2 h (band 71.5 to 96.8). Every climb finishes it, but unevenly: 5.7, 8.3, 17.9 and 27.6 h, then
+  1.3 h in the Blood Needle (band from 23.2). He is 4 to 5 levels short up to the Blood Beacon's clear and at the cap of
+  60 before the Blood Ziggurat's. That tower's boss asks for all of that growth, and in the Needle every gag of his
+  echoes, so about two thirds of it would do there. His blood bands (`band.clown.size.5` to `.9`) move both together:
+  parting them takes a rule that all climbers share.
+- The second final boss falls to him (`scripts/bloodfinal.cjs` from four of those clears, 30 h at most each) after 7.0,
+  15.8 and 23.4 h of the Blood Needle with his whole board, and once not at all; with an empty board never.
+- Not measured: his drops and gold tower by tower (`MAT_YIELD.clown` was fitted to his pace, not counted), the worth of
+  each gag and alteration by itself, and the calendar.
+
+Not tried, or seen and left:
+
+- Nobody has heard his sounds: the honk, the pies, the applause, the clown car and the cushion above all. They were
+  judged by their loudness and their spectrograms.
+- The peek was tried on Chromium's emulated phones and tablet, never on a real one.
+- What he costs a machine with a GPU is not measured. Without one, on a processor slowed four times (`scripts/bench.cjs
+  --only room`, the Blood Spire at 4x), the room draws about 29 frames a second with him and 32 with the Knight: he is
+  60 drawings a frame against 45. Seltzer Spray is the dearest effect in the room, about twice the dearest of the other
+  climbers', for under a second. The peek keeps the frames in step (counted as `scripts/frame-steps.cjs` does).
+- His Upgrades and meditation pictures are painted once, so both graphics settings show the same ones
+  (`actorSheetAuthoring.ts` and the `build-actor-*` scripts do not know him). The owner looks at them first (the spec's
+  Q2).
+- With four cards on the class select a pedestal is 300 wide: the tip of the Knight's sword and of the mallet leave its
+  frame for 3 to 5 of the 49 frames of a lunge (a little with three cards too).
+- A save the game cannot read loses who was found, though its backup still says so.
+- He adds 31 kB to the script every player loads (gzipped; 26 of it before the first picture), and his nine loops on the
+  Gags page weigh 5.4 MB (the other climbers' 21 weigh 7.1), each loaded when its gag is looked at. A player who has not
+  met him loads none of his pictures.
+- The Demon Hunter's loops were recorded while real time leaked into the recorder's clock, and play up to three times
+  too fast (his shots come about every 5 frames, not 14). `scripts/upgrades-art/loops.cjs` is right now; the approved
+  loops were left as they are.
+
 ## A long climb history makes every save large, and Chrome then writes it late (code audit, 2026-12-22)
 
 One climb in the history takes about 235 characters, and `CLIMBS_KEPT` (200) are kept for each class in each tower:
@@ -1239,6 +1279,10 @@ playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
 - The main screen scrolls as one page under the top bar (the room scrolls
   away with the panel); a player who scrolled down to the chart has to
   scroll back to see the room.
+- While meditation searches, what is being weighed (its name, the stat points,
+  the verdict) runs over the climber's head and chest: the scene is a strip at
+  the top there, with no sky left above the figure (all four climbers,
+  2026-12-22).
 
 ## A monster rearing up covers its own name for a moment (UI audit, A8; measured 2026-12-22)
 
