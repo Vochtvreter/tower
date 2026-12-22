@@ -268,8 +268,9 @@ by the red moon, climbed by the same climber with everything it has.
   `lineupOf` in `climbView.ts`), each keyed by its `uid`, so a member keeps
   its figure as it steps up.
 - UI: `.moonlit` on the room, the map and the Towers screen's shapes in a
-  blood tower; `installMoonScenery` paints every theme's pictures stained
-  (`moonStain`) the first time the moon is seen; `moon` tone and
+  blood tower; `installTower` paints a blood tower's pictures stained
+  (`moonStain`) the first time the climber stands in it, `installMoonShapes`
+  what the Towers screen shows of them; `moon` tone and
   `MOON_EDGE` in `render/`; the set switch on the Towers screen
   (`ui.towersSet`); `moon-<theme>` tunes (`moonTune`).
 - The Pentagram: numbers in `data/pentagram.ts`, every rule in

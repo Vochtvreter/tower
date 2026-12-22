@@ -56,7 +56,9 @@ export function earningSeconds(save: Save, from: number, to: number): number {
 
 /** The share of its earnings the climber keeps now. 1 while the player is there (`g.away` unset), as in forecasts and the bot. */
 export function earnRate(g: Game): number {
-  return g.away ? rateAfter(g.save, g.away) : 1;
+  // Within the grace of a climber who has cleared nothing, the shortest there is, no clears need counting (asked in every step of the climb).
+  if (!g.away || g.away <= graceOf(AWAY_FULL_HOURS * 3600)) return 1;
+  return rateAfter(g.save, g.away);
 }
 
 /** Experience or gold earned, at the rate. */

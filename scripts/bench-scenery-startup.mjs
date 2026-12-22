@@ -6,6 +6,9 @@
  * The default uses the retained first partial-graphics source snapshot, so this
  * also runs in the Site checkout without the game's Git history. An explicit
  * baseline commit still uses git show. Node 24 supplies the TypeScript stripper.
+ * An older installer paints every tower at the start and every blood tower as the
+ * moon rises; today's paints one tower at a time (installTower), so every tower is
+ * asked for here and the rules are compared whatever their order.
  * The canvas records exact RGBA input, replacing only PNG
  * compression with a SHA-256 URL. Counts are real calls made by the installer;
  * elapsed time is JS generation/packing work, not browser startup time or FPS.
@@ -22,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const baseline = process.argv[2] ?? '8074fd0eee9581d0fa94dd1bc2123e3df749ab11';
 const installPath = path.join(root, 'src/ui/scenery/install.ts');
+const themesPath = path.join(root, 'src/ui/scenery/themes.ts');
 const snapshot = path.join(root, 'scripts/baselines/partial-v1/scenery-install.ts');
 const beforeSource = !process.argv[2] && existsSync(snapshot)
   ? readFileSync(snapshot, 'utf8')
@@ -65,7 +69,7 @@ function loader(installSource) {
     new Function('module', 'exports', 'require', js)(module, module.exports, spec => load(resolve(file, spec)));
     return module.exports;
   }
-  return load(installPath);
+  return { ...load(installPath), themes: Object.keys(load(themesPath).SCENERY) };
 }
 
 function documentMock() {
@@ -120,43 +124,53 @@ function run(api, countParses = false) {
   globalThis.document = mock.document;
   if (countParses) globalThis.parseInt = (...args) => { mock.stats.parseCalls++; return savedParse(...args); };
   try {
+    const pale = () => { for (const theme of api.themes) api.installTower?.(theme, false); };
+    const moon = api.installMoonScenery ?? (() => { for (const theme of api.themes) api.installTower(theme, true); api.installMoonShapes(); });
     const start = performance.now();
     api.installScenery();
+    const atStart = { ...mock.stats };
+    const startMs = performance.now() - start;
+    pale();
     const ordinary = { ...mock.stats };
     const ordinaryMs = performance.now() - start;
     const moonStart = performance.now();
-    api.installMoonScenery();
+    moon();
     const moonMs = performance.now() - moonStart;
     const total = { ...mock.stats };
-    // Both installers are one-shot and leave no live-sized scratch canvases.
-    api.installScenery(); api.installMoonScenery();
+    // The installers are one-shot and leave no live-sized scratch canvases.
+    api.installScenery(); pale(); moon();
     assert.deepEqual(mock.stats, total);
     assert.ok(mock.canvases.every(c => c.width === 0 && c.height === 0));
-    assert.equal(mock.styles.size, 2);
-    return { ordinary, total, ordinaryMs, moonMs, css: [...mock.styles.values()].map(s => s.textContent) };
+    return { atStart, ordinary, total, startMs, ordinaryMs, moonMs, rules: [...mock.styles.values()].flatMap(s => s.textContent.split('\n')).sort() };
   } finally {
     globalThis.document = savedDocument;
     globalThis.parseInt = savedParse;
   }
 }
 
+/** The Towers screen's blood silhouettes share their stained bricks in a rule of their own, which an older installer had no need of. */
+const shared = rule => rule.startsWith('.t-shape.moonlit { --sc-bricks:');
+const same = (a, b, message) => assert.deepEqual(b.rules.filter(r => !shared(r)), a.rules.filter(r => !shared(r)), message);
+
 const before = loader(beforeSource);
 const after = loader(readFileSync(installPath, 'utf8'));
 // Count parse calls separately so the counter does not distort timed samples.
 // This also warms each generator; discard JIT/cache warm-up from timings.
 const oldCounts = run(before, true), newCounts = run(after, true);
-assert.deepEqual(newCounts.css, oldCounts.css);
+same(oldCounts, newCounts);
 const oldRuns = [], newRuns = [];
 for (let i = 0; i < 7; i++) {
   const a = run(before), b = run(after);
-  assert.deepEqual(b.css, a.css, 'Original, refined and Moon CSS must preserve every encoded pixel and rule');
+  same(a, b, 'Original, refined and Moon CSS must preserve every encoded pixel and rule');
   oldRuns.push(a); newRuns.push(b);
 }
 const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const summarize = (runs, counts) => ({
+  atStart: counts.atStart,
   ordinary: counts.ordinary,
   ordinaryAndMoon: counts.total,
   medianGenerationAndPackingMs: {
+    atStart: +median(runs.map(r => r.startMs)).toFixed(2),
     ordinary: +median(runs.map(r => r.ordinaryMs)).toFixed(2),
     moon: +median(runs.map(r => r.moonMs)).toFixed(2),
   },

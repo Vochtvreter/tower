@@ -23,18 +23,24 @@ export function ornamentLayers(grid: Grid, roles: ActorMaterials, marks: readonl
   for (const mark of marks) {
     const color = /^#([0-9a-f]{6})$/i.exec(mark.color);
     if (!color) continue;
+    // Each cell colour is mixed with the mark's once.
+    const mixed = new Map<string, string | null>();
     const x0 = Math.max(0, snap(mark.x)), y0 = Math.max(0, snap(mark.y));
     const x1 = Math.min(width, snap(mark.x + (mark.w ?? .5))), y1 = Math.min(grid.length, snap(mark.y + (mark.h ?? .5)));
     const amount = Math.max(0, Math.min(1, mark.amount ?? .65));
     for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) {
       const cell = grid[y]?.[x], role = roles[y]?.[x];
       if (!cell || role === 'ink' || role === 'emissive' || (mark.materials && !mark.materials.includes(role!))) continue;
-      const from = /^#([0-9a-f]{6})(ff)?$/i.exec(cell);
-      if (!from) continue;
-      const fill = '#' + [0, 2, 4].map(i => {
-        const a = parseInt(from[1].slice(i, i + 2), 16), b = parseInt(color[1].slice(i, i + 2), 16);
-        return Math.max(0, Math.min(255, Math.round((a * (1 - amount) + b * amount) / 3) * 3)).toString(16).padStart(2, '0');
-      }).join('');
+      let fill = mixed.get(cell);
+      if (fill === undefined) {
+        const from = /^#([0-9a-f]{6})(ff)?$/i.exec(cell);
+        fill = from && '#' + [0, 2, 4].map(i => {
+          const a = parseInt(from[1].slice(i, i + 2), 16), b = parseInt(color[1].slice(i, i + 2), 16);
+          return Math.max(0, Math.min(255, Math.round((a * (1 - amount) + b * amount) / 3) * 3)).toString(16).padStart(2, '0');
+        }).join('');
+        mixed.set(cell, fill);
+      }
+      if (!fill) continue;
       const xx = Math.max(x, x0), yy = Math.max(y, y0), w = Math.min(x + 1, x1) - xx, h = Math.min(y + 1, y1) - yy;
       if (w <= 0 || h <= 0) continue;
       // Last authored mark wins. Each half-cell is emitted once, so an undercut plus its bright edge adds no overdraw.

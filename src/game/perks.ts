@@ -246,7 +246,7 @@ export function perkVs(c: Pick<Character, 'perks'>, e: Pick<Enemy, 'tainted' | '
   return {
     dmg: 1 + of('eye') + of('bane'),
     sunder: Math.min(1, of('sundering')),
-    quick: 1 / Math.max(0.1, 1 - of('hexbreaker')),
+    quick: perkQuick(c, e),
     crit: has('killing') ? PERKS.killing.step : 0,
     soften: Math.max(0, 1 - of('warding')),
     venom: Math.max(0, 1 - of('thick')) * (has('clean') ? PERKS.clean.step : 1),
@@ -258,6 +258,12 @@ export function perkVs(c: Pick<Character, 'perks'>, e: Pick<Enemy, 'tainted' | '
     echo: has('stillness') ? PERKS.stillness.step : 1,
     vigil: has('vigil') ? PERKS.vigil.step : 0,
   };
+}
+
+/** Hexbreaker's part of `perkVs` (`quick`) by itself: the skills' clocks ask for it in every step of a fight. */
+export function perkQuick(c: Pick<Character, 'perks'>, e: Pick<Enemy, 'tainted' | 'moon'> | null): number {
+  if (!(e?.tainted || e?.moon) || !c.perks) return 1;
+  return 1 / Math.max(0.1, 1 - perkRank(c, 'hexbreaker') * PERKS.hexbreaker.step);
 }
 
 /** A share as a whole percent, for the words below. */

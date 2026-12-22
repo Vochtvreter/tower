@@ -306,7 +306,7 @@ button.away-more { padding: 4px 6px; margin: -4px -6px; border: 0; background: n
 .pc-legend i.clear { background: var(--green); }
 .pc-legend i.closed { width: 7px; height: 7px; border: 1px solid var(--stone); }
 .pc-legend i.avg { height: 3px; vertical-align: 3px; background: var(--amber); }
-.pc-legend i.line { height: 0; vertical-align: 3px; border-top: 2px dashed var(--amber); }
+.pc-legend i.line { width: 18px; height: 0; vertical-align: 3px; border-top: 2px dashed var(--amber); }
 .pc-legend i.next { border: 2px solid var(--amber); }
 .pc-legend i.lv { width: 2px; height: 7px; background: var(--green); }
 .pc-legend i.build { width: 2px; height: 9px; background: var(--teal); }
@@ -1767,7 +1767,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .theme-needle .scene::before { content: ''; position: absolute; left: 0; right: 0; bottom: 60px; height: 90px; pointer-events: none; background: linear-gradient(180deg, transparent 0 30px, rgba(166, 91, 255, .04) 30px 54px, rgba(166, 91, 255, .08) 54px 75px, rgba(166, 91, 255, .13) 75px); }
 
 /* The Blood Moon's towers (docs/specs/blood-moon.md, B13): the pale tower's rooms in red light. Their stones are
-   painted stained (installMoonScenery); over them, a still wash of moonlight from the windows. */
+   painted stained (installTower); over them, a still wash of moonlight from the windows. */
 /* Moonlight (blood-moon.md, B18): a shaft falling from high on the left onto the fight's floor, and its pool there. Static, gradients only. */
 .moonlight { position: absolute; inset: 0; pointer-events: none; }
 .moonlight::before { content: ''; position: absolute; left: 150px; top: 0; width: 520px; height: 100%; clip-path: polygon(18% 0, 40% 0, 100% 86%, 30% 86%); background: linear-gradient(180deg, rgba(255, 92, 110, .2), rgba(255, 70, 90, .11) 70%, rgba(255, 70, 90, 0) 86%); }
