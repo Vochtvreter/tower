@@ -971,8 +971,13 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .enemy-wrap.behind > .plate > .status-tag { max-width: 100%; white-space: normal; text-align: center; line-height: 1.15; }
 .enemy-wrap.elite { left: 431px; }
 .enemy-wrap.boss { left: 391px; }
+/* the Unsealed Reborn is 320 wide (`size` on its look, render/looks.ts) */
+.enemy-wrap.reborn { left: 351px; }
 .plate { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 10px); display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
 .plate-text { font-family: var(--pix); font-size: 11px; }
+/* a soft dark backing, so a name reads over a torch, a window or barnacles on the wall behind it; a lone monster's name and health may be wider than its bar, and the backing is as wide as they are */
+.plate > .row-between { background: rgba(11, 10, 20, .55); box-shadow: 0 0 0 2px rgba(11, 10, 20, .55); }
+.enemy-wrap:not(.in-pack) > .plate > .row-between { width: max-content; min-width: 100%; }
 .hero-wrap > .plate .plate-text span:last-child { font-weight: 700; font-size: 13px; }
 .hero-wrap > .plate .bar.hp { height: 10px; }
 /* a dark backing, so the line reads over any wall or sigil behind it */
@@ -1157,7 +1162,7 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .flick { animation: flame .7s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 .glow { animation: glow 2.6s ease-in-out infinite alternate; }
 .bob { animation: bob 1.7s ease-in-out infinite; }
-.scene { animation: sceneIn .5s var(--ease-out); }
+.scene { animation: sceneIn .5s var(--ease-out) -.07s; }
 .hero-wrap.walk-out { animation: walkOut 1.2s cubic-bezier(.4, 0, .8, .6) forwards; }
 .hero-wrap.climb-up { animation: climbUp 1.5s ease-in-out forwards; }
 .hero-wrap.arrive-a { animation: arriveA .45s var(--ease-out); } .hero-wrap.arrive-b { animation: arriveB .45s var(--ease-out); }
@@ -2374,6 +2379,8 @@ button.hunt-go:hover i { opacity: 1; }
 /* The front plate drawn larger is wider than a pack's gap: the raised one's health stands over all of it. */
 .portrait .enemy-wrap.raised > .plate { margin-bottom: 66px; }
 .portrait .hero-wrap > .plate { transform: translateX(-50%) scale(2.2); }
+/* The Unsealed Reborn stands a little further off here, or its claw lies over the last digits of the climber's larger plate. */
+.portrait .enemy-wrap.reborn { left: 391px; }
 /* The front one's status wraps under its own plate, clear of the climber's larger plate beside it (Blood Moon round 2, Pia: "TUNNED"). */
 .portrait .enemy-wrap > .plate > .status-tag { max-width: 100%; white-space: normal; text-align: center; line-height: 1.15; }
 /* A quarter-width tile: its change drops to a line of its own rather than be cut ("▲0.!", Pia). */
@@ -2386,7 +2393,16 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .room-steps i { width: 12px; }
 .portrait .room-steps b { font-size: 16px; white-space: nowrap; }
 .portrait .enemy-pips { min-height: 30px; font-size: 17px; }
-.portrait .pip { width: 30px; height: 30px; }
+.portrait .pip { width: 30px; height: 30px; flex: none; }
+/* The Map and Room tabs lie over this row's right end: its words stop before them, and so does the final boss's bar,
+   whose phases are their icons alone (each one's name is in its tip, and the feed says it as it begins). */
+.portrait .enemy-pips, .portrait .boss-plate .boss-bar { margin-right: 130px; }
+.portrait .enemy-pips > .soft { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.portrait .boss-plate .boss-seg b { gap: 0; font-size: 0; }
+.portrait .boss-plate .pix16b { flex: none; }
+.portrait .boss-plate .status-tag { min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The summit has no minimap: the feed takes its place. */
+.portrait .boss-plate ~ .room-hud > .climb-feed { grid-column: 1 / 3; }
 .portrait .camera { top: 30px; right: 8px; padding: 2px; }
 /* a thumb's size across, as tall as the row over the room allows (UX pass: 41x27 CSS pixels on an iPhone) */
 .portrait .camera button { height: 37px; min-width: 56px; padding: 0 10px; font-size: 11px; }
@@ -2399,6 +2415,8 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .room-hud > .minimap { grid-row: 2; width: auto; padding: 8px 0; }
 /* A tower's nine columns are wider than the box here: each row is drawn narrower, or it runs out over the frame. */
 .portrait .minimap span { left: 6px; transform: scaleX(.88); transform-origin: 0 0; }
+/* "Floor 10 / 12" is as wide as the box: a little tighter, it stays inside its lines. */
+.portrait .minimap b { letter-spacing: -.6px; }
 .portrait .feed-tally { padding-bottom: 5px; gap: 10px; }
 .portrait .gate-bar { gap: 6px; }
 .portrait .gate-bar .climb-btn { flex: none; height: 52px; }

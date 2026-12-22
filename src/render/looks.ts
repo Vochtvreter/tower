@@ -20,6 +20,8 @@ export interface FoeLook {
   plate?: [number, number];
   /** Height of the stun stars, as a share of its width from its top (usually 4px above it). */
   stars?: number;
+  /** Where the ice and the flames on it stand, as a share of its height from the top, when its art ends above its box's foot (a flyer's). */
+  feet?: number;
   /** Its box in design pixels, when it is not the usual for its kind (`enemySizeOf`): a whole multiple of its art's grid. */
   size?: number;
   /** Another enemy whose attack effect it borrows: bites look like claw marks, stone fists like a club. */
@@ -28,11 +30,13 @@ export interface FoeLook {
 
 export const FOE_LOOKS: Partial<Record<EnemyType, FoeLook>> = {
   slime: { plate: [0.8, 10], stars: 0.32 },
-  bat: { lift: 54, plate: [0.96, 6], stars: 0.2 },
+  bat: { lift: 54, plate: [0.96, 6], stars: 0.2, feet: 0.7 },
   spider: { attackLike: 'bat' },
   serpent: { attackLike: 'bat' },
   matriarch: { attackLike: 'bat' },
   gargoyle: { attackLike: 'bones' },
+  // its corona reaches past its box, further as it rears up to call the moon: the plate stands over all of it
+  eclipse: { plate: [1, 46] },
 };
 
 /**

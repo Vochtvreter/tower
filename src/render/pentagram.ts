@@ -8,6 +8,7 @@
 
 import { LINES, PLACES, PRISM } from '../game/data';
 import type { StoneKind } from '../game/data';
+import { graphicsBack, whenGraphicsLost } from './kept';
 
 /** The art's size, in art pixels: the canvas is this square. */
 export const PENTA_ART = 240;
@@ -160,6 +161,7 @@ function sheet(w: number, h: number): { c: HTMLCanvasElement; d: Ctx } | null {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
+  c.oncontextrestored = graphicsBack;
   const d = c.getContext('2d');
   return d ? { c, d } : null;
 }
@@ -717,6 +719,15 @@ interface Seat {
 }
 const SEATS = new Map<number, Seat>();
 
+/** How often the graphics were lost: what a board keeps for itself is painted anew after it. */
+let losses = 0;
+whenGraphicsLost(() => {
+  DISC = null;
+  SPRITES.clear();
+  SEATS.clear();
+  losses++;
+});
+
 /** An empty setting: the seat of the missing stone cut into a plate, engraved with its facets, and on a point with the rune of the one stone it takes. */
 function seatSprite(n: number): Seat | null {
   const had = SEATS.get(n);
@@ -1135,7 +1146,7 @@ export function boardPainter(): BoardPainter {
         else if (litAt[ci] == null) litAt[ci] = !still && frame > 0 && dt > 0 ? t : t - 10;
       });
       const settled = view.lit.map((on, ci) => on && t - litAt[ci]! >= 1.2);
-      const key = settled.map((x) => (x ? 1 : 0)).join('') + lit;
+      const key = `${settled.map((x) => (x ? 1 : 0)).join('')}${lit}|${losses}`;
       if (key !== kept) {
         drop();
         kept = key;

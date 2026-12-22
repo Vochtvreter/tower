@@ -40,6 +40,9 @@ export const GOO_BURST: Keys = [[0, { o: 0, s: 0.2 }], [0.2, { o: 1 }], [1, { o:
 export const HERO_X = 272;
 export const HERO_Y = 222;
 
+/** The whole room (840x440, `.room-frame`) as a box of a node that stands at (x, y) in the authored space: for light that fills it. */
+export const wholeRoom = (x = 0, y = 0): [number, number, number, number] => [-175 - x, 24 - y, 1260, 660];
+
 /**
  * Where an enemy attack is drawn from. A tower's attack effect returns boxes
  * placed around the middle of the climber (0, 0); `left`, `size` and `feet`

@@ -5,6 +5,7 @@
 
 import { spriteArt } from '../ui/sprites';
 import type { Refined } from '../ui/pixel';
+import { graphicsBack, whenGraphicsLost } from './kept';
 
 /**
  * Sprites as images for canvas drawing. The art stays as text (lantern.ts,
@@ -28,6 +29,7 @@ export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | 'venom' | 'ghost'
 export const PAD = 1;
 
 const cache = new Map<string, Bitmap>();
+whenGraphicsLost(() => cache.clear());
 // Optional material details use half-cell rectangles over the original opaque cells; bitmap dimensions stay native.
 const RECT = /M(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)h(\d+(?:\.\d+)?)v(\d+(?:\.\d+)?)h-\d+(?:\.\d+)?z/g;
 type SpriteRect = [x: number, y: number, w: number, h: number];
@@ -247,6 +249,7 @@ const MAX_CACHED = 600;
 
 function remember(key: string, b: Bitmap) {
   cache.set(key, b);
+  b.oncontextrestored = graphicsBack;
   if (cache.size > MAX_CACHED) {
     const oldest = cache.keys().next().value as string;
     const gone = cache.get(oldest)!;

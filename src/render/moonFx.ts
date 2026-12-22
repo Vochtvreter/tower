@@ -5,7 +5,7 @@
  */
 
 import type { FxNode } from './fx';
-import { at, fx, HERO_X, HERO_Y, IMPACT, loop, streak } from './fxKit';
+import { at, fx, HERO_X, HERO_Y, IMPACT, loop, streak, wholeRoom } from './fxKit';
 import type { Keys } from './fxKit';
 import { ECLIPSE } from '../game/data';
 
@@ -125,7 +125,7 @@ export function moonMoveFx(p: MoonFxParams): FxNode {
     case 'fall':
       // the red moon drops through the room onto the climber, and the room flashes red
       kids.push(
-        { box: [-HERO_X, -(744 - HERO_Y), 900, 744], paint: { fill: 'rgba(214, 48, 70, 0.35)' }, clip: fx(0.9, 'ease-out', [[0, { o: 0 }], [0.35, { o: 0 }], [0.45, { o: 1 }], [1, { o: 0 }]]) },
+        { box: wholeRoom(HERO_X, 744 - HERO_Y), paint: { fill: 'rgba(214, 48, 70, 0.35)' }, clip: fx(0.9, 'ease-out', [[0, { o: 0 }], [0.35, { o: 0 }], [0.45, { o: 1 }], [1, { o: 0 }]]) },
         { box: [-60, -60, 120, 120], paint: { sprite: 'crescent' }, glow: [RED, 14], clip: fx(0.45, 'ease-in', [[0, { o: 0, y: -460, rot: -30 }], [0.2, { o: 1 }], [0.95, { o: 1, y: 0, rot: 0 }], [1, { o: 0, y: 0, s: 1.3 }]]) },
         hit(RED, 0.4, 150),
         { box: [-110, 52, 220, 30], paint: { ring: 5, color: RED }, clip: fx(0.6, 'ease-out', [[0, { o: 0, s: 0.2 }], [0.15, { o: 1 }], [1, { o: 0, sx: 1.6, sy: 1.2 }]], 0.42) },

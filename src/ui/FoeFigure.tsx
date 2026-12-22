@@ -28,6 +28,8 @@ interface FoeFigureProps {
   hurtId?: number;
   /** Its place in a pack, 0 in front: those behind are drawn behind it, and measured again as they step up. */
   slot?: number;
+  /** How many stand in the room: a pack closes up as it grows and spreads as it shrinks, so its members move without changing place. */
+  count?: number;
   /** The number of its last moon move (`Run.moonSeq` when the move was its own, else 0): its pose starts when it changes. */
   moonId?: number;
   /** That move was a charged blow landing. */
@@ -45,7 +47,7 @@ interface FoeFigureProps {
  * A move starts when its counter changes, so the same move can play twice in
  * a row.
  */
-export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, moonId = 0, moonLanded = false }: FoeFigureProps) {
+export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, count = 1, moonId = 0, moonLanded = false }: FoeFigureProps) {
   const rig = FOE_RIGS[type];
   const scene = useContext(SceneContext);
   const box = useRef<HTMLDivElement>(null);
@@ -119,7 +121,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
     }
     s.fig.x = x;
     s.fig.y = y;
-  }, [size, slot]);
+  }, [size, slot, count]);
 
   useLayoutEffect(() => scene?.add(s.fig), [scene]);
 

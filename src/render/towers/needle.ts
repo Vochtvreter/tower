@@ -457,8 +457,8 @@ const eclipse: FoeRig = {
       ]),
       attackB: move(0.62, "ease-in-out", [
         [0, { x: 0.05, y: -0.06, rot: 10 }],
-        [0.35, { x: -0.5, y: 0.02, rot: -12 }],
-        [0.5, { x: -0.47, sx: 0.85, sy: 1.1, rot: -10 }],
+        [0.35, { x: -0.3, y: 0.02, rot: -12 }],
+        [0.5, { x: -0.27, sx: 0.85, sy: 1.1, rot: -10 }],
         [1, { x: 0, y: 0, rot: 0, s: 1 }],
       ]),
       windupB: held(0.32, "ease-out", [
@@ -535,8 +535,8 @@ const eclipse: FoeRig = {
       // rears, then lunges along the floor and closes
       attackB: move(0.62, "ease-in-out", [
         [0, { x: 0.04, y: -0.1, rot: 16 }],
-        [0.35, { x: -0.7, y: 0, rot: -10, s: 1.15 }],
-        [0.5, { x: -0.66, sx: 0.85, sy: 1.12, rot: -6 }],
+        [0.35, { x: -0.12, y: 0, rot: -10, s: 1.15 }],
+        [0.5, { x: -0.1, sx: 0.85, sy: 1.12, rot: -6 }],
         [1, { x: 0, y: 0, rot: 0, s: 1 }],
       ]),
       windupB: held(0.32, "ease-out", [

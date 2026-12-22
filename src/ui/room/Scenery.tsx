@@ -89,6 +89,12 @@ function MoonShaft({ w }: { w: MoonDress['window'] }) {
 /** A web in the corner would hang over a ladder and its sign: from here right, a room with a ladder has none. */
 const LADDER_LEFT = 640;
 
+/** Where a light stands beside a treasure room's chest: a brazier behind it burned out of the chest itself. */
+function besideChest(kind: LightKind, at: LightAt): LightAt {
+  const behind = kind === 'brazier' && at.x + LIGHT_PICS.brazier.w > CHEST_BOX.left && at.x < CHEST_BOX.left + CHEST_BOX.size;
+  return behind ? { ...at, x: CHEST_BOX.left - LIGHT_PICS.brazier.w } : at;
+}
+
 interface SceneryProps {
   tower: TowerDef;
   room: RoomDef;
@@ -124,7 +130,7 @@ export function RoomScenery({ tower, room, floor, hasLadder, chestOpen }: Scener
       ))}
       {dress.props.map((p, i) => (hasLadder && p.pic === 'web' && p.x + p.w > LADDER_LEFT ? null : <PropView key={i} p={p} sign={set.sign} />))}
       {dress.lights.map((at, i) => (
-        <LightView key={`l${i}`} kind={set.light} at={at} />
+        <LightView key={`l${i}`} kind={set.light} at={room.type === 'treasure' ? besideChest(set.light, at) : at} />
       ))}
       {dress.bell && (
         <div class="hung-bell">

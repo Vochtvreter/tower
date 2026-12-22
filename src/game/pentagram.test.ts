@@ -66,7 +66,7 @@ import {
 import { EMPTY_BOARD_SINCE, migrateSave } from './save';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed, tickPact } from './combat';
-import { carve, put, putWay, putBetter, grindStones, emptyFills, isSpare, lightsAt, lineFixes, setAuto, setFills, bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, afterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
+import { carve, put, putWay, putBetter, grindStones, emptyFills, isSpare, isStepUp, lightsAt, lineFixes, setAuto, setFills, bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, afterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, PactChoice, Penta, Stone } from './types';
 import { imaginePact, keepPactVision, pactChoices, pactVisionOf, pactVisionProblem } from './pentagram';
 import { simulate } from './forecast';
@@ -487,6 +487,25 @@ describe('the Pentagram', () => {
     expect(pouchOf(p).length).toBe(2);
     expect(pouchOf(p).some((x) => x.junk)).toBe(false);
     expect(grindStones(p, [])).toBe(0);
+  });
+
+  it('sets the better stones the same way whatever order the page weighed them in', () => {
+    // the page weighs a few a frame, and a stone just found comes last: taken in that order, this board ended a line darker
+    const p = newPenta(35 * 7919);
+    for (let i = 0; i < 22; i++) findStone(p, 1 + ((35 + i) % 3));
+    putBetter(p);
+    for (const tier of [2, 3]) findStone(p, tier);
+    const lights = pouchOf(p)
+      .filter((s) => !isStepUp(p, s))
+      .map((s): [number, number] => [s.id, lightsAt(p, s.id)]);
+    const set = (order: [number, number][]) => {
+      const q = structuredClone(p);
+      putBetter(q, order);
+      return [litCount(q), ...q.board];
+    };
+    const last = (n: number) => [...lights.slice(n), ...lights.slice(0, n)];
+    for (let n = 1; n < lights.length; n++) expect(set(last(n))).toEqual(set(lights));
+    expect(set([...lights].reverse())).toEqual(set(lights));
   });
 
   it('fills every empty place with the best stone that fits it', () => {

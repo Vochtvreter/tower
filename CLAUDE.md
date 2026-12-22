@@ -858,7 +858,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   two towers share most of their pieces). These are static
   backgrounds: nothing in them may animate.
 - Looks: how an enemy stands in the room (flying height, plate and stun-star
-  positions, whose attack effect it borrows) and what each move does to the
+  positions, where its feet are, whose attack effect it borrows) and what each move does to the
   room (whether Siphon Verse draws through it) are
   records in `src/render/looks.ts`, read by the canvas, `RoomView`,
   `climbView` and the stylesheet. Add a field there; never branch on an enemy
@@ -885,7 +885,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   outline (elite, tainted, frozen, Iron Will) as one baked image a part
   (`edgeBitmap`, `drawEdge`), never a pass of the figure per offset. The cache keeps the most recently used
   images and empties the ones it drops (iOS counts all canvases against one
-  memory budget).
+  memory budget). A browser that loses its graphics (a driver reset, its graphics process
+  started again) hands every kept canvas back blank: whatever keeps painted canvases says how to forget them with
+  `whenGraphicsLost` (`src/render/kept.ts`), or its figures stay invisible until the page is loaded again.
 - Effects (`src/render/fx.ts`) are small trees of boxes written the way the
   CSS effects were: each node is a box in its parent's coordinates, turns
   about its own origin, may have a clip and paints one thing (a sprite, a

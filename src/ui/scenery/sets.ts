@@ -16,7 +16,9 @@ import type { TowerDef } from '../../game/data';
  * underside is near the top, the floor's top at 380. A piece's size is three
  * design pixels to each of its picture's pixels (a test checks this), so
  * every pixel stays square. The climber stands at about 250-346 and the enemy
- * at 416-608, in front of all of it.
+ * at 416-608, in front of all of it. Their names and health stand over them, the
+ * climber's at about 236-360 by 247-274 and the enemy's at 449-573 by 219-242
+ * (a flyer's 45 higher): keep bright and busy pieces out from behind those.
  */
 
 /** A picture on the wall: `pic` is its scenery name (`--sc-<pic>`). */
@@ -342,7 +344,7 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
           p('garden-short', 405, 54, 30, 84),
           p('garden', 468, 54, 42, 120, { flip: true }),
         ],
-        lights: [{ x: 300, y: 290 }, { x: 510, y: 290 }],
+        lights: [{ x: 150, y: 290 }, { x: 654, y: 290 }],
       },
       {
         // three sun discs under the frieze, no window
@@ -441,7 +443,7 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
     },
     boss: {
       props: [p('rift', 225, 84, 42, 132), p('rift', 573, 84, 42, 132, { flip: true }), p('sigil', 120, 96, 72, 72, { sign: 20 }), p('shard', 300, 72, 12, 21), p('shard', 524, 60, 12, 21, { flip: true })],
-      lights: [{ x: 148, y: 140 }, { x: 668, y: 140 }],
+      lights: [{ x: 144, y: 186 }, { x: 668, y: 140 }],
     },
     corridor: {
       props: [p('shard', 300, 200, 12, 21), p('shard', 540, 230, 12, 21, { flip: true })],
@@ -459,6 +461,7 @@ function mirrored(d: RoomDress, light: LightKind): RoomDress {
   return {
     ...d,
     moon: d.moon && {
+      ...d.moon,
       window: { x0: ROOM_WIDTH - d.moon.window.x1, x1: ROOM_WIDTH - d.moon.window.x0, y: d.moon.window.y, left: !d.moon.window.left },
       ground: d.moon.ground.map((q) => ({ ...q, x: ROOM_WIDTH - q.x - q.w })),
       cages: d.moon.cages.map((c) => ({ ...c, x: ROOM_WIDTH - c.x })),
@@ -517,7 +520,7 @@ const RING = { cx: 420, cy: 168, rx: 330, ry: 42 };
 const FRIEZE = p('frieze', 0, 30, 840, 30, { tile: [120, 30] });
 /** A plinth at x and the block torn from it, hanging over it. */
 const torn = (x: number): Prop => p('plinth', x, 341, 54, 39);
-const block = (x: number) => ({ x: x + 6, y: 262 });
+const block = (x: number) => ({ x: x + 6, y: 290 });
 const FCRACK = (x: number, flip = false): Prop => p('floor-crack', x, 392, 192, 18, { flip });
 const RUNE = (x: number): Prop => p('rune', x, 380, 312, 60);
 
@@ -622,14 +625,14 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
         p('thorn', 150, 18, 36, 138),
         p('thorn-short', 540, 18, 30, 102),
         p('thorn', 610, 18, 36, 138, { flip: true }),
-        p('eggs', 264, 210, 60, 54),
+        p('eggs', 130, 216, 60, 54),
         p('rubble', 680, 356, 60, 24),
         p('spikes', 150, 353, 42, 27),
         p('spikes', 330, 353, 42, 27, { flip: true }),
         p('spikes', 720, 353, 42, 27),
       ],
       lights: [{ x: 270, y: 150 }, { x: 548, y: 150 }],
-      moon: { window: breachWin(345, 70), ground: [], cages: [], drips: [], cocoons: [{ x: 96, len: 60 }, { x: 742, len: 84 }], eggs: [{ x: 264, y: 210 }], top: 48 },
+      moon: { window: breachWin(345, 70), ground: [], cages: [], drips: [], cocoons: [{ x: 96, len: 60 }, { x: 742, len: 84 }], eggs: [{ x: 130, y: 216 }], top: 48 },
     },
     more: [
       {
@@ -643,13 +646,13 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
           p('thorn', 690, 18, 36, 138, { flip: true }),
           p('rag', 391, 66, 57, 120, { sign: 24 }),
           p('branch', 384, 54, 72, 18),
-          p('eggs', 480, 216, 60, 54),
+          p('eggs', 130, 222, 60, 54),
           p('rubble', 120, 356, 60, 24),
           p('spikes', 220, 353, 42, 27),
           p('spikes', 640, 353, 42, 27, { flip: true }),
         ],
         lights: [{ x: 340, y: 150 }, { x: 484, y: 156 }],
-        moon: { window: breachWin(165, 78), ground: [], cages: [], drips: [], cocoons: [{ x: 60, len: 72 }, { x: 588, len: 54 }], eggs: [{ x: 480, y: 216 }], top: 48 },
+        moon: { window: breachWin(165, 78), ground: [], cages: [], drips: [], cocoons: [{ x: 60, len: 72 }, { x: 588, len: 54 }], eggs: [{ x: 130, y: 222 }], top: 48 },
       },
       {
         // whole walls: slits on the red night, three cocoons, the thorns thick
@@ -662,14 +665,14 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
           p('thorn-short', 330, 18, 30, 102),
           p('thorn-short', 560, 18, 30, 102, { flip: true }),
           p('thorn', 730, 18, 36, 138, { flip: true }),
-          p('eggs', 500, 200, 60, 54),
-          p('eggs', 236, 226, 60, 54),
+          p('eggs', 650, 212, 60, 54),
+          p('eggs', 130, 222, 60, 54),
           p('spikes', 120, 353, 42, 27),
           p('spikes', 440, 353, 42, 27),
           p('spikes', 700, 353, 42, 27, { flip: true }),
         ],
         lights: [{ x: 300, y: 150 }, { x: 600, y: 156 }],
-        moon: { window: { x0: 408, x1: 432, y: 110 }, ground: [], cages: [], drips: [], cocoons: [{ x: 110, len: 96 }, { x: 480, len: 48 }, { x: 690, len: 78 }], eggs: [{ x: 500, y: 200 }, { x: 236, y: 226 }], top: 48 },
+        moon: { window: { x0: 408, x1: 432, y: 110 }, ground: [], cages: [], drips: [], cocoons: [{ x: 110, len: 96 }, { x: 480, len: 48 }, { x: 690, len: 78 }], eggs: [{ x: 650, y: 212 }, { x: 130, y: 222 }], top: 48 },
       },
     ],
     boss: {
@@ -704,7 +707,7 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
     hall: {
       props: [
         p('barnacles', 60, 206, 132, 60),
-        p('barnacles-b', 420, 236, 132, 60),
+        p('barnacles-b', 354, 146, 132, 60),
         p('barnacles', 650, 150, 132, 60, { flip: true }),
         ...burst(198, 120),
         p('porthole-blood', 576, 120, 66, 66),
@@ -723,7 +726,7 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
         // a store: the moon in the one porthole, nets and weed overhead, crates under barnacles
         props: [
           p('barnacles-b', 80, 180, 132, 60),
-          p('barnacles', 560, 226, 132, 60),
+          p('barnacles', 620, 236, 132, 60),
           p('porthole-blood', 387, 110, 66, 66),
           p('net', 160, 27, 120, 48),
           p('net', 560, 27, 120, 48),
@@ -740,8 +743,8 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
       {
         // a row of portholes on the red sea: the moon in the first, the last stove in
         props: [
-          p('barnacles', 250, 216, 132, 60),
-          p('barnacles-b', 470, 170, 132, 60, { flip: true }),
+          p('barnacles', 60, 200, 132, 60),
+          p('barnacles-b', 470, 146, 132, 60, { flip: true }),
           p('porthole-blood', 150, 120, 66, 66),
           p('porthole-red', 387, 120, 66, 66),
           ...burst(624, 120),
@@ -755,8 +758,8 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
       {
         // nets and weed everywhere overhead, the brick thick with barnacles
         props: [
-          p('barnacles', 300, 190, 132, 60),
-          p('barnacles-b', 520, 246, 132, 60),
+          p('barnacles', 300, 146, 132, 60),
+          p('barnacles-b', 640, 240, 132, 60),
           p('barnacles-b', 90, 250, 132, 60, { flip: true }),
           p('net', 90, 27, 120, 48),
           p('net', 360, 27, 120, 48),
@@ -792,9 +795,9 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
       moon: { window: portWin(222, 120), ground: [], cages: [], drips: [100, 420, 760], drip: SEA, tentacles: [arm(552, 120, 168)] },
     },
     corridor: {
-      props: [p('barnacles', 380, 250, 132, 60), ...burst(240, 190), p('barrel', 560, 332, 36, 48), p('wrack', 600, 362, 60, 18)],
+      props: [p('barnacles', 354, 276, 132, 60), ...burst(170, 190), p('barrel', 560, 332, 36, 48), p('wrack', 600, 362, 60, 18)],
       lights: [{ x: 405, y: 170, from: 132 }],
-      moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [], cages: [], drips: [330, 520], drip: SEA, tentacles: [arm(240, 190, 108)], top: 132 },
+      moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [], cages: [], drips: [330, 520], drip: SEA, tentacles: [arm(170, 190, 108)], top: 132 },
     },
   },
 
