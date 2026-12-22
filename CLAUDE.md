@@ -1425,7 +1425,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   wants brewing slow, with faster brewing from upgrades later). A recipe
   kept up drinks the next when one runs out, live and away (`tickPotions`,
   which `step` and `payAbsence` both call; the absence pays the share of the
-  stretch the potions cover with them and the rest without). Brews master a
+  stretch the potions cover with them and the rest without), and drinks again
+  once a bottle stands on a shelf that had run dry (`keepUp`: in the game itself
+  and for time away only, never in a forecast or for the bot). Brews master a
   recipe (`masteryOf`). A recipe is brewed only once research has put it in
   the climber's book (each material's research fills a gauge of three tiers a pass at a time, A28: its first
   tier full teaches, the later ones make what it teaches `RESEARCH_TIER_POTENCY` stronger; `researchTier`,

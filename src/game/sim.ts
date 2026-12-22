@@ -13,7 +13,7 @@ import { cleaveEvery } from './stats';
 import { pactPowers } from './pentagram';
 import { chestWords, openChest } from './chest';
 import { earnRate } from './away';
-import { alchemyBusy, tickAlchemy, tickFinds, tickPotions } from './alchemy';
+import { alchemyBusy, keepUp, tickAlchemy, tickFinds, tickPotions } from './alchemy';
 import { tickMerchant } from './merchant';
 import { countPlan, heldOf, planStep, planTower } from './plan';
 import { ACT_LIFE, stepUp, beginClimb, enterRoom, enterTower, onwardTower, seeClear, finishRun, healHero, idleAtGate, noteReached, pushAct, pushLog, roomCleared, setPhase, statsAt } from './run';
@@ -195,6 +195,7 @@ function stepClimb(g: Game, dt: number) {
     run.time += dt;
     // The potions working run on while the climber climbs (never at the gate).
     if (hero(g).alchemy) tickPotions(hero(g), dt);
+    if (g.away !== undefined) keepUp(hero(g));
     // The alchemist's finds come with the time climbed in their tower, at what the time earns (away, less): in the
     // game itself only (`g.away` is set there alone), so a forecast, the bot and a time away's sample never find one.
     if (g.away !== undefined) tickFinds(hero(g), run.towerId, dt * earnRate(g));

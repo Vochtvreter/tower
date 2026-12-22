@@ -627,9 +627,9 @@ export function seeClear(g: Game) {
   if (g.save.classId) delete hero(g).newClear;
 }
 
-/** Start the gate's rest over (a climber rising from meditation, a first clear's card being read). */
+/** Start the gate's rest over (a climber rising from meditation, a first clear's card being read), as long as it was: an attempt's result stays longer. */
 export function touchGate(g: Game) {
-  if (g.run && g.run.phase === 'gate') g.run.timer = T_GATE;
+  if (g.run && g.run.phase === 'gate') g.run.timer = g.run.phaseDuration;
 }
 
 /** Farm the tower the climber stands at, or move on by itself when the next one is open (`onwardTower`). */
