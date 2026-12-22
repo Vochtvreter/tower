@@ -104,6 +104,8 @@ export function vsUsual(m: Merchant, o: MerchantOffer): number {
 /** What one lot of an offer takes and gives now: he buys and sells at a price that moves as you trade (`glut`). */
 export function offerSides(c: Character, o: MerchantOffer): { give: TradeSide[]; get: TradeSide[] } {
   const m = c.merchant;
+  // Sold out: what it was traded at, not what the trade made of the price since.
+  if (o.left <= 0 && o.give.length && o.get.length) return { give: o.give, get: o.get };
   if (o.kind === 'buys') {
     const n = o.give[0].n;
     return { give: o.give, get: [{ mat: 'gold', n: niceGold(n * usualPrice(c, o.mat) * vsUsual(m!, o) * MERCHANT_PAYS) }] };
@@ -135,6 +137,7 @@ export function trade(c: Character, id: number): boolean {
   const m = c.merchant!;
   const o = m.offers.find((x) => x.id === id)!;
   const { give, get } = offerSides(c, o);
+  const mood = vsUsual(m, o);
   for (const s of give) {
     if (s.mat === 'gold') c.gold -= s.n;
     else {
@@ -150,6 +153,7 @@ export function trade(c: Character, id: number): boolean {
     }
   }
   o.left--;
+  if (o.left <= 0) Object.assign(o, { give, get, mood });
   return true;
 }
 
