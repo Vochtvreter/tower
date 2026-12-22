@@ -60,9 +60,15 @@ So the game goes quiet twice: in the Hunt, and after tower X. Five things cause 
 ## 1. Repair what stops by itself
 
 Small. Set one's pace holds: its pacing run misses the same single figure with the Auto-drink change as without it (the
-Spellwright's Beacon jump, `ISSUES.md`). The Hunt and the blood towers want the whole run first: the bot brews little,
-but its shelves fill from chests all through them, and it keeps every recipe up. Six games took 499 hours from tower VII
-to X with the change and 464 without, single games 11 shorter to 42 longer, which is too few to tell.
+Spellwright's Beacon jump, `ISSUES.md`). The blood towers get a little shorter, as the bot's shelves fill from chests
+and it keeps every recipe up. The same climbs played again on the same dice (48 pairs a class) take 1.7 hours less of
+87 for the five towers together (90%: 4.2 less to 0.8 more), and 16 fresh games a class with it and without 4.2 less
+(9.4 less to 0.9 more): about 2 hours in all, well inside the band.
+
+Two figures that miss the curve already move a little further off it: the Knight's Blood Beacon gets about 2 hours
+longer (24 today, wanted 15) and the Hunter's five towers about 3 hours shorter (67 today, wanted 84). So M1 goes in
+with the next retune of the blood towers, which they need anyway (`ISSUES.md`), unless the owner takes those two as
+they come.
 
 - M1 (must) A recipe kept up opens the next bottle whenever one stands on the shelf and none is at work, also when it
   was brewed after the last one ran out, and in time away as in an open tab (`effectIntervals` in `absence.ts` returns
@@ -435,7 +441,8 @@ The requirements name the functions. In short:
 
 ## Checks
 
-- `npm run pacing`, whole, after 1, 4, S9 and the mend of question F: no new miss.
+- `npm run pacing`, whole, after 1, 4, S9 and the mend of question F: no new miss (M1 alone moves two known ones, see
+  there).
 - `node scripts/golden.cjs` before and after 2, 3, 5, 7 and 8: none of them may change how the bot's games play.
 - `node scripts/hunt.cjs` after 4, and `node scripts/bloodfinal.cjs` after 6 and S9.
 - `node scripts/calendar.cjs` after S8: the biggest return stays as small as it is.
@@ -445,10 +452,10 @@ The requirements name the functions. In short:
 
 Each with a recommendation. The letters are the page's; a letter with a number behind it is always a requirement.
 
-- **A. Which ideas, in what order?** 1, 2 and 3 first: they reach the most systems and leave the pacing run as it is,
-  once the Hunt's and the blood towers' run agrees with 1. Before 2 and 3 are built, look in PostHog which pages players
-  stop opening. Then 4 to 8 in any order; 7 and 8 are small and touch nothing, so they can also go in earlier. 9 after a
-  spec of its own.
+- **A. Which ideas, in what order?** 1, 2 and 3 first: they reach the most systems and move the pace least (only M1
+  does, by about 2% of the blood towers: it waits for their retune). Before 2 and 3 are built, look in PostHog which
+  pages players stop opening. Then 4 to 8 in any order; 7 and 8 are small and touch nothing, so they can also go in
+  earlier. 9 after a spec of its own.
 - **B. May the gate change the setup by itself (S3)?** Yes. It says which is worn, and every setup starts as a copy.
 - **C. May a night away wear Farming (S8)?** Yes, by S3's rule and still at half pay. For a player who
   pushes on no day changes, and it helps a climber left in an old tower: on the Hunt, on a Fetch and after tower X. Not in
@@ -480,3 +487,5 @@ The merchant could come with tower II's clear instead, for new climbers only. Wo
 - 2026-12-22: every system read, six journeys measured, the ideas drawn into the game's own screens for a page the
   owner can look through (link at the top). Five other plans and three judges weighed in ("How it was measured"). The
   faults found on the way are in `ISSUES.md`. Nothing is built.
+- 2026-12-22, later: the Auto-drink change (M1) played through the Hunt and the blood towers, replayed and in fresh
+  games: about 2% shorter there, two known misses a little worse (idea 1).

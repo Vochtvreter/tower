@@ -15,11 +15,13 @@ owner before mending those. Each was checked in the code and, where a figure sta
 
 - **Auto-drink never starts again by itself.** `tickPotions` (`alchemy.ts`) walks only the potions at work, so a recipe
   kept up whose shelf was empty as its bottle ran out does not start again, however many are brewed later, until the
-  player drinks one or turns its switch off and on. The switch says On all the while. In time away `effectIntervals` (`absence.ts`) returns at once when nothing works. All six of
-  the bot's games stood at tower X with 12 to 34 bottles on the shelf and no potion at work, so its later hours are of
-  climbers without potions. Tried: opening one from the shelf again leaves set one's pacing run with the same single
-  miss as without (the Spellwright's Beacon jump, logged below, not in `known.json`). The blood towers want the whole
-  run.
+  player drinks one or turns its switch off and on. The switch says On all the while. In time away `effectIntervals`
+  (`absence.ts`) returns at once when nothing works. All six of the bot's games stood at tower X with 12 to 34 bottles
+  on the shelf and no potion at work, so its later hours are of climbers without potions. Tried: opening one from the
+  shelf again leaves set one's pacing run with the same single miss as without (the Spellwright's Beacon jump, logged
+  below, not in `known.json`). It makes the five blood towers about 2% shorter in all, and two of their known misses a
+  little worse: the Knight's Blood Beacon about 2 hours longer, the Hunter's set about 3 hours shorter
+  (`docs/specs/relevance.md`, 1). So mend it with the next retune of set two.
 - **The merchant's clear-out goes around his own rule** (`merchant.ts`): it takes all that is held of the three old
   commons worth most, the whole heap at one price, where every lot of ten sold to him lowers the price by 8%. To climbers
   that had never traded it paid 510,000 to 1,520,000 gold in one press at the Blood Ziggurat's clear and 316,000 to
@@ -140,6 +142,15 @@ known; the Knight's Blood Beacon and Blood Ziggurat jumps and the Spellwright's 
 With the merchant branch (2026-12-20) 6: those last five, plus the Spellwright's Beacon jump at 2.34x (band to
 2.12x; main 2.22x, unsure), from her Fangs 3% quicker and her Beacon 2% slower. Logs: project files,
 `merchant-tab/pacing-fn-*.log`.
+
+On main 8efdfcc (2026-12-22), 16 games a class played once through set two each: the Knight's five towers take 102
+hours (98 to 104: a miss, where it was unsure), his Blood Beacon is 2.37x his Blood Fangs and the Hunter's 2.04x (band
+to 1.75x), and the Hunter stands at level 41 after the Blood Fangs (band from 43). The known misses hold.
+
+**The check is surer of set two than it should be.** Its 90% range draws the wins again, and four of them are too few,
+as the six climbs from one win are alike: reckoned with the spread of these games, the range holds the true figure
+about three times in four and not nine in ten. 24 wins with one climb each (`--hunts 24 --moons 1`) come to about nine
+in ten and take about as long. Whether to make that the check's own way is the owner's call, as its numbers are.
 
 ## The UI sweep: what was seen and left (2026-12-17)
 
