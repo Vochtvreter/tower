@@ -176,7 +176,6 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (!run.bulwark) s.bulwarkAt = null;
   // the cushion is down once he is: he lands a moment after the shot
   if (run.cushion && s.cushionAt === null) s.cushionAt = now + (still ? 0 : (CUSHION_LANDS * 1000) / speed);
-  if (!run.cushion) s.cushionAt = null;
   const marks = heroMoonOf(run);
   const marksKey = `${marks.hex}${marks.web}${marks.coil}${marks.beam}`;
   if (marksKey !== s.marks.key) s.marks = { key: marksKey, at: now };
@@ -199,6 +198,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const newFoe = foeKey !== s.foeKey;
   s.foeKey = foeKey;
   const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
+  // a cushion lies there until a blow comes down on it, or he has left the room
+  if (!run.cushion && (sceneKey !== s.scene.key || newActs.some((a) => a.kind === 'cushion'))) s.cushionAt = null;
   if (sceneKey !== s.scene.key) {
     s.scene = { key: sceneKey, at: now };
     s.packSwings.clear();
@@ -226,10 +227,12 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     }
     s.loot = null;
   }
-  // A blow swung blind through custard went wide unless something came of it: it wiped its eyes with it.
-  const wiped = s.blindAt !== null && e !== null && e === s.front && !e.blind ? now - s.blindAt : null;
+  // A blow swung blind through custard goes wide, and wipes its eyes: what is in them after it is a new pie's (thrown
+  // in the same frame, at speed).
+  const wide = newFoe && !!e?.wary;
+  const creamedFor = s.blindAt !== null && e === s.front && (wide || !e?.blind) ? now - s.blindAt : 0;
   if (!e?.blind) s.blindAt = null;
-  else if (s.blindAt === null || e !== s.front) s.blindAt = now;
+  else if (s.blindAt === null || wide || e !== s.front) s.blindAt = now;
   if (!spawn) return;
   const siphon = uses(c, 'siphon');
   const dodged = !struck && newActs.some((a) => MOVE_LOOKS[a.kind].dodges);
@@ -240,10 +243,10 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   }
   if (newFoe && e) {
     const { left, feet } = foePlace(e);
-    const node = dodged || (wiped !== null && !struck) ? wideFx() : foeFx({ type: e.type, seq: run.enemyAttackSeq, left, size: enemySizeOf(e) * AUTHORED, feet });
+    const node = dodged || wide ? wideFx() : foeFx({ type: e.type, seq: run.enemyAttackSeq, left, size: enemySizeOf(e) * AUTHORED, feet });
     if (node) s.foes.push(startFx(node, now, speed));
     // the custard flies off its face as it swings
-    if (wiped !== null && wiped * speed > PIE_LANDS * 1000) s.foes.push(startFx(wipeFx({ ey: s.aim, face: faceOf(e) }), now, speed));
+    if (creamedFor * speed > PIE_LANDS * 1000) s.foes.push(startFx(wipeFx({ ey: s.aim, face: faceOf(e) }), now, speed));
   }
   // A pack's members behind the one in front strike from where they stand.
   run.pack?.forEach((m, i) => {

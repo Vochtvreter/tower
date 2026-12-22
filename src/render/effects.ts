@@ -148,6 +148,8 @@ const CLOWN_PX = 4.5;
 const FOE_PX = 6;
 /** Where an enemy's face is when nobody says: a little over its middle, on the side that looks at the climber. */
 const FACE: [number, number] = [-10, -44];
+/** How far a face is over the floor: `y` under the middle of an enemy that stands with it at `ey`. */
+const overFloor = (ey: number, y: number) => AT.ground[1] - (744 - ey + y);
 /** Something thrown from its anchor: `dx` across, up by `up` and down to `down` under where it began, turning by `spin`, in `dur` seconds. */
 const thrown = (kid: FxNode, dx: number, up: number, down: number, dur: number, delay = 0, spin = 0): FxNode => {
   const peak = Math.sqrt(up) / (Math.sqrt(up) + Math.sqrt(up + down));
@@ -441,6 +443,8 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
   custard: (p) => {
     const [x, y] = p.face ?? FACE;
     const [dx, dy] = [592 + x - AT.toss[0], 744 - p.ey + y - AT.toss[1]];
+    // The tin ends on the floor, however low the face it slides off (a slime's, or one lying on its back).
+    const down = (to: number) => Math.min(to, overFloor(p.ey, y) - 5 * CLOWN_PX);
     return at(0, 0, [
       // off his palm in a flat arc, cream first. In the face at `PIE_LANDS`.
       at(...AT.toss, [at(0, 0, [bit('pie', 12 * CLOWN_PX, { clip: fx(0.17, 'linear', [[0, { rot: 30 }], [0.6, { rot: 86 }], [1, { rot: 90 }]], 0.19) })], { clip: fx(0.17, 'linear', [[0, { y: 0, ease: 'ease-out' }], [0.5, { y: -26, ease: 'ease-in' }], [1, { y: 0 }]], 0.19) })], {
@@ -451,7 +455,7 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
           bit('splat', 16 * FOE_PX, { clip: fx(0.36, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.02, { o: 1 }], [0.2, { o: 1, s: 1.25 }], [0.45, { s: 1.05 }], [0.6, { o: 1 }], [1, { o: 0, s: 1, y: 6 }]], PIE_LANDS) }),
           ...[[-90, 40, 70, 12], [-54, 76, 60, 9], [-16, 60, 90, 12], [36, 84, 70, 9], [72, 46, 80, 12]].map(([to, up, down, w], i) => thrown(blob(i % 2 ? '#ffffff' : '#fff3d6', w), to, up, down, 0.5, PIE_LANDS + 0.01)),
           // the tin sticks, slides down, and drops off what is behind it
-          at(0, 0, [bit('pieTin', 12 * CLOWN_PX)], { clip: fx(0.72, 'linear', [[0, { o: 0, s: 1.15 }], [0.01, { o: 1 }], [0.08, { sx: 1.25, sy: 0.9 }], [0.18, { s: 1 }], [0.34, { y: 3, ease: 'ease-in' }], [0.62, { y: 40, rot: -14, ease: 'ease-in' }], [0.92, { o: 1 }], [1, { o: 0, x: -20, y: 170, rot: -130 }]], PIE_LANDS) }),
+          at(0, 0, [bit('pieTin', 12 * CLOWN_PX)], { clip: fx(0.72, 'linear', [[0, { o: 0, s: 1.15 }], [0.01, { o: 1 }], [0.08, { sx: 1.25, sy: 0.9 }], [0.18, { s: 1 }], [0.34, { y: down(3), ease: 'ease-in' }], [0.62, { y: down(40), rot: -14, ease: 'ease-in' }], [0.92, { o: 1 }], [1, { o: 0, x: -20, y: down(170), rot: -130 }]], PIE_LANDS) }),
         ]),
       ]),
     ]);
@@ -482,7 +486,7 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
       onFoe(p.ey, [
         at(x, y, [
           ...[0.24, 0.4].map((d) => ({ box: [-5, -5, 10, 10] as [number, number, number, number], paint: { squares: [[0, -4, '#ffffff'], [-34, -16, '#7fd4ff'], [30, -28, '#e6f7ff'], [-26, 22, '#e6f7ff'], [38, 12, '#7fd4ff'], [4, -44, '#7fd4ff']] as [number, number, string][] }, clip: fx(0.34, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.15, { o: 1 }], [1, { o: 0, s: 1.6, y: 16 }]], d) })),
-          ...[[-84, 40, 100], [-40, 66, 120], [44, 58, 110], [80, 34, 100]].map(([to, up, down], i) => thrown(bit('drop', 22), to, up, down, 0.5, 0.26 + i * 0.05)),
+          ...[[-84, 40, 100], [-40, 66, 120], [44, 58, 110], [80, 34, 100]].map(([to, up, down], i) => thrown(bit('drop', 22), to, up, Math.min(down, overFloor(p.ey, y) - 6), 0.5, 0.26 + i * 0.05)),
         ]),
       ]),
       // and it stands in a puddle

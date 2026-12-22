@@ -1515,8 +1515,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   window or full-screen view over the main screen belongs in `inView` there. A
   class found is welcomed once on the class select (`ui.welcome`,
   `meetClasses`). In a fight he lives by the blows that miss him, so what makes
-  one miss is counted out: an enemy owes one miss at most for a pie in its eyes
-  (`Enemy.blind`), an echoed pie blinds nobody, a Pratfall comes every so many
+  one miss is counted out: custard never turns two blows running, however fast
+  the pies come (`Enemy.blind`, `wary`: without that no slow boss ever touched
+  him), an echoed pie blinds nobody, a Pratfall comes every so many of the other
   blows (`run.trip`; rolled, it carried one climb in a few far past where he
   stood), and none of them turns a blow that `unstoppable` covers. A passive
   that is seen when it works is a move too (`shows` on the `SkillDef`), and a

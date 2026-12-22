@@ -40,7 +40,7 @@ If you play the game and would rather find him yourself, stop reading.
   and a save loaded in this one's place, and a damaged save never locks the
   player out of a clown who has climbed.
 - **C4 (Must)** Found, he is a class like any other: his card is on the class
-  select (which says he is new the first time it opens), he starts at the first
+  select (which welcomes him the first time it opens), he starts at the first
   tower at level 1 with progress of his own, and he climbs all ten towers and
   faces both summits.
 - **C5 (Must)** Slippery, not tough: health and armor near the Demon Hunter's,
@@ -53,10 +53,10 @@ If you play the game and would rather find him yourself, stop reading.
 
   | Gag | What it does | Alterations |
   | --- | --- | --- |
-  | **Custard Pie** (timer) | A pie in the face. The enemy's next blow misses, and the cream sears, so the Beacon's sea cannot mend it. A pie waits while the last one's custard is still in its eyes. | *Encore*: a second pie half a second later. |
+  | **Custard Pie** (timer) | A pie in the face. The enemy's next blow misses, never two in a row, and the cream sears, so the Beacon's sea cannot mend it. | *Encore*: a second pie half a second later. |
   | **Banana Peel** (timer) | The enemy slips and lies stunned, and takes more from everything while it is down. | *Seltzer Spray* (a move of its own): it gets up soaked, and slow. |
   | **Pratfall** (always) | One blow in so many sails over him as he trips over his own shoes, and his next gag that hits is a sure crit. | *Rubber Bones*: heavy blows land no harder than any other, and poison wears off twice as fast. |
-  | **Take a Bow** (timer, once hurt) | Heals him while the enemy stops to clap, and its fury starts over. | *Applause*: every enemy that falls heals him. *Clown Car*: once a floor, the blow that would fell him is its cue: he piles back out of it. |
+  | **Take a Bow** (timer, once hurt) | Heals him, and even the enemy claps: its fury starts over. | *Applause*: every enemy that falls heals him. *Clown Car*: once a floor, the blow that would fell him is its cue: he piles back out of it. |
   | **Human Cannonball** (timer) | One big hit, which bowls over the pack behind too. | *Whoopee Cushion*: he lands on it, and so does the next blow, softened; the noise stuns the enemy. |
 
 - **C8 (Must)** Silly to look at: art and motion as the other classes have, in
@@ -79,17 +79,23 @@ If you play the game and would rather find him yourself, stop reading.
   never an enraged enemy's past its limit, nor a charged blow, and a final
   boss's phase does its own harm first. The cushion softens those too, as the
   Needle's glass shield does.
-- An enemy owes him one miss at most. A pie waits while the last one's custard
-  is still in its eyes, and Encore's second pie blinds again only if a blow came
-  between them. A pie the Needle echoes only hits: with a second miss from every
-  echo, that tower's rule made him very hard to touch.
+- Custard never turns two blows running, so however fast the pies come round,
+  half of an enemy's blows still have to be met. (With one miss a pie and no such
+  rule, a slow boss never touched him from the Beacon on.) Right after a miss the
+  enemy finds him through the custard, which keeps for the blow after. A pie the
+  Needle echoes only hits.
 - A Pratfall is counted, not rolled (`run.trip`): with a roll, one climb in a
   few ran far past where he stood, and his floors came by luck. The count is
   the climb's and draws no luck.
 - Custard sears as an Ember Glyph does, but never a final boss: its Tide is
   Rending Light's alone. Rubber Bones leaves its Venom alone.
 - The Clown Car is the Last Stand's rule (`lastStand`): once a floor, shared by
-  everything that can fell a climber.
+  everything that can fell a climber. Everyone there stares at it, a pack to the
+  last of it, whatever held them a moment ago.
+- Encore's pie is his own doing, not an echo: it goes with the room when the first
+  one wins it, and waits while the final boss's Toll holds him.
+- What a gag says is what it does: the peel's own hit does not count the enemy as
+  down, since it is what puts it there.
 - His own numbers are in `SKILL_NUMBERS` and the class tables like everyone's.
 
 ## Calls made without the owner
@@ -103,7 +109,7 @@ If you play the game and would rather find him yourself, stop reading.
 - His Upgrades art is on sheets of his own, so none of the owner-approved
   sheets changes; his Enhanced look follows the approved Forged II finish and
   waits for the owner's eye.
-- The README names no secret: it points here.
+- The README says that the game keeps a secret, and nothing more.
 
 ## Open questions
 
@@ -121,3 +127,9 @@ If you play the game and would rather find him yourself, stop reading.
   welcome, the save, and the dials page without him.
 - 2026-12-22: his figure, motion, effects and sounds (C8), his Upgrades art and
   skill loops, and the terrace he meditates on (a whoopee cushion).
+- 2026-12-22: `main` merged again as it moved; the other three climbers checked
+  against it (forecasts, journeys and stepped climbs of one seed unchanged, C10).
+- 2026-12-22: his second act measured and his blood bands sized (`BAND_SIZE`): it
+  takes him about as long as the pacing function asks, with every climb finishing
+  it, but not evenly tower by tower. The figures and what is left are in
+  `ISSUES.md`.

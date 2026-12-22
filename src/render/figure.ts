@@ -383,9 +383,7 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
   g.save();
 
   // enter: the death wins over the entrance; a stunned enemy leans over once neither plays (one that slipped does more, below)
-  const enterPivot = rig.enterPivot ?? rig.pivot;
-  const enter = mode === 'parts' ? null : dying ? run(rig.die, since(l.dyingAt, now), speed) : run(rig.enter, since(l.enterAt, now), speed);
-  const slip = mode === 'parts' || dying || enter ? null : slipPose(l, now);
+  const { enter, enterPivot, slip, flat } = mode === 'parts' ? AT_REST : wholePose(l, now);
   if (enter) apply(g, enter, enterPivot, size, tint);
   else if (l.stunned && !slip && mode !== 'parts') apply(g, { ...REST, rot: STUN_TILT }, enterPivot, size, tint);
 
@@ -396,7 +394,7 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     if (x !== (all?.x ?? 0)) all = { ...(all ?? REST), x };
   }
   apply(g, all, rig.pivot, size, tint);
-  // slipped on a peel, it goes right over, wherever its lunge has it
+  // slipped on a peel, it goes right over, wherever its lunge (or its way in) has it
   apply(g, slip, rig.pivot, size, tint);
   // its moon move's pose, over whatever else it is doing
   if (mode !== 'parts' && !dying && l.moonClip && l.moonAt != null) apply(g, run(l.moonClip, since(l.moonAt, now), speed), rig.pivot, size, tint);
@@ -414,12 +412,12 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
   }
 
   // the part custard sits on, if it has any in its eyes
-  const face = l.status.creamed && !edge && !dying ? `${l.type}${foeFace(l.type).part}` : null;
+  const face = l.status.creamed && !edge ? `${l.type}${foeFace(l.type).part}` : null;
   for (const part of rig.parts) {
     g.save();
     const t = { ...tint };
     // a part's death replaces its idle loop; every part with an idle loop stops when the figure dies
-    const partPose = dying ? run(part.die, since(l.dyingAt, now), speed) : !still ? run(part.idle, idleAt, 1) : null;
+    const partPose = dying ? (flat ? null : run(part.die, since(l.dyingAt, now), speed)) : !still ? run(part.idle, idleAt, 1) : null;
     apply(g, partPose, part.pivot, size, t);
     apply(g, run(part.hurt, since(l.hurtAt, now), speed), part.pivot, size, t);
     const act = windup ? run(windupOf(part), since(l.windupAt, now), speed) : run(attackOf(part), since(l.actAt, now), speed);
@@ -435,6 +433,28 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
   }
   g.restore();
   return true;
+}
+
+/** What the whole figure is doing, its own moves aside: coming in or falling (`enter`, about `enterPivot`), and how far down a peel has it (`slip`). */
+interface WholePose {
+  enter: Pose | null;
+  enterPivot: Pivot;
+  slip: Pose | null;
+  /** It was felled while it lay on its back, so it ends there, not on its feet: its parts do not play their own deaths. */
+  flat: boolean;
+}
+const AT_REST: WholePose = { enter: null, enterPivot: [0.5, 0.5], slip: null, flat: false };
+export function wholePose(l: FoeLook, now: number): WholePose {
+  const { rig, speed } = l;
+  const dying = l.dyingAt !== null;
+  const slip = slipPose(l, now);
+  const flat = dying && slip !== null && l.upAt == null;
+  return {
+    enter: dying ? run(flat ? slipClips(l).end : rig.die, since(l.dyingAt, now), speed) : run(rig.enter, since(l.enterAt, now), speed),
+    enterPivot: flat ? floorOf(l) : (rig.enterPivot ?? rig.pivot),
+    slip,
+    flat,
+  };
 }
 
 /** Custard on its face, in the monster's own pixels, going where the part it landed on goes. */
@@ -498,7 +518,18 @@ export function lying(rig: FoeRig, type: string, size: number): Lying {
   return at;
 }
 
-const slips = new Map<string, { fall: Clip; rise: Clip }>();
+/** The floor under a figure, as a pivot of its box: lower than the box for one that flies. */
+function floorOf(l: FoeLook): Pivot {
+  return [0.5, 1 + (foeLook(l.type).lift ?? 0) / l.size];
+}
+
+/** The moves of a figure that slips: going down, getting up, and its end when it is felled lying there. */
+interface Slip {
+  fall: Clip;
+  rise: Clip;
+  end: Clip;
+}
+const slips = new Map<string, Slip>();
 /** Where a slip has the figure now, or null once it is up again (or never slipped). It stands its ground until the peel gets there. */
 function slipPose(l: FoeLook, now: number): Pose | null {
   if (l.slipAt == null) return null;
@@ -506,8 +537,8 @@ function slipPose(l: FoeLook, now: number): Pose | null {
   return l.upAt != null ? run(rise, since(l.upAt, now), l.speed) : (run(fall, since(l.slipAt, now), l.speed) ?? REST);
 }
 
-/** Its feet shoot out from under it, it lands and bounces once, and lies there; and scrambles up again. */
-function slipClips(l: FoeLook): { fall: Clip; rise: Clip } {
+/** Its feet shoot out from under it, it lands and bounces once, and lies there; and scrambles up again, or goes out flat on its back, as long as its own death takes. */
+function slipClips(l: FoeLook): Slip {
   const key = `${l.type}|${l.size}`;
   let c = slips.get(key);
   if (!c) {
@@ -516,6 +547,7 @@ function slipClips(l: FoeLook): { fall: Clip; rise: Clip } {
     c = {
       fall: clip(0.4, 'ease-out', [[0, { rot: 0, ease: 'linear' }], [0.35, { x: x * 0.5 - 0.06, y: y * 0.4 - 0.16, rot: rot * 0.6, ease: 'ease-in' }], [0.6, { x, y, rot: rot * 1.05 }], [0.78, { x, y: y - 0.07, rot: rot * 0.97, ease: 'ease-in' }], [1, { x, y, rot }]], { hold: true, delay: SLIP_WAIT, pivot }),
       rise: clip(0.26, 'ease-out', [[0, { x, y, rot, ease: 'ease-in' }], [0.55, { x: x * 0.3, y: Math.min(y * 0.3, 0) - 0.1, rot: rot * 0.25 }], [0.8, { rot: -5, sy: 0.96 }], [1, { rot: 0 }]], { pivot }),
+      end: clip(l.rig.die?.dur ?? 0.6, 'ease-in', [[0, { b: 3, s: 1, o: 1 }], [0.2, { b: 1.2 }], [0.6, { o: 1, sx: 1, sy: 1 }], [1, { b: 0.8, sx: 1.12, sy: 0.22, o: 0 }]], { hold: true }),
     };
     slips.set(key, c);
   }

@@ -895,7 +895,7 @@ export function roomCleared(g: Game, run: Run, heal: boolean) {
   }
   run.echoes = [];
   run.glassGuard = false;
-  // The whoopee cushion stays behind on the floor.
+  // The whoopee cushion stays behind on the floor (the canvas leaves it there until he is out of the room).
   if (run.cushion) delete run.cushion;
   if (run.room < floor.rooms.length - 1) setPhase(run, 'walk', T_WALK);
   else if (run.floor < tower.floors.length - 1) setPhase(run, 'climb', T_CLIMB);

@@ -64,7 +64,7 @@ function stepFight(g: Game, run: Run, dt: number) {
   if (held) run.stunned = Math.max(0, run.stunned! - dt);
 
   if (!held) fireSkills(g, run, stats, dt);
-  landEchoes(g, run, stats);
+  landEchoes(g, run, stats, held);
   if (run.phase !== 'fight' || !run.enemy) return;
   tickPact(g, run, stats, dt);
   if (run.phase !== 'fight' || !run.enemy) return;

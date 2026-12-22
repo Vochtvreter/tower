@@ -237,10 +237,14 @@ describe('the Eclipse, the act\'s last fight (blood-moon.md, B21)', () => {
     const e = run.enemy!;
     const n = MOON_MOVES.eclipse.n;
     e.armor = 0;
+    e.down = 2;
+    e.blind = true;
     e.hp = e.maxHp * (n.below - 0.01);
     heroDeals(g, run, statsAt(g), 0.0001, 'test');
     expect(run.enemy?.type).toBe('glass');
     expect(run.pack?.[0]).toBe(e);
+    // What the clown did to it is over: it does not lie there, custard and all, for as long as its shards hold.
+    expect([e.down, e.blind]).toEqual([0, false]);
     expect(run.pack!.filter((x) => x.type === 'glass').length + 1).toBe(n.shards);
     // The shard in front falls: the next shard steps up past the Eclipse, which waits for the last.
     run.enemy!.hp = 1;

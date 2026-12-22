@@ -59,7 +59,7 @@ describe('the clown', () => {
     expect(classMoves('clown')).toEqual(expect.arrayContaining(['attack', 'custard', 'peel', 'seltzer', 'pratfall', 'bow', 'clowncar', 'cannon', 'cushion']));
   });
 
-  it('Custard Pie: the next blow misses, and only that one; another pie waits for it', () => {
+  it('Custard Pie: the next blow misses, and never two in a row, however fast the pies come', () => {
     const { g, run, e } = onStage(['custard']);
     e.power = 50;
     expect(dealt(e, () => play(g, 'custard'))).toBeGreaterThan(0);
@@ -67,19 +67,29 @@ describe('the clown', () => {
     expect(e.blind).toBe(true);
     // Seared, as by an Ember Glyph.
     expect(e.sear).toBeCloseTo(SEAR_TIME, 0);
-    // Its own custard is still in its eyes: no second pie.
-    play(g, 'custard');
-    expect(acts(run)).toEqual(['custard']);
-    const hp = run.hp;
-    enemyHits(g, run, statsAt(g));
-    expect(run.hp).toBe(hp);
+    // A pie before every blow: it strikes every time, and every other blow finds him.
+    const found: boolean[] = [];
+    for (let i = 0; i < 8; i++) {
+      expect(dealt(e, () => play(g, 'custard'))).toBeGreaterThan(0);
+      const hp = (run.hp = statsAt(g).maxHp);
+      e.age = 0;
+      enemyHits(g, run, statsAt(g));
+      found.push(run.hp < hp);
+      // A miss wipes its eyes; the blow that finds him through the custard leaves it for the one after.
+      expect(!!e.blind).toBe(run.hp < hp);
+    }
+    expect(found).toEqual([false, true, false, true, false, true, false, true]);
     expect(words(run)).toContain('Missed');
-    expect(e.blind).toBe(false);
-    enemyHits(g, run, statsAt(g));
-    expect(run.hp).toBeLessThan(hp);
-    // Its eyes are clear, so the pie that waited goes at once.
-    step(g, 0.05);
-    expect(acts(run)).toEqual(['custard', 'custard']);
+    // One pie is one miss, however long it waits for the blow.
+    const once = onStage(['custard']);
+    once.e.power = 50;
+    play(once.g, 'custard');
+    const blows = [0, 1, 2].map(() => {
+      const hp = (once.run.hp = statsAt(once.g).maxHp);
+      enemyHits(once.g, once.run, statsAt(once.g));
+      return once.run.hp < hp;
+    });
+    expect(blows).toEqual([false, true, true]);
   });
 
   it('Encore: a second pie half a second behind the first, at a share of it', () => {
@@ -90,7 +100,7 @@ describe('the clown', () => {
     runUntil(g, (x) => x.run!.acts.length > 1, 2);
     expect(run.acts.map((a) => a.kind)).toEqual(['custard', 'custard']);
     expect(run.acts[1].at - run.acts[0].at).toBeCloseTo(n.encoreDelay, 1);
-    // It is not an echo: it comes in every tower, and blinds again.
+    // It is not an echo: it comes in every tower, as itself.
     expect(run.acts[1].echo).toBeFalsy();
     expect(e.hp).toBeLessThan(1e9 - first);
     // With nobody left to throw it at, it is dropped.
@@ -101,6 +111,23 @@ describe('the clown', () => {
     alone.run.timer = 5;
     for (let i = 0; i < 20; i++) step(alone.g, 0.05);
     expect(acts(alone.run)).toEqual(['custard']);
+    // A first pie that wins the room takes the second with it: none flies in the next one.
+    const last = onStage(['custard', 'encore']);
+    last.run.queue = [];
+    delete last.run.pack;
+    last.e.hp = 1;
+    play(last.g, 'custard');
+    expect(last.run.phase).not.toBe('fight');
+    expect(last.run.echoes).toEqual([]);
+    // Stunned (the final boss's Toll) he throws nothing: it waits until he is back.
+    const held = onStage(['custard', 'encore']);
+    play(held.g, 'custard');
+    held.run.stunned = 2;
+    const thrown = held.run.actSeq;
+    for (let i = 0; i < 36; i++) step(held.g, 0.05);
+    expect(held.run.actSeq).toBe(thrown);
+    for (let i = 0; i < 10; i++) step(held.g, 0.05);
+    expect(held.run.actSeq).toBe(thrown + 1);
   });
 
   it('Banana Peel: the enemy lies there, and hits land harder while it does', () => {
@@ -113,6 +140,10 @@ describe('the clown', () => {
     expect(e.down).toBeCloseTo(e.stun, 5);
     const hits = (down: number) => mean(Array.from({ length: 300 }, () => ((e.down = down), dealt(e, () => heroDeals(g, run, statsAt(g), 1, null)))));
     expect(hits(1) / hits(0)).toBeCloseTo(1 + n.peelDown, 1);
+    // The peel itself hits for what it says: it is what puts the enemy down.
+    const peels = mean(Array.from({ length: 300 }, () => ((e.down = e.stun = e.steady = 0), dealt(e, () => play(g, 'peel')))));
+    expect(e.down).toBeGreaterThan(0);
+    expect(peels / hits(0)).toBeCloseTo(n.peel, 1);
     // It is up again as soon as the stun ends.
     e.down = e.stun = 0.5;
     for (let i = 0; i < 12; i++) step(g, 0.05);
@@ -221,6 +252,14 @@ describe('the clown', () => {
     e.age = 0;
     enemyHits(g, run, statsAt(g));
     expect(run.phase).toBe('dead');
+    // Everyone stares: the one behind that struck him, and the one in front that is only just out of a stun.
+    const crowd = onStage(['bow', 'clowncar']);
+    const behind = { ...crowd.e, power: 1e7 };
+    crowd.run.pack = [behind];
+    crowd.e.steady = 0.4;
+    enemyHits(crowd.g, crowd.run, statsAt(crowd.g), behind);
+    expect(acts(crowd.run)).toEqual(['clowncar']);
+    for (const x of [crowd.e, behind]) expect(x.stun).toBeCloseTo(n.clowncarStun, 1);
     // The next floor has a car of its own.
     const next = onStage(['bow', 'clowncar']);
     next.run.lastStand = true;
@@ -252,10 +291,19 @@ describe('the clown', () => {
     expect(soft / plain).toBeLessThan(0.85);
   });
 
-  it('leaves the cushion behind when the room is won', () => {
+  it('leaves the cushion for whoever steps up next, and behind him when the room is won', () => {
     const { g, run, e } = onStage(['cannon', 'cushion']);
     play(g, 'cannon');
     expect(run.cushion).toBe(true);
+    // The shot that fells the one in front, with another to come.
+    const more = onStage(['cannon', 'cushion']);
+    delete more.run.pack;
+    more.run.queue = [{ ...more.e }];
+    more.e.hp = 1;
+    play(more.g, 'cannon');
+    expect(more.run.enemy).toBeNull();
+    expect(more.run.cushion).toBe(true);
+    // The room won.
     run.queue = [];
     delete run.pack;
     e.hp = 1;

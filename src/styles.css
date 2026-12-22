@@ -143,7 +143,7 @@ button.tile:hover, div.tile[tabindex]:hover { filter: brightness(1.3); transform
 .tile.skill.ready { border-color: var(--amber); box-shadow: 0 0 12px rgba(255, 184, 74, .55); }
 .tile.skill.selected { border-color: var(--amber); outline: 0; border-width: 3px; }
 .cd { position: absolute; inset: 0; transform-origin: 50% 0; background: rgba(11, 10, 20, .78); }
-.cd-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 15px; color: var(--text); text-shadow: 2px 2px 0 var(--ink); }
+.cd-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--pix); font-size: 15px; color: var(--text); text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink), 2px 2px 0 var(--ink); }
 .pips { position: absolute; left: 4px; right: 4px; bottom: 3px; display: flex; gap: 2px; }
 .pips i { flex: 1; height: 4px; background: var(--line); }
 .pips i.on { background: var(--amber); }
@@ -2831,8 +2831,8 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .class-row { flex-direction: column; gap: 22px; width: 100%; }
 .portrait .class-card { flex: none; padding: 14px; gap: 12px; }
 .portrait .class-cols { gap: 12px; font-size: 18px; }
-/* "Leave this climb? It ends here." ran off both ends of the button. */
-.portrait .class-card > .btn.big { height: 54px; padding: 0 8px; font-size: 14px; }
+/* "Leave this climb? It ends here." and "Joins under the Blood Moon" ran off both ends of the button. */
+.portrait .class-card > .btn:is(.asking, .locked-btn) { padding: 0 8px; font-size: 14px; }
 .portrait .class-select > .btn.back { position: relative; left: auto; top: auto; flex: none; }
 /* The end screen: one column, the road's legs three across. */
 .portrait .end-col { padding: 5% 5% 4%; gap: 10px; }

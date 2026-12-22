@@ -20,7 +20,7 @@ interface FoeFigureProps {
   type: string;
   size: number;
   label?: string;
-  /** State words: `windup`, `alt`, `elite`, `tainted`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`, the moon's `charging` and `stone`, and the clown's `creamed` and `slipped`. */
+  /** State words: `windup`, `alt`, `elite`, `tainted`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`, the moon's `charging` and `stone`, and the clown's `creamed`, `wide` (its last blow missed through custard) and `slipped`. */
   state?: string;
   /** `attack` or `attack-b`; it starts over whenever `actId` changes. */
   act?: string | null;
@@ -55,12 +55,19 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   const now = performance.now();
   const words = state.split(' ');
 
+  const dying = words.includes('dying');
+  const depth = 1 - slot / 10;
+
   if (!seen.current) {
     // On arrival, a move already under way plays from the start.
     const look = newLook(rig, size, now, type);
     if (act) look.actAt = now;
     if (hurtId > 0) look.hurtAt = now;
-    seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId, moonId, creamAt: null, slipped: false, startledAt: null };
+    // One that falls goes on from how it stood: lying where it slipped, and with the custard on its face.
+    const was = dying ? scene?.stoodAt(type, depth) : null;
+    look.slipAt = was?.slipAt ?? null;
+    look.upAt = was?.upAt ?? null;
+    seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId, moonId, creamAt: was?.status.creamed ? 0 : null, slipped: false, startledAt: null };
   }
   const s = seen.current;
   const look: FoeLook = s.fig.look;
@@ -75,6 +82,8 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
     s.actId = actId;
     look.actAt = act ? now : null;
     s.startledAt = act && words.includes('stunned') ? now : null;
+    // It wiped its face with a blow that went wide: what is there now is a new pie's.
+    if (words.includes('wide')) s.creamAt = null;
   }
   // its moon move: the pose starts when the move's number changes to one of its own
   if (moonId !== s.moonId) {
@@ -91,9 +100,8 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   const windup = words.includes('windup');
   if (windup && look.windupAt === null) look.windupAt = now;
   if (!windup) look.windupAt = null;
-  const dying = words.includes('dying');
   if (dying && look.dyingAt === null) look.dyingAt = now;
-  s.fig.depth = dying ? 0 : 1 - slot / 10;
+  s.fig.depth = dying ? 0 : depth;
   // stunned by its own blow (it came down on a whoopee cushion), it is back from it before it sees its stars
   const lunge = (act === 'attack-b' && rig.attackB ? rig.attackB : rig.attack)?.dur ?? 0;
   const stunned = words.includes('stunned') && (s.startledAt === null || since(s.startledAt, lunge));
@@ -113,14 +121,15 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   s.slipped = slipped;
   // it sees its stars, and wears the custard, only once it has landed, and the pie has
   const landed = slipped && since(look.slipAt!, SLIP_LANDS);
-  if (!words.includes('creamed')) s.creamAt = null;
-  else s.creamAt ??= now;
+  if (words.includes('creamed')) s.creamAt ??= now;
+  else if (!dying) s.creamAt = null;
   const creamed = s.creamAt !== null && since(s.creamAt, PIE_LANDS);
   look.elite = words.includes('elite');
   look.tainted = words.includes('tainted');
   look.moon = words.includes('moon-touched');
   look.behind = slot > 0 && !dying;
-  look.chilled = words.includes('slowed');
+  // soaked by the seltzer that comes with its slip, it turns blue once the water is on it
+  look.chilled = words.includes('slowed') && (look.chilled || !slipped || landed);
   const frozen = words.includes('frozen');
   if (frozen && !look.status.frozen) look.frozenAt = now;
   look.status = { stunned: stunned && (!slipped || landed), slipped: landed, creamed, frozen, slowed: look.chilled, burning: words.includes('burning'), wounded: words.includes('wounded'), charging: words.includes('charging'), stone: words.includes('stone') };

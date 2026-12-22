@@ -363,14 +363,20 @@ export function lastStand(g: Game, run: Run, stats: HeroStats): boolean {
 
 /**
  * Clown Car: the blow that would fell the clown is its cue. The tiny car pulls up, he piles back out of it with his
- * poison shaken off (not the final boss's, which only Clean Blood answers), and the enemy can only stare.
+ * poison shaken off (not the final boss's, which only Clean Blood answers), and the enemy can only stare: whoever
+ * struck, a pack to the last of it, and whatever held it a moment ago (once a floor, it holds nobody still for good,
+ * so it asks no `STUN_GUARD`).
  */
 function clownCar(g: Game, run: Run, stats: HeroStats): boolean {
   const n = skillNumbers();
   run.lastStand = true;
   run.hp = Math.round(stats.maxHp * n.clowncar);
   if (run.poison && !run.poison.final) run.poison = null;
-  if (run.enemy) stunFor(run.enemy, n.clowncarStun);
+  for (const e of [run.enemy, ...(run.pack ?? [])]) {
+    if (!e) continue;
+    e.stun = Math.max(e.stun, n.clowncarStun);
+    if (e.charging) e.charging = false;
+  }
   pushAct(run, 'clowncar');
   pushFx(run, 'hero', 'heal', 'Honk honk!');
   pushLog(run, `${hero(g).name} piles back out of the clown car!`, 'good');
@@ -642,13 +648,15 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
     pushFx(run, 'hero', 'block', 'Dodged');
     return;
   }
-  // Custard Pie: with custard in its eyes it swings at where the clown was. The blow wipes them clear, landed or not.
-  if (e.blind) {
-    e.blind = false;
-    if (!unstoppable) {
-      pushFx(run, 'hero', 'block', 'Missed');
-      return;
-    }
+  // Custard Pie: with custard in its eyes it swings at where the clown was, and wipes them clear. Never twice running,
+  // so however fast the pies come round, half its blows still have to be met: right after a miss it finds him through
+  // the custard, which keeps for the blow after. (An unstoppable blow lands and wipes it off all the same.)
+  const misled = !!e.blind && !e.wary && !unstoppable;
+  if (misled || (e.blind && unstoppable)) e.blind = false;
+  if (misled || e.wary) e.wary = misled;
+  if (misled) {
+    pushFx(run, 'hero', 'block', 'Missed');
+    return;
   }
   // Pratfall: every so many blows sails over the clown as he falls over his own shoes, and the crowd is with his next
   // gag. Counted, not rolled: by luck, a streak of falls carried one climb in a few far past where he stood.
@@ -924,6 +932,9 @@ function withdraw(g: Game, run: Run, e: Enemy, move: MoonMove) {
   }
   if (!shards.length || run.enemy !== e) return;
   e.charging = false;
+  // It gets up off a peel and wipes its face first: what holds it there is its shards.
+  if (e.down) e.down = 0;
+  if (e.blind) e.blind = false;
   e.uid ??= run.seq++;
   // It stands right behind the shard in front, where the room has space for its size; the shards behind it step up first.
   run.pack = [e, ...(run.pack ?? []).filter((x) => !shards.includes(x)), ...shards.slice(1)];

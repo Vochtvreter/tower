@@ -126,13 +126,19 @@ describe('floating numbers', () => {
     expect(s.list).toEqual([]);
   });
 
-  it('say what the clown did to an enemy on its plate, and there only: slipped in place of stunned, and creamed', () => {
+  it('say what the clown did to an enemy on its plate, and there only: down in place of stunned, and pied', () => {
     const run = { towerId: 'spire' } as Run;
     const enemy = { type: 'slime', stun: 0, slow: 0, frozen: 0, open: 0, weak: 0 } as Enemy;
     expect(foeStatusWords(run, enemy)).toEqual([]);
     expect(foeStatusWords(run, { ...enemy, stun: 1 })).toEqual(['Stunned']);
-    expect(foeStatusWords(run, { ...enemy, stun: 1, down: 1 })).toEqual(['Slipped']);
-    expect(foeStatusWords(run, { ...enemy, stun: 1, down: 1, blind: true })).toEqual(['Slipped', 'Creamed']);
+    expect(foeStatusWords(run, { ...enemy, stun: 1, down: 1 })).toEqual(['Down']);
+    expect(foeStatusWords(run, { ...enemy, stun: 1, down: 1, blind: true })).toEqual(['Down', 'Pied']);
+    // two of them share a row of an ordinary enemy's plate on a phone, as `statusRowsOnPhone` counts them: about 15 letters
+    for (const two of [{ stun: 1, down: 1, blind: true }, { stun: 1, blind: true }, { slow: 1, blind: true }, { stun: 1, down: 1, slow: 1 }]) {
+      const words = foeStatusWords(run, { ...enemy, ...two });
+      expect(words).toHaveLength(2);
+      expect(words.join(' · ').length, words.join()).toBeLessThanOrEqual(15);
+    }
     const s = newFloats();
     addFloats(s, foeStatusWords(run, { ...enemy, stun: 1, down: 1, blind: true }).map((w) => fx('enemy', 'status', w)), SLIME, 1000, 1);
     expect(s.list).toEqual([]);

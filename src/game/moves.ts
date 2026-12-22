@@ -7,7 +7,7 @@
 
 import { SKILLS, ECHO_SHARE, SEAR_TIME } from './data';
 import type { CooldownSkillId, SkillId } from './data';
-import type { ActKind, Character, Enemy, Game, HeroStats, Run } from './types';
+import type { ActKind, Character, Echo, Enemy, Game, HeroStats, Run } from './types';
 import { ranked, skillNumbers, uses } from './skills';
 import { hero } from './character';
 import { perkVs } from './perks';
@@ -219,15 +219,14 @@ const SKILL_MOVES: Record<CooldownSkillId, {
     },
   },
   custard: {
-    // One miss at a time: the next pie waits while the last one's custard is still in the enemy's eyes, so however
-    // fast they come round, half its blows at least find the climber.
-    ready: ({ run }) => !run.enemy?.blind,
+    ready: () => true,
     fire: (k, e) => {
       cream(e);
       pushAct(k.run, 'custard');
-      gag(k, ranked(k.stats.ranks, 'custard'), 'Custard Pie');
-      // Encore: the second pie is already in the other hand (`LATE_MOVES`).
+      // Encore: the second pie is already in the other hand (`LATE_MOVES`). Before this one lands: one that wins the
+      // room drops it with everything else that was still to come.
       if (uses(k.c, 'encore')) (k.run.echoes ??= []).push({ skill: 'encore', at: k.run.time + k.n.encoreDelay });
+      gag(k, ranked(k.stats.ranks, 'custard'), 'Custard Pie');
     },
     // A pie of glass: it hits as hard, and leaves nothing in the enemy's eyes.
     echo: (k, e, share) => {
@@ -238,15 +237,16 @@ const SKILL_MOVES: Record<CooldownSkillId, {
     ready: () => true,
     fire: (k, e) => {
       const seltzer = uses(k.c, 'seltzer');
-      slip(k, e, 1);
       pushAct(k.run, seltzer ? 'seltzer' : 'peel');
+      // The hit is what puts it down: only what comes after it finds the enemy lying there.
       gag(k, k.n.peel, seltzer ? 'Seltzer Spray' : 'Banana Peel');
+      slip(k, e, 1);
     },
     echo: (k, e, share) => {
       if (!e) return;
       const seltzer = uses(k.c, 'seltzer');
-      slip(k, e, share);
       echoStrike(k, k.n.peel * k.spell, share, seltzer ? 'seltzer' : 'peel', seltzer ? 'Seltzer Spray' : 'Banana Peel');
+      slip(k, e, share);
     },
   },
   bow: {
@@ -254,7 +254,7 @@ const SKILL_MOVES: Record<CooldownSkillId, {
     fire: ({ g, run, c, stats }, e) => {
       const heal = Math.round(stats.maxHp * ranked(stats.ranks, 'bow'));
       healHero(g, run, stats, heal);
-      // The enemy stops to clap: its fury starts over (the enrage does not, as after a Shield Bash).
+      // Even the enemy claps: its fury starts over (the enrage does not, as after a Shield Bash).
       e.calmed = e.age ?? 0;
       pushAct(run, 'bow');
       pushFx(run, 'hero', 'heal', `+${heal}`);
@@ -275,19 +275,21 @@ const SKILL_MOVES: Record<CooldownSkillId, {
       // He bowls over the pack behind too.
       sweep(g, run, stats, ranked(stats.ranks, 'cannon') * spell * n.cannonReach);
       gag(k, ranked(stats.ranks, 'cannon'), 'Human Cannonball');
-      if (uses(c, 'cushion') && run.enemy) run.cushion = true;
+      // It lies there for whoever strikes next, one still to step up included; a room won leaves it behind (`roomCleared`).
+      if (uses(c, 'cushion') && run.phase === 'fight') run.cushion = true;
     },
     echo: (k, e, share) => {
       if (!e) return;
       echoStrike(k, ranked(k.stats.ranks, 'cannon') * k.spell, share, 'cannon', 'Human Cannonball');
-      if (uses(k.c, 'cushion') && k.run.enemy) k.run.cushion = true;
+      if (uses(k.c, 'cushion') && k.run.phase === 'fight') k.run.cushion = true;
     },
   },
 };
 
 /**
  * Moves that come a moment after the one that began them, whatever the tower: they wait among the echoes
- * (`run.echoes`, by the skill's id), and one with nobody left to land on is lost.
+ * (`run.echoes`, by the skill's id), and one with nobody left to land on is lost. They are the climber's own doing, so
+ * one that comes due while he is stunned waits until he is not (an echo does not).
  */
 const LATE_MOVES: Partial<Record<SkillId, (k: Cast, e: Enemy) => void>> = {
   encore: (k, e) => {
@@ -297,7 +299,7 @@ const LATE_MOVES: Partial<Record<SkillId, (k: Cast, e: Enemy) => void>> = {
   },
 };
 
-/** Custard on an enemy: its next blow misses (`enemyHits`), and it is seared as by an Ember Glyph, never the final boss (its Tide is Rending Light's alone). */
+/** Custard on an enemy: a blow of its misses, the next one unless its last did (`enemyHits`), and it is seared as by an Ember Glyph, never the final boss (its Tide is Rending Light's alone). */
 function cream(e: Enemy) {
   e.blind = true;
   if (!e.final) e.sear = Math.max(e.sear ?? 0, SEAR_TIME);
@@ -371,12 +373,16 @@ export function fireSkills(g: Game, run: Run, stats: HeroStats, dt: number) {
   }
 }
 
-/** Echoes that are due land at `ECHO_SHARE` of the skill's strength (all of it in the game): its damage, stun, slow, ward or heal. The late moves land with them, as themselves. */
-export function landEchoes(g: Game, run: Run, stats: HeroStats) {
+/**
+ * Echoes that are due land at `ECHO_SHARE` of the skill's strength (all of it in the game): its damage, stun, slow, ward
+ * or heal. The late moves land with them, as themselves, but not while the climber is `held` (stunned): they wait.
+ */
+export function landEchoes(g: Game, run: Run, stats: HeroStats, held = false) {
   if (!run.echoes?.length) return;
-  const due = run.echoes.filter((x) => x.at <= run.time);
+  const waits = (x: Echo) => x.at > run.time || (held && !!LATE_MOVES[x.skill as SkillId]);
+  const due = run.echoes.filter((x) => !waits(x));
   if (!due.length) return;
-  run.echoes = run.echoes.filter((x) => x.at > run.time);
+  run.echoes = run.echoes.filter(waits);
   const k = castOf(g, run, stats);
   for (const x of due) {
     if (run.phase !== 'fight') return;

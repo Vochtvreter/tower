@@ -122,7 +122,7 @@ const SKILL_NUMBERS = {
   tithe: 0.025,
   titheHoly: 0.03,
 
-  /** Custard Pie: a pie for this much power. With custard in its eyes the enemy's next blow misses (one miss is owed at most), and the cream sears as an Ember Glyph does. */
+  /** Custard Pie: a pie for this much power. With custard in its eyes the enemy's next blow misses (never two in a row), and the cream sears as an Ember Glyph does. */
   custard: 2.1,
   custardRank: 0.2,
   /** Encore: a second pie, `encoreDelay` seconds after the first, for this share of it. */
@@ -135,19 +135,19 @@ const SKILL_NUMBERS = {
   peelDown: 0.3,
   /** Seltzer Spray: the soaked enemy is slowed (as Frost Script slows) for this many seconds from when it gets up. */
   seltzerTime: 2.5,
-  /** Pratfall: this share of blows, evenly spread, sails over the climber as he falls over his own shoes, and the next gag that strikes is a sure crit. */
+  /** Pratfall: this share of the blows that custard does not turn, evenly spread, sails over the climber as he falls over his own shoes, and the next gag that strikes is a sure crit. */
   pratfall: 0.12,
   pratfallRank: 0.02,
   /** Rubber Bones: heavy blows land no harder than any other, and poison runs out this much faster. */
   rubberVenom: 1,
   /** Take a Bow: below `bowBelow` of health, heal this share of it, and the enemy's fury starts over while it claps. */
-  bow: 0.25,
+  bow: 0.3,
   bowRank: 0.04,
   bowBelow: 0.45,
   /** Applause: every enemy that falls heals the climber for this share of health, an elite or a boss for `applauseBig`. */
   applause: 0.035,
   applauseBig: 0.1,
-  /** Clown Car: once a floor, the blow that would fell the climber leaves him with this share of health and the enemy stunned for `clowncarStun` seconds. */
+  /** Clown Car: once a floor, the blow that would fell the climber leaves him with this share of health and every enemy there stunned for `clowncarStun` seconds. */
   clowncar: 0.3,
   clowncarStun: 2,
   /** Human Cannonball: one big hit. */

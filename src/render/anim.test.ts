@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { clip, ease, play, playAll, poseAt, progress } from './anim';
 import { FOE_RIGS } from './foes';
-import { attackLeftmost, attackShift, lying } from './figure';
+import { attackLeftmost, attackShift, lying, newLook, SLIP_LANDS, wholePose } from './figure';
 import { foeFace, foeLook } from './looks';
+import { Scene } from './scene';
 import { ART, FOE_PARTS, spriteArt } from '../ui/sprites';
 import { BLOOD_FINAL_WEARS, ENEMIES, FINAL_WEARS } from '../game/data';
 
@@ -184,5 +185,56 @@ describe('what the clown does to an enemy', () => {
         expect(face[1], name).toBeLessThan(floor);
       }
     }
+  });
+
+  it('lets one felled lying on its back end there, and never on its feet', () => {
+    for (const [type, rig] of Object.entries(FOE_RIGS)) {
+      const size = foeLook(type).size ?? 128;
+      const l = newLook(rig, size, 0, type);
+      // long in the room, on its feet: its own death
+      const at = 60_000;
+      expect(wholePose({ ...l, dyingAt: at }, at).flat, type).toBe(false);
+      // slipped, and lying there: it keeps lying, and goes out on the floor under it
+      const lies = { ...l, slipAt: at - 5000, dyingAt: at };
+      const { rot, x, y } = lying(rig, type, size);
+      const first = wholePose(lies, at);
+      expect(first.flat, type).toBe(true);
+      for (const [is, was] of [[first.slip!.rot, rot], [first.slip!.x, x], [first.slip!.y, y]]) expect(is, type).toBeCloseTo(was, 9);
+      expect(first.enterPivot, type).toEqual([0.5, 1 + (foeLook(type).lift ?? 0) / size]);
+      expect(first.enter!.o, type).toBe(1);
+      const last = wholePose(lies, at + 10_000);
+      expect(last.slip!.rot, type).toBe(rot);
+      expect(last.enter!.o, type).toBe(0);
+      // up again before it fell: its own death
+      expect(wholePose({ ...lies, upAt: at - 3000 }, at).flat, type).toBe(false);
+    }
+  });
+
+  it('takes one down that slips on its way in, while it is still coming', () => {
+    const rig = FOE_RIGS.mummy;
+    const l = { ...newLook(rig, 128, 0, 'mummy'), slipAt: 0, stunned: true };
+    const enters = (rig.enter!.dur + rig.enter!.delay) * 1000;
+    expect(enters).toBeGreaterThan(SLIP_LANDS * 1000);
+    const { enter, slip } = wholePose(l, enters - 1);
+    expect(enter).not.toBeNull();
+    expect(slip!.rot).toBeCloseTo(lying(rig, 'mummy', 128).rot, 0);
+  });
+
+  it('hands how an enemy stood on to the figure that falls in its place, wherever in the pack it was', () => {
+    const scene = new Scene();
+    const stand = (type: string, depth: number) => ({ look: newLook(FOE_RIGS[type], 128, 0, type), x: 0, y: 0, depth });
+    const front = stand('bones', 1);
+    const behind = stand('bones', 0.9);
+    const off = scene.add(front);
+    scene.add(behind);
+    expect(scene.stoodAt('bones', 1)).toBe(front.look);
+    // the page may have taken it off before the falling one asks
+    off();
+    expect(scene.stoodAt('bones', 1)).toBe(front.look);
+    expect(scene.stoodAt('bones', 0.9)).toBe(behind.look);
+    expect(scene.stoodAt('slime', 1)).toBeNull();
+    // one falling already is nobody's stand
+    front.look.dyingAt = 5;
+    expect(scene.stoodAt('bones', 1)).toBeNull();
   });
 });

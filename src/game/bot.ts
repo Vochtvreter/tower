@@ -109,7 +109,7 @@ const ORDER: Record<ClassId, Record<string, StatId[]>> = {
     ziggurat: ['speed', 'power', 'health', 'speed'],
     needle: ['speed', 'power', 'health', 'speed'],
   },
-  // A first guess, close to even, until the leans are measured (docs/specs/clown.md).
+  // Close to even: played from the Beacon's door, no lean moved him by more than luck does (`scripts/tune.cjs leans`).
   clown: {
     crooked: ['power', 'health', 'speed', 'armor'],
     ziggurat: ['speed', 'power', 'health', 'speed'],
@@ -163,7 +163,8 @@ export const BOT_SKILLS: Record<ClassId, SkillId[]> = {
   knight: ['rend', 'cleave', 'secondwind', 'bulwark', 'bash', 'warcry', 'ironwill', 'cleave', 'secondwind', 'riposte', 'bulwark', 'cleave', 'executioner'],
   spellwright: ['siphon', 'ember', 'tomb', 'meteor', 'lifebind', 'storm', 'wildfire', 'ember', 'meteor', 'quicken'],
   hunter: ['tithe', 'hallowed', 'volley', 'flash', 'beads', 'hallowed', 'tumble', 'volley', 'ground', 'heartseeker', 'lastrites'],
-  // Rubber Bones before the Fangs' venom.
+  // Rubber Bones before the Fangs' venom. Of six orders played through the first five towers none was quicker by more
+  // than luck; with Clown Car or Take a Bow early, or Pratfall, he was slower.
   clown: ['applause', 'custard', 'rubber', 'encore', 'cannon', 'seltzer', 'pratfall', 'custard', 'clowncar', 'cannon', 'cushion', 'peel'],
 };
 

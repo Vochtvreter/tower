@@ -54,6 +54,8 @@ interface Figure {
   /** The part that sways in the wind: four frames side by side. */
   sway: string;
   swaySeconds: number;
+  /** What else it alone has about it (drawn by name in `paintMeditation`). */
+  more?: string[];
   x: number;
   y: number;
   w: number;
@@ -64,9 +66,9 @@ interface Figure {
 
 const FIGURES: Record<ClassId, Figure> = {
   knight: { base: knBase, upper: knUpper, sway: knPlume, swaySeconds: 2.8, x: 114, y: 76, w: 128, h: 116, glow: '255,184,74' },
-  spellwright: { base: swBase, upper: swUpper, sway: swTip, swaySeconds: 3.6, x: 114, y: 60, w: 128, h: 132, glow: '63,224,197' },
+  spellwright: { base: swBase, upper: swUpper, sway: swTip, swaySeconds: 3.6, more: [swBook], x: 114, y: 60, w: 128, h: 132, glow: '63,224,197' },
   hunter: { base: dhBase, upper: dhUpper, sway: dhScarf, swaySeconds: 3, x: 114, y: 60, w: 128, h: 132, glow: '255,233,168' },
-  clown: { base: clBase, upper: clUpper, sway: clFlower, swaySeconds: 1.6, x: 102, y: 54, w: 152, h: 140, glow: '255,111,181' },
+  clown: { base: clBase, upper: clUpper, sway: clFlower, swaySeconds: 1.6, more: [clFly, clBubble, clPuff], x: 102, y: 54, w: 152, h: 140, glow: '255,111,181' },
 };
 
 /** Where the climber's head is in the art, for the motes of a meditation under way. */
@@ -99,9 +101,10 @@ const FIREFLIES: { x: number; y: number; path: Path; secs: number; delay: number
 ];
 
 
-/** Start loading everything, so the first frames are not empty. */
-export function preloadMeditation(): void {
-  for (const src of [scSky, scSkyBlood, scClouds, scFore, scTwinkleA, scTwinkleB, scFlame, scBeam, swBook, clFly, clBubble, clPuff, ...Object.values(FIGURES).flatMap((f) => [f.base, f.upper, f.sway])]) img(src);
+/** Start loading everything a climber of this class sits among, so the first frames are not empty (and nothing of another's, least of all a secret one's). */
+export function preloadMeditation(classId: ClassId): void {
+  const { base, upper, sway, more = [] } = FIGURES[classId];
+  for (const src of [scSky, scSkyBlood, scClouds, scFore, scTwinkleA, scTwinkleB, scFlame, scBeam, base, upper, sway, ...more]) img(src);
 }
 
 function along(path: Path, p: number): [number, number, number] {

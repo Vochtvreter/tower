@@ -314,7 +314,7 @@ export function rankGain(c: Character, skillId: string, stats: HeroStats = heroS
     case 'beads': parts.push(step('beads', pct, 'of your health healed')); break;
     case 'custard': parts.push(step('custard', pct, 'power')); break;
     case 'peel': parts.push(step('peelStun', sec, 'stun')); break;
-    case 'pratfall': parts.push(step('pratfall', (x) => `one blow in ${Math.round(10 / x) / 10}`, 'misses')); break;
+    case 'pratfall': parts.push(step('pratfall', (x) => `one in ${Math.round(10 / x) / 10}`, 'of the blows that would land misses')); break;
     case 'bow': parts.push(step('bow', pct, 'of your health healed')); break;
     case 'cannon': parts.push(step('cannon', pct, 'power')); break;
   }
@@ -333,9 +333,15 @@ export function rankGain(c: Character, skillId: string, stats: HeroStats = heroS
  */
 export function skillText(c: Character, skillId: string, stats: HeroStats = heroStats(c), heft = HIT_SIZE, rank = rankOf(stats.ranks, skillId)): string {
   const text = skillWords(skillId, stats, heft, rank);
-  // Under the Blood Moon, monsters come in packs: a skill that reaches past the one in front says so (QA systems 2.7).
-  const reach = moonRisen(c) ? packReach(skillId) : '';
-  return reach ? `${text} ${reach}` : text;
+  // Under the Blood Moon, monsters come in packs: a skill that reaches past the one in front says so (QA systems 2.7),
+  // and so does one that counts a pack's members apart.
+  const pack = moonRisen(c) ? packReach(skillId) || packShare(skillId) : '';
+  return pack ? `${text} ${pack}` : text;
+}
+
+/** What one of a pack is worth to a skill that counts the fallen, in a sentence; empty for one that does not (`packReach` names those that strike the pack). */
+function packShare(skillId: string): string {
+  return skillId === 'applause' ? 'One of a pack heals you for its part of that, and one that was summoned not at all.' : '';
 }
 
 /** How a skill reaches the pack behind the enemy in front (blood-moon.md, B9), in a sentence; empty for one that does not. */
@@ -437,19 +443,19 @@ function skillWords(skillId: string, stats: HeroStats, heft: number, rank: numbe
     case 'tithe':
       return `Heal for ${Math.round(n.tithe * 1000) / 10}% of the damage you deal, ${Math.round(n.titheHoly * 1000) / 10}% against the unholy (as Hallowed Bolt counts them).`;
     case 'custard':
-      return `Every ${cd}: a pie in the face for ${pct(at('custard'))} power. With custard in its eyes, the enemy's next blow misses you (not a long-enraged enemy's), and an enemy that mends cannot, for a while.`;
+      return `Every ${cd}: a pie in the face for ${pct(at('custard'))} power. With custard in its eyes, the enemy's next blow misses you (never two in a row, nor a long-enraged enemy's), and an enemy that mends cannot, for a while.`;
     case 'encore':
-      return `They want more: a second pie follows ${sec(n.encoreDelay)} after the first, for ${pct(n.encore)} of it. It blinds again too.`;
+      return `They want more: a second pie follows ${sec(n.encoreDelay)} after the first, for ${pct(n.encore)} of it.`;
     case 'peel':
       return `Every ${cd}: the enemy slips on a banana peel for ${pct(n.peel)} power and lies stunned for ${sec(at('peelStun'))}. While it is down it takes ${pct(n.peelDown)} more from everything. The slip does not hold an enemy still stunned or just out of a stun.`;
     case 'seltzer':
       return `Banana Peel comes with a squirt of seltzer: the enemy gets up soaked, slowed by ${pct(n.frostSlow)} for ${sec(n.seltzerTime)}. One the slip does not hold is soaked at once.`;
     case 'pratfall':
-      return `One blow in ${Math.round(10 / at('pratfall')) / 10} sails over you as you trip over your own shoes (not a long-enraged enemy's). After a pratfall, your next gag that hits is a sure crit.`;
+      return `One in ${Math.round(10 / at('pratfall')) / 10} of the blows that would land sails over you as you trip over your own shoes (not a long-enraged enemy's). After a pratfall, your next gag that hits is a sure crit.`;
     case 'rubber':
       return `Heavy blows bounce off you: they land no harder than any other. Poison wears off ${n.rubberVenom === 1 ? 'twice' : `${Math.round((1 + n.rubberVenom) * 10) / 10} times`} as fast.`;
     case 'bow':
-      return `When below ${pct(n.bowBelow)} health, take a bow: heal ${pct(at('bow'))} of your health while the enemy stops to clap, and its fury starts over (the enrage does not). Comes back after ${cd}.`;
+      return `When below ${pct(n.bowBelow)} health, take a bow: even the enemy claps. Heal ${pct(at('bow'))} of your health, and the enemy's fury starts over (the enrage does not). Comes back after ${cd}.`;
     case 'applause':
       return `Every enemy that falls heals you for ${Math.round(n.applause * 1000) / 10}% of your health, an elite or a boss for ${pct(n.applauseBig)}.`;
     case 'clowncar':

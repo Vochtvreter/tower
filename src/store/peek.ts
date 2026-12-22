@@ -44,12 +44,13 @@ function inView(): boolean {
 
 /**
  * Whether he may come up now: he is not found yet, the main screen is in view, the player is there to see it, the
- * camera stands still, and nothing is going on that he would spoil (an attempt on a final boss, a first clear whose
- * card waits for an answer).
+ * camera stands still, nothing is going on that he would spoil (an attempt on a final boss, a first clear shown at its
+ * gate), and the game can save: a find that is not kept would be a joke at the player's expense.
  */
 export function canPeek(): boolean {
   if (ui.peek || isFound(game.save, SECRET) || !inView()) return false;
-  return playerThere() && !ui.cameraNext && !ui.waking && !isAttempt(game.run) && !hero(game).newClear;
+  const clearCard = game.run?.phase === 'gate' && hero(game).newClear === game.run.towerId;
+  return playerThere() && !ui.cameraNext && !ui.waking && !ui.saveWarning && !isAttempt(game.run) && !clearCard;
 }
 
 /**

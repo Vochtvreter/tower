@@ -128,7 +128,7 @@ function ClassCard({ classId }: { classId: ClassId }) {
         </button>
       ) : (
         // The card names the class, so the button need not: "Continue as Demon Hunter · level 8" was cut at both ends (Blood Moon round 1, Dana).
-        <button type="button" class="btn big" aria-label={started && !asking ? `Continue as ${cls.name} · level ${char.level}` : undefined} style={css({ background: cls.accent, color: '#12101f', boxShadow: 'inset 0 4px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.25)' })} onClick={() => pickClass(classId)} {...(asking ? tipProps('Leave this climb?', `The climb underway ends here, as walking back does, and ${cls.name} takes over at the gate. Press again to switch.`) : {})}>
+        <button type="button" class={`btn big${asking ? ' asking' : ''}`} aria-label={started && !asking ? `Continue as ${cls.name} · level ${char.level}` : undefined} style={css({ background: cls.accent, color: '#12101f', boxShadow: 'inset 0 4px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.25)' })} onClick={() => pickClass(classId)} {...(asking ? tipProps('Leave this climb?', `The climb underway ends here, as walking back does, and ${cls.name} takes over at the gate. Press again to switch.`) : {})}>
           {asking ? 'Leave this climb? It ends here.' : started ? `Continue · level ${char.level}` : `Climb as ${cls.name}`}
         </button>
       )}

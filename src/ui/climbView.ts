@@ -149,12 +149,13 @@ export function faceOf(e: { type: string; boss?: boolean; elite?: boolean; down?
 /**
  * The words on an enemy's plate under its health: what is being done to it.
  * A word the plate can show is never floated over the enemy as well
- * (`PLATE_WORDS`, read by floats.ts).
+ * (`PLATE_WORDS`, read by floats.ts). Keep them short: on a phone two of them
+ * share a row (`statusRowsOnPhone`), which holds about fifteen characters.
  */
 export function foeStatusWords(run: Run, e: Enemy): string[] {
-  return [e.charging ? 'Charging' : '', (e.stone ?? 0) > 0 ? 'Stone' : '', e.frozen > 0 ? 'Frozen' : e.stun > 0 ? ((e.down ?? 0) > 0 ? 'Slipped' : 'Stunned') : '', e.blind ? 'Creamed' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
+  return [e.charging ? 'Charging' : '', (e.stone ?? 0) > 0 ? 'Stone' : '', e.frozen > 0 ? 'Frozen' : e.stun > 0 ? ((e.down ?? 0) > 0 ? 'Down' : 'Stunned') : '', e.blind ? 'Pied' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
 }
-export const PLATE_WORDS: ReadonlySet<string> = new Set(['Charging', 'Stone', 'Frozen', 'Stunned', 'Slipped', 'Creamed', 'Slowed', 'Wounded', 'Cowed', 'Burning', 'Mending']);
+export const PLATE_WORDS: ReadonlySet<string> = new Set(['Charging', 'Stone', 'Frozen', 'Stunned', 'Down', 'Pied', 'Slowed', 'Wounded', 'Cowed', 'Burning', 'Mending']);
 /** What the Blood Moon's monsters have left on the climber (blood-moon.md, B8), for its plate: Hex Flame's mark, Web, Coil and the Red Beam. */
 export function heroMoonWords(run: Run): string[] {
   return [run.hex ? 'Marked' : '', (run.web ?? 0) > 0 ? 'Webbed' : '', (run.coil ?? 0) > 0 ? 'Coiled' : '', run.beam ? 'Scorched' : ''].filter(Boolean);

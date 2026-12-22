@@ -472,6 +472,8 @@ export interface Enemy {
   sear?: number;
   /** Custard in its eyes (Custard Pie): its next blow misses, and wipes them clear. */
   blind?: boolean;
+  /** Its last blow missed through custard, so its next one does not, whatever is in its eyes: never two misses in a row. */
+  wary?: boolean;
   /** Seconds left lying where it slipped on a Banana Peel, taking more from everything. The stun does the holding. */
   down?: number;
   /** Health mended and not yet shown, so the floating number comes once a second. */
@@ -677,7 +679,7 @@ export interface Run {
   glassGuard?: boolean;
   /** A whoopee cushion lies in front of the climber (Human Cannonball's landing): the next blow lands on it, softened, and startles the enemy. */
   cushion?: boolean;
-  /** How near the climber is to the next Pratfall, 0 to 1: every blow brings it nearer. */
+  /** How near the climber is to the next Pratfall, 0 to 1: every blow that custard did not turn brings it nearer. */
   trip?: number;
   /** The crowd is with the climber after a Pratfall: the next gag that strikes is a sure crit. */
   tada?: boolean;

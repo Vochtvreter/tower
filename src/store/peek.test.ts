@@ -99,7 +99,8 @@ describe('the peek', () => {
       ['a hidden tab', () => (page.hidden = true), () => (page.hidden = false)],
       ['another tab playing', () => setTab('elsewhere'), () => setTab('here')],
       ['no climb', () => (game.run!.towerId = SUMMIT.id), () => (game.run!.towerId = at)],
-      ['a first clear waiting for its answer', () => (c.newClear = at), () => delete c.newClear],
+      ['a first clear shown at the gate', () => (c.newClear = at), () => delete c.newClear],
+      ['a save that cannot be kept', () => (ui.saveWarning = 'Progress is not saving.'), () => (ui.saveWarning = null)],
       ['a camera on its way', () => (ui.cameraNext = 'room'), () => (ui.cameraNext = null)],
       ['a player gone for long', () => (game.away = 1000), () => (game.away = 0)],
       ['a player gone to another window', () => ((game.away = 200), (page.hasFocus = () => false)), () => ((game.away = 0), (page.hasFocus = () => true))],
@@ -111,6 +112,14 @@ describe('the peek', () => {
       end();
       expect(canPeek(), what).toBe(true);
     }
+    // A clear nobody answered, with the climbs going on (a climber set to farm): its card waits in the panel, and hides nothing.
+    const phase = game.run!.phase;
+    expect(phase).toBe('gate');
+    c.newClear = at;
+    game.run!.phase = 'fight';
+    expect(canPeek()).toBe(true);
+    delete c.newClear;
+    game.run!.phase = phase;
   });
 
   it('comes up when the roll is won, looks round, and ducks again', () => {

@@ -310,7 +310,7 @@ function SceneCanvas({ classId, deep, moon }: { classId: ClassId; deep: boolean;
     deepRef.current = deep;
   }, [deep]);
   useEffect(() => {
-    preloadMeditation();
+    preloadMeditation(classId);
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d')!;
     const t0 = performance.now();
