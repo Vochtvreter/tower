@@ -1504,6 +1504,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   moved in its element (browsers send "enter" when the page changes under a
   still pointer), on focus only for the keyboard, and `checkTip` closes it in
   the game loop's frame once its element is gone or left.
+  The game's text cannot be selected (`.viewport`, `.dock`): a held finger
+  asks for a tip, not for the browser's copy menu. Only what is typed and a
+  notice's words can.
 - One-time milestones on the gate card are worked out in `src/milestones.ts`
   from the climb's result and remembered on the climber (`c.firsts`), so each
   climber is shown its own firsts. On the gate

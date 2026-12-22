@@ -47,6 +47,10 @@ body { background: radial-gradient(ellipse at 50% 50%, #14112a 0, #07060d 75%); 
 #app { height: 100%; display: flex; align-items: center; justify-content: center; }
 .fit { position: relative; flex: none; overflow: hidden; overflow: clip; box-shadow: 0 0 0 2px #2a2550, 0 24px 80px rgba(0, 0, 0, .6); }
 .viewport { --panel-w: 520px; width: 1420px; height: 800px; transform-origin: 0 0; position: relative; overflow: hidden; overflow: clip; background: var(--night); color: var(--text); font-family: var(--body); font-size: 20px; line-height: 1; font-variant-ligatures: none; -webkit-font-smoothing: antialiased; }
+/* The game is played, not read off: a quick double click, a drag or a held finger picks out no words (on a phone with
+   the browser's copy menu over them). What is typed, and what a notice says, can still be copied. */
+.viewport { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.viewport :is(input, textarea, .notice-body) { -webkit-user-select: text; user-select: text; }
 .screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .sprite { display: block; flex: none; overflow: visible; }
 h1, h2 { margin: 0; font-family: var(--pix); font-weight: 700; }
@@ -3010,7 +3014,7 @@ button.cx-drop:not(:disabled) { cursor: pointer; } button.cx-drop:not(:disabled)
    its side, a bar under a phone held upright. It is outside
    `.viewport`, scaled as it is, and nothing in it moves by itself.
    ------------------------------------------------------------------ */
-.dock { position: absolute; transform-origin: 0 0; display: flex; background: #100e1c; color: var(--text); font-family: var(--body); line-height: 1; z-index: 2; user-select: none; }
+.dock { position: absolute; transform-origin: 0 0; display: flex; background: #100e1c; color: var(--text); font-family: var(--body); line-height: 1; z-index: 2; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .dock.rail { flex-direction: column; gap: 4px; padding: 62px 0 8px; border-right: 2px solid var(--panel-2); }
 .dock.bar { flex-direction: row; border-top: 2px solid var(--panel-2); }
 .dock.off { opacity: .35; }
