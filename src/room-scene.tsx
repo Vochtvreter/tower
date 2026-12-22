@@ -18,7 +18,7 @@ import { motes } from './render/effects';
 import { moonRoomFx } from './render/moonRoom';
 import { RoomScenery } from './ui/room/Scenery';
 import { css } from './ui/css';
-import { installMoonScenery } from './ui/scenery/install';
+import { installTower } from './ui/scenery/install';
 import { dressFor } from './ui/scenery/sets';
 import { ROOM_REVIEWS, ROOM_REVIEW_BY_ID } from './room-review-data';
 import type { RoomReview } from './room-review-data';
@@ -144,7 +144,7 @@ function Scene() {
     return () => window.removeEventListener('message', receive);
   }, []);
   const entry = ROOM_REVIEW_BY_ID.get(request.id) ?? ROOM_REVIEWS[0];
-  if (entry.moon) installMoonScenery();
+  installTower(entry.tower.theme, entry.moon);
   return <FrozenRoom key={entry.id} entry={entry} figures={request.figures} />;
 }
 

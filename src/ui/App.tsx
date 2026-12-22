@@ -4,8 +4,9 @@
  */
 
 import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
+import { TOWERS } from '../game/data';
 import { bloodMoon } from '../game/sim';
-import { installMoonScenery } from './scenery/install';
+import { installTower } from './scenery/install';
 import { game, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
 import { Dock } from './Dock';
@@ -111,8 +112,8 @@ export function App() {
   const layout = useLayout(dock);
   ui.layout = layout;
   const covered = !!ui.meditation || !!ui.faceoff || !!ui.bloodMoon || !!ui.ending;
-  // The blood towers' red scenery is painted the first time it can be seen, never before the moon has risen.
-  if (game.save.classId && bloodMoon(game)) installMoonScenery();
+  // A tower's scenery is painted the first time it can be seen: the one the climber stands in.
+  if (game.run) installTower(TOWERS[game.run.towerId].theme, !!TOWERS[game.run.towerId].moon);
   return (
     // `overflow: clip` keeps it from scrolling; where clip is missing (Safari before 16), it is put back at once.
     <div class="fit" onScroll={unscroll} style={css({ width: (layout.width + layout.dockW) * layout.scale, height: (layout.height + layout.dockH) * layout.scale })}>

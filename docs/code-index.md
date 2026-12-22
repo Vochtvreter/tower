@@ -216,10 +216,10 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Types: `AbsencePay`, `Sample`, `Round`
 - **actions.ts** (136 lines): The player's changes to the climber: buying levels, placing stat points, training for skill points, ranking skills up, learning alterations and applying a whole build. Each returns what stopped it, if anything.
   - Exports: `levelUp`, `classProblem`, `newClassWaiting`, `seeClasses`, `chooseClass`, `allocate`, `train`, `rankUp`, `learn`, `buildProblem`, `applyBuild`
-- **alchemy.ts** (982 lines): The alchemist (docs/specs/alchemy.md): experience and gold condensed into knowledge, knowledge and a first-set tower's materials brewed into potions from the recipes research has found (each condensing and each brew takes time) kept on a shelf, and a potion drunk strengthening the climber for a while of climbing.
+- **alchemy.ts** (990 lines): The alchemist (docs/specs/alchemy.md): experience and gold condensed into knowledge, knowledge and a first-set tower's materials brewed into potions from the recipes research has found (each condensing and each brew takes time) kept on a shelf, and a potion drunk strengthening the climber for a while of climbing.
   - Exports: `alchemyOf`, `newAlchemy`, `alchemyOpen`, `hasBoon`, `shelfMax`, `bottleSeconds`, `boonWords`, `findSeen`, `tickFinds`, `recipeOpen`, `knownRecipes`, `researchMats`, `discoveries`, `researchTop`, `tierPasses`, `passesTo`, `passesOf`, `researchTier`, `researchGauge`, `researchedMats`, `recipeDepth`, `researchBonus`, `additionSize`, `batchOf`, `researchSeconds`, `researchProblem`, `research`, `tickResearch`, `setRepeat`, `frontierKill`, `knowPrice`, `condenseSeconds`, `condensing`, `condenseLeft`, `condensable`, `condenseProblem`, `condense`, `tickCondense`, `tickAlchemy`, `alchemyMade`, `alchemyBusy`, `brewCost`, `brewSeconds`, `brewing`, `stills`, `upgradeMax`, `upgradeLevel`, `upgradeCost`, `upgradeProblem`, `buyUpgrade`, `stock`, `stillLeft`, `brewProblem`, `knownAdditions`, `additionOf`, `setAddition`, `infusedOf`, `additionsWorking`, `brew`, `steepCost`, `steepSeconds`, `steepProblem`, `steep`, `tickBrews`, `masteryBrews`, `masteryOf`, `potionShare`, `drinkProblem`, `drink`, `setKeep`, `potionCover`, `tickPotions`, `potionWaits`, `NO_POTIONS`, `potionPowers`, `additionWords`, `potionWords`, `repairAlchemy`
   - Types: `AlchemyUpgrade`, `PotionPowers`
-- **away.ts** (76 lines): Time away (docs/specs/idle.md): a climber left alone earns in full for a while, then less, then nothing, and keeps climbing. `earnRate` is the one rule, and every earning (experience, gold, drops) goes through it.
+- **away.ts** (78 lines): Time away (docs/specs/idle.md): a climber left alone earns in full for a while, then less, then nothing, and keeps climbing. `earnRate` is the one rule, and every earning (experience, gold, drops) goes through it.
   - Exports: `awayWindow`, `rateAfter`, `earningSeconds`, `earnRate`, `earn`, `keep`
 - **bot.ts** (824 lines): The balance bot: plays a climber by its own rules of thumb (points by `ORDER`, skills by `BOT_SKILLS`, gear by `shop`, the rift by `feedRift`) for the balance and progression checks, and after the last tower hunts the tainted, buys the Hunt's perks by `BOT_PERKS` and tries the final boss (`autohunt`).
   - Exports: `overrideBotOrder`, `overrideBotSkills`, `overrideBotBoons`, `BOT_SKILLS`, `botGaps`, `shop`, `botUsesMerchant`, `botMerchant`, `botFeedsRift`, `newRiftTally`, `feedRift`, `manage`, `FARM_SECONDS`, `goBackFor`, `wayBack`, `autoplay`, `BOT_PERKS`, `autofinal`, `autohunt`
@@ -241,7 +241,7 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
   - Types: `GearTotals`
 - **merchant.ts** (297 lines): The merchant (docs/specs/merchant.md; the owner's design, 2026-12-19): the one owner of his rules.
   - Exports: `merchantOpen`, `dealtTowers`, `usualPrice`, `lotOf`, `niceGold`, `glutOf`, `vsUsual`, `offerSides`, `tradeProblem`, `trade`, `sendAway`, `tickMerchant`
-- **moves.ts** (285 lines): The timed skills in a fight: what each does when its cooldown runs out and its echo in the Needle (`SKILL_MOVES`, one entry a skill), and the loops that fire and echo them every tick.
+- **moves.ts** (293 lines): The timed skills in a fight: what each does when its cooldown runs out and its echo in the Needle (`SKILL_MOVES`, one entry a skill), and the loops that fire and echo them every tick.
   - Exports: `fireSkills`, `landEchoes`
 - **optimize.ts** (1095 lines): Meditation's search: generators that ask for forecast climbs of stat-point splits and settle on the split that best meets the goal (the deepest, or the most experience a minute), saying why each try is made (`Why`). It plays no climb itself.
   - Exports: `inDepth`, `searchIds`, `goalFigure`, `goalScore`, `MEDITATION_SCALE`, `tryKey`, `everySplit`, `quarterSplits`, `Trials`, `searchPoints`, `rowOrder`, `SMALL`, `SURE`, `gainOver`, `incomeOf`, `searchUpgrades`, `rowsSoFar`, `meditateNow`, `playNow`, `searchBudget`, `meditationTowers`, `farmClimbs`, `meditationProblem`, `PATH_STEPS`, `TREE_WIDTH`, `PATH_HORIZON`, `TREE_SPAN`, `boughtKey`, `emptyTree`, `finishTree`, `searchTree`, `stepsOf`, `pathDone`
@@ -249,8 +249,8 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **pentagram.ts** (1607 lines): The Pentagram (docs/specs/blood-moon.md, B16): the board the Blood Moon gives, the stones of power set in it, how their shards settle to light its lines, what the stones give, and what is done with dust.
   - Exports: `PLACE_LINES`, `fits`, `newPenta`, `fullPenta`, `givePenta`, `repairPenta`, `stoneById`, `placeOf`, `pouchOf`, `settle`, `litCount`, `burnAt`, `stoneValue`, `stoneText`, `calling`, `answered`, `demonOf`, `pactOf`, `pactFigure`, `pactText`, `pactRange`, `pactNews`, `seePacts`, `bindCost`, `bindProblem`, `bind`, `rerollCost`, `rerollProblem`, `reroll`, `isUpgradeRoll`, `upgradeChance`, `autoRerollProblem`, `autoReroll`, `offerOf`, `keepRoll`, `dropRoll`, `pactChoices`, `imaginePact`, `pactVisionProblem`, `keepPactVision`, `pactVisionOf`, `PACT_SURE`, `pactAlike`, `NO_PACT`, `pactPowers`, `leastStat`, `gainSoul`, `tideAfter`, `NO_STONES`, `stonePowers`, `bleedSeconds`, `stoneTierOf`, `stoneTierOdds`, `rollStoneTier`, `grindOf`, `dropStone`, `findStone`, `stonesAway`, `setProblem`, `setStone`, `takeOut`, `setJunk`, `grindJunk`, `undoGrind`, `recutCost`, `graftCost`, `transmuteCost`, `recutProblem`, `carveProblem`, `carve`, `recut`, `graftProblem`, `graft`, `transmuteProblem`, `transmute`, `shardLines`, `recutOdds`, `litAfterSet`, `afterSet`, `bestPlaceFor`, `isStepUp`, `spareStones`, `isSpare`, `setAuto`, `lightsAt`, `lineFixes`, `stepUps`, `emptyFills`, `setFills`, `stepUpCost`, `graftStepUps`, `junkSpare`, `putWay`, `put`, `putBetter`, `grindStones`, `boardWorth`, `arrange`, `arranging`, `visionCost`, `visionProblem`, `seekVision`, `keepVision`, `visionOf`, `takeVision`, `dropVision`, `botPenta`
   - Types: `Settled`, `PactPowers`, `StonePowers`, `LineFixes`
-- **perks.ts** (319 lines): The Hunt (docs/specs/perks.md): when a monster comes up tainted, what a perk's rank costs in trophies and gold, whether it can be bought, and what the perks held do in a fight with the tainted (`perkVs`).
-  - Exports: `taintChance`, `rollTaint`, `perkRank`, `perkOpen`, `perkPrice`, `trophyHome`, `trophySource`, `perkPath`, `perkTrophyWords`, `perkProblem`, `buyPerk`, `perkGoldLeft`, `perkTrophiesLeft`, `perksReady`, `huntOpen`, `huntDone`, `huntShown`, `hasKeystone`, `NO_EDGE`, `perkVs`, `huntText`, `perkText`
+- **perks.ts** (325 lines): The Hunt (docs/specs/perks.md): when a monster comes up tainted, what a perk's rank costs in trophies and gold, whether it can be bought, and what the perks held do in a fight with the tainted (`perkVs`).
+  - Exports: `taintChance`, `rollTaint`, `perkRank`, `perkOpen`, `perkPrice`, `trophyHome`, `trophySource`, `perkPath`, `perkTrophyWords`, `perkProblem`, `buyPerk`, `perkGoldLeft`, `perkTrophiesLeft`, `perksReady`, `huntOpen`, `huntDone`, `huntShown`, `hasKeystone`, `NO_EDGE`, `perkVs`, `perkQuick`, `huntText`, `perkText`
   - Types: `PerkPrice`, `PerkEdge`
 - **plan.ts** (150 lines): The farming plan (docs/specs/plan.md; the owner's ask, 2026-12-20): a short list of steps, "farm this many of that, then this many of the other", that the climber works through by itself.
   - Exports: `planOf`, `planSlots`, `slotPrice`, `unlockProblem`, `unlockStep`, `planTargets`, `addStepProblem`, `addStep`, `removeStep`, `moveStep`, `setStepCount`, `setPlanOn`, `planStep`, `heldOf`, `planTower`, `countPlan`
@@ -498,7 +498,7 @@ Each later tower's enemy rigs and attack effects.
 
 Preact components and the pixel art of figures and icons.
 
-- **App.tsx** (160 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
+- **App.tsx** (161 lines): The root component: picks the screen (class select, towers, or the main screen with meditation over it) and lays the settings window and notices on top.
   - Exports: `App`
 - **AwayNotice.tsx** (174 lines): The notice on coming back after a long absence (docs/specs/idle.md, A6): how long the player was away and what the climber earned meanwhile, and that earnings fade after the full window. It does not block play.
   - Exports: `awayTime`, `AwayNotice`
@@ -551,7 +551,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `clockText`, `Glass`, `SpeedControl`
 - **Sprite.tsx** (62 lines): The `Sprite` component: a named piece of pixel art (sprites.ts) drawn as an SVG at any size.
   - Exports: `Sprite`
-- **TowerSelect.tsx** (393 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
+- **TowerSelect.tsx** (395 lines): The Towers screen: every tower's silhouette, its rule and whether it is open.
   - Exports: `FinalCard`, `TowerSelect`
 - **TowerView.tsx** (784 lines): The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework, roof, ground and key, and where the climber is.
   - Exports: `roomCenter`, `TowerView`
@@ -571,10 +571,10 @@ Preact components and the pixel art of figures and icons.
   - Exports: `PlanGlyph`, `PlanPage`
 - **UpgradesRift.tsx** (244 lines): The Upgrades window's Timewarp page (docs/specs/time-magic.md, R13): the rift's scene (the black hole and the hourglass on its altar) covers the page, and over its dark corner float the gauge and the warps, and the cravings to feed and the places that rest.
   - Exports: `riftScene`, `riftCalls`, `RiftPage`
-- **actorMaterials.ts** (201 lines): Pure, deterministic actor materials; every authored cell and alpha mask stays in place.
+- **actorMaterials.ts** (217 lines): Pure, deterministic actor materials; every authored cell and alpha mask stays in place.
   - Exports: `finishGrid`, `materialDetailLayers`
   - Types: `ActorFinish`, `ActorMaterial`, `ActorMaterials`
-- **actorOrnaments.ts** (58 lines): Deliberate actor construction marks, clipped to native opaque material cells; no new silhouette, light color or runtime motion.
+- **actorOrnaments.ts** (64 lines): Deliberate actor construction marks, clipped to native opaque material cells; no new silhouette, light color or runtime motion.
   - Exports: `ornamentLayers`
   - Types: `ActorMark`
 - **actorSheetAssets.ts** (21 lines): Approved Forged sheets keyed by their original URLs; loaded only when Enhanced graphics is selected.
@@ -614,7 +614,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `goldWaits`, `goldTipProps`
 - **huntArt.ts** (53 lines): How the Hunt's perks are drawn: each perk's icon and its place in the tree on the Hunt page.
   - Exports: `PERK_ICON`, `PERK_PLACE`, `phaseIcon`
-- **lantern.ts** (1718 lines): The Lantern-lit figures: climbers and the first two towers' monsters as rows of palette keys, split into the parts their rigs move, and the climbers' parts in each look of their gear.
+- **lantern.ts** (1729 lines): The Lantern-lit figures: climbers and the first two towers' monsters as rows of palette keys, split into the parts their rigs move, and the climbers' parts in each look of their gear.
   - Exports: `CLIMBER_ART_PARTS`, `LOOKS`, `climberPartSource`, `lookPart`, `lookGlow`, `climberLook`, `monsterFigure`, `MONSTER_PARTS`, `moonArt`, `LANTERN`, `knightRefinement`, `lanternLook`
   - Types: `ClimberPartSource`, `LanternArt`
 - **lanternKit.ts** (70 lines): What every Lantern-lit figure is made of: the palette, the colours that glow, the rims of light and the `Figure` shape.
@@ -706,10 +706,10 @@ Each later tower's monsters as Lantern-lit figures.
 
 ## src/ui/scenery/
 
-The rooms' and the tower map's scenery, painted once at startup.
+The rooms' and the tower map's scenery, painted once a tower: the first at startup, the others when the climber first stands in them.
 
-- **install.ts** (272 lines): Paints the scenery once at startup and hands it to the stylesheet as `--sc-<name>` image variables per theme.
-  - Exports: `sceneryPics`, `sceneryCss`, `moonStain`, `moonPic`, `moonPics`, `moonSceneryCss`, `installMoonScenery`, `installScenery`
+- **install.ts** (291 lines): Paints the scenery and hands it to the stylesheet as `--sc-<name>` image variables per theme: the first tower's at startup, each other tower's the first time the climber stands in it.
+  - Exports: `sceneryPics`, `sceneryCss`, `moonStain`, `moonPic`, `moonPics`, `moonSceneryCss`, `moonShapesCss`, `installTower`, `installMoonShapes`, `installScenery`
 - **moonTowers.ts** (284 lines): The blood towers on the Towers screen (the owner's design page "The Blood Moon", the map): what the moon did to each tower's silhouette, painted once as one still picture a tower and laid over its pale shape.
   - Exports: `MOON_TOWER_SCALE`, `MOON_TOWERS`, `moonTowerPic`
 - **paint.ts** (268 lines): Painting the scenery's pixel art: a small canvas of colours, a seeded random source, and the masonry every tower is built from. Nothing here touches the page; `install.ts` turns finished pictures into images for the stylesheet.

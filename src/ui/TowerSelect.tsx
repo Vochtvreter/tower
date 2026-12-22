@@ -14,6 +14,7 @@ import { LeaveAsk, OnwardSwitch } from './gate';
 import { THEME_LOOKS } from './themes';
 import { moonIntro } from './moonWords';
 import { MOON_TOWERS, MOON_TOWER_SCALE, moonTowerPic } from './scenery/moonTowers';
+import { installMoonShapes } from './scenery/install';
 import type { JSX } from 'preact';
 import type { TowerTheme } from '../game/data';
 
@@ -337,6 +338,7 @@ export function TowerSelect() {
               const tower = TOWERS[id];
               const progress = hero(game).towers[id];
               const Shape = SHAPES[tower.theme];
+              if (tower.moon) installMoonShapes();
               return <Shape key={id} open={towerOpen(game, id)} best={progress.cleared ? tower.floors.length : Math.max(0, progress.best)} moon={!!tower.moon} />;
             })}
           </div>

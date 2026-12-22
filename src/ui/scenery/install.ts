@@ -1,6 +1,6 @@
 /**
- * Paints the scenery once at startup and hands it to the stylesheet as `--sc-<name>`
- * image variables per theme.
+ * Paints the scenery and hands it to the stylesheet as `--sc-<name>` image variables per theme: the first
+ * tower's at startup, each other tower's the first time the climber stands in it.
  */
 
 import type { Pic } from './paint';
@@ -135,11 +135,15 @@ function paintSceneryCss(build: (toUrl: (p: Pic) => string) => string): string {
   }
 }
 
-/** The stylesheet rules that hand every tower's pictures to the page, one block of variables per theme. */
-export function sceneryCss(toUrl: (p: Pic) => string): string {
+type Theme = keyof typeof SCENERY;
+const THEMES = Object.keys(SCENERY) as Theme[];
+
+/** The stylesheet rules that hand the towers' pictures to the page (every tower's, or only those asked for), one block of variables per theme. */
+export function sceneryCss(toUrl: (p: Pic) => string, themes: Theme[] = THEMES): string {
   const blocks: string[] = [];
   const done = new Map<SceneryTheme, string>();
-  for (const [theme, t] of Object.entries(SCENERY)) {
+  for (const theme of themes) {
+    const t = SCENERY[theme];
     let body = done.get(t);
     if (!body) {
       const vars = Object.entries(sceneryPics(t)).map(([name, p]) => `--sc-${name}: url(${toUrl(p)});`);
@@ -195,48 +199,63 @@ export function moonPics(theme: keyof typeof SCENERY): Record<string, Pic> {
  * The stylesheet rules for the Blood Moon's towers: every tower's pictures stained red, on `.theme-<theme>.moonlit`
  * (each blood tower wears its pale tower's theme and the `moonlit` class). Only painted once the moon has risen.
  */
-export function moonSceneryCss(toUrl: (p: Pic) => string): string {
+export function moonSceneryCss(toUrl: (p: Pic) => string, themes: Theme[] = THEMES): string {
   const blocks: string[] = [];
-  const originals = new Map<SceneryTheme, Record<string, Pic>>();
-  for (const [theme, t] of Object.entries(SCENERY)) {
-    const pics = originals.get(t) ?? sceneryPics(t);
-    originals.set(t, pics);
+  for (const theme of themes) {
+    const t = SCENERY[theme];
+    const pics = sceneryPics(t);
     const vars = Object.entries(pics).map(([name, p]) => `--sc-${name}: url(${toUrl(moonPic(p))});`);
     vars.push(...Object.entries(sceneryColors(t)).map(([name, c]) => `--${name}: ${moonStain(c)};`));
     blocks.push(`.theme-${theme}.moonlit { ${vars.join(' ')} }`);
+    if (!MOON_PICS[theme]) continue;
+    // A rebuilt blood tower's rooms keep their own stone and lights (`MOON_SETS`), and have pieces of their own
+    // (`rebuilt` on the room; a bridge is out under the red sky and stays stained). The stained map and rebuilt
+    // rooms share these base pictures: moonPic creates a new pixel array, so the originals are safe to reuse.
+    const own = Object.entries({ ...pics, ...moonPics(theme) }).map(([name, p]) => `--sc-${name}: url(${toUrl(p)});`);
+    own.push(...Object.entries(sceneryColors(t)).map(([name, c]) => `--${name}: ${c};`));
+    blocks.push(`.room-view.theme-${theme}.moonlit.rebuilt { ${own.join(' ')} }`);
   }
-  // A rebuilt blood tower's rooms keep their own stone and lights (`MOON_SETS`), and have pieces of their own
-  // (`rebuilt` on the room; a bridge is out under the red sky and stays stained).
-  for (const theme of Object.keys(MOON_PICS) as (keyof typeof MOON_PICS)[]) {
-    const t = SCENERY[theme];
-    // The stained map and rebuilt rooms share these base pictures. moonPic
-    // creates a new pixel array, so the unstained originals are safe to reuse.
-    const vars = Object.entries({ ...originals.get(t), ...moonPics(theme) }).map(([name, p]) => `--sc-${name}: url(${toUrl(p)});`);
-    vars.push(...Object.entries(sceneryColors(t)).map(([name, c]) => `--${name}: ${c};`));
-    blocks.push(`.room-view.theme-${theme}.moonlit.rebuilt { ${vars.join(' ')} }`);
-  }
-  // What the moon did to each tower's silhouette on the Towers screen (`moonTowers.ts`).
-  for (const theme of Object.keys(MOON_TOWERS) as (keyof typeof MOON_TOWERS)[]) blocks.push(`.t-blood.theme-${theme} { background-image: url(${toUrl(moonTowerPic(theme))}); }`);
   return blocks.join('\n');
 }
 
-/** Paint the Blood Moon's scenery and add it to the page, the first time a climber is under the moon. */
-export function installMoonScenery() {
-  if (typeof document === 'undefined' || document.getElementById('scenery-moon')) return;
+/** What the moon did to each tower's silhouette on the Towers screen (`moonTowers.ts`), and the bricks they share, stained. */
+export function moonShapesCss(toUrl: (p: Pic) => string): string {
+  const blocks = (Object.keys(MOON_TOWERS) as Theme[]).map((theme) => `.t-blood.theme-${theme} { background-image: url(${toUrl(moonTowerPic(theme))}); }`);
+  return [`.t-shape.moonlit { --sc-bricks: url(${toUrl(moonPic(brickOverlay()))}); }`, ...blocks].join('\n');
+}
+
+/** Paint a stylesheet of pictures and add it to the page, the first time it is asked for. */
+function paintOnce(id: string, build: (toUrl: (p: Pic) => string) => string) {
+  if (typeof document === 'undefined' || document.getElementById(id)) return;
   const style = document.createElement('style');
-  style.id = 'scenery-moon';
-  // This partial pass is for ordinary Spire rooms. Keep every moon variant's
+  style.id = id;
+  // This partial pass is for ordinary Spire rooms. Keep every other tower's and every moon variant's
   // original material generation even when the ordinary room pass is active.
   setStoneRefinement(false);
   try {
-    style.textContent = paintSceneryCss(moonSceneryCss);
+    style.textContent = paintSceneryCss(build);
   } finally {
     setStoneRefinement(document.documentElement.dataset.graphics !== 'original');
   }
   document.head.appendChild(style);
 }
 
-/** Paint the scenery once and add it to the page, before the first render. */
+/**
+ * Paint a tower's scenery, the first time the climber stands in it: only the climber's own tower is ever on the page
+ * as a room or a map, and painting all ten held up the start, and the moment the moon rose. (The Spire's is there
+ * from the start, `installScenery`.)
+ */
+export function installTower(theme: Theme, moon: boolean) {
+  if (moon) paintOnce(`scenery-moon-${theme}`, (toUrl) => moonSceneryCss(toUrl, [theme]));
+  else if (theme !== 'spire') paintOnce(`scenery-${theme}`, (toUrl) => sceneryCss(toUrl, [theme]));
+}
+
+/** Paint what the Towers screen shows of the blood towers, the first time it shows them. */
+export function installMoonShapes() {
+  paintOnce('scenery-moon', moonShapesCss);
+}
+
+/** Paint the first tower's scenery, which is also everyone's default, before the first render; the others wait for `installTower`. */
 export function installScenery() {
   if (typeof document === 'undefined' || document.getElementById('scenery')) return;
   const style = document.createElement('style');
@@ -246,7 +265,7 @@ export function installScenery() {
   try {
     style.textContent = paintSceneryCss((toUrl) => {
       setStoneRefinement(false);
-      const original = sceneryCss(toUrl);
+      const original = sceneryCss(toUrl, ['spire']);
       setStoneRefinement(true);
       const t = SCENERY.spire;
       // Only these nine pieces differ. Do not regenerate the Spire's props,

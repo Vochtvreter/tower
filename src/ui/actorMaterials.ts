@@ -25,13 +25,12 @@ export function finishGrid(grid: Grid, materials: ActorMaterials, finish: ActorF
   }
   const occupied = (x: number, y: number) => !!grid[y]?.[x];
   const same = (x: number, y: number, m: ActorMaterial) => occupied(x, y) && (materials[y]?.[x] ?? 'plain') === m;
+  // A figure has a few dozen colours and light comes in twelfths: each pair is mixed once, not for every cell.
+  const lit = new Map<string, string>();
   return grid.map((row, y) => row.map((cell, x) => {
     if (!cell) return cell;
     const m = materials[y]?.[x] ?? 'plain';
     if (m === 'emissive' || m === 'ink') return cell;
-    const match = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(cell);
-    if (!match) return cell;
-    const color: RGB = [0, 2, 4].map(i => parseInt(match[1].slice(i, i + 2), 16)) as RGB;
     const b = bounds.get(m)!;
     const nx = (x - b.x0) / Math.max(1, b.x1 - b.x0), ny = (y - b.y0) / Math.max(1, b.y1 - b.y0);
     // Anchor texture to its material's own box, so translated atlas idle frames keep the same marks.
@@ -115,10 +114,17 @@ export function finishGrid(grid: Grid, materials: ActorMaterials, finish: ActorF
     }
     // Discrete light steps keep palette/path counts bounded instead of creating a unique color per cell.
     light = Math.round(Math.max(-.52, Math.min(.62, light)) * 12) / 12;
+    const key = `${m}${cell}|${light}`, known = lit.get(key);
+    if (known) return known;
+    const match = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(cell);
+    if (!match) return cell;
+    const color: RGB = [0, 2, 4].map(i => parseInt(match[1].slice(i, i + 2), 16)) as RGB;
     let out = blend(color, tint, wash);
     if (light >= 0) out = blend(out, m === 'gold' ? WARM : WHITE, light);
     else out = blend(out, COOL, -light);
-    return hex(out, match[2] ?? '');
+    const done = hex(out, match[2] ?? '');
+    lit.set(key, done);
+    return done;
   }));
 }
 
@@ -139,17 +145,27 @@ export function materialDetailLayers(grid: Grid, materials: ActorMaterials, fini
     rows.push(`M${x} ${y}h${w}v${h}h-${w}z`);
     shapes.set(color, rows);
   };
+  // Each colour's three tones are mixed once, not for every cell.
+  const tones = new Map<string, [string, string, string] | null>();
+  const tonesOf = (cell: string, m: ActorMaterial) => {
+    const match = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(cell);
+    if (!match) return null;
+    const rgb = [0, 2, 4].map(i => parseInt(match[1].slice(i, i + 2), 16)) as RGB, alpha = match[2] ?? '';
+    return [
+      hex(blend(rgb, m === 'gold' || m === 'wood' ? WARM : WHITE, relic ? .36 : .5), alpha),
+      hex(blend(rgb, COOL, relic ? .42 : .34), alpha),
+      hex(blend(rgb, relic ? [191, 131, 77] : [232, 198, 139], 0.45), alpha),
+    ] as [string, string, string];
+  };
   for (let y = 0; y < grid.length; y++) for (let x = 0; x < grid[y].length; x++) {
     const cell = grid[y][x], m = materials[y]?.[x] ?? 'plain';
     if (!cell || m === 'emissive' || m === 'ink') continue;
-    const match = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(cell);
-    if (!match) continue;
-    const rgb = [0, 2, 4].map(i => parseInt(match[1].slice(i, i + 2), 16)) as RGB;
+    let tone = tones.get(m + cell);
+    if (tone === undefined) tones.set(m + cell, (tone = tonesOf(cell, m)));
+    if (!tone) continue;
+    const [shine, shade, brass] = tone;
     const b = bounds.get(m)!, xx = Math.floor((x - b.x0) / pitch), yy = Math.floor((y - b.y0) / pitch);
     const top = !same(x, y - 1, m), left = !same(x - 1, y, m), right = !same(x + 1, y, m), bottom = !same(x, y + 1, m);
-    const shine = hex(blend(rgb, m === 'gold' || m === 'wood' ? WARM : WHITE, relic ? .36 : .5), match[2] ?? '');
-    const shade = hex(blend(rgb, COOL, relic ? .42 : .34), match[2] ?? '');
-    const brass = hex(blend(rgb, relic ? [191, 131, 77] : [232, 198, 139], 0.45), match[2] ?? '');
     switch (m) {
       case 'metal':
         if (top) draw(x, y, 1, 0.5, shine);

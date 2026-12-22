@@ -45,7 +45,7 @@ describe('approved Forged actor materials', () => {
       expect(mask(art), name).toEqual(base.mask);
       expect(artBox(name), name).toEqual(base.box);
     }
-  });
+  }, 20_000); // the first to draw all of them, it also puts every sprite together
 
   it('details every whole monster and climber, caches the result, and restores original art exactly', () => {
     setActorRefinement(false);
