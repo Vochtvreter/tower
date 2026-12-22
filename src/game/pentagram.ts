@@ -1309,6 +1309,14 @@ export function emptyFills(p: Penta): { place: number; id: number }[] {
   return out;
 }
 
+/**
+ * The stones of the pouch that are surely better: the best for each empty place, and a sure step up over its own kind.
+ * The page's marks, its dot and what is said of a stone found all ask this (a Set that lights more lines is `lightsAt`).
+ */
+export function surelyBetter(p: Penta): Set<number> {
+  return new Set([...emptyFills(p), ...stepUps(p)].map((x) => x.id));
+}
+
 /** Set the best stone in every empty place (`emptyFills`). Returns how many were set. */
 export function setFills(p: Penta): number {
   let n = 0;

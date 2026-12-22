@@ -56,6 +56,7 @@ import { MerchantFace, MerchantPage } from './UpgradesMerchant';
 import { PlanGlyph, PlanPage } from './UpgradesPlan';
 import { choreCount, chores } from './chores';
 import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle, useBroughtUp } from './common';
+import { clearShown } from './gate';
 import { goldTipProps } from './goldTip';
 import { looksOf, navIconStyle } from './gearArt';
 import { BackChip } from './Dock';
@@ -214,7 +215,7 @@ function LiveStrip() {
     return (
       <div ref={box} class="upg-live gate" role="status">
         <span class="upg-lbl">At the gate</span>
-        <span class="upg-live-room">{idleAtGate(game) ? 'Waiting to climb' : 'The next climb sets off in a moment'}</span>
+        <span class="upg-live-room">{idleAtGate(game) || clearShown() ? 'Waiting to climb' : 'The next climb sets off in a moment'}</span>
       </div>
     );
   const boss = run.phase !== 'dead' && firstBossFight(run);
@@ -582,7 +583,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
                 {owned > 0 && (
                   <span class="fs16" {...(lifted !== s ? tipProps(PACTS.balance.name, `Your bound pact lifts the stat with the fewest points: a point more in ${info.name} and that is ${STAT_INFO[lifted].name}.`) : {})}>
                     <span class="dim">next point</span>{' '}
-                    {gain < 0 ? <span class="upg-weighed down">−{statText(s, -gain)}</span> : <span class="hi">+{/^[0.]+%?$/.test(statText(s, gain)) ? `${Math.round(POINT_SHARE * 100)}%` : statText(s, gain)}</span>}
+                    {gain < 0 ? <span class="upg-weighed down">−{statText(s, -gain)}</span> : <span class="hi">+{/^[0.]+%?$/.test(statText(s, gain)) ? `${Math.round(pointShareOf(c.classId, s) * 1000) / 10}%` : statText(s, gain)}</span>}
                   </span>
                 )}
               </span>
@@ -653,7 +654,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
           {STAT_IDS.map((s) => {
             const info = STAT_INFO[s];
             const v = shownStat(stats, s);
-            const d = v - u.before[s];
+            const d = v - u.before[rule === 'weighing' ? 'weighing' : 'plain'][s];
             const changed = s === 'speed' ? Math.abs(d) >= 0.005 : Math.round(Math.abs(d)) >= 1;
             return (
               <div key={s}>

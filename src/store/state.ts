@@ -93,8 +93,8 @@ export interface UpgradesView {
   /** A look picked on a piece's page to see it; none shows the look it has. */
   peek: Partial<Record<Piece, number>>;
   bag: { q: string; tower: string; kind: BagKind; used: boolean; held: boolean; sort: BagSort; page: number };
-  /** The climber's stats when the window opened. */
-  before: Record<StatId, number>;
+  /** The climber's stats when the window opened, under each way a tower counts them: the climber may move on behind it. */
+  before: Record<'plain' | 'weighing', Record<StatId, number>>;
   /** What wisdom and luck gave when the window opened: they fall as levels add points elsewhere, and the rows say so. */
   boonsBefore: Record<BoonId, number>;
   /** The climber's forecast key when the window opened, and its forecast once known. */
@@ -110,7 +110,7 @@ export interface UpgradesView {
   leveled: { n: number; to: number; count: number } | null;
   /** What meditation's Show opened the window on, marked on its page until something is bought or the page changes
    * (`key`: the climber's forecast key then). */
-  mark?: { up: Upgrade; page: UpgradesPage; key: string } | null;
+  mark?: { up: Upgrade; page: UpgradesPage; key: string; met?: boolean } | null;
   /** An alteration whose Learn was pressed once (it cannot be undone, so it takes a second press: R2 ux T16b), and when. */
   arm: { id: string; at: number } | null;
 }
@@ -159,9 +159,10 @@ export interface AwayNotice {
   best: { towerId: string; floor: number } | null;
   /** Towers cleared for the first time meanwhile. */
   cleared: string[];
-  /** When the card opened (ms since the epoch) and the number of the climb then underway or last: it puts itself away once a climb begun after it ends, a minute or more on (`awayDone`). */
-  openedAt: number;
+  /** The number of the climb underway or last when the card opened: the time away's climbs end with it. */
   runAt: number;
+  /** When the card was first in sight (ms since the epoch) and that number then: it puts itself away once a climb begun after it ends, a minute or more on (`awayDone`). */
+  seen?: { at: number; run: number };
   /** The pointer is over it: it stays. */
   hover?: boolean;
   /** "+N more" was pressed: every material shows. */

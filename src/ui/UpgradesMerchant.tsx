@@ -84,10 +84,10 @@ function Mood({ o, vs }: { o: MerchantOffer; vs: number }) {
 }
 
 function OfferCard({ c, o }: { c: Character; o: MerchantOffer }) {
-  const vs = vsUsual(c.merchant!, o);
+  const out = o.left <= 0;
+  const vs = out ? o.mood : vsUsual(c.merchant!, o);
   const { give, get } = offerSides(c, o);
   const problem = tradeProblem(c, o.id);
-  const out = o.left <= 0;
   return (
     <div class={`upg-card mm-card k-${o.kind} ${problem ? 'cant' : ''}`}>
       <div class="row upg-gap6">

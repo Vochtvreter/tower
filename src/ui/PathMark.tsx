@@ -4,6 +4,7 @@
  * nothing when there is no path, it is done, or the climber left it.
  */
 
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { STAT_INFO } from '../game/data';
 import { hero, upgradeKey, upgradeName } from '../game/sim';
 import type { Upgrade } from '../game/sim';
@@ -29,20 +30,31 @@ const names = (n: Upgrade, up: Upgrade) => (n.kind === up.kind && (n.kind === 'l
 
 /** "Next on your path" beside `up`'s buy button, when it is the path's next step (a level whatever its point). */
 export function PathMark({ up, small = false }: { up: Upgrade; small?: boolean }) {
+  // Show opens the window on this one: on a phone a page's lower rows start out of sight, so it is brought into sight,
+  // once (`met`), with its row round it (`scroll-margin` in the stylesheet).
+  const spot = useRef<HTMLSpanElement>(null);
+  const asked = shownMark();
+  const here = !small && !!asked && names(asked, up);
+  useLayoutEffect(() => {
+    const m = ui.upgrades?.mark;
+    if (!here || !m || m.met) return;
+    m.met = true;
+    spot.current?.scrollIntoView({ block: 'nearest' });
+  }, [here]);
   // A line's row is marked too when the step is the piece's ranks together and takes one of this line's.
   const next = nextOnPathIs((n) => names(n, up));
   if (!next) {
     const shown = shownMark();
     if (!shown || !names(shown, up)) return null;
     return (
-      <span class={`upg-path ${small ? 'small' : ''}`} {...tipProps('Shown by meditation', 'The upgrade meditation showed you. The mark goes once something is bought or the page changes.')}>
+      <span ref={spot} class={`upg-path ${small ? 'small' : ''}`} {...tipProps('Shown by meditation', 'The upgrade meditation showed you. The mark goes once something is bought or the page changes.')}>
         {small ? '⤳' : '⤳ Here'}
       </span>
     );
   }
   const point = next.kind === 'level' && next.point ? ` Put its point in ${STAT_INFO[next.point].name}.` : '';
   return (
-    <span class={`upg-path ${small ? 'small' : ''}`} {...tipProps('Next on your path', `The next step of the path meditation laid out for you.${point} Meditate's Path view shows the rest.`)}>
+    <span ref={spot} class={`upg-path ${small ? 'small' : ''}`} {...tipProps('Next on your path', `The next step of the path meditation laid out for you.${point} Meditate's Path view shows the rest.`)}>
       {small ? '⤳' : '⤳ Next'}
     </span>
   );

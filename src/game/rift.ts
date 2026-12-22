@@ -255,6 +255,8 @@ export function warpProblem(c: Character): string | null {
 export function activateWarp(save: Save, c: Character): boolean {
   if (warpProblem(c)) return false;
   c.rift.warps--;
+  // A gauge that waited at the top for a free place readies its warp now.
+  fillGauge(c.rift, 0);
   c.rift.running = WARP_GAIN;
   save.speed = WARP_SPEED;
   return true;

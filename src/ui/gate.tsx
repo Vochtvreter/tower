@@ -150,7 +150,7 @@ export function HuntRow({ short }: { short?: boolean } = {}) {
       aria-pressed={on}
       data-track="hunt"
       onClick={toggleHunt}
-      {...tipProps(on ? 'Hunting the tainted' : 'Hunt the tainted', `For the final boss at the Needle's summit: the Hunt's perks act only against the tainted and that boss. Your climbs here seek out the tainted: far stronger, no common materials, a trophy each for the Hunt's perks (Camp, The Hunt${huntOpen(hero(game)) ? '' : ', once you hold a trophy'}). ${huntFeeds(id)}`)}
+      {...tipProps(on ? 'Hunting the tainted' : 'Hunt the tainted', `For the final boss at the Needle's summit: the Hunt's perks act only against the tainted${bloodMoon(game) ? ', the moon-touched' : ''} and that boss. Your climbs here seek out the tainted: far stronger, no common materials, a trophy each for the Hunt's perks (Camp, The Hunt${huntOpen(hero(game)) ? '' : ', once you hold a trophy'}). ${huntFeeds(id)}`)}
     >
       <Sprite name="grave" size={short ? 14 : 18} />
       {on ? 'Hunting' : 'Hunt'}

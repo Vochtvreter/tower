@@ -219,8 +219,14 @@ function show(seconds: number, gains: Gains, closed: boolean, counted: number) {
   noteBack(seconds, closed, gains, counted);
   const { full, cap } = awayWindow(game.save);
   // Counted climbs were told of by a card that this one takes the place of.
-  ui.away = { id: ui.counting?.id ?? ++noticeId, seconds, full, cap, ...gains, openedAt: Date.now(), runAt: game.save.runCount };
+  ui.away = { id: ui.counting?.id ?? ++noticeId, seconds, full, cap, ...gains, runAt: game.save.runCount };
   notify();
+}
+
+/** The notice's time runs from when it is first in sight: it may open behind the Towers tab, a window or another browser tab. */
+function noticeSeen(now: number) {
+  const a = ui.away;
+  if (a && !a.seen && !document.hidden && ui.screen === 'main' && !ui.upgrades && !ui.codex) a.seen = { at: now, run: game.save.runCount };
 }
 
 /**
@@ -252,6 +258,7 @@ export function watchAway(elapsed: number): { gap: boolean; paid: boolean } {
   // (what the time away being counted brings is not this absence's)
   if (!held && !counting && (document.hidden || now - presence.seenAt > SETTLE_MS)) held = holding();
   game.away = (now - presence.seenAt) / 1000;
+  noticeSeen(now);
   const gap = gapFound;
   gapFound = false;
   return { gap, paid };

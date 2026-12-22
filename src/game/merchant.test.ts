@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUY_STEP, MARKET_MEMORY_HOURS, MERCHANT_ASKS, MERCHANT_AWAY_MINUTES, MERCHANT_OFFERS, MERCHANT_PAYS, SELL_STEP, TOWER_MATS, TOWER_ORDER } from './data';
 import type { Game } from './types';
-import { chooseClass, enterTower, hero, matInfo, merchantOpen, newGame, offerSides, sendAway, step, tickMerchant, trade, tradeProblem, usualPrice, vsUsual } from './sim';
+import { charOf, chooseClass, enterTower, hero, matInfo, merchantOpen, migrateSave, newGame, offerSides, sendAway, step, tickMerchant, trade, tradeProblem, usualPrice, vsUsual } from './sim';
 
 /** A Knight who has cleared the first tower and stands in the second, holding some of both towers' materials. */
 function inFangs(): Game {
@@ -92,6 +92,24 @@ describe('the merchant', () => {
     expect(trade(c, sells.id)).toBe(true);
     expect(tradeProblem(c, sells.id)).toMatch(/Sold out/);
     expect(trade(c, sells.id)).toBe(false);
+  });
+
+  it('keeps on a sold-out offer what it was traded at, though the trade moved the price', () => {
+    const g = inFangs();
+    const c = hero(g);
+    tickMerchant(c, 1);
+    const m = c.merchant!;
+    for (const kind of ['buys', 'sells'] as const) {
+      const o = m.offers.find((x) => x.kind === kind)!;
+      const said = structuredClone(offerSides(c, o));
+      const vs = vsUsual(m, o);
+      expect(trade(c, o.id)).toBe(true);
+      expect(offerSides(c, o)).toEqual(said);
+      expect(o.mood).toBeCloseTo(vs);
+      // And it stays so in the save.
+      const back = migrateSave(JSON.parse(JSON.stringify(g.save)))!;
+      expect(charOf(back).merchant!.offers.find((x) => x.id === o.id)).toEqual(o);
+    }
   });
 
   it('goes away for new offers and comes back with a new stall; what trading moved drifts back', () => {
