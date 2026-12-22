@@ -85,3 +85,7 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
 - [plan.md](plan.md): the farming plan in Camp, a list of "farm this many of
   that" steps the climber works through, live and away; more steps cost
   experience.
+- [relevance.md](relevance.md): keeping every system worth the player's time
+  after it is unlocked: where each goes quiet and why, nine ideas with what
+  was measured, and what a new set must bring to the old systems. A draft for
+  the owner to pick from; its page of pictures is linked there.

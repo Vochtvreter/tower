@@ -6,6 +6,75 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## Things that stand still or say what is not so (systems audit, 2026-12-22)
+
+Every system was read, and six of the bot's games played through both sets (two of each class). What to do about the
+systems that go quiet is in `docs/specs/relevance.md` (a draft for the owner). Some of these are plain faults; others
+(Progress, the clear-out, the vision, the plan slot's price) are rules that do what was written and turn out badly, so
+ask the owner before mending those. Each was checked in the code and, where a figure stands, played:
+
+- **Auto-drink stops until a bottle is drunk by hand.** `tickPotions` (`alchemy.ts`) walks only the potions at work, so
+  a recipe kept up whose shelf was empty as its bottle ran out does not start again, however many are brewed later,
+  while its switch says On. In time away `effectIntervals` (`absence.ts`) returns at once when nothing works. All six of
+  the bot's games stood at tower X with 12 to 34 bottles on the shelf and no potion at work, so its later hours are of
+  climbers without potions. Tried: opening one from the shelf again leaves set one's pacing run with the same single
+  miss as without (the Spellwright's Beacon jump, logged below, not in `known.json`). The blood towers want the whole
+  run.
+- **The Towers screen and the class choice stop the whole game** (`store/loop.ts` holds the climb and the alchemist on
+  any screen but the main one), and with it the merchant's clock, the rift's rest, the finds, the plan and a warp. 0 of 8
+  seconds were climbed there, 6.5 of 8 on the main screen. A closed game is paid for the same minutes, so closing it beats
+  leaving that screen open. `time-magic.md` (R9) names "another screen" as holding a warp: that line changes with it.
+- **On Progress, a climber sent back to an older tower leaves it before its first climb there** (`onwardTower` in
+  `run.ts`), also when it was sent there to hunt.
+- **The merchant's clear-out goes around his own rule** (`merchant.ts`): it takes all that is held of the three old
+  commons worth most, the whole heap at one price, where every lot of ten sold to him lowers the price by 8%. To climbers
+  that had never traded it paid 510,000 to 1,520,000 gold in one press at the Blood Ziggurat's clear and 316,000 to
+  1,150,000 at the Blood Needle's, up to 21 hours of what they earned and up to 2.5 times what the heap brings lot by lot.
+  Up to tower V it pays about the same either way. It also takes commons the gear still wants.
+- **The board's vision is offered at full price where nothing is left to find** (`UpgradesPentagram.tsx`; the button was
+  put back on a whole board on purpose, 61f3e72, and it is paid "whatever it shows", `blood-moon.md`). On 16 of 16 of the
+  bot's boards with every line lit it found nothing, for 600 or 750 souls each.
+- **The Hunt's words are wrong under the Blood Moon.** Its perks count against every moon-touched monster (`perkVs`):
+  without them a climber gets six to ten rooms less far in the blood towers. The perks' texts, the gate's button, the
+  Hunt's page and meditation's kinds of row say only the tainted and the boss, and meditation weighs perks there for no
+  goal unless a hunt is on (`meditating.ts`), though every climber still lacked two to six ranks.
+- **The first clear's card names a button that is not there** (`cleared` in `milestones.ts`: "The Hunt button at this
+  gate"; `HuntRow` shows it a day of climbing later) and not the alchemist, the merchant or the plan it has just opened.
+  The Blood Moon's card does not name the new level cap, the gear's new bands or the moon forms.
+- **The Unsealed's fall can raise how hard a climber hits under the moon for good** (`moonFrom`, `noteReached`), by the
+  points and potions worn in that second. Two thirds in power and a third in speed keeps 15 to 31%, with four potions 34
+  to 54%; it counts only above the class's own mark (`MOON_FROM`). Nothing says so. A mend must keep that no hit falls as
+  the moon rises.
+- **Monsters called in during a fight give souls and stones** (`combat.ts` does not ask `summoned` there);
+  `blood-moon.md` says they pay and drop nothing. They gave 22 to 33% of the stones and 24 to 33% of the souls in the
+  Blood Spire, 10 to 17% in the Blood Needle and next to none between, so a mend slows the Pentagram there.
+- **Two of the four tower rules are nearly off in the blood towers, and no card says that a perk does it.** With Clean
+  Blood venom works at a quarter, and with Rending Light the sea mends 0.15 to 0.36% of the damage dealt (1.4 to 7.8%
+  without it). The perks doing so is written (`blood-moon.md`, B6): only the words are missing.
+- **Six of the fifteen pacts do next to nothing at any job** (Dread, Requiem, Snare, Undertow, Balance, Hunger: under one
+  room climbing, 0 to 4% experience farming, 0 to 3 points of the Reborn's health). Undertow and Hunger still do nothing
+  at two and a half times their size. The table is in `docs/specs/relevance.md` (3).
+
+Smaller:
+
+- A plan's step for a common material stands still in a tower whose hunt is on (a hunt drops no commons); its card says
+  "none come at this strength" and does not name the hunt.
+- A plan slot costs three times as much from level 35 on, before the moon has risen (`slotPrice` reads `xpToNext`).
+- `goldNeeds` (`gear.ts`) counts a next training when every skill point there is has been bought: about 40,000 gold too
+  much, on the 0.5 to 15 million it keeps back then, so nothing shows of it.
+- The Pentagram's dot (`pentaCalls`) and its page's marks (`betterOf`) follow different rules: on 14 of the bot's 41
+  boards a stone in the pouch would light a line, marked on the page, and no dot said so. The search is slow and runs only
+  while the page is open (`stepMarks`), so a mend has to say where else it runs. A demon that answers sets no dot either.
+- During the Hunt meditation offers a raised piece's last ranks only one by one (`payableRanks` stops at the last open
+  band's top), however many the climber can pay.
+- The welcome card says nothing of what the alchemist, the plan's steps or the souls did while the climber was away.
+- Steep's tip leaves out the Heart of the Tide (`steepCost(id)` without the climber in `UpgradesAlchemy.tsx`).
+- Chest gold is not cut in a tower left behind (`chestGoldAt`), and the Towers screen's tip does not say so.
+- At the level cap the panel's tip is titled "Level 36" (or 61). Ten texts send the player to "Upgrades", which no tab is
+  called, and the potions' tip says the alchemist is there (he stands in Camp).
+- A closed game keeps a running warp where a tab left open spends it (`time-magic.md` R12, `idle.md` Q2), though closing
+  is meant to be neither better nor worse.
+
 ## A long climb history makes every save large, and Chrome then writes it late (code audit, 2026-12-22)
 
 One climb in the history takes about 235 characters, and `CLIMBS_KEPT` (200) are kept for each class in each tower:
@@ -1497,9 +1566,6 @@ design, 2026-12-16; CLAUDE.md has its rules). Not built, or not checked:
   stone picked have no button any more (the owner: no shard choices, no
   "reroll kind"). Recut and Carve are reached from a dark line's panel only;
   `transmute` is a rule with no way to it on the page.
-- The vision is offered only with all ten places full and a line dark (the
-  design's rule). With every line lit and higher tiers in the pouch, "Set
-  all" does the work and the vision cannot be asked for.
 - A phone's page in a short browser window (390x664) leaves the board about
   210 design pixels a side so that the sheet never covers it.
 - The design's hover preview is a row of a dark line's list under the

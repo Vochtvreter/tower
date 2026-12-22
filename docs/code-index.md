@@ -983,6 +983,7 @@ Specs for features being built: requirements, open questions for the owner and a
 - **pacing.md**: Pacing: how long the game lasts, and what a day of it feels like
 - **perks.md**: Perks: the Hunt
 - **plan.md**: The farming plan
+- **relevance.md**: Every system keeps a use
 - **retune.md**: The retune: real numbers as small as the shown ones
 - **time-magic.md**: Timewarp: speed is fed, not free
 
