@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, FINAL_TIMEOUT, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, SET_ONE_ORDER } from './data';
 import { simulate, summarize } from './forecast';
-import { gainOver, goalFigure, goalScore, meditationTowers } from './optimize';
-import { attemptFinal, bloodMoon, seaMends, beginClimb, chooseClass, enterTower, finalOpen, hero, heroStats, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step } from './sim';
+import { farmClimbs, gainOver, goalFigure, goalScore, incomeOf, meditationTowers } from './optimize';
+import { attemptFinal, bloodMoon, seaMends, beginClimb, chooseClass, costOf, enterTower, finalOpen, hero, heroStats, holdings, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step, waitAcross } from './sim';
 import type { ClassId, Enemy, Game } from './types';
 
 /** A climber at the Needle's gate with every tower cleared. */
@@ -475,6 +475,16 @@ describe('meditating on the final boss', () => {
     enterTower(g);
     expect(meditationTowers(g, 'boss')).toEqual([]);
     expect(meditationTowers(after(), 'boss')).toEqual([SUMMIT.id]);
+  });
+
+  it('counts its waits across the towers cleared, hunted only while a hunt still brings something', () => {
+    const g = after();
+    expect(farmClimbs(g)).toEqual(SET_ONE_ORDER.flatMap((towerId) => [true, false].map((hunt) => ({ towerId, hunt }))));
+    // A whole tree ends the hunting, not the farming: with no climb played, every price left read "Needs experience".
+    hero(g).perks = full();
+    expect(farmClimbs(g)).toEqual(SET_ONE_ORDER.map((towerId) => ({ towerId, hunt: false })));
+    const incomes = [incomeOf(simulate(g.save, { towerId: farmClimbs(g)[0].towerId, climbs: 2 }))];
+    expect(waitAcross(costOf({ kind: 'level' }, hero(g)), holdings(g.save), incomes)).toBeGreaterThan(0);
   });
 
   it('scores an attempt by the share of its health taken, and sets a perk beside the climber on the same attempts', () => {

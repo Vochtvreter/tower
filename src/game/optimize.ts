@@ -8,7 +8,7 @@
 import { POINTS_PER_LEVEL, SUMMIT, TOWER_ORDER } from './data';
 import { differs, merge, simulate, summarize } from './forecast';
 import type { Forecast, Tally } from './forecast';
-import { WEIGH_ALL, buyImagined, changedSince, costOf, earn, finalOpen, hero, totalRooms, imagine, holdings, outOfReach, pointsAfter, towerOpen, upgradeKey, upgradeName, upgradesOf, waitFor } from './sim';
+import { WEIGH_ALL, buyImagined, changedSince, costOf, earn, finalOpen, hero, huntProblem, totalRooms, imagine, holdings, outOfReach, pointsAfter, towerOpen, upgradeKey, upgradeName, upgradesOf, waitFor } from './sim';
 import type { Income, Upgrade, WeighChoices } from './sim';
 import type { Build, Character, Game, PointId, Save } from './types';
 import { POINT_IDS, STAT_IDS } from './types';
@@ -680,6 +680,16 @@ export function meditationTowers(g: Game, goal: Goal): string[] {
   if (goal === 'boss') return finalOpen(g) ? [SUMMIT.id] : [];
   const open = TOWER_ORDER.filter((id) => towerOpen(g, id));
   return goal === 'depth' ? open.slice(-1) : open;
+}
+
+/**
+ * The climbs a meditation for the final boss plays first, to see what the towers bring: an attempt pays nothing, so
+ * its waits are counted across these (`waitAcross`). Every tower the climber has cleared is climbed plain, and hunted
+ * where a hunt still brings trophies: once the Hunt's tree is whole none does (`huntProblem`), but the towers go on
+ * paying experience, gold and materials.
+ */
+export function farmClimbs(g: Game): { towerId: string; hunt: boolean }[] {
+  return TOWER_ORDER.filter((id) => hero(g).towers[id]?.cleared).flatMap((towerId) => (huntProblem(g, towerId) ? [false] : [true, false]).map((hunt) => ({ towerId, hunt })));
 }
 
 /** Why meditating cannot start now, in words for the player, or null if it can. */

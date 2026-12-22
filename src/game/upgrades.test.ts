@@ -482,6 +482,13 @@ describe('perks of the Hunt as upgrades', () => {
     expect(outOfReachAcross(cost, have, [spire, fangs])).toBeNull();
     expect(outOfReachAcross(cost, have, [spire])).toBe(`Needs ${nb} ${TROPHIES[b]}`);
     expect(waitAcross(cost, have, [])).toBeNull();
+    // One place alone waits as a climb there does.
+    const both: Income = { ...none, trophiesPerMinute: { [a]: na / 10, [b]: nb / 3 } };
+    for (const one of [spire, both]) {
+      expect(waitAcross(cost, have, [one])).toBe(waitFor(cost, have, one));
+      expect(outOfReachAcross(cost, have, [one])).toBe(outOfReach(cost, have, one));
+    }
+    expect(waitAcross(cost, have, [both])).toBeCloseTo(10);
     // Held already: no wait at all, whatever the climbs bring.
     hero(g).trophies = { [a]: na, [b]: nb };
     expect(waitAcross(cost, holdings(g.save), [none])).toBe(0);

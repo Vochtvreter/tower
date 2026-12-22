@@ -13,7 +13,7 @@ import { placeAt } from '../game/forecast';
 import type { Tally } from '../game/forecast';
 import { PATH_HORIZON, PATH_STEPS, SMALL, SURE, TREE_SPAN, TREE_WIDTH, goalFigure, goalScore, inDepth, meditationProblem, meditationTowers } from '../game/optimize';
 import type { Goal, Points, TreeNode, TreeResult, Why } from '../game/optimize';
-import { bloodMoon, boughtSince, costOf, finalOpen, hero, holdings, moonRisen, outOfReach, shortOf, skillText, trophyHome, upgradeKey, upgradeName, waitFor, weighKindOf } from '../game/sim';
+import { bloodMoon, boughtSince, costOf, finalOpen, hero, holdings, moonRisen, outOfReachAcross, shortOf, skillText, trophyHome, upgradeKey, upgradeName, waitAcross, weighKindOf } from '../game/sim';
 import type { Cost, Upgrade, WeighKind } from '../game/sim';
 import type { Character, ClassId, PointId } from '../game/types';
 import { PERK_ICON } from './huntArt';
@@ -404,6 +404,8 @@ function usePresenter(m: Meditation | null): Shown {
       }
       p.ghosts = p.ghosts.filter((g) => now - g.born < 1000);
       setTick((n) => n + 1);
+      // All of it shown: the answer stands still, and is redrawn when something in it changes.
+      if ((m.result || m.failed) && p.upTo >= m.log.length && !p.queue.length && !p.ghosts.length) clearInterval(timer);
     };
     const timer = setInterval(tick, 60);
     return () => clearInterval(timer);
@@ -1081,14 +1083,16 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   // Why there is no path, when there is none; with no reason, it can be weighed on a tap (woken before it was).
   const noPath = view === 'path' && !on ? ((planning?.kind === 'path' && planning.failed) || planProblem()) : null;
 
+  // What a wait is counted from: the climb weighed, or for the boss, whose attempts pay nothing, the climbs and hunts in the towers.
+  const pays = answer.incomes ?? (answer.income ? [answer.income] : null);
   /** A row of everything else: the path's columns, with no step number. */
   const restRow = (r: ListRow) => {
     const moved = !!r.up && !r.bought && !!k && overtaken(r.up, k.then, c);
     const cost = r.up && !r.bought && !moved ? costOf(r.up, c) : null;
     const pay = !!r.up && !r.bought && !moved && canBuy(r.up);
     // Weighed, a row's wait is the search's (the boss's counts hunts across towers); after a buy it is worked out again from what is held now.
-    const wait = r.bought ? 0 : pay ? 0 : stale && cost && answer.income ? waitFor(cost, have, answer.income) : r.wait !== null && r.wait <= 0 && !pay && r.up ? null : r.wait;
-    const need = wait === null ? ((cost && answer.income ? outOfReach(cost, have, answer.income) : null) ?? r.need ?? 'Not yet') : '';
+    const wait = r.bought ? 0 : pay ? 0 : stale && cost && pays ? waitAcross(cost, have, pays) : r.wait !== null && r.wait <= 0 && !pay && r.up ? null : r.wait;
+    const need = wait === null ? ((cost && pays ? outOfReachAcross(cost, have, pays) : null) ?? r.need ?? 'Not yet') : '';
     const armKey = `row:${r.key}`;
     const armed = u.armed === armKey && pay;
     const cls = ['med-prow', 'rest', r.kind === 'points' ? 'pts' : '', r.bought ? 'bought' : '', stale && !r.bought ? 'stale' : '', !r.better && r.wait !== null && !r.bought ? 'luck' : '', armed ? 'armed' : ''].join(' ');

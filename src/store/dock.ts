@@ -6,7 +6,7 @@
 import { CLASSES, TOWERS, TOWER_ORDER } from '../game/data';
 import { alchemyOpen, merchantOpen, hero, huntShown } from '../game/sim';
 import { codexTowers, dwellers, floorFor, metCount } from '../codex';
-import { go } from './actions';
+import { go, whenClimberChanges } from './actions';
 import { act } from './saving';
 import { game, ui } from './state';
 import type { CodexTab, CodexView, UpgradesPage } from './state';
@@ -190,9 +190,9 @@ export function codexMonster(type: string, tower?: string) {
   });
 }
 
-/** Forget where the Codex was left (a progress reset, a change of climber). */
-export function forgetCodex() {
+// Another climber opens the Codex where it stands itself, and each tab on its own first page.
+whenClimberChanges(() => {
   lastCodex = null;
   delete lastOf.climber;
   delete lastOf.camp;
-}
+});
