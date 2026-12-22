@@ -296,8 +296,8 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
   spellwright: [2.5, 2.65, 3.7, 2.88, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6],
   hunter: [2.6, 3.4, 3.2, 2.7, 2.85, 3.0, 3.0, 3.0, 3.0, 3.0],
   // The Clown starts frail, so his first bands are big, and his Needle's is small: every one of his timed gags echoes
-  // there. His blood bands (VI to X) grow from that small one, so they are bigger than the others': at 2.8 to 3.0 the
-  // Blood Ziggurat took him 42 hours and a third of his climbs never finished the act (what is still off is in ISSUES.md).
+  // there. His blood bands (VI to X) grow from that small one, so they are bigger than the others' (what is still off
+  // in his second act is in ISSUES.md).
   clown: [3.6, 4.4, 3.75, 2.84, 2.16, 3.5, 3.6, 3.7, 4.0, 3.3],
 };
 /**
