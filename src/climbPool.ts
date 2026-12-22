@@ -3,9 +3,9 @@
  * meditation's searches (meditating.ts) and the climbs of time away (counting.ts).
  */
 
-import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
 import type { Tally } from './game/forecast';
+import { startWorker } from './startWorker';
 
 /** A pool of forecast workers that plays a batch of jobs and says when each comes back. */
 export interface ClimbPool {
@@ -50,7 +50,7 @@ export function openPool(fail: () => void): ClimbPool | null {
   };
   try {
     for (let i = 0; i < poolSize(); i++) {
-      const w = new ForecastWorker();
+      const w = startWorker();
       w.onerror = () => {
         if (stopped) return;
         pool.stop();

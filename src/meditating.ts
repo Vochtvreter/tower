@@ -364,7 +364,7 @@ function startPool(fail: (why: string) => void): ClimbPool | null {
   working?.stop();
   const cannot = () => {
     working = null;
-    fail('This browser cannot run the simulations.');
+    fail('The simulations stopped. Reload the page and try again.');
   };
   working = openPool(cannot);
   if (!working) cannot();
