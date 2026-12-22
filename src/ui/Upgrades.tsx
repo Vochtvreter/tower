@@ -191,10 +191,19 @@ export function Upgrades() {
   );
 }
 
-/** How the climb behind the window is going, so upgrading never hides a fall. Drawn every frame. */
+/** What the strip shows that moves with the climb, for `useFrame`: its bars are far too short for a five-hundredth to show. */
+function stripNews() {
+  const run = game.run;
+  if (!run) return null;
+  const share = (n: number, of: number) => Math.round((500 * n) / of);
+  const e = run.enemy;
+  return [run.phase, run.floor, run.room, share(run.hp, heroStatsNow().maxHp), e?.uid, e && share(e.hp, e.maxHp)].join();
+}
+
+/** How the climb behind the window is going, so upgrading never hides a fall. Drawn as the climb moves it. */
 function LiveStrip() {
   const box = useRef<HTMLDivElement>(null);
-  useFrame(box);
+  useFrame(box, stripNews);
   const run = game.run;
   if (!run) return null;
   const max = heroStatsNow().maxHp;
@@ -248,7 +257,7 @@ function Body({ u }: { u: UpgradesView }) {
   ];
   // The forecast when the window opened, refined for as long as the build is unchanged: the corner's tip says how far the build moved since.
   const now = forecastFor(null);
-  if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId) === u.startKey) u.startForecast = now;
+  if (now && buildKey(c, game.run?.towerId ?? hero(game).towerId, null, false) === u.startKey) u.startForecast = now;
   const start = u.startForecast;
   // The window shows the pages of the dock's tab it is on (the climber's, or the camp's): the dock leads to the others.
   const camp = tabOfPage(u.page) === 'camp';

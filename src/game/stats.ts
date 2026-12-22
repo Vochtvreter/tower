@@ -8,7 +8,7 @@ import type { LineDef, SkillId, TowerRule } from './data';
 import type { Character, Game, HeroStats, Piece, StatId } from './types';
 import { PIECES, STAT_IDS } from './types';
 import { rankOf, ranked, skillNumbers, unhandled, wardGrowth } from './skills';
-import { buyRank, gearTotals, nextRank, rankProblem, tierProblem, tierUp } from './gear';
+import { buyRank, gearTotals, nextRank, rankProblem, spendable, tierProblem, tierUp } from './gear';
 import { leastStat, pactPowers, stonePowers } from './pentagram';
 import { potionPowers } from './alchemy';
 import { hero, moonRisen } from './character';
@@ -230,9 +230,7 @@ function readyTogether(g: Game): Record<Piece, number> {
   const lines = GEAR_LINES[c.classId].filter((l) => !rankProblem(g, l.id));
   const pieces = PIECES.filter((p) => !tierProblem(g, p));
   if (lines.length + pieces.length === 0) return out;
-  // Buying touches only the climber: a copy of it alone will do.
-  const id = g.save.classId ?? c.classId;
-  const copy: Game = { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(c) } } };
+  const copy = spendable(g);
   const gold = (l: LineDef) => nextRank(c, l.id)?.gold ?? 0;
   for (const p of pieces) if (tierUp(copy, p)) out[p]++;
   for (const l of [...lines].sort((a, b) => gold(a) - gold(b))) if (!rankProblem(copy, l.id) && buyRank(copy, l.id)) out[l.piece]++;

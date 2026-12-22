@@ -287,6 +287,32 @@ describe('buildKey', () => {
     expect(key()).not.toBe(farm);
   });
 
+  it('leaves the forecast alone while a potion kept up runs down, and follows the last bottle in ever finer steps', () => {
+    const c = hero(atGate());
+    const a = alchemyOf(c);
+    const key = () => buildKey(c, 'crooked');
+    Object.assign(a, { active: { fury: 1800 }, keep: { fury: true }, shelf: { fury: 2 } });
+    const full = key();
+    const plain = buildKey(c, 'crooked', null, false);
+    a.active.fury = 31;
+    expect(key()).toBe(full);
+    a.shelf.fury = 0;
+    expect(key()).not.toBe(full);
+    // The last bottle, from full to empty: a restart now and then, and the player's build all the while the same.
+    const keys: string[] = [];
+    for (let left = 1800; left > 0; left -= 5) {
+      a.active.fury = left;
+      if (keys.at(-1) !== key()) keys.push(key());
+      expect(buildKey(c, 'crooked', null, false)).toBe(plain);
+    }
+    expect(keys.length).toBe(new Set(keys).size);
+    expect(keys.length).toBeGreaterThan(8);
+    expect(keys.length).toBeLessThan(20);
+    delete a.active.fury;
+    a.rev++;
+    expect(buildKey(c, 'crooked', null, false)).not.toBe(plain);
+  });
+
   it('changes with the build and not with experience', () => {
     const g = atGate();
     const c = hero(g);

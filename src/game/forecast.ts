@@ -118,16 +118,26 @@ function climbSeed(n: number): number {
   return Math.imul(n + 1, 0x9e3779b1) >>> 0;
 }
 
-/** Key the effects of the build, excluding banked XP and stones still in the pouch. */
-export function buildKey(c: Character, towerId: string, build?: Build | null): string {
+/**
+ * What is left of each potion at work, for the key: the same all along while it outlasts the longest climb played
+ * (`MAX_SECONDS`), then in steps of about a fifth of what is left. Counted in half minutes, a potion running down had
+ * the same climbs played again twice a minute for as long as it worked, and with Auto-drink that is always.
+ */
+export function coverKey(c: Character): [string, number][] {
+  const step = (halves: number) => (halves >= MAX_SECONDS / 30 ? 99 : Math.ceil(Math.log(halves) / Math.log(1.25)));
+  return POTION_IDS.filter((id) => (c.alchemy?.active[id] ?? 0) > 0).map((id) => [id, step(Math.max(1, Math.ceil(potionCover(c, id) / 30)))]);
+}
+
+/**
+ * Key the effects of the build, excluding banked XP and stones still in the pouch. Without `timed` it leaves out how
+ * long the potions at work still last: the build as the player sees it, which a clock does not change.
+ */
+export function buildKey(c: Character, towerId: string, build?: Build | null, timed = true): string {
   const b = build ?? c;
   const hunt = !!c.hunt?.[towerId];
   const perks = hunt || isSummit(towerId) || TOWERS[towerId]?.moon ? c.perks : null;
   const moon = moonRisen(c) ? c.moonFrom ?? 0 : null;
-  // Refresh near expiry without restarting a worker job on every frame.
-  const a = c.alchemy;
-  const coverage = POTION_IDS.filter(id => (a?.active[id] ?? 0) > 0).map(id => [id, Math.ceil(potionCover(c, id) / 30)]);
-  const effects = [towerPay(c, towerId), hunt, perks, moon, potionPowers(c), coverage, a?.boons];
+  const effects = [towerPay(c, towerId), hunt, perks, moon, potionPowers(c), timed ? coverKey(c) : null, c.alchemy?.boons];
   return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0), ...pentaKey(c), ...effects]);
 }
 

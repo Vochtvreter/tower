@@ -19,7 +19,7 @@ import type { PotionId } from '../game/data';
 import { heroStats, ruleHere, shownPower } from '../game/sim';
 import { boonOf, buyPerk, huntDone, huntShown, feedCraving, hero, levelProblem, levelUp, train, pieceUpgradesReady, topUpCravings } from '../game/sim';
 import { play } from '../sound';
-import type { BoonId, HeroStats, Penta, StatId } from '../game/types';
+import type { BoonId, HeroStats, Penta, StatId, Stone } from '../game/types';
 import { BOON_IDS, PIECES, STAT_IDS } from '../game/types';
 import { act, look, waitsForCount } from './saving';
 import { game, heroStatsNow, ui } from './state';
@@ -85,7 +85,7 @@ export function openUpgrades(page?: UpgradesPage) {
       bag: { q: '', tower: 'all', kind: 'all', used: false, held: false, sort: 'tower', page: 0 },
       before: Object.fromEntries(STAT_IDS.map((s) => [s, shownStat(stats, s)])) as Record<StatId, number>,
       boonsBefore: Object.fromEntries(BOON_IDS.map((b) => [b, boonOf(c, b)])) as Record<BoonId, number>,
-      startKey: buildKey(c, game.run?.towerId ?? hero(game).towerId),
+      startKey: buildKey(c, game.run?.towerId ?? hero(game).towerId, null, false),
       startForecast: null,
       lastBuy: null,
       riftSlots: [],
@@ -513,8 +513,10 @@ export function pentaAuto(on: boolean) {
   onPenta('auto', (p) => setAuto(p, on), { on: on ? 1 : 0 }, on ? 'Spare stones are ground as they drop' : 'Every stone found is kept');
 }
 
-/** Where each stone in the pouch would light more lines by a Set, as far as worked out for the board as it stands. */
-let marks: { p: Penta; rev: number; lights: Map<number, number>; todo: number[] } | null = null;
+/** Where each stone in the pouch would light more lines by a Set, as far as worked out for the board as it stands, and the stones it was worked out for (`cutOf`). */
+let marks: { p: Penta; rev: number; board: string; cuts: Map<number, string>; lights: Map<number, number>; todo: number[] } | null = null;
+/** All of a stone that decides which lines it lights. */
+const cutOf = (s: Stone | undefined) => (s ? `${s.kind} ${s.tier} ${s.shards}` : '-');
 /** The milliseconds of a drawn frame the pouch's marks may take. */
 const MARKS_SLICE_MS = 3;
 
@@ -524,8 +526,13 @@ const MARKS_SLICE_MS = 3;
  */
 export function pentaLights(p: Penta): ReadonlyMap<number, number> {
   if (!marks || marks.p !== p || marks.rev !== p.rev) {
-    const todo = pouchOf(p).filter((s) => !s.junk && !isStepUp(p, s)).sort((a, b) => b.tier - a.tier || a.id - b.id);
-    marks = { p, rev: p.rev, lights: new Map(), todo: todo.map((s) => s.id) };
+    const pouch = pouchOf(p).filter((s) => !s.junk && !isStepUp(p, s)).sort((a, b) => b.tier - a.tier || a.id - b.id);
+    const board = p.board.map((id) => cutOf(stoneById(p, id))).join('|');
+    const cuts = new Map(pouch.map((s) => [s.id, cutOf(s)]));
+    // A stone found, ground or offered leaves the ten set as they were: what was weighed against them still holds.
+    const had = marks?.p === p && marks.board === board ? marks : null;
+    const lights = new Map([...(had?.lights ?? [])].filter(([id]) => cuts.has(id) && had!.cuts.get(id) === cuts.get(id)));
+    marks = { p, rev: p.rev, board, cuts, lights, todo: pouch.filter((s) => !lights.has(s.id)).map((s) => s.id) };
   }
   return marks.lights;
 }

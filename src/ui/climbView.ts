@@ -6,6 +6,7 @@
 import type { Character, Enemy, HeroStats, Run } from '../game/types';
 import type { Move } from '../render/hero';
 import { foeLook } from '../render/looks';
+import { isSummit, TOWERS } from '../game/data';
 import { ruleOf, seaMends, skillNumbers, uses } from '../game/sim';
 
 /**
@@ -63,17 +64,14 @@ export function enemyLeftOf(e: { boss?: boolean; elite?: boolean }, slot = 0, co
   return ENEMY_MID + slot * packGap(count) - enemySizeOf(e) / 2;
 }
 
-const runs = new WeakMap<Run, number>();
-let runsSeen = 0;
-
 /**
- * The room as one scene, which slides in when this changes: a new room, or a new run. A run is made at its gate and
- * lasts until the climb ends, so nothing moves as the climber sets off: the climb starts in the room it stands in.
+ * The room as one scene, which slides in when this changes. A tower's gate is one room, whatever the climb, so it
+ * stands as it was when a climb sets off from it, or an attempt on a final boss: a summit is reached from the gate of
+ * the tower under it.
  */
-export function sceneKeyOf(run: Run): string {
-  let id = runs.get(run);
-  if (id === undefined) runs.set(run, (id = ++runsSeen));
-  return `${id}-${run.floor}-${run.room}`;
+export function sceneKeyOf(runCount: number, run: Pick<Run, 'towerId' | 'floor' | 'room'>): string {
+  if (run.floor > 0 || run.room > 0) return `${runCount}-${run.floor}-${run.room}`;
+  return `gate-${isSummit(run.towerId) ? TOWERS[run.towerId].requires : run.towerId}`;
 }
 
 /** The enemies standing in the room, front first: the one being fought and the pack behind it. */

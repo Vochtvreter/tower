@@ -1,7 +1,7 @@
 /**
  * The room's bell answers when the Bell Warden tolls. Draws nothing: it
  * restarts the bell's CSS animation from the room's wrapper (`.tolls`), and
- * is redrawn every frame the climb moves, since a toll can come in any.
+ * is redrawn as a boss strikes, since a toll can come in any frame.
  */
 
 import type { RefObject } from 'preact';
@@ -9,7 +9,7 @@ import { game, useFrame } from '../../store';
 import { useReplay } from '../replay';
 
 export function RoomBell({ tolls }: { tolls: RefObject<HTMLDivElement | null> }) {
-  useFrame(tolls);
+  useFrame(tolls, () => (game.run?.enemy?.boss ? game.run.enemyAttackSeq : 0));
   const run = game.run!;
   const e = run.enemy;
   const attacks = run.enemyAttackSeq;

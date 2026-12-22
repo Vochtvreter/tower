@@ -112,13 +112,39 @@ function rng(seed: number): () => number {
   let s = seed >>> 0;
   return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
-function px(g: Ctx, x: number, y: number, c: string) {
+/** What `px` and `rect` paint with: a canvas, or a `plot`. */
+type Pen = Pick<Ctx, 'fillStyle' | 'fillRect'>;
+function px(g: Pen, x: number, y: number, c: string) {
   g.fillStyle = c;
   g.fillRect(x | 0, y | 0, 1, 1);
 }
-function rect(g: Ctx, x: number, y: number, w: number, h: number, c: string) {
+function rect(g: Pen, x: number, y: number, w: number, h: number, c: string) {
   g.fillStyle = c;
   g.fillRect(x | 0, y | 0, w | 0, h | 0);
+}
+/**
+ * A pen for whole pixels of solid colour that writes them straight into one image, put on a canvas by `onto`. The
+ * disc is some 65,000 of them, and with a canvas call each the page's first opening stood still for it.
+ */
+function plot(w: number, h: number): Pen & { onto(g: Ctx): void } {
+  const cells = new Uint32Array(w * h);
+  let ink = 0;
+  return {
+    get fillStyle() {
+      return '';
+    },
+    set fillStyle(c) {
+      ink = abgr(c as string);
+    },
+    fillRect(x, y, rw, rh) {
+      for (let yy = Math.max(0, y); yy < Math.min(h, y + rh); yy++) for (let xx = Math.max(0, x); xx < Math.min(w, x + rw); xx++) cells[yy * w + xx] = ink;
+    },
+    onto(g) {
+      const image = g.createImageData(w, h);
+      new Uint32Array(image.data.buffer).set(cells);
+      g.putImageData(image, 0, 0);
+    },
+  };
 }
 function glow(g: Ctx, cx: number, cy: number, r: number, color: string, a: number) {
   if (a <= 0) return;
@@ -239,7 +265,7 @@ const RUNES = (() => {
   const n = 40;
   return Array.from({ length: n }, (_, i) => ({ a: -Math.PI / 2 + (i / n) * Math.PI * 2, rows: STAVES[Math.floor(rr() * STAVES.length)] }));
 })();
-function runeAt(g: Ctx, rune: { a: number; rows: string[] }, col: string, shadow: string | null) {
+function runeAt(g: Pen, rune: { a: number; rows: string[] }, col: string, shadow: string | null) {
   const x0 = Math.round(PB.cx + Math.cos(rune.a) * RUNE_R) - 1;
   const y0 = Math.round(PB.cy + Math.sin(rune.a) * RUNE_R) - 2;
   rune.rows.forEach((row, y) =>
@@ -258,7 +284,7 @@ function disc(): HTMLCanvasElement | null {
   if (DISC) return DISC;
   const s = sheet(PENTA_ART, PENTA_ART);
   if (!s) return null;
-  const d = s.d;
+  const d = plot(PENTA_ART, PENTA_ART);
   const R0 = PB.r + 25;
   for (let yy = -R0; yy <= R0; yy++)
     for (let xx = -R0; xx <= R0; xx++) {
@@ -329,6 +355,7 @@ function disc(): HTMLCanvasElement | null {
       px(d, x + 1, y + 1, '#120b13');
     }
   }
+  d.onto(s.d);
   DISC = s.c;
   return DISC;
 }

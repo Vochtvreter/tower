@@ -170,7 +170,10 @@ export function perkTrophiesLeft(c: Pick<Character, 'perks'>): Partial<Record<En
 
 /** How many perk ranks the climber can pay for right now. */
 export function perksReady(g: Game): number {
-  return PERK_IDS.filter((id) => !perkProblem(g, id)).length;
+  const c = hero(g);
+  // Asked at every redraw, from the first climb on: every perk takes trophies, and `perkProblem` writes a sentence for each it refuses.
+  if (!Object.keys(c.trophies ?? {}).length) return 0;
+  return PERK_IDS.filter((id) => perkOpen(c, id) && !perkProblem(g, id)).length;
 }
 
 /** The Hunt shows itself with the first trophy (or a perk already held). */

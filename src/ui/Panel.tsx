@@ -14,7 +14,7 @@ import { climberLook } from './lantern';
 import type { BonusStat, HeroStats, StatId } from '../game/types';
 import { useRef } from 'preact/hooks';
 import { BONUS_STATS } from '../game/types';
-import { changeCount, game, useFrame, heroStatsNow, saveShown, tipProps } from '../store';
+import { changeCount, game, onBeat, useFrame, heroStatsNow, saveShown, tipProps } from '../store';
 import { Bar, compact, fmt } from './common';
 import { Keep } from './Hold';
 import { BuildBar, paceWait } from './ForecastView';
@@ -50,7 +50,7 @@ function HeroHeader() {
  */
 function PotionsWorking() {
   const box = useRef<HTMLDivElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const a = hero(game).alchemy;
   // A pale potion waiting while its moon form works is left out: it gives nothing until then.
   const on = POTION_IDS.filter((id) => (a?.active[id] ?? 0) > 0 && !potionWaits(hero(game), id));

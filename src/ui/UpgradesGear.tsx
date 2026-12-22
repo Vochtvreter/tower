@@ -8,7 +8,7 @@ import { shownPart } from '../game/sim';
 import { lens } from './lens';
 import { CLASSES, CRIT_OVER, ENEMIES, GEAR_LINES, HASTE_OVER, MAT_NAME, RARITIES, RARITY_NAME, STAT_INFO, TIER_BONUS, TIER_NAME, TOWERS, TOWER_MATS, TOWER_ORDER, TWINS, monsterName, rarityOf, statText } from '../game/data';
 import type { LineDef, MatKind } from '../game/data';
-import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
+import { buyRank, canPay, droppersOf, hero, pastCap, moonTierOf, lineAt, lookName, lookOf, matInfo, nextRank, pieceCap, pieceUpgradesReady, rankCap, rankProblem, rareWaitsOn, spendable, stretchOf, tierChest, tierCost, tierLook, tierMult, tierOf, tierProblem, tierUp, tierWaitsOn, tiersOf, wornOf } from '../game/sim';
 import type { Character, EffectId, Game, Piece } from '../game/types';
 import { BONUS_STATS, PIECES } from '../game/types';
 import { act, closeUpgrades, game, tipProps, travel, ui, viewUpgrades } from '../store';
@@ -173,12 +173,6 @@ const MAX_AT_ONCE = 200;
 /** Whether ×N may buy a line's next rank (past a cap a rank still adds crit or skill damage). */
 function worthBuying(g: Game, line: LineDef): boolean {
   return !rankProblem(g, line.id);
-}
-
-/** A copy of the game whose climber can be spent on: buying touches only the climber (its materials, ranks and gold). */
-function spendable(g: Game): Game {
-  const id = g.save.classId!;
-  return { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: structuredClone(g.save.chars[id]) } } };
 }
 
 /** How many ranks of a line `g`'s climber could buy one after another, up to `limit` (on a copy: nothing is spent). */

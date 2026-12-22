@@ -21,7 +21,7 @@ export function nextOnPathIs(match: (up: Upgrade) => boolean): Upgrade | null {
 function shownMark(): Upgrade | null {
   const m = ui.upgrades?.mark;
   if (!m || ui.upgrades!.page !== m.page) return null;
-  return buildKey(hero(game), game.run?.towerId ?? hero(game).towerId) === m.key ? m.up : null;
+  return buildKey(hero(game), game.run?.towerId ?? hero(game).towerId, null, false) === m.key ? m.up : null;
 }
 
 /** Whether `up`'s row is the one `n` names (a level whatever its point; a line's row for the piece's ranks that take it). */

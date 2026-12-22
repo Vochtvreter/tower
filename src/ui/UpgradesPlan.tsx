@@ -9,7 +9,7 @@ import { MAT_NAME, PLAN_GOLD, PLAN_MAX_STEPS, PLAN_STEP_GROWTH, PLAN_XP, TOWERS,
 import { addStepProblem, gearNeeds, heldOf, hero, matInfo, planOf, planSlots, planTargets, slotPrice, towerOpen, unlockProblem } from '../game/sim';
 import type { Character, PlanStep } from '../game/types';
 import { forecastFor } from '../forecasting';
-import { game, planAdd, planCount, planFollow, planMove, planRemove, planUnlock, tipProps, useFrame } from '../store';
+import { game, onBeat, planAdd, planCount, planFollow, planMove, planRemove, planUnlock, tipProps, useFrame } from '../store';
 import { Sprite } from './Sprite';
 import { Coin, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
@@ -81,7 +81,7 @@ function nudge(n: number): number {
 /** The first step's progress, drawn with the climb (the page itself is held). */
 function LiveCount({ c, s }: { c: Character; s: PlanStep }) {
   const box = useRef<HTMLDivElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const step = c.plan?.steps[0]?.id === s.id ? c.plan.steps[0] : s;
   return (
     <div ref={box} class="row upg-gap6 pl-prog">

@@ -50,7 +50,7 @@ export function RoomView() {
   const room = currentRoom(run);
   const e = run.enemy;
   const hasLadder = run.room === floor.rooms.length - 1 && run.floor < tower.floors.length - 1;
-  const sceneKey = sceneKeyOf(run);
+  const sceneKey = sceneKeyOf(game.save.runCount, run);
   const defeated = enemiesDown(run);
   const tolls = useRef<HTMLDivElement>(null);
   const zoom = ui.layout.roomZoom;
