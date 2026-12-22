@@ -156,13 +156,6 @@ function reachDiffApart(f: Forecast, than: Forecast): { diff: string; tone: Tone
   return depthDiff(f, than);
 }
 
-/** The average end of a build's runs as a place in the tower, or as health left once the average run beats the boss. */
-export function averageEnd(f: Forecast): string {
-  if (f.depth >= f.totalRooms) return `Beats the boss · ${Math.round((f.depth - f.totalRooms) * 100)}% health`;
-  const at = placeAt(f.towerId, f.depth);
-  return `F${at.floor} · ${at.roomName} ${Math.round(at.done * 100)}%`;
-}
-
 /** How much deeper one build's average run gets than another's. */
 export function depthDiff(f: Forecast, than: Forecast): { diff: string; tone: Tone } {
   const d = f.depth - than.depth;
@@ -188,17 +181,6 @@ function roomsDiff(d: number): { diff: string; tone: Tone } {
   if (Math.abs(d) < 0.95) return Math.round(Math.abs(d) * 100) === 0 ? SAME : { diff: signed(d, `${Math.round(Math.abs(d) * 100)}%`), tone };
   const rooms = Math.abs(d).toFixed(1);
   return { diff: signed(d, `${rooms} ${rooms === '1.0' ? 'room' : 'rooms'}`), tone };
-}
-
-/** How much more often one build clears the tower than another, in percentage points. */
-export function clearDiff(f: Forecast, than: Forecast): { diff: string; tone: Tone } {
-  const a = f.clears / f.climbs;
-  const b = than.clears / than.climbs;
-  if (a === b) return { diff: '=', tone: '' };
-  const errorOf = (p: number, n: number) => Math.sqrt((p * (1 - p)) / n);
-  const points = Math.round(Math.abs(a - b) * 100);
-  if (points === 0 || !differs(a, b, errorOf(a, f.climbs), errorOf(b, than.climbs))) return SAME;
-  return { diff: signed(a - b, `${points}%`), tone: a > b ? 'up' : 'down' };
 }
 
 /** Turn a forecast into the lines the UI shows, compared with another forecast if given. */

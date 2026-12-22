@@ -8,25 +8,14 @@ import type { ComponentChildren } from 'preact';
 import { TOWERS, finalOf } from '../game/data';
 import { hero, isAttempt, perksReady, summitNow } from '../game/sim';
 import { CODEX_NAME, DOCK_NAME, DOCK_TABS, changeCount, dockTab, dockTo, game, goBack, pageOpen, saveShown, ui } from '../store';
-import type { CodexTab, DockTab, UpgradesPage } from '../store';
+import type { CodexTab, DockTab } from '../store';
 import { choreCount, chores } from './chores';
 import { css } from './css';
 import { navIconStyle } from './gearArt';
 import { Keep } from './Hold';
-import { Glass } from './SpeedControl';
 import { Sprite } from './Sprite';
-import { PentaIcon, pentaCalls } from './UpgradesPentagram';
+import { pentaCalls } from './UpgradesPentagram';
 import { riftCalls } from './UpgradesRift';
-
-/** A page's icon, as the Upgrades window's own row draws it. */
-export function PageIcon({ page, size = 40 }: { page: UpgradesPage; size?: number }) {
-  const c = hero(game);
-  if (page === 'char' || page === 'skills' || page === 'gear') return <i class="dock-art" aria-hidden="true" style={navIconStyle(c.classId, page, size)} />;
-  if (page === 'rift') return <Glass size={Math.round(size * 0.85)} sand={riftCalls(c) ? '#ffe9a8' : '#1f6f67'} />;
-  if (page === 'hunt') return <Sprite name="grave" size={Math.round(size * 0.75)} />;
-  if (page === 'alchemy') return <Sprite name="potionVoid" size={Math.round(size * 0.75)} />;
-  return <PentaIcon size={Math.round(size * 0.85)} lit={pentaCalls(c.penta)} />;
-}
 
 const CODEX_ICON: Record<CodexTab, string> = { bestiary: 'skull', handbook: 'folio', towers: 'pennant', materials: 'mat_pearl' };
 

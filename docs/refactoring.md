@@ -162,8 +162,6 @@ files other sessions are working in wait until those land.
   because only its own module can reassign an export. Holding them in one
   object (`TUNE.FLOOR_HP_BASE`) would remove the table but touch every line
   that reads one.
-- `clearDiff` in `ForecastView.tsx` is unused; left for now because the
-  per-frame UI work was in that file.
 - **Tower sets** (step 1): whether a third set would also be "the pale
   towers again, stained" (a skin over set one, as the blood towers are)
   or towers of its own. Not decided (2026-12-12); `TOWER_SETS` works for

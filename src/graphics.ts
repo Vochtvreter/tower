@@ -36,10 +36,6 @@ export function onGraphicsChange(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function graphicsMode(): GraphicsMode {
-  return selected;
-}
-
 /** Load the approved static tower illustrations when the picker is opened in Enhanced graphics. */
 export function loadTowerSelectionGraphics() {
   if (selected === 'refined' && typeof document !== 'undefined') {

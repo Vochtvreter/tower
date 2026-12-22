@@ -1551,7 +1551,7 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   say little (an icon) a `data-track`, and anything that explains itself a
   `tipProps` (its `data-tip` keeps a click on it from counting as a click on
   nothing). Never record anything of the save beyond those figures (no
-  materials, no climb history, no seed), typed text, names, or anything that
+  materials held, no climb history, no seed), typed text, names, or anything that
   identifies a player; the only ids are
   random (`visitorId`, the page load's `session`). It sends to the game's
   PostHog project (`POSTHOG` in `src/usage.ts`, EU Cloud, the one place its

@@ -46,7 +46,6 @@ export type Upgrade =
  * not one (the owner's call, 2026-12-19): its stones and pacts are weighed on its own page, by its visions.
  */
 export type WeighKind = 'points' | 'level' | 'gear' | 'skills' | 'tier' | 'perks';
-export const WEIGH_KINDS: WeighKind[] = ['points', 'level', 'gear', 'skills', 'tier', 'perks'];
 
 /** What the player asked meditation to weigh: the kinds, and (from "More choices") which lines and skills, and what to keep unspent. */
 export interface WeighChoices {

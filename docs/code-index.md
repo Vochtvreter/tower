@@ -65,8 +65,8 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **graphics-refinement.css** (104 lines): every style in the game. Sections, in order:
 - **graphics-study.css** (130 lines): every style in the game. Sections, in order:
 - **graphics-study.tsx** (287 lines): A native, fixed-scene review of Tower's painted-material and pixel-character treatment.
-- **graphics.ts** (73 lines): Graphics selection changes presentation only, independently of saves.
-  - Exports: `graphicsModeOf`, `onGraphicsChange`, `graphicsMode`, `loadTowerSelectionGraphics`, `applyGraphicsMode`
+- **graphics.ts** (69 lines): Graphics selection changes presentation only, independently of saves.
+  - Exports: `graphicsModeOf`, `onGraphicsChange`, `loadTowerSelectionGraphics`, `applyGraphicsMode`
   - Types: `GraphicsMode`
 - **main.tsx** (22 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
 - **meditating.ts** (1105 lines): Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers: finds the tower, weighs everything there, logs every batch for the meditation screen to replay, keeps the last answer, weighs the path from it as soon as it is found and the tree when asked, and holds that screen's actions, buying from the answer among them.
@@ -270,8 +270,8 @@ The simulation: DOM-free and repeatable for a seed. Modules import only from tho
 - **types.ts** (809 lines): The simulation's shared types: stats, gear, the climber, the save, the run (enemies, moves, effects, the log) and the game.
   - Exports: `STAT_IDS`, `BOON_IDS`, `POINT_IDS`, `BONUS_STATS`, `PIECES`, `OFFER_KINDS`
   - Types: `ClassId`, `StatId`, `BoonId`, `PointId`, `BonusStat`, `Piece`, `RoomType`, `Phase`, `Outcome`, `Effects`, `EffectId`, `GearStats`, `PlanStep`, `Plan`, `Character`, `Deeds`, `TradeSide`, `OfferKind`, `MerchantOffer`, `Merchant`, `Alchemy`, `ChestLoot`, `Stone`, `Penta`, `PactChoice`, `PactWeighed`, `PactVision`, `Pact`, `Craving`, `Rift`, `Build`, `TowerProgress`, `ClimbRecord`, `Save`, `Enemy`, `Dot`, `FxKind`, `Fx`, `ActKind`, `Act`, `Echo`, `LogLine`, `LastHit`, `RunResult`, `Underway`, `Dying`, `Run`, `Game`, `HeroStats`
-- **upgrades.ts** (706 lines): Upgrades as data, for meditation: what the climber could buy next (a level, a gear rank, a piece's next tier, a skill rank or an alteration, each with the training it needs, or a rank of a perk of the Hunt), what it costs, how long until it can be paid, imagining it bought on a copy of the save, and buying it for real when the player presses (`purchase`).
-  - Exports: `WEIGH_KINDS`, `WEIGH_ALL`, `WEIGH_HUNT`, `upgradeKey`, `weighKindOf`, `upgradesOf`, `costOf`, `holdings`, `shortOf`, `waitFor`, `outOfReach`, `waitAcross`, `outOfReachAcross`, `imagine`, `buyImagined`, `purchaseProblem`, `purchase`, `earn`, `pointsAfter`, `upgradeName`, `upgradeHome`, `boughtSince`, `leftOf`, `changedSince`
+- **upgrades.ts** (705 lines): Upgrades as data, for meditation: what the climber could buy next (a level, a gear rank, a piece's next tier, a skill rank or an alteration, each with the training it needs, or a rank of a perk of the Hunt), what it costs, how long until it can be paid, imagining it bought on a copy of the save, and buying it for real when the player presses (`purchase`).
+  - Exports: `WEIGH_ALL`, `WEIGH_HUNT`, `upgradeKey`, `weighKindOf`, `upgradesOf`, `costOf`, `holdings`, `shortOf`, `waitFor`, `outOfReach`, `waitAcross`, `outOfReachAcross`, `imagine`, `buyImagined`, `purchaseProblem`, `purchase`, `earn`, `pointsAfter`, `upgradeName`, `upgradeHome`, `boughtSince`, `leftOf`, `changedSince`
   - Types: `Upgrade`, `WeighKind`, `WeighChoices`, `MatPrice`, `Cost`, `Holdings`, `Income`
 
 Tests:
@@ -433,8 +433,8 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **moonFx.ts** (230 lines): What the Blood Moon's monsters' moves look like (blood-moon.md, B8): the effect each moon move plays when it is made (`moonMoveFx`), and the marks those moves leave on the climber while they last (`heroMoonFx`).
   - Exports: `moonMoveFx`, `heroMoonFx`
   - Types: `MoonFxParams`, `HeroMoon`
-- **moonPose.ts** (59 lines): The pose a moon-touched monster strikes as it makes its moon move (docs/specs/blood-moon.md, B8; the owner's design page's `attackM`): a move of the whole figure, played over its own parts' idle, so every rig has one without new art.
-  - Exports: `moonPose`, `MOON_POSES`
+- **moonPose.ts** (56 lines): The pose a moon-touched monster strikes as it makes its moon move (docs/specs/blood-moon.md, B8; the owner's design page's `attackM`): a move of the whole figure, played over its own parts' idle, so every rig has one without new art.
+  - Exports: `moonPose`
   - Types: `MoonPose`
 - **moonRoom.ts** (200 lines): What moves in a rebuilt blood tower's room (the owner's design page "The Blood Moon", rooms): dust turning in the shaft of moonlight, blood dripping from the ceiling, cages swinging on their chains and the lights circling the rune on the floor.
   - Exports: `moonRoomFx`
@@ -493,16 +493,16 @@ Preact components and the pixel art of figures and icons.
   - Exports: `ClimberArt`
 - **Codex.tsx** (545 lines): The Codex (docs/specs/menu.md): a window of things to read, filled from the game's own tables (`src/codex.ts`).
   - Exports: `Codex`
-- **Dock.tsx** (122 lines): The dock (docs/specs/dock.md): the five places of the game as labelled tabs that are always in view, a rail left of the wide layout and a bar under a phone held upright, each with a mark when something waits there.
-  - Exports: `PageIcon`, `CodexIcon`, `dockMarks`, `Dock`, `BackChip`, `CODEX_NAME`
+- **Dock.tsx** (111 lines): The dock (docs/specs/dock.md): the five places of the game as labelled tabs that are always in view, a rail left of the wide layout and a bar under a phone held upright, each with a mark when something waits there.
+  - Exports: `CodexIcon`, `dockMarks`, `Dock`, `BackChip`, `CODEX_NAME`
 - **EndScreen.tsx** (126 lines): The end screen: what a climber's whole climb came to, shown over the ending of the game as it stands (the fall of the last summit's boss, `LAST_SUMMIT`).
   - Exports: `EndScreen`
 - **FaceOff.tsx** (119 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10): the scene on its canvas (render/faceoff.ts) with its few words over it, a tap to skip to the split frame, then Begin or Turn back.
   - Exports: `FaceOff`
 - **FoeFigure.tsx** (127 lines): An enemy in the room: notes when its moves start, joins the room's scene for the canvas to draw, and leaves an empty box for its plate and shadow.
   - Exports: `FoeFigure`
-- **ForecastView.tsx** (378 lines): The build bar: the next climb's forecast, how it reads against another, and the Upgrades button with the chores waiting.
-  - Exports: `CLEARS_SHOWN`, `clearsShown`, `clearShare`, `reachText`, `roomShare`, `healthLeft`, `COMPARE_CLIMBS`, `reachDiff`, `averageEnd`, `depthDiff`, `clearDiff`, `readings`, `diffSentence`, `paceWait`, `Diff`, `BuildBar`
+- **ForecastView.tsx** (360 lines): The build bar: the next climb's forecast, how it reads against another, and the Upgrades button with the chores waiting.
+  - Exports: `CLEARS_SHOWN`, `clearsShown`, `clearShare`, `reachText`, `roomShare`, `healthLeft`, `COMPARE_CLIMBS`, `reachDiff`, `depthDiff`, `readings`, `diffSentence`, `paceWait`, `Diff`, `BuildBar`
   - Types: `Reading`
 - **FxLayer.tsx** (416 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
   - Exports: `FxLayer`
@@ -554,8 +554,8 @@ Preact components and the pixel art of figures and icons.
   - Exports: `PlanGlyph`, `PlanPage`
 - **UpgradesRift.tsx** (244 lines): The Upgrades window's Timewarp page (docs/specs/time-magic.md, R13): the rift's scene (the black hole and the hourglass on its altar) covers the page, and over its dark corner float the gauge and the warps, and the cravings to feed and the places that rest.
   - Exports: `riftScene`, `riftCalls`, `RiftPage`
-- **actorMaterials.ts** (202 lines): Pure, deterministic actor materials; every authored cell and alpha mask stays in place.
-  - Exports: `ACTOR_FINISHES`, `finishGrid`, `materialDetailLayers`
+- **actorMaterials.ts** (201 lines): Pure, deterministic actor materials; every authored cell and alpha mask stays in place.
+  - Exports: `finishGrid`, `materialDetailLayers`
   - Types: `ActorFinish`, `ActorMaterial`, `ActorMaterials`
 - **actorOrnaments.ts** (58 lines): Deliberate actor construction marks, clipped to native opaque material cells; no new silhouette, light color or runtime motion.
   - Exports: `ornamentLayers`
@@ -579,8 +579,8 @@ Preact components and the pixel art of figures and icons.
   - Types: `HeroView`
 - **climberOrnaments.ts** (96 lines): Class-specific plate edges, heraldry, rune stitching and hunting-tool hardware inside the original climber parts.
   - Exports: `climberOrnaments`
-- **climberRefinement.ts** (169 lines): Native climber materials from the existing gear keys and masks; Enhanced graphics selects the approved Forged finish.
-  - Exports: `climberMaterial`, `climberRefinementGrid`, `climberRefinement`, `CLIMBER_STUDY_PARTS`
+- **climberRefinement.ts** (163 lines): Native climber materials from the existing gear keys and masks; Enhanced graphics selects the approved Forged finish.
+  - Exports: `climberMaterial`, `climberRefinement`, `CLIMBER_STUDY_PARTS`
 - **common.tsx** (311 lines): Small shared UI pieces: number formats, bars, coins, skill tiles, material chips, tooltip and toast.
   - Exports: `fmt`, `compact`, `clock`, `Bar`, `focusOnce`, `Coin`, `skillsTitle`, `matTip`, `MatChip`, `SkillTile`, `Tooltip`, `Toast`, `XpGlyph`, `CoinGlyph`
 - **css.ts** (19 lines): `css()`: inline style objects with `px` added to numbers (Preact 11 does not).
@@ -774,12 +774,8 @@ A recorded loop of each skill (and each alteration that changes its move) in the
 
 Tools run from the command line.
 
-- **_m_new_knight_6.ts** (49 lines): Scratch: how fast the game moves and how big its numbers are, stage by stage.
-  - Exports: `measure`
-- **_m_new_spellwright_6.ts** (49 lines): Scratch: how fast the game moves and how big its numbers are, stage by stage.
-  - Exports: `measure`
 - **actor-art-runtime.ts** (40 lines): Native actor catalogs and renderer exports for offline asset reproduction and approval checks; never imported by the game.
-  - Exports: `MONSTER_CATALOG`, `CLIMBER_CATALOG`, `ACTOR_SPRITE_KEYS`, `CLASS_IDS`, `CLASS_SKILLS`, `SKILLS`, `MOVE_LOOKS`, `FOE_RIGS`, `HERO_RIGS`, `drawPart`, `drawFoe`, `newLook`, `drawHero`, `newHeroLook`, `HERO_BOX`, `heroPlace`, `foeLook`, `moonPose`, `drawFx`, `startFx`, `playFx`, `moveFx`, `wardAura`, `bulwarkAura`, `enemySizeOf`, `enemyLeftOf`, `heroView`, `HERO_FRONT`, `ENEMY_MID`, `aimAt`
+  - Exports: `MONSTER_CATALOG`, `CLIMBER_CATALOG`, `ACTOR_SPRITE_KEYS`, `CLASS_IDS`, `CLASS_SKILLS`, `SKILLS`, `FOE_RIGS`, `HERO_RIGS`, `drawPart`, `drawFoe`, `newLook`, `drawHero`, `newHeroLook`, `HERO_BOX`, `heroPlace`, `MOVE_LOOKS`, `foeLook`, `moonPose`, `drawFx`, `startFx`, `playFx`, `moveFx`, `wardAura`, `bulwarkAura`, `enemySizeOf`, `enemyLeftOf`, `heroView`, `HERO_FRONT`, `ENEMY_MID`, `aimAt`
 - **balance.cjs** (140 lines): Plays every class through every tower with the balance bot and checks the progression curve: does every seed clear, is there a wall, do the classes keep pace with each other, does the point split still matter?
 - **bench-held-regions.cjs** (147 lines): Browser-free comparison of native held-monster rendering before and after the cropped bitmap cache. Counts submitted image pixels, not browser FPS.
 - **bench.cjs** (275 lines): Plays the built game in a real browser and measures how hard it works.

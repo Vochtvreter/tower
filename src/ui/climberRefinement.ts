@@ -134,12 +134,6 @@ function partFinish(name: string, finish: ActorFinish): { grid: Grid; roles: Act
   return { grid: result, roles, moon, seed, part, look };
 }
 
-/** The native-cell layer of a candidate part; optional half-cell details stay in the same occupied cells. */
-export function climberRefinementGrid(name: string, finish: ActorFinish): Grid | undefined {
-  const p = partFinish(name, finish);
-  return p && (p.moon ? p.grid.map(row => row.map(c => c === null ? null : castColour(c, p.moon))) : p.grid);
-}
-
 /** Native sprite lookup for Enhanced graphics; whole portraits compose the same upgraded loose parts. */
 export function climberRefinement(name: string, finish: ActorFinish): LanternArt | undefined {
   const key = `${finish}:${name}`, old = cache.get(key);

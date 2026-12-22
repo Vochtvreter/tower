@@ -4,7 +4,6 @@ import type { Grid, Layers } from './pixel';
 export type ActorFinish = 'forged' | 'relic';
 export type ActorMaterial = 'metal' | 'gold' | 'wood' | 'leather' | 'cloth' | 'skin' | 'bone' | 'stone' | 'glass' | 'slime' | 'chitin' | 'spectral' | 'emissive' | 'ink' | 'plain';
 export type ActorMaterials = (ActorMaterial | null)[][];
-export const ACTOR_FINISHES: readonly ActorFinish[] = ['forged', 'relic'];
 
 type RGB = [number, number, number];
 interface Bounds { x0: number; y0: number; x1: number; y1: number }
