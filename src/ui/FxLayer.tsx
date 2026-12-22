@@ -26,8 +26,9 @@ import { MOVE_LOOKS } from '../render/looks';
 import { newPace, paceShare } from '../render/pace';
 import { clip, play } from '../render/anim';
 import { SceneContext } from './SceneLayer';
+import { STOOD_MS } from '../render/scene';
 import type { Scene } from '../render/scene';
-import { aimAt, AUTHORED, enemySizeOf, foePlace, foeStatusWords, foesOf, heroMoonWords, heroView, sceneKeyOf } from './climbView';
+import { aimAt, AUTHORED, enemySizeOf, fightBegun, foePlace, foeStatusWords, foesOf, heroMoonWords, heroView, sceneKeyOf } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
 import { CHEST_BOX, CHEST_MOUTH } from './chestArt';
@@ -145,7 +146,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (moveKey !== s.moveKey) {
     s.moveKey = moveKey;
     l.move = v.move;
-    l.moveAt = now;
+    // an arrival that went by out of sight is over: the climber stands in the fight (its plate too, HeroSpot)
+    l.moveAt = !spawn && v.move.startsWith('arrive') && fightBegun(run) ? now - STOOD_MS : now;
     // the climber leaves the room (or falls): what floated over the fight goes with it
     if (v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen') fadeFloats(s.floats, now);
     // and an enemy still falling fades rather than be walked through
@@ -155,11 +157,11 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (v.actId !== l.actId || (v.pose === null) !== (l.act === null)) {
     l.actId = v.actId;
     l.act = v.pose;
-    l.actAt = v.pose ? now : null;
+    l.actAt = v.pose && spawn ? now : null;
   }
   if (run.heroHurtSeq !== l.hurtSeq) {
     l.hurtSeq = run.heroHurtSeq;
-    l.hurtAt = run.heroHurtSeq > 0 ? now : null;
+    l.hurtAt = run.heroHurtSeq > 0 && spawn ? now : null;
   }
   const stance: Stance = v.cheer ? 'cheer' : v.moving ? 'moving' : 'idle';
   if (stance !== l.stance || `${v.bulwark}` !== s.stanceKey) {
@@ -359,6 +361,7 @@ export function FxLayer() {
       const still = reducedMotion();
       follow(s, run, now, still, started.current, scene);
       started.current = true;
+      if (scene) scene.drawnAt = now;
       // Canvas pixels per design pixel: the game's scale, the room's zoom and the screen, within the budget.
       const px = Math.min((ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1), maxScale()) * paceShare(pace, now, run.towerId, 1000 / MOTION_FPS[settings.motion]);
       const w = Math.round(ROOM_W * px);

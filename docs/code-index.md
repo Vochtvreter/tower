@@ -107,7 +107,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **store.ts** (21 lines): The UI's store, passed on from `store/` so the rest of the UI imports it from one place: the shared state (`game`, `ui`, `settings`), redrawing (`notify`, `useGame`, `useFrame`), saving and every player action (`act`, and `look` for what only the page shows), the camera, the Upgrades window, tips and toasts, usage data, and the game loop.
   - Exports: `game`, `heroStatsNow`, `settings`, `ui`, `OUT_OF_SIGHT`, `changeCount`, `notify`, `notifySoon`, `onBeat`, `saveShown`, `useFrame`, `useGame`, `useSettle`, `act`, `crash`, `look`, `replaceSave`, `saveNow`, `startOverFromBroken`, `storedSaveText`, `waitsForCount`, `hideTip`, `showTip`, `tipHandlers`, `tipProps`, `toast`, `setCamera`, `merchantTrade`, `merchantNewOffers`, `planAdd`, `planCount`, `planFollow`, `planMove`, `planRemove`, `planUnlock`, `alchemyAddition`, `alchemyUpgrade`, `pentaCarve`, `alchemyBrew`, `alchemySteep`, `alchemyCondense`, `alchemyResearch`, `alchemyDrink`, `alchemyKeep`, `buyLevels`, `buyPerkRank`, `buyTrainings`, `closeUpgrades`, `feedRift`, `lastUpgradesPage`, `levelGains`, `openUpgrades`, `pentaBind`, `pentaPick`, `pentaRecut`, `pentaReroll`, `pentaAutoReroll`, `pentaKeepRoll`, `pentaDropRoll`, `pentaDemon`, `pentaGaze`, `pentaSet`, `pentaPut`, `pentaPutAll`, `pentaBulk`, `pentaGrindThese`, `pentaSee`, `pentaTab`, `pentaTakeOut`, `pentaVision`, `pentaTakeVision`, `pentaDropVision`, `showPentagram`, `pentaTap`, `pentaFix`, `pentaAuto`, `pentaLights`, `pentaClose`, `pentaUndo`, `pressTwice`, `showRift`, `shownStat`, `upgradesBack`, `viewUpgrades`, `alchemyRepeat`, `closeSettings`, `attemptBoss`, `beginAttempt`, `leaveFaceoff`, `skipFaceoff`, `passBloodMoon`, `playBloodMoon`, `playEnding`, `passEnding`, `anotherClimber`, `doRetreat`, `go`, `openSettings`, `pickClass`, `resetProgress`, `setSetting`, `setSpeed`, `startClimb`, `chooseOnward`, `startWarp`, `toggleHunt`, `huntIn`, `huntArrive`, `toggleLegend`, `travel`, `cancelTravel`, `dismissClear`, `whenBackAtGate`, `whenClimberChanges`, `CODEX_NAME`, `CODEX_TABS`, `DOCK_NAME`, `DOCK_PAGES`, `DOCK_TABS`, `closeCodex`, `codexMonster`, `codexTower`, `dockTab`, `dockTo`, `follow`, `goBack`, `openCodex`, `openLore`, `pageName`, `pageOpen`, `tabOfPage`, `toClimber`, `toMonster`, `viewCodex`, `startLoop`, `closeAway`, `provideForecast`, `usageLogText`
   - Types: `AwayNotice`, `BagKind`, `BagSort`, `Camera`, `MeditationSort`, `GearTab`, `CodexTab`, `CodexView`, `Notice`, `ProgressMetric`, `Screen`, `Tip`, `UpgradesPage`, `UpgradesView`, `WakeStep`, `DockTab`
-- **styles.css** (3154 lines): every style in the game. Sections, in order:
+- **styles.css** (3156 lines): every style in the game. Sections, in order:
   - Tower — pixel-art UI
     - small utilities
     - buttons
@@ -464,8 +464,8 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **rigKit.ts** (30 lines): Building blocks for writing enemy rigs (the later towers' rigs in render/towers/).
   - Exports: `loop`, `entrance`, `move`, `held`, `FLINCH`
   - Types: `Keys`
-- **scene.ts** (80 lines): The room's scene: the enemies one canvas draws, each with where its box sits.
-  - Exports: `Scene`
+- **scene.ts** (91 lines): The room's scene: the enemies one canvas draws, each with where its box sits.
+  - Exports: `STOOD_MS`, `Scene`
   - Types: `SceneFigure`
 - **timewarp.ts** (69 lines): The Timewarp scene: the black hole, the hourglass on its aetherial altar, in the rift's four states, painted by scripts/rift-art/timewarp.py into src/ui/timewarp/ and stepped here on one small canvas, frame by frame.
   - Exports: `RIFT_W`, `RIFT_H`, `RIFT_TALL_H`, `RIFT_TALL_UNDER`, `preloadRift`, `paintRift`
@@ -519,12 +519,12 @@ Preact components and the pixel art of figures and icons.
   - Exports: `EndScreen`
 - **FaceOff.tsx** (121 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10): the scene on its canvas (render/faceoff.ts) with its few words over it, a tap to skip to the split frame, then Begin or Turn back.
   - Exports: `FaceOff`, `sceneBox`
-- **FoeFigure.tsx** (129 lines): An enemy in the room: notes when its moves start, joins the room's scene for the canvas to draw, and leaves an empty box for its plate and shadow.
+- **FoeFigure.tsx** (134 lines): An enemy in the room: notes when its moves start, joins the room's scene for the canvas to draw, and leaves an empty box for its plate and shadow.
   - Exports: `FoeFigure`
 - **ForecastView.tsx** (367 lines): The build bar: the next climb's forecast, how it reads against another, and the Upgrades button with the chores waiting.
   - Exports: `CLEARS_SHOWN`, `clearsShown`, `clearShare`, `reachText`, `roomShare`, `healthLeft`, `COMPARE_CLIMBS`, `reachDiff`, `depthDiff`, `readings`, `diffSentence`, `paceWait`, `Diff`, `BuildBar`
   - Types: `Reading`
-- **FxLayer.tsx** (413 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
+- **FxLayer.tsx** (416 lines): The room's one canvas: enemies, climber, effects and floating numbers, painted every frame from the run.
   - Exports: `FxLayer`
 - **HeroFigure.tsx** (80 lines): A climber outside the room (the class select pedestals), drawn from its rig on a small canvas of its own.
   - Exports: `HeroFigure`
@@ -594,8 +594,8 @@ Preact components and the pixel art of figures and icons.
 - **chores.ts** (54 lines): What is worth doing in the Upgrades window before the next climb (points, skill points, gear upgrades, and levels and training that can be paid for), for the gate card and the build bar.
   - Exports: `choreCount`, `chores`
   - Types: `Chore`
-- **climbView.ts** (165 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.
-  - Exports: `HERO_X`, `HERO_FRONT`, `ENEMY_X`, `ENEMY_MID`, `AUTHORED`, `SKILL_POSE`, `WINDUP`, `enemySizeOf`, `PACK_GAP`, `PACK_RIGHT`, `packGap`, `enemyLeftOf`, `sceneKeyOf`, `foesOf`, `lineupOf`, `enemiesDown`, `heroView`, `foePlace`, `aimAt`, `foeStatusWords`, `PLATE_WORDS`, `heroMoonWords`, `HERO_PLATE_WORDS`
+- **climbView.ts** (170 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.
+  - Exports: `HERO_X`, `HERO_FRONT`, `ENEMY_X`, `ENEMY_MID`, `AUTHORED`, `SKILL_POSE`, `WINDUP`, `enemySizeOf`, `PACK_GAP`, `PACK_RIGHT`, `packGap`, `enemyLeftOf`, `sceneKeyOf`, `foesOf`, `lineupOf`, `enemiesDown`, `fightBegun`, `heroView`, `foePlace`, `aimAt`, `foeStatusWords`, `PLATE_WORDS`, `heroMoonWords`, `HERO_PLATE_WORDS`
   - Types: `HeroView`
 - **climberOrnaments.ts** (96 lines): Class-specific plate edges, heraldry, rune stitching and hunting-tool hardware inside the original climber parts.
   - Exports: `climberOrnaments`
@@ -658,7 +658,7 @@ Tests:
 - **ForecastView.test.ts**: the forecast headline
 - **actorRefinement.test.ts**: approved Forged actor materials
 - **averages.test.ts**: the chart rolling average
-- **climbView.test.ts**: sceneKeyOf
+- **climbView.test.ts**: sceneKeyOf; coming back into view
 - **floats.test.ts**: floating numbers; a pack in the room
 - **gate.test.ts**: the gate after time away; the gate under the Blood Moon (playtest Blood Moon round 1)
 - **gearArt.test.ts**: sheet styles
@@ -675,11 +675,11 @@ The room view's parts: its scenery, the plate over it and the readouts under it,
 
 - **Bell.tsx** (20 lines): The room's bell answers when the Bell Warden tolls. Draws nothing: it restarts the bell's CSS animation from the room's wrapper (`.tolls`), and is redrawn as a boss strikes, since a toll can come in any frame.
   - Exports: `RoomBell`
-- **Foe.tsx** (153 lines): The enemy in the room as the fight goes: its place, name plate, health and what is being done to it, and its figure's moves (FoeFigure). Redrawn every frame the climb moves; the enemy that just fell, and the `?crowd=N` stand-ins, beside it.
+- **Foe.tsx** (159 lines): The enemy in the room as the fight goes: its place, name plate, health and what is being done to it, and its figure's moves (FoeFigure). Redrawn every frame the climb moves; the enemy that just fell, and the `?crowd=N` stand-ins, beside it.
   - Exports: `foeBarColor`, `FoeSpot`, `DyingFoe`, `Crowd`
 - **Gate.tsx** (152 lines): The gate in the room view, under the room in place of the climb's feed and action bar: the last climb in a few words and what is worth doing before the next (`GateNews`), and the countdown to the next climb, the boss and the hunt (`GateBar`).
   - Exports: `GateNews`, `GateBar`
-- **HeroSpot.tsx** (46 lines): The climber's place in the room as the climb goes: how it moves in and out (the box the plate and shadow follow), its name plate with health, ward and poison, and "Level up!". The figure itself is on the canvas (FxLayer).
+- **HeroSpot.tsx** (51 lines): The climber's place in the room as the climb goes: how it moves in and out (the box the plate and shadow follow), its name plate with health, ward and poison, and "Level up!". The figure itself is on the canvas (FxLayer).
   - Exports: `HeroSpot`
 - **RoomHud.tsx** (162 lines): The readouts under the room: the climb's feed (tallies and the moments worth a glance), the action bar (the next swing and each skill's cooldown, redrawn every frame the climb moves) and the minimap.
   - Exports: `feedLines`, `feedShown`, `Feed`, `ActionBar`, `Minimap`

@@ -5,23 +5,28 @@
  * climb moves.
  */
 
-import { useRef } from 'preact/hooks';
+import { useContext, useRef } from 'preact/hooks';
 import { CLASSES } from '../../game/data';
 import { hero, wardTop } from '../../game/sim';
 import { game, heroStatsNow, toClimber, useFrame } from '../../store';
-import { heroMoonWords, heroView } from '../climbView';
+import { fightBegun, heroMoonWords, heroView } from '../climbView';
 import { Bar } from '../common';
 import { hpText } from '../lens';
 import { css } from '../css';
+import { SceneContext } from '../SceneLayer';
 
 export function HeroSpot() {
   const box = useRef<HTMLDivElement>(null);
+  const scene = useContext(SceneContext);
+  const came = useRef({ move: '', unseen: false });
   useFrame(box);
   const run = game.run!;
   const c = hero(game);
   const stats = heroStatsNow();
   const view = heroView(run, c, stats);
-  const move = view.move === 'walk-out' && view.alt ? 'walk-out alt' : view.move;
+  // An arrival that went by out of sight is over: the plate and shadow stand with the figure, as FxLayer draws it.
+  if (view.move !== came.current.move) came.current = { move: view.move, unseen: view.move.startsWith('arrive') && fightBegun(run) && !!scene?.wasAway(performance.now()) };
+  const move = came.current.unseen ? '' : view.move === 'walk-out' && view.alt ? 'walk-out alt' : view.move;
   const stacks = run.poison ? (run.poison.stacks?.length ?? 1) : 0;
   const moon = heroMoonWords(run);
   return (

@@ -1649,6 +1649,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .enemy-wrap.dying > .plate, .enemy-wrap.dying > .shadow { display: none; }
 /* and only once its figure has landed (FoeSpot's `entering`): the fade-in starts then */
 .enemy-wrap.entering > .plate { animation: none; opacity: 0; }
+/* one that was fighting before the room came into view has them from the start */
+.enemy-wrap.stands > .plate, .enemy-wrap.stands > .shadow { animation: none; }
 @keyframes foePlateIn { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
 
 /* the climber's plate and shadow follow it in, at the game speed as the fight starts: the knight strides in,

@@ -8,6 +8,10 @@ import { drawFx } from './fx';
 const NO_TINT = { o: 1, b: 1, glow: 0, gray: 0 };
 /** How long a dying enemy takes to fade once the climber walks on, ms. */
 const DYING_FADE_MS = 200;
+/** The canvas draws the room many times a second: not for this long, ms, and the room has been out of sight. */
+const AWAY_MS = 250;
+/** Longer ago than any entrance lasts, ms: when one that was in the room already is said to have come in. */
+export const STOOD_MS = 60_000;
 
 /**
  * Everything one canvas draws for a scene: figures, each with where its box
@@ -32,6 +36,13 @@ export class Scene {
    * from then, so the climber does not walk through it (playtest round 3: a skeleton drawn inside the climber).
    */
   walkFrom: number | null = null;
+  /** When the canvas last drew the room (performance.now() ms): it rests while a window, the map or another screen is up. */
+  drawnAt = -Infinity;
+
+  /** The room comes into view only now: who fights in it came in unseen, and makes no entrance in the middle of it. */
+  wasAway(now: number): boolean {
+    return now - this.drawnAt > AWAY_MS;
+  }
 
   add(f: SceneFigure): () => void {
     this.figures.add(f);
