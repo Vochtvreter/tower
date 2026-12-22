@@ -1,7 +1,8 @@
 # Every system keeps a use
 
-Status: Draft (2026-12-22). Nothing here is built, and the owner has not picked anything yet. The same ideas as pictures,
-drawn into the game's own screens: [Keeping every system alive](https://claude.ai/artifact/RKcS8KPNNmXdG286eFQBVF).
+Status: Draft (2026-12-22). The owner has not picked anything yet, and nothing here is built but M2 and M3, which main
+mended on its own the same day. The same ideas as pictures, drawn into the game's own screens:
+[Keeping every system alive](https://claude.ai/artifact/RKcS8KPNNmXdG286eFQBVF).
 
 ## Why
 
@@ -67,17 +68,15 @@ to X with the change and 464 without, single games 11 shorter to 42 longer, whic
   was brewed after the last one ran out, and in time away as in an open tab (`effectIntervals` in `absence.ts` returns
   at once when nothing works). Today `tickPotions` (`alchemy.ts`) looks only at recipes already in `a.active`, so an
   empty shelf stops Auto-drink until the player drinks one or turns the switch off and on. It says On all the while.
-- M2 (must) The climb goes on while the Towers screen or the class choice is open. `store/loop.ts` holds it whenever
-  `ui.screen !== 'main'`, and the brews, the merchant, the rift's rest and a running warp with it, while a closed game
-  is paid for the same minutes. Meditating stays the one thing that stops the climbs (`time-magic.md` R9 follows).
-- M3 (must) A climber sent back by hand stays. "Go back to II" and switching a hunt on turn the switch to Farm, with a
-  toast that says so. Today, on Progress, `onwardTower` (`run.ts`) walks it out before its first climb there.
-- M4 (must) The words say what is true. The Hunt's perks count against every moon-touched monster: the Hunt's page and
-  the panel say so, the perks' own texts, the Hunt button's tip and meditation do not yet (`perks.ts`, `gate.tsx`,
-  `Meditation.tsx`). The first clear's card names the alchemist, the merchant and the plan it opened (`milestones.ts`).
-  The Blood Moon's card names the new level cap, the new gear bands and the moon forms (`BloodMoon.tsx`). The Blood
-  Fangs' and the Blood Beacon's rules say which perk holds them down. At the last level the dead Level up button makes
-  room for what experience buys now.
+- M2 (built on main) The climb goes on while the Towers screen is open, and with it the brews, the merchant, the rift's
+  rest and a running warp: until then a closed game was paid for minutes that an open one lost.
+- M3 (built on main) A climber sent back by hand stays: travelling to a cleared tower, to farm or to hunt, turns the
+  switch to Farm (`travel` in `store/actions.ts`).
+- M4 (must) The words say what is true. The Hunt's perks count against every moon-touched monster: the tips say so by
+  now, each perk's own text does not yet (`perkText` in `perks.ts`). The first clear's card names the alchemist, the
+  merchant and the plan it opened (`milestones.ts`). The Blood Moon's card names the new level cap, the new gear bands
+  and the moon forms (`BloodMoon.tsx`). The Blood Fangs' and the Blood Beacon's rules say which perk holds them down. At
+  the last level the dead Level up button makes room for what experience buys now.
 - M5 (should) The board's vision takes its souls only when it found a better board. Today it takes them "whatever it
   shows" (`blood-moon.md`), and it found nothing on 16 of 16 boards with every line lit, for 600 or 750 souls each time.
 - M6 (must) The merchant's clear-out follows his own rule: every lot sold lowers the price by 8% (`SELL_STEP`), the
@@ -425,7 +424,7 @@ The requirements name the functions. In short:
 
 | Idea | Where |
 | --- | --- |
-| 1 | `alchemy.ts` and `absence.ts` (M1), `store/loop.ts` (M2), `run.ts` (M3), `merchant.ts` (M6), the words in the UI files named in M4, `ui/Dock.tsx` (M7) |
+| 1 | `alchemy.ts` and `absence.ts` (M1), the words in the files named in M4, `pentagram.ts` (M5), `merchant.ts` (M6), `ui/Dock.tsx` (M7) |
 | 2 | Grows from `plan.ts`: a step that knows where it came from. The links stand on the prices (`UpgradesGear.tsx`, `UpgradesHunt.tsx`, `UpgradesAlchemy.tsx`), the card in `AwayNotice.tsx` |
 | 3 | A module of its own in `src/game/`, before `run.ts`, with its repair in `save.ts`. The setup goes on where the next climb sets off, `Upgrades.tsx` shows them, `meditating.ts` writes meditation's answers into them |
 | 4 | A table beside `TOWER_MATS` (`data/gear.ts`), read through `gear.ts` by everything named in T4 |
@@ -465,12 +464,12 @@ Each with a recommendation. The letters are the page's; a letter with a number b
   to know, and fit set two's monsters to it again. The smaller mend: leave the potions out and say on the Unsealed's card
   what its fall fixes. Either way no hit may fall as the moon rises.
 
-Smaller ones, taken as written unless the owner says otherwise: sending a climber back turns the switch to Farm (M3);
-the vision is free when it finds nothing (M5); the merchant's clear-out pays less for each lot (M6); a plan slot stays
-three times as dear from level 35 on, before the moon has risen (`ISSUES.md`); the ranks open after tower X, not inside
-the blood towers (X1); the Reborn grows by a fifth (X3); a win over a risen boss pays nothing, which is taste and not
-pace (B2); which find a sign brings (G4); the second setup is called Farming, though the switch at the gate says Farm
-and means "stay here" (Earning would keep the two apart).
+Smaller ones, taken as written unless the owner says otherwise: the vision is free when it finds nothing (M5); the
+merchant's clear-out pays less for each lot (M6); a plan slot stays three times as dear from level 35 on, before the
+moon has risen (`ISSUES.md`); the ranks open after tower X, not inside the blood towers (X1); the Reborn grows by a
+fifth (X3); a win over a risen boss pays nothing, which is taste and not pace (B2); which find a sign brings (G4); the
+second setup is called Farming, though the switch at the gate says Farm and means "stay here" (Earning would keep the
+two apart).
 
 One that is not in any idea: the first clear opens five things in the same minute (the next tower, the alchemist, the
 merchant, the plan and a longer time away), and then no new system comes until the Hunt, a day or more of climbing later.

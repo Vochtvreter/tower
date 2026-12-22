@@ -10,8 +10,8 @@ climb's luck moves a result by about ±0.8 rooms.
 
 Every system was read, and six of the bot's games played through both sets (two of each class). What to do about the
 systems that go quiet is in `docs/specs/relevance.md` (a draft for the owner). Some of these are plain faults; others
-(Progress, the clear-out, the vision, the plan slot's price) are rules that do what was written and turn out badly, so
-ask the owner before mending those. Each was checked in the code and, where a figure stands, played:
+(the clear-out, the vision, the plan slot's price) are rules that do what was written and turn out badly, so ask the
+owner before mending those. Each was checked in the code and, where a figure stands, played:
 
 - **Auto-drink never starts again by itself.** `tickPotions` (`alchemy.ts`) walks only the potions at work, so a recipe
   kept up whose shelf was empty as its bottle ran out does not start again, however many are brewed later, until the
@@ -20,12 +20,6 @@ ask the owner before mending those. Each was checked in the code and, where a fi
   climbers without potions. Tried: opening one from the shelf again leaves set one's pacing run with the same single
   miss as without (the Spellwright's Beacon jump, logged below, not in `known.json`). The blood towers want the whole
   run.
-- **The Towers screen and the class choice stop the whole game** (`store/loop.ts` holds the climb and the alchemist on
-  any screen but the main one), and with it the merchant's clock, the rift's rest, the finds, the plan and a warp. 0 of 8
-  seconds were climbed there, 6.5 of 8 on the main screen. A closed game is paid for the same minutes, so closing it beats
-  leaving that screen open. `time-magic.md` (R9) names "another screen" as holding a warp: that line changes with it.
-- **On Progress, a climber sent back to an older tower leaves it before its first climb there** (`onwardTower` in
-  `run.ts`), also when it was sent there to hunt.
 - **The merchant's clear-out goes around his own rule** (`merchant.ts`): it takes all that is held of the three old
   commons worth most, the whole heap at one price, where every lot of ten sold to him lowers the price by 8%. To climbers
   that had never traded it paid 510,000 to 1,520,000 gold in one press at the Blood Ziggurat's clear and 316,000 to
@@ -34,11 +28,10 @@ ask the owner before mending those. Each was checked in the code and, where a fi
 - **The board's vision is offered at full price where nothing is left to find** (`UpgradesPentagram.tsx`; the button was
   put back on a whole board on purpose, 61f3e72, and it is paid "whatever it shows", `blood-moon.md`). On 16 of 16 of the
   bot's boards with every line lit it found nothing, for 600 or 750 souls each.
-- **The Hunt's words are wrong under the Blood Moon.** Its perks count against every moon-touched monster (`perkVs`):
-  without them a climber gets six to ten rooms less far in the blood towers. The Hunt's page and the crit tip say so now;
-  each perk's own text (`perkText`), the gate's Hunt button and meditation's kinds of row still say only the tainted and
-  the boss, and meditation weighs perks there for no goal unless a hunt is on (`meditating.ts`), though every climber
-  still lacked two to six ranks.
+- **Each perk's own text names only the tainted under the Blood Moon too** (`perkText` in `perks.ts`), though the perks
+  count against every moon-touched monster (`perkVs`): without them a climber gets six to ten rooms less far in the blood
+  towers. The tips round it say so. And meditation weighs perks there for no goal unless a hunt is on (`meditating.ts`),
+  though every climber still lacked two to six ranks.
 - **The first clear's card does not name what the clear has just opened** (`cleared` in `milestones.ts`): the alchemist,
   the merchant and the plan. The Blood Moon's card does not name the new level cap, the gear's new bands or the moon
   forms.
@@ -63,9 +56,9 @@ Smaller:
 - A plan slot costs three times as much from level 35 on, before the moon has risen (`slotPrice` reads `xpToNext`).
 - `goldNeeds` (`gear.ts`) counts a next training when every skill point there is has been bought: about 40,000 gold too
   much, on the 0.5 to 15 million it keeps back then, so nothing shows of it.
-- The Pentagram's dot (`pentaCalls`) and its page's marks (`betterOf`) follow different rules: on 14 of the bot's 41
-  boards a stone in the pouch would light a line, marked on the page, and no dot said so. The search is slow and runs only
-  while the page is open (`stepMarks`), so a mend has to say where else it runs. A demon that answers sets no dot either.
+- The Pentagram's dot (`pentaCalls`) does not light for a stone that would light a line, which its page marks: so it was
+  on 14 of the bot's 41 boards. The search is slow and runs only while the page is open (`stepMarks`), so a mend has to
+  say where else it runs. A demon that answers sets no dot either.
 - During the Hunt meditation offers a raised piece's last ranks only one by one (`payableRanks` stops at the last open
   band's top), however many the climber can pay.
 - The welcome card says nothing of what the alchemist, the plan's steps or the souls did while the climber was away.
