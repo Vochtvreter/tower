@@ -28,8 +28,8 @@ runs and hands over little that is new) or **dark** (it could be skipped here an
 
 So the game goes quiet twice: in the Hunt, and after tower X. Five things cause it:
 
-1. **It runs out.** Levels, skill ranks and raises are all bought before the end, and the perks stop when the Unsealed
-   falls.
+1. **It runs out.** Levels, skill ranks and raises are all bought before the end, and the perks nearly all when the
+   Unsealed falls.
 2. **One answer fits all.** A climber wears one spread of points and one pact, whatever it is doing.
 3. **Nobody wants what it makes.** Rares, boss's drops, trophies and what blood chests hold pile up.
 4. **Nobody sends the player there.** It would help now, and the page where the player is stuck seldom says so.
@@ -66,18 +66,18 @@ to X with the change and 464 without, single games 11 shorter to 42 longer, whic
 - M1 (must) A recipe kept up opens the next bottle whenever one stands on the shelf and none is at work, also when it
   was brewed after the last one ran out, and in time away as in an open tab (`effectIntervals` in `absence.ts` returns
   at once when nothing works). Today `tickPotions` (`alchemy.ts`) looks only at recipes already in `a.active`, so an
-  empty shelf stops Auto-drink until the player drinks one by hand, while its switch still says On.
+  empty shelf stops Auto-drink until the player drinks one or turns the switch off and on. It says On all the while.
 - M2 (must) The climb goes on while the Towers screen or the class choice is open. `store/loop.ts` holds it whenever
   `ui.screen !== 'main'`, and the brews, the merchant, the rift's rest and a running warp with it, while a closed game
   is paid for the same minutes. Meditating stays the one thing that stops the climbs (`time-magic.md` R9 follows).
 - M3 (must) A climber sent back by hand stays. "Go back to II" and switching a hunt on turn the switch to Farm, with a
   toast that says so. Today, on Progress, `onwardTower` (`run.ts`) walks it out before its first climb there.
-- M4 (must) The words say what is true. The Hunt's perks count against every moon-touched monster (`perks.ts`,
-  `UpgradesHunt.tsx`, `gate.tsx`, `Meditation.tsx`, `Panel.tsx`). The first clear's card names the alchemist, the
-  merchant and the plan it opened, not a Hunt button that comes a day of climbing later (`milestones.ts`). The Blood
-  Moon's card names the new level cap, the new gear bands and the moon forms (`BloodMoon.tsx`). The Blood Fangs' and
-  the Blood Beacon's rules say which perk holds them down. At the last level the dead Level up button makes room for what
-  experience buys now.
+- M4 (must) The words say what is true. The Hunt's perks count against every moon-touched monster: the Hunt's page and
+  the panel say so, the perks' own texts, the Hunt button's tip and meditation do not yet (`perks.ts`, `gate.tsx`,
+  `Meditation.tsx`). The first clear's card names the alchemist, the merchant and the plan it opened (`milestones.ts`).
+  The Blood Moon's card names the new level cap, the new gear bands and the moon forms (`BloodMoon.tsx`). The Blood
+  Fangs' and the Blood Beacon's rules say which perk holds them down. At the last level the dead Level up button makes
+  room for what experience buys now.
 - M5 (should) The board's vision takes its souls only when it found a better board. Today it takes them "whatever it
   shows" (`blood-moon.md`), and it found nothing on 16 of 16 boards with every line lit, for 600 or 750 souls each time.
 - M6 (must) The merchant's clear-out follows his own rule: every lot sold lowers the price by 8% (`SELL_STEP`), the
@@ -105,9 +105,9 @@ At X's clear those climbers held 32,000 to 62,000 gold and earned 55,000 to 100,
 Medium. No pace moves: the bot, forecasts and the pacing run never follow a plan (`plan.md`, P6).
 
 - F1 (must) Where a price is short of something an open tower gives, the short part is a link: "Fetch 12 Blood Iron".
-  Today a missing rare or boss's drop (`GoChip`) and a missing trophy (`HuntGo`) have a link that travels, a missing
-  common has none, and none counts what is needed or brings the climber home. A brew and a research get it too. It is
-  as quiet as today's links.
+  Today a missing rare, boss's drop or chest material (`GoChip`) and a missing trophy (`HuntGo`) have a link that
+  travels, a missing common has none, and none counts what is needed or brings the climber home. A brew and a research
+  get it too. It is as quiet as today's links.
 - F2 (must) A press puts a step at the head of the farming plan. The climb underway is played out, so it need not ask
   first, as travelling does. The step takes a slot like any other (three are free, the owner's rule of 2026-12-20); with
   none free the link opens the Plan page. The step it pushed aside keeps its count (today a step that loses the top
@@ -120,7 +120,7 @@ Medium. No pace moves: the bot, forecasts and the pacing run never follow a plan
 - F5 (must) The welcome card opens with what was fetched and what it can buy now.
 - F6 (should) What is wanted is worked out in one place, `wantsOf(c)`: the gear's next ranks and tiers, a perk's
   trophies, the recipes kept up, research. The plan's picker, the merchant (`wants` in `merchant.ts` reads the gear
-  only) and a material's page in the Codex read it. The rift does not: it is for what is left over.
+  only) and a material's row in the Codex read it. The rift does not: it is for what is left over.
 - F7 (must) Nothing is bought for the player, nothing asks to be pressed, and nothing on the Gear page points at the
   merchant (the owner, 2026-12-19: "we will add it properly later").
 
@@ -255,7 +255,8 @@ Small. The bot uses no additions and learns no moon form, so no pace moves.
   has for the first set's commons. An hour gives a third more in all for a knowledge, the strong one more while it
   counts: a choice in one glance, long for a night, strong for a boss. Not the drinks for gold, experience, drops or
   stones: an hour of Gilt would pay for itself.
-- K4 (should) A material's page in the Codex says who wants it: the gear, a potion, research, the merchant.
+- K4 (should) A material's row in the Codex says who else wants it than the gear, which it names today: a potion,
+  research, the merchant.
 
 Two bottles a brew would do the same for the old recipes and is left out: a pale bottle is steeped into a strong one
 with no knowledge, so it would also halve the price of the strong ones.
@@ -424,9 +425,9 @@ The requirements name the functions. In short:
 
 | Idea | Where |
 | --- | --- |
-| 1 | `alchemy.ts` and `absence.ts` (M1), `store/loop.ts` (M2), `run.ts` (M3), `merchant.ts` (M6), the words in the UI files named in M4, `store/dock.ts` (M7) |
+| 1 | `alchemy.ts` and `absence.ts` (M1), `store/loop.ts` (M2), `run.ts` (M3), `merchant.ts` (M6), the words in the UI files named in M4, `ui/Dock.tsx` (M7) |
 | 2 | Grows from `plan.ts`: a step that knows where it came from. The links stand on the prices (`UpgradesGear.tsx`, `UpgradesHunt.tsx`, `UpgradesAlchemy.tsx`), the card in `AwayNotice.tsx` |
-| 3 | A module of its own in `src/game/`, before `run.ts`, with its repair in `save.ts`. The setup goes on where the next climb sets off, `Upgrades.tsx` shows them, `store/upgrades.ts` writes meditation's answers into them |
+| 3 | A module of its own in `src/game/`, before `run.ts`, with its repair in `save.ts`. The setup goes on where the next climb sets off, `Upgrades.tsx` shows them, `meditating.ts` writes meditation's answers into them |
 | 4 | A table beside `TOWER_MATS` (`data/gear.ts`), read through `gear.ts` by everything named in T4 |
 | 5 | `ADDITIONS` in `data/alchemy.ts`, `alchemy.ts`, `Codex.tsx` |
 | 6 | `skills.ts` and `data/skills.ts`, `alchemy.ts` (X4), the `final.blood.*` dials (X3) |

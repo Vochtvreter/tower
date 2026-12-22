@@ -13,9 +13,9 @@ systems that go quiet is in `docs/specs/relevance.md` (a draft for the owner). S
 (Progress, the clear-out, the vision, the plan slot's price) are rules that do what was written and turn out badly, so
 ask the owner before mending those. Each was checked in the code and, where a figure stands, played:
 
-- **Auto-drink stops until a bottle is drunk by hand.** `tickPotions` (`alchemy.ts`) walks only the potions at work, so
-  a recipe kept up whose shelf was empty as its bottle ran out does not start again, however many are brewed later,
-  while its switch says On. In time away `effectIntervals` (`absence.ts`) returns at once when nothing works. All six of
+- **Auto-drink never starts again by itself.** `tickPotions` (`alchemy.ts`) walks only the potions at work, so a recipe
+  kept up whose shelf was empty as its bottle ran out does not start again, however many are brewed later, until the
+  player drinks one or turns its switch off and on. The switch says On all the while. In time away `effectIntervals` (`absence.ts`) returns at once when nothing works. All six of
   the bot's games stood at tower X with 12 to 34 bottles on the shelf and no potion at work, so its later hours are of
   climbers without potions. Tried: opening one from the shelf again leaves set one's pacing run with the same single
   miss as without (the Spellwright's Beacon jump, logged below, not in `known.json`). The blood towers want the whole
@@ -35,12 +35,13 @@ ask the owner before mending those. Each was checked in the code and, where a fi
   put back on a whole board on purpose, 61f3e72, and it is paid "whatever it shows", `blood-moon.md`). On 16 of 16 of the
   bot's boards with every line lit it found nothing, for 600 or 750 souls each.
 - **The Hunt's words are wrong under the Blood Moon.** Its perks count against every moon-touched monster (`perkVs`):
-  without them a climber gets six to ten rooms less far in the blood towers. The perks' texts, the gate's button, the
-  Hunt's page and meditation's kinds of row say only the tainted and the boss, and meditation weighs perks there for no
-  goal unless a hunt is on (`meditating.ts`), though every climber still lacked two to six ranks.
-- **The first clear's card names a button that is not there** (`cleared` in `milestones.ts`: "The Hunt button at this
-  gate"; `HuntRow` shows it a day of climbing later) and not the alchemist, the merchant or the plan it has just opened.
-  The Blood Moon's card does not name the new level cap, the gear's new bands or the moon forms.
+  without them a climber gets six to ten rooms less far in the blood towers. The Hunt's page and the crit tip say so now;
+  each perk's own text (`perkText`), the gate's Hunt button and meditation's kinds of row still say only the tainted and
+  the boss, and meditation weighs perks there for no goal unless a hunt is on (`meditating.ts`), though every climber
+  still lacked two to six ranks.
+- **The first clear's card does not name what the clear has just opened** (`cleared` in `milestones.ts`): the alchemist,
+  the merchant and the plan. The Blood Moon's card does not name the new level cap, the gear's new bands or the moon
+  forms.
 - **The Unsealed's fall can raise how hard a climber hits under the moon for good** (`moonFrom`, `noteReached`), by the
   points and potions worn in that second. Two thirds in power and a third in speed keeps 15 to 31%, with four potions 34
   to 54%; it counts only above the class's own mark (`MOON_FROM`). Nothing says so. A mend must keep that no hit falls as
@@ -68,10 +69,7 @@ Smaller:
 - During the Hunt meditation offers a raised piece's last ranks only one by one (`payableRanks` stops at the last open
   band's top), however many the climber can pay.
 - The welcome card says nothing of what the alchemist, the plan's steps or the souls did while the climber was away.
-- Steep's tip leaves out the Heart of the Tide (`steepCost(id)` without the climber in `UpgradesAlchemy.tsx`).
 - Chest gold is not cut in a tower left behind (`chestGoldAt`), and the Towers screen's tip does not say so.
-- At the level cap the panel's tip is titled "Level 36" (or 61). Ten texts send the player to "Upgrades", which no tab is
-  called, and the potions' tip says the alchemist is there (he stands in Camp).
 - A closed game keeps a running warp where a tab left open spends it (`time-magic.md` R12, `idle.md` Q2), though closing
   is meant to be neither better nor worse.
 
