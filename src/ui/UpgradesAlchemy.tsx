@@ -15,8 +15,9 @@ import type { PotionDef, PotionId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
 import { additionOf, additionWords, additionsWorking, knownAdditions, potionCover, potionWords, upgradeCost, upgradeLevel, upgradeMax, upgradeProblem, brewCost, brewProblem, brewSeconds, brewing, stillLeft, stills, condenseSeconds, condensing, condensable, condenseProblem, drinkProblem, hero, knownRecipes, researchMats, researchProblem, researchSeconds, knowPrice, masteryBrews, masteryOf, potionShare, recipeOpen, batchOf, boonWords, bottleSeconds, findSeen, shelfMax, moonRisen, potionWaits, steepCost, steepProblem, steepSeconds, researchGauge, researchTier, researchBonus, recipeDepth } from '../game/sim';
 import type { Character } from '../game/types';
-import { alchemyAddition, alchemyUpgrade, alchemyBrew, alchemySteep, alchemyResearch, alchemyCondense, alchemyDrink, alchemyKeep, game, tipProps, useFrame, alchemyRepeat } from '../store';
+import { alchemyAddition, alchemyUpgrade, alchemyBrew, alchemySteep, alchemyResearch, alchemyCondense, alchemyDrink, alchemyKeep, changeCount, game, onBeat, tipProps, useFrame, alchemyRepeat } from '../store';
 import { CoinGlyph, XpGlyph, fmt } from './common';
+import { Keep } from './Hold';
 import { MatIcon } from './UpgradesGear';
 import { Sprite } from './Sprite';
 import { POTION_ICON } from './potionArt';
@@ -166,7 +167,7 @@ function MakeButtons({ c }: { c: Character }) {
 /** The knowledge held and what is being made, drawn with the climb. */
 function KnowLive({ c }: { c: Character }) {
   const box = useRef<HTMLSpanElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const know = c.alchemy?.know ?? 0;
   const n = condensing(c);
   const left = c.alchemy?.condenseLeft ?? condenseSeconds(c);
@@ -188,7 +189,7 @@ function KnowLive({ c }: { c: Character }) {
 /** The still's count and when it is done, drawn with the climb. */
 function StillLive({ c }: { c: Character }) {
   const box = useRef<HTMLSpanElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const n = c.alchemy?.still?.length ?? 0;
   return (
     <span ref={box} class="alc-stilllive">
@@ -203,7 +204,7 @@ function StillLive({ c }: { c: Character }) {
 /** The still's queue: a bottle a brew, those brewing now with their bars. Drawn with the climb. */
 function Queue({ c }: { c: Character }) {
   const box = useRef<HTMLDivElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const still = c.alchemy?.still ?? [];
   const n = stills(c);
   return (
@@ -289,7 +290,7 @@ const additionSays = (mat: string, c: Character) => (additionWords(mat, c).start
 /** The potion's brews at the still, drawn with the climb: how many, and the bar of the one brewing now. */
 function BrewingLive({ c, id }: { c: Character; id: PotionId }) {
   const box = useRef<HTMLSpanElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const still = c.alchemy?.still ?? [];
   const q = brewing(c, id);
   const now = still.slice(0, stills(c)).find((b) => b.id === id);
@@ -317,7 +318,7 @@ function BrewingLive({ c, id }: { c: Character; id: PotionId }) {
 /** The potion's bottles on the shelf, drawn with the climb. */
 function HeldLive({ c, id }: { c: Character; id: PotionId }) {
   const box = useRef<HTMLSpanElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const n = c.alchemy?.shelf[id] ?? 0;
   return (
     <span ref={box} class="alc-cell alc-c-held" aria-label={`${n} of ${shelfMax(c)} on the shelf`}>
@@ -332,7 +333,7 @@ function HeldLive({ c, id }: { c: Character; id: PotionId }) {
 /** The potion at work, drawn with the climb: its bar and time, how long the shelf keeps it up, the additions in it. */
 function WorkingLive({ c, id }: { c: Character; id: PotionId }) {
   const box = useRef<HTMLSpanElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const a = c.alchemy;
   const left = a?.active[id] ?? 0;
   const kept = !!a?.keep[id];
@@ -541,7 +542,7 @@ function Unknown({ id, toResearch }: { id: PotionId; toResearch: () => void }) {
 /** Research under way: what it studies, its bar and its time left. Drawn with the climb as it runs down. */
 function Researching({ c, icons }: { c: Character; icons?: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const r = c.alchemy?.research;
   return (
     <span ref={box} class="alc-prog" style={ink(KNOW_INK)}>
@@ -927,6 +928,9 @@ export function AlchemyPage() {
   useLayoutEffect(() => {
     if (page.current) page.current.scrollTop = page.current.parentElement!.scrollTop = 0;
   }, [tab]);
+  // What the Research tab shows of the climber: experience and gold, which come with every kill, are not in it.
+  const a = c.alchemy;
+  const book = tab === 'research' ? JSON.stringify([c.mats, c.towers, !!c.penta, a?.passes, a?.seen, a?.research?.mats, a?.repeat]) : '';
   // Knowledge is what holds the brews up: a potion's materials are there and no knowledge is.
   const hot = (c.alchemy?.know ?? 0) < 1 && known.some((id) => Object.entries(brewCost(id).mats).every(([m, n]) => (c.mats[m] ?? 0) >= n));
   return (
@@ -941,7 +945,9 @@ export function AlchemyPage() {
         </button>
       </div>
       {tab === 'research' ? (
-        <ResearchTab c={c} picked={picked} setPicked={setPicked} want={want} />
+        <Keep deps={[changeCount(), book, picked, want]}>
+          <ResearchTab c={c} picked={picked} setPicked={setPicked} want={want} />
+        </Keep>
       ) : (
         <div class="alc-lane">
           <div class="alc-heads">

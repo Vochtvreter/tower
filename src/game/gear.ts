@@ -625,6 +625,16 @@ export function tierUp(g: Game, piece: Piece): boolean {
   return true;
 }
 
+/**
+ * A copy of the game whose climber can be spent on, to see what its purse would buy: raising ranks and tiers writes
+ * only its gold, materials, ranks and tiers (`buyRank`, `tierUp`), so those are the copy's own and the rest is shared.
+ */
+export function spendable(g: Game): Game {
+  const c = hero(g);
+  const id = g.save.classId ?? c.classId;
+  return { ...g, save: { ...g.save, chars: { ...g.save.chars, [id]: { ...c, mats: { ...c.mats }, ranks: { ...c.ranks }, tiers: { ...c.tiers } } } } };
+}
+
 /** The tower a material comes from and what kind it is there (a material can serve two roles; the first is given). */
 export function matInfo(mat: string): { towerId: string; kind: MatKind } | undefined {
   for (const towerId of TOWER_ORDER) {

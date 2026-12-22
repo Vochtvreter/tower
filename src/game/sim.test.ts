@@ -935,6 +935,20 @@ describe('gear', () => {
     expect(upgradesReady(g)).toBe(0);
   });
 
+  it('counts them on a purse of its own: nothing of the climber is spent, whatever it holds', () => {
+    for (const classId of CLASS_IDS) {
+      const g = atGate(classId);
+      const c = hero(g);
+      c.gold = 1e12;
+      for (const kinds of Object.values(TOWER_MATS)) for (const mat of Object.values(kinds)) c.mats[mat] = 1e6;
+      for (const l of GEAR_LINES[classId].slice(0, 3)) c.ranks[l.id] = pieceCap(c, l.piece);
+      const before = JSON.stringify(g.save);
+      expect(upgradesReady(g), classId).toBeGreaterThan(PIECES.length);
+      for (const p of PIECES) pieceUpgradesReady(g, p);
+      expect(JSON.stringify(g.save), classId).toBe(before);
+    }
+  });
+
   it('knows where a material is from and which ones are prizes', () => {
     expect(matInfo('iron')).toEqual({ towerId: 'crooked', kind: 'offense' });
     expect(matInfo('heartstone')).toEqual({ towerId: 'fangs', kind: 'rare' });

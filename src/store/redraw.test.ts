@@ -30,11 +30,11 @@ describe('the visible save', () => {
         return saveShown();
       };
       const start = frame();
-      for (let i = 0; i < 50; i++) {
+      for (let i = 0; i < 200; i++) {
         step(game, 1 / 60);
         expect(frame()).toBe(start);
       }
-      expect(a.active.fury).toBeCloseTo(5 - 50 / 60);
+      expect(a.active.fury).toBeCloseTo(5 - 200 / 60);
       a.finds!.due.gravedust = 0.001;
       step(game, 1 / 60);
       const found = frame();

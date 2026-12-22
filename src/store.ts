@@ -8,7 +8,7 @@
 
 export { game, heroStatsNow, settings, ui } from './store/state';
 export type { AwayNotice, BagKind, BagSort, Camera, MeditationSort, GearTab, CodexTab, CodexView, Notice, ProgressMetric, Screen, Tip, UpgradesPage, UpgradesView, WakeStep } from './store/state';
-export { OUT_OF_SIGHT, changeCount, notify, notifySoon, saveShown, useFrame, useGame, useSettle } from './store/redraw';
+export { OUT_OF_SIGHT, changeCount, notify, notifySoon, onBeat, saveShown, useFrame, useGame, useSettle } from './store/redraw';
 export { act, crash, look, replaceSave, saveNow, startOverFromBroken, storedSaveText, waitsForCount } from './store/saving';
 export { hideTip, showTip, tipHandlers, tipProps, toast } from './store/tips';
 export { setCamera } from './store/camera';

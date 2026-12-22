@@ -26,6 +26,8 @@
   --pix: 'Silkscreen', ui-monospace, monospace;
   --body: 'Jersey 10', system-ui, sans-serif;
   --ease-out: cubic-bezier(.2, .8, .2, 1);
+  /* Whatever scrolls has a scroll bar in the game's own colours: a computer's browser draws bright white ones otherwise. */
+  scrollbar-color: var(--line) transparent;
   /* What a drop's rarity looks like, everywhere it shows (`rarityOf`): .rar-<rarity> sets --r. */
   --r-common: #8a8a98;
   --r-uncommon: #cfd6e4;
@@ -2721,8 +2723,9 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .upg-bag .row.upg-gap10 { flex-wrap: wrap; }
 .portrait .upg-seg, .portrait .upg-bag > aside .upg-seg { min-height: 44px; padding: 2px 10px; }
 .portrait .upg-fopt { min-height: 44px; align-items: center; }
-/* The gate's news while a first clear waits there: the clear's card says it, so the title and the climb's line make room for it. */
-.portrait .gate-news:has(.clear-news) > .gate-news-title, .portrait .gate-news:has(.clear-news) > .feed-line:not(.gate-news-more) { display: none; }
+/* The gate's news while a first clear waits there: the clear's card says it, so the title and the climb's line make room
+   for it. The tower's name stays where it is the title: the card's "Cleared." does not say which. */
+.portrait .gate-news:has(.clear-news) > .gate-news-title:not(.gate-news-tower), .portrait .gate-news:has(.clear-news) > .feed-line:not(.gate-news-more) { display: none; }
 /* Toasts over the room, across the screen; tips are as wide as the screen (common.tsx, Tooltip). */
 .portrait .toast { left: 12px; right: 12px; top: 110px; max-width: none; font-size: 19px; }
 /* over the Upgrades window the tab row is at that height: the toast goes to the foot (Blood Moon round 2, Pia) */

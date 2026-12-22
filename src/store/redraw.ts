@@ -8,6 +8,7 @@
 
 import type { RefObject } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { BEAT_HZ } from '../beat';
 import type { Character, Save } from '../game/types';
 import { game } from './state';
 
@@ -35,9 +36,14 @@ export function changeCount(): number {
   return changes;
 }
 
-/** Countdown fractions and the RNG for the next find are private to the simulation. */
+/**
+ * The climber as the held parts of the page show it. Its clocks (a warp, the rift's rests, potions, brews, research)
+ * are only said to run: each one on screen is a part of its own that follows the climb (`useFrame`, `onBeat`), and
+ * with the seconds in here everything held was drawn again every second. The luck of the next find is private to the
+ * simulation.
+ */
 function shownCharacter(c: Character) {
-  const timers = (times: Record<string, number>) => Object.fromEntries(Object.entries(times).map(([id, t]) => [id, Math.ceil(t)]));
+  const running = (times: Record<string, number>) => Object.keys(times).filter((id) => times[id] > 0);
   const a = c.alchemy;
   const r = c.rift;
   const m = c.merchant;
@@ -45,15 +51,15 @@ function shownCharacter(c: Character) {
     ...c,
     // The merchant's clock and the slow drift of his prices are not shown; his arrival and a price that moved are.
     merchant: m && { ...m, seed: 0, away: m.away > 0, glut: Object.fromEntries(Object.entries(m.glut).map(([k, v]) => [k, Math.round(v * 100)])) },
-    rift: { ...r, resting: r.resting.map(Math.ceil), running: r.running === null ? null : Math.ceil(r.running) },
+    rift: { ...r, resting: r.resting.length, running: r.running !== null },
     alchemy: a && {
       ...a,
       finds: a.finds?.n ?? 0,
-      active: timers(a.active),
-      plusActive: Object.entries(a.plusActive ?? {}).map(([id, times]) => [id, timers(times)]),
-      still: a.still.map(b => ({ ...b, left: Math.ceil(b.left) })),
-      condenseLeft: a.condenseLeft && Math.ceil(a.condenseLeft),
-      research: a.research && { ...a.research, left: Math.ceil(a.research.left) },
+      active: running(a.active),
+      plusActive: Object.entries(a.plusActive ?? {}).map(([id, times]) => [id, running(times)]),
+      still: a.still.map((b) => ({ ...b, left: 0 })),
+      condenseLeft: 0,
+      research: a.research && { ...a.research, left: 0 },
     },
   };
 }
@@ -221,6 +227,13 @@ export function useFrame(ref: RefObject<Element | null>, news?: () => unknown) {
     };
   }, []);
 }
+
+/**
+ * `useFrame`'s `news` for a part that only counts down (a potion's minutes, a brew's bar, the rift's rest): new on
+ * each of the page's beats. Drawn in every frame, the alchemist's page alone redid over a thousand such parts a
+ * second to move bars by a hundredth of a pixel.
+ */
+export const onBeat = (): number => Math.floor((performance.now() * BEAT_HZ) / 1000);
 
 /**
  * For a part that eases from one value to the next in drawn frames (a live

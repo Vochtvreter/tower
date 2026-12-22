@@ -8,7 +8,7 @@
 import { useRef } from 'preact/hooks';
 import { WARP_GAIN } from '../game/data';
 import { SPEEDS, hero, speedProblem, warpRealSeconds } from '../game/sim';
-import { game, openUpgrades, setSpeed, startWarp, tipProps, ui, useFrame } from '../store';
+import { game, onBeat, openUpgrades, setSpeed, startWarp, tipProps, ui, useFrame } from '../store';
 import { css } from './css';
 
 /** "23m", "1h 05m", "40s": a real time, short. */
@@ -76,10 +76,10 @@ export function SpeedControl() {
   );
 }
 
-/** The running warp's time left at the speed it runs at, drawn in every frame of the climb. */
+/** The running warp's time left at the speed it runs at, drawn with the climb. */
 function WarpLeft() {
   const box = useRef<HTMLButtonElement>(null);
-  useFrame(box);
+  useFrame(box, onBeat);
   const c = hero(game);
   const left = c.rift.running ?? 0;
   const speed = game.save.speed;

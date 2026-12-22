@@ -6,7 +6,7 @@
 
 import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
-import { FORECAST_BATCH, FORECAST_CLIMBS, buildKey, merge, summarize } from './game/forecast';
+import { FORECAST_BATCH, FORECAST_CLIMBS, buildKey, coverKey, merge, summarize } from './game/forecast';
 import type { Forecast, Tally } from './game/forecast';
 import { hero, towerPay } from './game/sim';
 import type { Build, Save } from './game/types';
@@ -48,17 +48,33 @@ function towerId(): string {
   return game.run?.towerId ?? hero(game).towerId;
 }
 
-/** The key of the climber's own build, kept until the save or the tower changes. */
-let ownKey: { save: string; tower: string; key: string } | null = null;
+/** The keys of the climber's own build, with and without the time its potions have left (`buildKey`). */
+interface OwnKey {
+  save: string;
+  tower: string;
+  cover: string;
+  key: string;
+  bare: string;
+}
+let ownKey: OwnKey | null = null;
+
+/**
+ * The climber's own build as keys, kept until the save, the tower or what its potions still cover changes
+ * (`saveShown` holds no clocks). Asked for on every redraw; working them out means writing the whole build as text.
+ */
+function own(): OwnKey {
+  const save = saveShown();
+  const tower = towerId();
+  const c = hero(game);
+  const cover = coverKey(c).join();
+  if (!ownKey || ownKey.save !== save || ownKey.tower !== tower || ownKey.cover !== cover) ownKey = { save, tower, cover, key: buildKey(c, tower), bare: buildKey(c, tower, null, false) };
+  return ownKey;
+}
 
 function keyFor(build: Build | null, place: string | null = null): string {
   if (place) return buildKey(hero(game), place, build);
   if (build) return buildKey(hero(game), towerId(), build);
-  // Asked for on every frame; working it out means writing the whole build as text.
-  const save = saveShown();
-  const tower = towerId();
-  if (!ownKey || ownKey.save !== save || ownKey.tower !== tower) ownKey = { save, tower, key: buildKey(hero(game), tower, null) };
-  return ownKey.key;
+  return own().key;
 }
 
 function getWorker(): Worker | null {
@@ -151,7 +167,7 @@ export function forecastsAvailable(): boolean {
   return !unavailable;
 }
 
-let shown: { save: Save; classId: string; tower: string; pay: string; key: string; value: Forecast } | null = null;
+let shown: { save: Save; classId: string; tower: string; pay: string; bare: string; key: string; value: Forecast } | null = null;
 let before: Forecast | null = null;
 
 export interface BuildForecast {
@@ -173,12 +189,17 @@ export function forecastForBuild(): BuildForecast {
     shown = null;
     before = null;
   }
-  const key = keyFor(null);
+  const { key, bare } = own();
   const hit = forecastFor(null);
-  if (hit && shown && shown.key === key) shown.value = hit;
-  else if (hit) {
+  if (shown?.bare === bare) {
+    // Less left of a potion is no change of the player's: the figures it was compared with stay, and new ones take
+    // over once they are as sure as those shown.
+    if (hit && (shown.key === key || hit.climbs >= shown.value.climbs)) Object.assign(shown, { key, value: hit });
+    return { value: shown.value, before: before ?? undefined, updating: false };
+  }
+  if (hit) {
     before = shown ? shown.value : null;
-    shown = { save: game.save, classId: game.save.classId, tower: towerId(), pay, key, value: hit };
+    shown = { save: game.save, classId: game.save.classId, tower: towerId(), pay, bare, key, value: hit };
   }
   return { value: shown?.value, before: before ?? undefined, updating: !hit && !unavailable };
 }

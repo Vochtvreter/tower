@@ -109,6 +109,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.moves = [];
     s.foes = [];
     s.loot = null;
+    s.victory = '';
     s.chest = [];
     s.floats = newFloats();
     s.moonSeq = run.moonSeq ?? 0;
@@ -186,7 +187,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const foeKey = e && run.phase === 'fight' && run.enemyAttackSeq > 0 ? `${run.floor}-${run.room}-${run.roomIndex}-${run.enemyAttackSeq}` : s.foeKey;
   const newFoe = foeKey !== s.foeKey;
   s.foeKey = foeKey;
-  const sceneKey = sceneKeyOf(run);
+  const sceneKey = sceneKeyOf(game.save.runCount, run);
   if (sceneKey !== s.scene.key) {
     s.scene = { key: sceneKey, at: now };
     s.packSwings.clear();

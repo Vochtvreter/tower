@@ -65,7 +65,7 @@ export function GateNews() {
           <div class="feed-tally">
             <span class="pix12 amber">At the gate</span>
           </div>
-          <div class="gate-news-title">{tower.name}</div>
+          <div class="gate-news-title gate-news-tower">{tower.name}</div>
           {/* A phone opens a new game on the room, so how the game goes is said here too (shown only there: the stylesheet). */}
           {game.save.runCount === 0 && <How />}
         </>
