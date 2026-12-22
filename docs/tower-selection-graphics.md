@@ -28,11 +28,13 @@ visible part of one viewport. Typography and compositing may differ in a browser
 
 ## Player behavior
 
-The selector stylesheet loads on demand when the Towers screen opens in
-Enhanced graphics mode. It uses the existing graphics preference, including
-the normal settings control; no study query parameter is needed. Classic
-graphics keeps the native selector presentation, and switching modes remains
-reversible.
+The selector stylesheet loads apart from the game's own, in Enhanced graphics
+mode only: a few seconds after the game stands (`src/main.tsx`), or when the
+Towers screen opens if that comes first. Loaded only as the screen opened, it
+came after the first frames, which showed the plain shapes. It uses the
+existing graphics preference, including the normal settings control; no study
+query parameter is needed. Classic graphics keeps the native selector
+presentation, and switching modes remains reversible.
 
 The five cards keep their existing positions, labels, unlock rules and actions.
 Crooked Spire's window overlay follows the existing best-floor value in the

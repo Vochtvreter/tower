@@ -994,7 +994,11 @@ function Pouch({ p, u, kind, picked, better }: { p: Penta; u: UpgradesView; kind
   const held = pouchOf(p);
   const lights = pentaLights(p);
   const lit = litCount(p);
-  const isSpareNow = (s: Stone) => !!s.junk || (!better.has(s.id) && isSpare(p, s) && lights.get(s.id) === -1);
+  // Every stone is weighed again, a few a frame, when the page opens and when the board changes: until its turn a
+  // stone stays where it was, and one not weighed yet waits with the spare, where nearly all of them end.
+  const last = useRef(new Map<number, number>());
+  for (const [id, at] of lights) last.current.set(id, at);
+  const isSpareNow = (s: Stone) => !!s.junk || (!better.has(s.id) && isSpare(p, s) && (lights.get(s.id) ?? last.current.get(s.id) ?? -1) === -1);
   const order = (a: Stone, b: Stone) => b.tier - a.tier || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.id - b.id;
   const spare = held.filter(isSpareNow).sort(order);
   const keep = held.filter((s) => !isSpareNow(s)).sort((a, b) => Number(better.has(b.id)) - Number(better.has(a.id)) || order(a, b));
@@ -1034,7 +1038,7 @@ function Pouch({ p, u, kind, picked, better }: { p: Penta; u: UpgradesView; kind
             Spare · {spare.length}
           </span>
           {spare.length > 0 && (
-            <button type="button" class="upg-btn small" data-track="penta-grind-spare" onClick={() => pentaGrindThese(spare.map((s) => s.id))} {...tipProps('Grind the spare', 'Grinds every spare stone to dust. Undo brings them back while the dust is unspent.')}>
+            <button type="button" class="upg-btn small" data-track="penta-grind-spare" onClick={() => pentaGrindThese(spare.filter((s) => s.junk || lights.has(s.id)).map((s) => s.id))} {...tipProps('Grind the spare', 'Grinds every spare stone to dust. Undo brings them back while the dust is unspent.')}>
               Grind · +{fmt(dust)}
               <i class="pg-dusticon" aria-hidden="true" />
             </button>

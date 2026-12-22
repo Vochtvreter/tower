@@ -156,6 +156,9 @@ export const MAT_NAME: Record<string, string> = {
   redglass: 'Red Glass', moonsteel: 'Moonsteel', bloodsilk: 'Blood Silk', bloodstar: 'Blood Star', moonember: 'Moon Ember',
 };
 
+/** One of a material with its article: "a Bell Heart", "an Eclipse Shard". */
+export const aMat = (mat: string): string => `${/^[AEIOU]/.test(MAT_NAME[mat]) ? 'an' : 'a'} ${MAT_NAME[mat]}`;
+
 /** What every monster drops: its common, and its rare if it has one. A boss always drops its own. */
 export const DROPS: Record<EnemyType, [common: string, rare?: string]> = {
   slime: ['gel'], bat: ['hide'], bones: ['iron'], wraith: ['wick', 'lantern'], warden: ['glyph'],

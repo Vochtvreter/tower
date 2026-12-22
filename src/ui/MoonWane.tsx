@@ -10,6 +10,7 @@ import { game, passEnding, ui } from '../store';
 import { FACE_H, FACE_W, WANE_END, paintMoonwane } from '../render/faceoff';
 import { addPainter, reducedMotion } from '../render/loop';
 import { css } from './css';
+import { sceneBox } from './FaceOff';
 import { EndScreen } from './EndScreen';
 import { climberLook } from './lantern';
 
@@ -18,7 +19,7 @@ export function MoonWane() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const c = hero(game);
   const climber = climberLook(c.classId, { weapon: wornOf(c, 'weapon'), offhand: wornOf(c, 'offhand'), armor: wornOf(c, 'armor') });
-  const done = !!e && (e.done || reducedMotion());
+  const done = !!e && (e.done ||= reducedMotion());
   const at = e?.at ?? 0;
 
   useEffect(() => {
@@ -34,11 +35,12 @@ export function MoonWane() {
   }, [at, done, climber]);
 
   if (!e) return null;
-  const { width, height } = ui.layout;
-  const s = Math.max(Math.ceil(width / FACE_W), Math.ceil(height / FACE_H));
+  const { width, height, portrait, side } = ui.layout;
+  // Held upright the whole summit is framed across the screen, as the face-off's walk-in is: covering it showed only the empty middle.
+  const box = sceneBox(width, height, false, !!portrait && !side);
   return (
     <div class="faceoff moonrise ending" role="dialog" aria-label="The Blood Moon wanes" onClick={done ? undefined : passEnding} data-track="ending-skip">
-      <canvas ref={canvas} class="face-scene" width={FACE_W} height={FACE_H} aria-hidden="true" style={css({ width: FACE_W * s, height: FACE_H * s, left: Math.round((width - FACE_W * s) / 2), top: Math.round((height - FACE_H * s) / 2) })} />
+      <canvas ref={canvas} class="face-scene" width={FACE_W} height={FACE_H} aria-hidden="true" style={css({ width: box.w * box.s, height: box.h * box.s, left: Math.round(box.x), top: Math.round(box.y) })} />
       {done ? (
         <EndScreen />
       ) : (

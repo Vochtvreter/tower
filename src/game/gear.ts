@@ -25,6 +25,7 @@ import {
   CLASSES,
   GEAR_LINES,
   MAT_NAME,
+  aMat,
   MAT_YIELD,
   FIRST_RANKS,
   RARE_EVERY,
@@ -540,7 +541,7 @@ export function rankProblem(g: Game, lineId: string): string | null {
   if (canPay(c, next.band, line.role) < next.n) return `Needs ${next.n} ${MAT_NAME[next.mat]}.`;
   if (hero(g).gold < next.gold) return `Needs ${next.gold.toLocaleString('en-US')} gold.`;
   if (next.rares > 0 && canPay(c, next.band, 'rare') < next.rares)
-    return `Needs ${next.rares === 1 ? 'a' : next.rares} ${MAT_NAME[next.rare]}: rank ${next.rank} is the last of ${line.name}'s band.`;
+    return `Needs ${next.rares === 1 ? aMat(next.rare) : `${next.rares} ${MAT_NAME[next.rare]}`}: rank ${next.rank} is the last of ${line.name}'s band.`;
   return null;
 }
 
@@ -569,7 +570,7 @@ export function tierProblem(g: Game, piece: Piece): string | null {
   if (tier > BANDS) return `It is ${lookName(c.classId, piece, tier - 1)}: as high as it goes.`;
   const cost = tierCost(tier);
   const tower = TOWERS[TOWER_ORDER[tier - 1]];
-  if (canPay(c, tier, 'boss') < cost.n) return `Needs ${cost.n === 1 ? 'a' : cost.n} ${MAT_NAME[cost.mat]}, dropped by the boss of ${tower.name}.`;
+  if (canPay(c, tier, 'boss') < cost.n) return `Needs ${cost.n === 1 ? aMat(cost.mat) : `${cost.n} ${MAT_NAME[cost.mat]}`}, dropped by the boss of ${tower.name}.`;
   const chest = tierChest(tier);
   if (canPay(c, tier, 'chest') < chest.n) return `Needs ${chest.n} ${MAT_NAME[chest.mat]}, found in the chests of ${tower.name}.`;
   return null;

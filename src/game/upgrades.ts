@@ -5,7 +5,7 @@
  * imagining it bought on a copy of the save, and buying it for real when the player presses (`purchase`).
  */
 
-import { CLASSES, CLASS_SKILLS, GEAR_LINES, MAT_NAME, PERKS, PERK_IDS, POINTS_PER_LEVEL, SKILLS, SKILL_MAX_RANK, TOWER_MATS, TOWER_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
+import { CLASSES, CLASS_SKILLS, GEAR_LINES, MAT_NAME, aMat, PERKS, PERK_IDS, POINTS_PER_LEVEL, SKILLS, SKILL_MAX_RANK, TOWER_MATS, TOWER_ORDER, TROPHIES, alterationsOf, trainCost, xpToNext } from './data';
 import type { EnemyType, MatKind, PerkId } from './data';
 import type { Character, Piece, PointId, Save } from './types';
 import type { LineDef } from './data';
@@ -341,7 +341,7 @@ function shortRates(cost: Cost, have: Holdings, income: Income): { missing: numb
   return [
     { missing: short.xp, rate: income.xpPerMinute, need: 'Needs experience' },
     { missing: short.gold, rate: income.goldPerMinute, need: 'Needs gold' },
-    ...short.mats.map((m) => ({ missing: m.n, rate: matRate(m, income), need: `Needs ${m.n === 1 ? (m.kind === 'boss' ? 'a' : '1') : m.n} ${MAT_NAME[m.mat]}` })),
+    ...short.mats.map((m) => ({ missing: m.n, rate: matRate(m, income), need: `Needs ${m.n === 1 && m.kind === 'boss' ? aMat(m.mat) : `${m.n} ${MAT_NAME[m.mat]}`}` })),
     ...short.trophies.map(([type, n]) => ({ missing: n, rate: income.trophiesPerMinute?.[type] ?? 0, need: `Needs ${n} ${TROPHIES[type]}` })),
   ].filter((x) => x.missing > 0);
 }

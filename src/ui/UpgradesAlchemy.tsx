@@ -9,7 +9,7 @@
  */
 
 import type { ComponentChildren } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ADDITION_IDS, BELLOWS_STEP, RESEARCH_BATCH, RESEARCH_SLOTS, BREW_QUEUE, KNOW_SHELF, MASTERY_MAX, MASTERY_STEP, MAT_NAME, POTIONS, RARITIES, RARITY_NAME, BLOOD_IDS, SET_ONE_ORDER, SET_TWO_ORDER, PALE_IDS, MOON_POTENCY, moonOf, paleOf, TOWER_MATS, TOWERS, rarityOf, ADD_COST, BOONS, FINDS, RESEARCH_TIER_POTENCY } from '../game/data';
 import type { PotionDef, PotionId } from '../game/data';
 import type { AlchemyUpgrade } from '../game/sim';
@@ -389,7 +389,7 @@ function Lane({ c, id, open, toggle }: { c: Character; id: PotionId; open: boole
       </span>
       <span class={`alc-cell alc-c-brew ${moon ? 'two' : ''}`}>
         <button type="button" class={`upg-btn ${why ? 'off' : 'amber'}`} data-track="alchemy-brew" {...guarded(why, () => alchemyBrew(id, 1))} {...tipProps(`Brew ${def.short}`, why ?? `Pays what it takes and puts one in the still: ready in ${minutes(brewSeconds(c))}, after what waits there.`)}>
-          {full ? 'Shelf full' : brewing(c) >= BREW_QUEUE ? 'Still full' : 'Brew'}
+          {full || brewing(c) >= BREW_QUEUE ? 'Full' : 'Brew'}
         </button>
         {moon && <SteepButton c={c} id={id} n={1} />}
       </span>
@@ -922,10 +922,15 @@ export function AlchemyPage() {
     setWant(id);
     setTab('research');
   };
+  // A tab opens at its own top, not as far down as the other was scrolled.
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (page.current) page.current.scrollTop = page.current.parentElement!.scrollTop = 0;
+  }, [tab]);
   // Knowledge is what holds the brews up: a potion's materials are there and no knowledge is.
   const hot = (c.alchemy?.know ?? 0) < 1 && known.some((id) => Object.entries(brewCost(id).mats).every(([m, n]) => (c.mats[m] ?? 0) >= n));
   return (
-    <div class="alc">
+    <div class="alc" ref={page}>
       <div class="alc-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'potions'} data-track="alchemy-tab-potions" onClick={() => setTab('potions')}>
           Potions

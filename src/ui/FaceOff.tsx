@@ -33,6 +33,8 @@ export function FaceOff() {
   const blood = f?.summit === BLOOD_SUMMIT.id;
   const { width, height, portrait, side } = ui.layout;
   const tall = !!portrait && !side;
+  const box = sceneBox(width, height, vs, tall);
+  const wide = width / box.s;
   const shown = useRef(beat);
   shown.current = beat;
 
@@ -42,17 +44,16 @@ export function FaceOff() {
     const drawn = { shown: '' };
     return addPainter((now) => {
       const seconds = (now - at) / 1000;
-      paintFaceoff(ctx, { climber, boss: wears, blood }, seconds, vs, drawn, tall);
+      paintFaceoff(ctx, { climber, boss: wears, blood }, seconds, vs, drawn, tall, wide);
       if (vs) return;
       // The words follow the scene: the page is redrawn when the beat moves on, and the split frame comes by itself at the end.
       if (seconds >= FACE_BEATS.vs) skipFaceoff();
       else if (beatAt(seconds) !== shown.current) notifySoon();
     });
-  }, [at, vs, climber, wears, blood, tall]);
+  }, [at, vs, climber, wears, blood, tall, wide]);
 
   if (!f) return null;
   const summit = f.summit ?? SUMMIT.id;
-  const box = sceneBox(width, height, vs, tall);
   const boss = finalOf(summit)?.boss ?? FINAL_BOSS;
   const record = hero(game).towers[summit];
   const best = record?.attempts ? `Best so far: ${Math.floor((record.share ?? 0) * 100)}% of its health, phase ${record.phase ?? 1} of ${FINAL_PHASES.length}.` : 'No one has faced it yet.';
@@ -105,7 +106,7 @@ export function FaceOff() {
 }
 
 /** Where the canvas goes: covering the stage, or on a phone held upright the walk-in framed on the two figures (art x 72 to 300) with the night above and below, and the split frame standing upright. */
-function sceneBox(width: number, height: number, vs: boolean, tall: boolean): { w: number; h: number; s: number; x: number; y: number } {
+export function sceneBox(width: number, height: number, vs: boolean, tall: boolean): { w: number; h: number; s: number; x: number; y: number } {
   if (tall && vs) {
     const s = Math.max(width / FACE_H, height / FACE_W);
     return { w: FACE_H, h: FACE_W, s, x: (width - FACE_H * s) / 2, y: (height - FACE_W * s) / 2 };
@@ -114,6 +115,7 @@ function sceneBox(width: number, height: number, vs: boolean, tall: boolean): { 
     const s = width / 228;
     return { w: FACE_W, h: FACE_H, s, x: width / 2 - 182 * s, y: (height - FACE_H * s) / 2 };
   }
-  const s = Math.max(Math.ceil(width / FACE_W), Math.ceil(height / FACE_H));
+  // The split frame covers the stage to the pixel: rounded up to a whole scale it lost its sides, the boss's with them.
+  const s = vs ? Math.max(width / FACE_W, height / FACE_H) : Math.max(Math.ceil(width / FACE_W), Math.ceil(height / FACE_H));
   return { w: FACE_W, h: FACE_H, s, x: (width - FACE_W * s) / 2, y: (height - FACE_H * s) / 2 };
 }

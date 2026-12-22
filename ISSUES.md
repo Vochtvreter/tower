@@ -1235,13 +1235,6 @@ playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
   Meditate on the next, about a quarter of an iPhone 13's screen (was a
   third and more with six pages). A first clear's button and the climb's
   strip, when they show, still add a row each.
-- **Not looked at on a phone yet**: the Hunt page, the final boss's
-  face-off and the Blood Moon (no save at hand had them), the path and tree
-  answers of meditation once weighed (the weighing screen is), and notices
-  other than none.
-- **A phone on its side** keeps the wide layout at about half size, with
-  the touch hit areas grown at most 6 design pixels (`styles.css`, "touch
-  screens"): the stat rows' − and + are 10 design pixels apart there.
 - The main screen scrolls as one page under the top bar (the room scrolls
   away with the panel); a player who scrolled down to the chart has to
   scroll back to see the room.

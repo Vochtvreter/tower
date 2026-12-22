@@ -27,7 +27,7 @@ import { newPace, paceShare } from '../render/pace';
 import { clip, play } from '../render/anim';
 import { SceneContext } from './SceneLayer';
 import type { Scene } from '../render/scene';
-import { aimAt, AUTHORED, enemySizeOf, foePlace, foeStatusWords, foesOf, heroView } from './climbView';
+import { aimAt, AUTHORED, enemySizeOf, foePlace, foeStatusWords, foesOf, heroView, sceneKeyOf } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
 import { CHEST_BOX, CHEST_MOUTH } from './chestArt';
@@ -186,7 +186,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const foeKey = e && run.phase === 'fight' && run.enemyAttackSeq > 0 ? `${run.floor}-${run.room}-${run.roomIndex}-${run.enemyAttackSeq}` : s.foeKey;
   const newFoe = foeKey !== s.foeKey;
   s.foeKey = foeKey;
-  const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
+  const sceneKey = sceneKeyOf(run);
   if (sceneKey !== s.scene.key) {
     s.scene = { key: sceneKey, at: now };
     s.packSwings.clear();
