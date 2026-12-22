@@ -127,15 +127,19 @@ function rect(g: Pen, x: number, y: number, w: number, h: number, c: string) {
  * A pen for whole pixels of solid colour that writes them straight into one image, put on a canvas by `onto`. The
  * disc is some 65,000 of them, and with a canvas call each the page's first opening stood still for it.
  */
-function plot(w: number, h: number): Pen & { onto(g: Ctx): void } {
+function plot(w: number, h: number): Pen & { dot(x: number, y: number, word: number): void; onto(g: Ctx): void } {
   const cells = new Uint32Array(w * h);
+  let named = '';
   let ink = 0;
   return {
     get fillStyle() {
-      return '';
+      return named;
     },
     set fillStyle(c) {
-      ink = abgr(c as string);
+      if (c !== named) ink = abgr((named = c as string));
+    },
+    dot(x, y, word) {
+      cells[y * w + x] = word;
     },
     fillRect(x, y, rw, rh) {
       for (let yy = Math.max(0, y); yy < Math.min(h, y + rh); yy++) for (let xx = Math.max(0, x); xx < Math.min(w, x + rw); xx++) cells[yy * w + xx] = ink;
@@ -281,12 +285,17 @@ function runeAt(g: Pen, rune: { a: number; rows: string[] }, col: string, shadow
 
 /* ---------------------------------------------------------------- the disc, cut once */
 
+/** The steps `mix` takes from one colour to another, as words: the disc asks for one of them at every pixel. */
+const ramp = (a: string, b: string) => Array.from({ length: 33 }, (_, q) => abgr(mix(a, b, q / 32)));
+
 let DISC: HTMLCanvasElement | null = null;
 function disc(): HTMLCanvasElement | null {
   if (DISC) return DISC;
   const s = sheet(PENTA_ART, PENTA_ART);
   if (!s) return null;
   const d = plot(PENTA_ART, PENTA_ART);
+  const [stone, rim, band] = [ramp('#120b14', '#241824'), ramp('#1c1220', '#4a3646'), ramp('#0f0910', '#1a111a')];
+  const [cut, ring] = [abgr('#0c070d'), abgr('#2e2030')];
   const R0 = PB.r + 25;
   for (let yy = -R0; yy <= R0; yy++)
     for (let xx = -R0; xx <= R0; xx++) {
@@ -296,13 +305,13 @@ function disc(): HTMLCanvasElement | null {
       const n2 = hash((xx + 300) >> 1, (yy + 300) >> 1);
       const n3 = hash(xx + 300, yy + 300);
       const v = n1 * 0.5 + n2 * 0.3 + n3 * 0.2;
-      let col = mix('#120b14', '#241824', v);
+      let col = stone[Math.round(v * 32)];
       const lightSide = (-xx - yy) / (dd || 1);
-      if (dd > R0 - 3) col = mix('#1c1220', '#4a3646', Math.max(0, Math.min(1, 0.5 + 0.5 * lightSide * (dd > R0 - 1.5 ? 1 : -0.4))));
-      else if (dd > R0 - 5) col = '#0c070d';
-      else if (dd > RUNE_R - 5 && dd < RUNE_R + 5) col = mix('#0f0910', '#1a111a', n2);
-      else if (Math.abs(dd - (RUNE_R - 6)) < 0.7 || Math.abs(dd - (RUNE_R + 6)) < 0.7) col = '#2e2030';
-      px(d, PB.cx + xx, PB.cy + yy, col);
+      if (dd > R0 - 3) col = rim[Math.round(Math.max(0, Math.min(1, 0.5 + 0.5 * lightSide * (dd > R0 - 1.5 ? 1 : -0.4))) * 32)];
+      else if (dd > R0 - 5) col = cut;
+      else if (dd > RUNE_R - 5 && dd < RUNE_R + 5) col = band[Math.round(n2 * 32)];
+      else if (Math.abs(dd - (RUNE_R - 6)) < 0.7 || Math.abs(dd - (RUNE_R + 6)) < 0.7) col = ring;
+      d.dot(PB.cx + xx, PB.cy + yy, col);
     }
   // hairline cracks wandering across the stone
   const cr = rng(31);
@@ -377,6 +386,11 @@ interface Sprite {
   veins: [number, number][];
 }
 const SPRITES = new Map<string, Sprite>();
+/** A pixel of a stone's image, counted from its middle, as one number, and back. */
+const cellAt = (x: number, y: number) => (y + 32) * 64 + x + 32;
+const cellX = (at: number) => (at & 63) - 32;
+const cellY = (at: number) => (at >> 6) - 32;
+const SHADOW = 0x80000000;
 const round8 = (x: number, y: number) => Math.max(Math.hypot(x, y), (Math.abs(x) + Math.abs(y)) * 0.74);
 
 /**
@@ -399,9 +413,9 @@ function stoneSprite(s: ArtStone, dirs: number[], cols: (number | null)[]): Spri
   const o = R + 2;
   const made = sheet(W, W);
   if (!made) return null;
-  const d = made.d;
+  const d = plot(W, W);
   // 1. the shards
-  const shards = new Map<string, { T: string[]; along: number; across: number; ux: number; uy: number; prism: boolean }>();
+  const shards = new Map<number, { T: string[]; along: number; across: number; ux: number; uy: number; prism: boolean }>();
   dirs.forEach((a, p) => {
     const col = cols[p] ?? 0;
     const T = crystal(col);
@@ -418,27 +432,23 @@ function stoneSprite(s: ArtStone, dirs: number[], cols: (number | null)[]): Spri
         const barb = (along + p * 0.7) % 2.6 < 0.9 && q > 0.15 && q < 0.8 ? 0.9 * (1 - q) : 0;
         const hw = w0 * (1 - q * q) + barb;
         if (Math.abs(across) > hw + 0.3) continue;
-        const prev = shards.get(`${x},${y}`);
+        const prev = shards.get(cellAt(x, y));
         if (prev && prev.along > along) continue;
-        shards.set(`${x},${y}`, { T, along, across, ux, uy, prism: col === PRISM });
+        shards.set(cellAt(x, y), { T, along, across, ux, uy, prism: col === PRISM });
       }
   });
   // 2. the gem
-  const body = new Map<string, number>();
+  const body = new Map<number, number>();
   for (let y = -Math.ceil(rb); y <= rb; y++)
     for (let x = -Math.ceil(rb); x <= rb; x++) {
       const e = round8(x, y);
-      if (e <= rb) body.set(`${x},${y}`, e);
+      if (e <= rb) body.set(cellAt(x, y), e);
     }
   const tones = ['#040206', '#0a060d', '#130c16', mix('#140c16', ink, 0.3), mix('#140c16', ink, 0.62)];
   const table = rb * 0.52;
   const facets = 8;
-  d.globalAlpha = 0.5;
-  for (const key2 of new Set([...shards.keys(), ...body.keys()])) {
-    const [x, y] = key2.split(',').map(Number);
-    px(d, o + x + 1, o + y + 1, '#000000');
-  }
-  d.globalAlpha = 1;
+  // its shadow, half black, a pixel down and to the right
+  for (const cells of [shards, body]) for (const at of cells.keys()) d.dot(o + cellX(at) + 1, o + cellY(at) + 1, SHADOW);
   // thorns of blackened iron between the shards
   const sorted = dirs.slice().sort((p, q) => p - q);
   sorted.forEach((a, i) => {
@@ -464,7 +474,7 @@ function stoneSprite(s: ArtStone, dirs: number[], cols: (number | null)[]): Spri
   });
   for (const [key2, v] of shards) {
     if (body.has(key2)) continue;
-    const [x, y] = key2.split(',').map(Number);
+    const [x, y] = [cellX(key2), cellY(key2)];
     const T = v.T;
     const side = v.across >= 0 ? 1 : -1;
     const lt = -v.uy * side * LIGHT[0] + v.ux * side * LIGHT[1];
@@ -478,7 +488,7 @@ function stoneSprite(s: ArtStone, dirs: number[], cols: (number | null)[]): Spri
       [0, 1],
       [0, -1],
     ].some(([a, b]) => {
-      const n = `${x + a},${y + b}`;
+      const n = cellAt(x + a, y + b);
       return !shards.has(n) && !body.has(n);
     });
     if (edge) col = mix(T[1], '#000000', 0.55);
@@ -486,7 +496,7 @@ function stoneSprite(s: ArtStone, dirs: number[], cols: (number | null)[]): Spri
     px(d, o + x, o + y, col);
   }
   for (const [key2, e] of body) {
-    const [x, y] = key2.split(',').map(Number);
+    const [x, y] = [cellX(key2), cellY(key2)];
     const dd = Math.hypot(x, y);
     const ang = Math.atan2(y, x);
     const ls = (x * LIGHT[0] + y * LIGHT[1]) / (dd || 1);
@@ -523,20 +533,22 @@ function stoneSprite(s: ArtStone, dirs: number[], cols: (number | null)[]): Spri
       y += Math.sin(a) * 0.8;
       const X = Math.round(x);
       const Y = Math.round(y);
-      const e = body.get(`${X},${Y}`);
+      const e = body.get(cellAt(X, Y));
       if (e == null || e > rb - 1.4) break;
       px(d, o + X, o + Y, mix(ink, '#000000', 0.4));
       veins.push([X, Y]);
       if (vr() < 0.2) {
         const bx = X + (vr() < 0.5 ? 1 : -1);
         const by = Y + (vr() < 0.5 ? 1 : 0);
-        const e2 = body.get(`${bx},${by}`);
+        const e2 = body.get(cellAt(bx, by));
         if (e2 != null && e2 < rb - 1.4) px(d, o + bx, o + by, mix(ink, '#000000', 0.5));
       }
     }
   }
+  d.onto(made.d);
   const out = { c: made.c, o, veins };
-  SPRITES.set(key, out);
+  // A stone off the board is painted once, into its own image (`stoneArt`).
+  if (dirs.length) SPRITES.set(key, out);
   return out;
 }
 
@@ -669,6 +681,8 @@ function drawStone(g: Ctx, x0: number, y0: number, s: ArtStone, dirs: number[], 
 /** A cut chip of a shard's colour: a stone off the board shows its four as a row under its gem. */
 const CHIP = ['...x...', '..xxx..', '.xxxxx.', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...'];
 const ART = new Map<string, string>();
+/** The canvas they are painted on, one after another. */
+let artSheet: ReturnType<typeof sheet> = null;
 
 /**
  * A stone off the board (in the pouch, on its card) as an image address: its gem, and its shards as a row of four
@@ -682,9 +696,10 @@ export function stoneArt(s: ArtStone, shards: number[]): string {
   if (had !== undefined) return had;
   if (ART.size > 400) ART.clear();
   let out = '';
-  const made = sheet(40, 40);
+  const made = (artSheet ??= sheet(40, 40));
   if (made) {
     const g = made.d;
+    g.clearRect(0, 0, 40, 40);
     drawStone(g, 20, 14, s, [], [], 0.9, false, false);
     cols.forEach((c, i) => {
       const T = crystal(c);
@@ -723,6 +738,7 @@ const SEATS = new Map<number, Seat>();
 let losses = 0;
 whenGraphicsLost(() => {
   DISC = null;
+  artSheet = null;
   SPRITES.clear();
   SEATS.clear();
   losses++;
@@ -884,13 +900,21 @@ const CORONA_BGR = CORONA.map((c) => abgr(c, 0));
 const BLACK = abgr('#000000');
 const DISK_RIM = abgr('#1a0408');
 const SPARK = abgr('#ff5a5a');
-let coronaImg: { d: Ctx; data: ImageData; buf: Uint32Array } | null | undefined;
+let coronaImg: { d: Ctx; data: ImageData; buf: Uint32Array; far: Float64Array; ray: Uint8Array } | null | undefined;
 function coronaSheet() {
   if (coronaImg !== undefined) return coronaImg;
   const sh = sheet(CORONA_N, CORONA_N);
   if (!sh) return (coronaImg = null);
   const data = sh.d.createImageData(CORONA_N, CORONA_N);
-  return (coronaImg = { d: sh.d, data, buf: new Uint32Array(data.data.buffer) });
+  // How far each pixel lies from the middle and which ray it is in: the same in every frame.
+  const far = new Float64Array(CORONA_N * CORONA_N);
+  const ray = new Uint8Array(CORONA_N * CORONA_N);
+  for (let at = 0; at < far.length; at++) {
+    const [xx, yy] = [(at % CORONA_N) - CORONA_R, Math.floor(at / CORONA_N) - CORONA_R];
+    far[at] = Math.hypot(xx, yy);
+    ray[at] = Math.min(RAYS - 1, Math.floor(((Math.atan2(yy, xx) + Math.PI) / (Math.PI * 2)) * RAYS));
+  }
+  return (coronaImg = { d: sh.d, data, buf: new Uint32Array(data.data.buffer), far, ray });
 }
 function eclipse(g: Ctx, t: number, f: number, heat: number, eyeOpen: number) {
   const disk = 5 + 4 * f;
@@ -914,21 +938,19 @@ function eclipse(g: Ctx, t: number, f: number, heat: number, eyeOpen: number) {
   // Thousands of pixels a frame: they are written into one small image and drawn once.
   const img = coronaSheet();
   if (img) {
-    const { d, data, buf } = img;
+    const { d, data, buf, far, ray } = img;
     buf.fill(0);
     const A = Math.round(alpha * 255) << 24;
     for (let yy = -R; yy <= R; yy++)
       for (let xx = -R; xx <= R; xx++) {
-        const dd = Math.hypot(xx, yy);
-        if (dd > R) continue;
         const at = (yy + CORONA_R) * CORONA_N + xx + CORONA_R;
+        const dd = far[at];
+        if (dd > R) continue;
         if (dd <= disk) {
           buf[at] = dd > disk - 1 ? DISK_RIM : BLACK;
           continue;
         }
-        const ang = Math.atan2(yy, xx);
-        const L = flames[Math.min(RAYS - 1, Math.floor(((ang + Math.PI) / (Math.PI * 2)) * RAYS))];
-        const u = (dd - disk) / L;
+        const u = (dd - disk) / flames[ray[at]];
         if (u > 1) {
           if (u < 1.6 && hash(xx * 13 + yy, tick) > 1 - 0.03 * heat) buf[at] = SPARK;
           continue;

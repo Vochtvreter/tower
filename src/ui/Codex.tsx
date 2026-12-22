@@ -5,7 +5,7 @@
  * and the Materials. A monster shows once the climber has climbed to where it roams.
  */
 
-import { useLayoutEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { AWAY_GRACE_MINUTES, AWAY_SHARE, BEHIND_PAY, ELITE_COMMONS, ELITE_GOLD, ELITE_POWER, ELITE_XP, ENEMY_FURY, FURY_GRACE, FURY_MAX, MAT_NAME, MAX_CRIT, PACK_FROM, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_MATS, TOWER_RULES, weightOf, VENOM_TIME, eliteHp, floorDepth, hitSize, rarityOf, ruleText, blockShare } from '../game/data';
 import { awayWindow, boonOf, droppersOf, hero, heroStats, huntShown, moonRisen, shownAmount, shownPart } from '../game/sim';
 import type { Character, HeroStats } from '../game/types';
@@ -408,41 +408,64 @@ function toHere(el: HTMLElement | null) {
   }
 }
 
+/** True once `frames` frames have been drawn since this first showed. */
+function useTurn(frames: number): boolean {
+  const [left, wait] = useState(frames);
+  useEffect(() => {
+    if (left > 0) wait(left - 1);
+  }, [left]);
+  return left <= 0;
+}
+
+/**
+ * A tower in words, with its monsters. Their figures come in its `turn`, a card a frame, so the page stands at once:
+ * all fifty in one go held it still, for a second and more on a slow phone.
+ */
+function LoreCard({ id, turn }: { id: string; turn: number }) {
+  const drawn = useTurn(turn);
+  const c = hero(game);
+  const t = TOWERS[id];
+  const p = c.towers[id];
+  const open = seen(c, id);
+  return (
+    <div ref={id === c.towerId ? toHere : undefined} class={`cx-card ${t.moon ? 'cx-blood' : ''} ${open ? '' : 'lock'}`}>
+      <h3>
+        <i>{t.numeral}</i>
+        {t.name}
+      </h3>
+      <p>{open ? t.blurb : 'Not reached yet.'}</p>
+      {open && t.rule && (
+        <p class="cx-dim">
+          <b class="cx-teal">{TOWER_RULES[t.rule].name}.</b> {ruleText(t.rule, c.classId)}
+        </p>
+      )}
+      {open && (
+        <div class="cx-cardfoot">
+          <span class="cx-lbl">{p?.cleared ? 'Cleared' : `Best floor ${p?.best ?? 0} of ${t.floors.length}`}</span>
+          <span class="cx-who">
+            {dwellers(id).map((d) => (
+              <button type="button" key={d.type} class="cx-mini" aria-label={met(c, id, d) ? nameIn(id, d.type) : 'Not met yet'} data-track="codex-tower-monster" onClick={() => codexMonster(d.type, id)}>
+                {drawn && <Figure type={d.type} size={32} known={met(c, id, d)} boss={d.boss} />}
+              </button>
+            ))}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TowersPage() {
   const c = hero(game);
+  const ids = codexTowers(c);
+  // The climber's own tower first, which the page opens on, then its neighbours outward.
+  const from = ids.indexOf(c.towerId);
+  const turns = [...ids].sort((a, b) => Math.abs(ids.indexOf(a) - from) - Math.abs(ids.indexOf(b) - from));
   return (
     <div class="cx-cards">
-      {codexTowers(c).map((id) => {
-        const t = TOWERS[id];
-        const p = c.towers[id];
-        const open = seen(c, id);
-        return (
-          <div key={id} ref={id === c.towerId ? toHere : undefined} class={`cx-card ${t.moon ? 'cx-blood' : ''} ${open ? '' : 'lock'}`}>
-            <h3>
-              <i>{t.numeral}</i>
-              {t.name}
-            </h3>
-            <p>{open ? t.blurb : 'Not reached yet.'}</p>
-            {open && t.rule && (
-              <p class="cx-dim">
-                <b class="cx-teal">{TOWER_RULES[t.rule].name}.</b> {ruleText(t.rule, c.classId)}
-              </p>
-            )}
-            {open && (
-              <div class="cx-cardfoot">
-                <span class="cx-lbl">{p?.cleared ? 'Cleared' : `Best floor ${p?.best ?? 0} of ${t.floors.length}`}</span>
-                <span class="cx-who">
-                  {dwellers(id).map((d) => (
-                    <button type="button" key={d.type} class="cx-mini" aria-label={met(c, id, d) ? nameIn(id, d.type) : 'Not met yet'} data-track="codex-tower-monster" onClick={() => codexMonster(d.type, id)}>
-                      <Figure type={d.type} size={32} known={met(c, id, d)} boss={d.boss} />
-                    </button>
-                  ))}
-                </span>
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {ids.map((id) => (
+        <LoreCard key={id} id={id} turn={turns.indexOf(id) + 1} />
+      ))}
     </div>
   );
 }

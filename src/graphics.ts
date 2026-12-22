@@ -36,19 +36,32 @@ export function onGraphicsChange(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+let bloodSheet = false;
+
 /** Load the approved static tower illustrations in Enhanced graphics: once the game stands, or when the picker is opened before that. */
 export function loadTowerSelectionGraphics() {
   if (selected === 'refined' && typeof document !== 'undefined') {
     void import('./tower-selection-refined.css');
-    void import('./tower-selection-blood.css');
+    void import('./tower-selection-blood.css').then(() => (bloodSheet = true));
   }
+}
+
+/** Whether the blood towers' illustrations stand over their shapes, whose own pictures then need no painting. */
+export function bloodTowersCovered(): boolean {
+  return bloodSheet && selected === 'refined';
 }
 
 const bloodTowers = import.meta.glob<string>('./assets/refinement/blood-tower-*.webp', { eager: true, query: '?url', import: 'default' });
 
-/** Fetch the blood towers' pictures ahead of the picker: the browser asks for a stylesheet's picture only as it is drawn. */
+let held: HTMLImageElement[] = [];
+
+/**
+ * Fetch the blood towers' pictures ahead of the picker: the browser asks for a stylesheet's picture only as it is drawn.
+ * They are held on to: let go of, a picker first opened after the server's ten minutes asks about each again and stands empty meanwhile.
+ */
 export function loadBloodTowers() {
-  if (selected === 'refined' && typeof Image !== 'undefined') for (const url of Object.values(bloodTowers)) new Image().src = url;
+  if (selected !== 'refined' || held.length || typeof Image === 'undefined') return;
+  held = Object.values(bloodTowers).map((url) => Object.assign(new Image(), { src: url }));
 }
 
 /** Reversible art selection: combat, clocks, equipment and save data are untouched. */
