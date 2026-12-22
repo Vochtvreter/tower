@@ -2371,7 +2371,8 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .gate-news .feed-tally { padding-bottom: 3px; margin-bottom: 0; }
 .portrait .gate-news .chore { padding: 1px 8px; }
 .portrait .room-hud > .minimap { grid-row: 2; width: auto; padding: 8px 0; }
-.portrait .minimap span { left: 6px; }
+/* A tower's nine columns are wider than the box here: each row is drawn narrower, or it runs out over the frame. */
+.portrait .minimap span { left: 6px; transform: scaleX(.88); transform-origin: 0 0; }
 .portrait .feed-tally { padding-bottom: 5px; gap: 10px; }
 .portrait .gate-bar { gap: 6px; }
 .portrait .gate-bar .climb-btn { flex: none; height: 52px; }
