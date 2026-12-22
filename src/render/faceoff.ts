@@ -14,6 +14,7 @@
  */
 
 import { artBox, bitmap } from './bitmaps';
+import { graphicsBack, whenGraphicsLost } from './kept';
 
 /** The art's own size, as the meditation terrace and the Timewarp: four design pixels to an art pixel at 1420x800. */
 export const FACE_W = 355;
@@ -62,6 +63,7 @@ function summit(): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = FACE_W;
   c.height = FACE_H;
+  c.oncontextrestored = graphicsBack;
   const g = c.getContext('2d')!;
   const rnd = dice(26);
   const sky = ['#06040e', '#0a0716', '#0f0b1d', '#151027', '#1c1533', '#241b42'];
@@ -151,6 +153,7 @@ export interface FaceCast {
 }
 
 let bloodBackdrop: HTMLCanvasElement | null = null;
+whenGraphicsLost(() => (backdrop = bloodBackdrop = null));
 
 /** The Blood Needle's summit, painted once: the summit under the red moon, the sky stained with it, the old cracks where the Eclipse fell. */
 function bloodSummit(): HTMLCanvasElement {
@@ -158,6 +161,7 @@ function bloodSummit(): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = FACE_W;
   c.height = FACE_H;
+  c.oncontextrestored = graphicsBack;
   const g = c.getContext('2d')!;
   g.drawImage(summit(), 0, 0);
   g.globalAlpha = 0.3;

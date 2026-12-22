@@ -410,10 +410,10 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **bitmaps.ts** (415 lines): Sprites as images for the canvas: text art painted once per sharpness and tone (frost, gray, venom, elite outline, glows) and cached.
   - Exports: `PAD`, `chilled`, `toned`, `clearBitmapCache`, `artBox`, `baked`, `bakedRegion`, `bitmap`, `trimmed`, `edgeBitmap`, `glowBitmap`, `gridOf`, `cellFor`
   - Types: `Bitmap`, `Tone`, `ArtBox`, `BakedRegion`
-- **effects.ts** (848 lines): Every effect on the room's canvas: each skill's move (`moveFx`), what a first-tower enemy's attack does to the climber (`foeFx`), auras, status, elite embers, motes and floating numbers.
+- **effects.ts** (849 lines): Every effect on the room's canvas: each skill's move (`moveFx`), what a first-tower enemy's attack does to the climber (`foeFx`), auras, status, elite embers, motes and floating numbers.
   - Exports: `moveFx`, `foeFx`, `bulwarkAura`, `wardAura`, `foeStatusFx`, `eliteEmbers`, `eliteRoar`, `motes`, `chestFx`, `chestGold`, `chestLoot`, `FLOAT_POP`, `floatFx`, `FLOAT_PEAK`, `floatWidth`, `floatSize`, `floatReach`, `floatRise`
   - Types: `MoveFxParams`, `FoeStatus`, `FoeFxParams`
-- **faceoff.ts** (698 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10, level B): the Needle's summit under the pale moon, the climber walking in as it looks now, the glass cracking, the Unsealed rising, and the split frame with both close up (one over the other on a phone held upright); on the Blood Summit the Reborn's own version: the red moon sends its light down into the ring of shards and the thing rises inside it; and the scene after a first win on the same summit (F22): the thing's power pours into the moon, the moon turns red and the pulse throws the climber off, and the scene follows the fall down the Needle's flank into black (the owner's design page); and the act's ending, after the Blood Needle's first clear (blood-moon.md, B22): the red drains from the moon.
+- **faceoff.ts** (702 lines): The face-off before an attempt on the final boss (docs/specs/final-boss.md, F6 to F10, level B): the Needle's summit under the pale moon, the climber walking in as it looks now, the glass cracking, the Unsealed rising, and the split frame with both close up (one over the other on a phone held upright); on the Blood Summit the Reborn's own version: the red moon sends its light down into the ring of shards and the thing rises inside it; and the scene after a first win on the same summit (F22): the thing's power pours into the moon, the moon turns red and the pulse throws the climber off, and the scene follows the fall down the Needle's flank into black (the owner's design page); and the act's ending, after the Blood Needle's first clear (blood-moon.md, B22): the red drains from the moon.
   - Exports: `FACE_W`, `FACE_H`, `FACE_BEATS`, `beatAt`, `paintFaceoff`, `MOON_END`, `paintMoonrise`, `WANE_END`, `paintMoonwane`
   - Types: `FaceBeat`, `FaceCanvasState`, `FaceCast`
 - **figure.ts** (668 lines): Enemies drawn on a canvas from loose parts: the `FoeRig` shape (the layers the CSS enemies had), playing a rig's clips and drawing it.
@@ -436,7 +436,7 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
   - Exports: `img`
 - **kept.ts** (17 lines): What is painted once and kept (sprites, letters, the Pentagram's stones), when the browser loses its graphics: a driver reset or a graphics process started again hands every canvas back blank.
   - Exports: `whenGraphicsLost`, `graphicsBack`
-- **looks.ts** (87 lines): How each enemy stands in the room (`FOE_LOOKS`) and what each move does to it (`MOVE_LOOKS`), as records read by the canvas, the room and the stylesheet.
+- **looks.ts** (90 lines): How each enemy stands in the room (`FOE_LOOKS`) and what each move does to it (`MOVE_LOOKS`), as records read by the canvas, the room and the stylesheet.
   - Exports: `FOE_LOOKS`, `foeLook`, `MOVE_LOOKS`
   - Types: `FoeLook`, `MoveLook`
 - **loop.ts** (56 lines): One animation-frame loop for everything drawn on canvases. Canvas figures are not redrawn by Preact: a component registers a painter while it is on the page, and the loop calls every painter once a frame.
@@ -604,8 +604,8 @@ Preact components and the pixel art of figures and icons.
   - Exports: `fmt`, `compact`, `clock`, `Bar`, `focusOnce`, `Coin`, `skillsTitle`, `matTip`, `MatChip`, `SkillTile`, `Tooltip`, `Toast`, `XpGlyph`, `CoinGlyph`
 - **css.ts** (19 lines): `css()`: inline style objects with `px` added to numbers (Preact 11 does not).
   - Exports: `css`
-- **floats.ts** (499 lines): The room's floating numbers and words: where each one starts, which ones merge (hits that land together, a word said again), and how the live ones stack so that none crosses another. FxLayer starts them and paints them.
-  - Exports: `PORTRAIT_FOE_PLATE`, `PORTRAIT_HERO_PLATE`, `newFloats`, `FOE_FLOATS`, `FOE_FLOATS_FAST`, `shownText`, `fitLeft`, `plateBand`, `statusRowsOnPhone`, `addFloats`, `fadeFloats`, `settleFloats`, `drawFloats`
+- **floats.ts** (512 lines): The room's floating numbers and words: where each one starts, which ones merge (hits that land together, a word said again), and how the live ones stack so that none crosses another. FxLayer starts them and paints them.
+  - Exports: `PORTRAIT_FOE_PLATE`, `PORTRAIT_HERO_PLATE`, `newFloats`, `FOE_FLOATS`, `FOE_FLOATS_FAST`, `heroRowsH`, `shownText`, `fitLeft`, `plateBand`, `statusRowsOnPhone`, `addFloats`, `fadeFloats`, `settleFloats`, `drawFloats`
   - Types: `FloatPlace`, `Float`, `Floats`
 - **gate.tsx** (377 lines): The gate's controls, shared by the tower map's gate card and the room's gate bar (`room/Gate.tsx`): the start button with the countdown to the next climb, the boss, the hunt and the last climb's result in a few words (Meditate is in the top bar).
   - Exports: `resultTitle`, `awayNews`, `resultLine`, `ClimbButton`, `OnwardSwitch`, `HuntRow`, `BossButton`, `clearShown`, `ClearNews`, `LeaveAsk`, `PanelClear`, `nextTowerOf`, `clearOpened`, `How`
@@ -701,7 +701,7 @@ Each later tower's monsters as Lantern-lit figures.
   - Exports: `TOWER_FIGURES`
 - **needle.ts** (599 lines): The Starless Needle's monsters as Lantern-lit figures.
   - Exports: `NEEDLE_FIGURES`
-- **summit.ts** (238 lines): The Unsealed, the final boss, as a Lantern-lit figure: the Eclipse's dead sun gone the colour of the Blood Moon, with one pale eye and the five broken seals of the towers turning about it.
+- **summit.ts** (244 lines): The Unsealed, the final boss, as a Lantern-lit figure: the Eclipse's dead sun gone the colour of the Blood Moon, with one pale eye and the five broken seals of the towers turning about it.
   - Exports: `REBORN_HANDS`, `REBORN_CLAWS`, `SUMMIT_FIGURES`
 - **ziggurat.ts** (539 lines): The Hanging Ziggurat's monsters as Lantern-lit figures.
   - Exports: `ZIGGURAT_FIGURES`
@@ -722,7 +722,7 @@ The rooms' and the tower map's scenery, painted once a tower: the first at start
   - Types: `SceneryTheme`
 - **selectorArt.ts** (424 lines): Authoring-only painters for the approved ordinary tower picker; the game loads their baked illustrations from tower-selection-refined.css.
   - Exports: `SELECTOR_ART_SIZE`, `SELECTOR_THEMES`, `SPIRE_SELECTOR_LIGHTS`, `selectorTowerPic`, `selectorProgressPic`
-- **sets.ts** (1019 lines): How each tower dresses its rooms (`ROOM_SETS`): the pieces on the wall and the lights, per room kind, placed by RoomView.
+- **sets.ts** (1023 lines): How each tower dresses its rooms (`ROOM_SETS`): the pieces on the wall and the lights, per room kind, placed by RoomView.
   - Exports: `LIGHT_PICS`, `CHAIN`, `ROOM_SETS`, `EGGS_W`, `FLOOR_Y`, `shaftFloor`, `FLOAT_W`, `MOON_SETS`, `dressFor`
   - Types: `Prop`, `LightAt`, `RoomDress`, `MoonDress`, `LightKind`, `TowerSet`
 - **themes.ts** (274 lines): Each tower's scenery materials (`SCENERY`): colour ramps, how its walls are laid, its touch on the stones and its own pictures.

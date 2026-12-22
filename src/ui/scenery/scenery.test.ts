@@ -130,6 +130,35 @@ describe('scenery', () => {
     }
   });
 
+  it('hangs nothing in a blood room where a name plate stands: what moves is painted over the plates', () => {
+    // The plates at their largest, a phone's, in room pixels (left, top, right, bottom). An enemy's grows up by its status words.
+    const climber = [207, 234, 389, 274];
+    const enemy = [421, 58, 646, 242];
+    const boss = [383, 40, 644, 130];
+    let hung = 0;
+    for (const [theme, set] of Object.entries(MOON_SETS)) {
+      for (const dress of [set.hall, ...set.more, set.corridor, set.boss]) {
+        const m = dress.moon!;
+        const top = m.top ?? 21;
+        const boxes = [
+          ...m.cages.map((c) => [c.x - 13, top + c.len, c.x + 14, top + c.len + 36]),
+          ...(m.cocoons ?? []).map((c) => [c.x - 9, top + c.len, c.x + 9, top + c.len + 33]),
+          ...(m.tentacles ?? []).map((t) => [t.x - 12, t.y, t.x + 12, t.y + t.len]),
+        ];
+        // a ring of shards goes round over an ordinary monster's plate, or under a boss's and over the climber's
+        if (m.orbit) expect(m.orbit.cy + m.orbit.ry + 15, `${theme}: the ring`).toBeLessThanOrEqual(dress === set.boss ? climber[1] : 209);
+        for (const [x0, y0, x1, y1] of boxes)
+          // a hall or a corridor may be mirrored, a boss's hall never is
+          for (const [l, r] of dress === set.boss ? [[x0, x1]] : [[x0, x1], [840 - x1, 840 - x0]])
+            for (const [px0, py0, px1, py1] of [climber, dress === set.boss ? boss : enemy]) {
+              hung++;
+              expect(r <= px0 || l >= px1 || y1 <= py0 || y0 >= py1, `${theme}: a piece at ${l}-${r}, ${y0}-${y1} hangs over a plate`).toBe(true);
+            }
+      }
+    }
+    expect(hung).toBeGreaterThan(40);
+  });
+
   it('paints only whole pictures in real colours', () => {
     for (const [theme, t] of Object.entries(SCENERY))
       for (const [name, p] of Object.entries(sceneryPics(t))) {
