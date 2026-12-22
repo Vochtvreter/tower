@@ -94,7 +94,7 @@ function gradient(g: CanvasRenderingContext2D, grad: Grad, w: number, h: number,
 
 const textWidths = new Map<string, Map<string, number>>();
 /** Each text paint's measured width, so a number that floats for a second is measured once, not every frame. */
-const paintWidths = new WeakMap<object, number>();
+let paintWidths = new WeakMap<object, number>();
 
 /**
  * Text is stamped from cached glyph images: each character in each style and
@@ -121,14 +121,27 @@ const measured = (text: string, font: string) => {
 /** Each text paint's style as a key, worked out once per paint rather than once per character per frame. */
 const styleKeys = new WeakMap<TextPaint, string>();
 
+/** Let every glyph go, its image emptied first (see the cache in bitmaps.ts). */
+function dropGlyphs() {
+  for (const set of glyphs.values()) for (const old of set.values()) old.img.width = old.img.height = 0;
+  glyphs.clear();
+  glyphCount = 0;
+}
+
+/**
+ * Paint and measure all text afresh: the page's fonts have come in. On a slow connection the first numbers float
+ * before that, and their glyphs, painted in the browser's own font, would stand among the right ones from then on.
+ */
+export function forgetText() {
+  dropGlyphs();
+  textWidths.clear();
+  paintWidths = new WeakMap();
+}
+
 /** The glyphs of a text paint's style at a tone and sharpness. */
 function glyphsOf(paint: TextPaint, scale: number, tone: Tone): Map<string, Glyph> {
   // A few hundred glyphs cover every number in every style; past that, start again.
-  if (glyphCount > 400) {
-    for (const set of glyphs.values()) for (const old of set.values()) old.img.width = old.img.height = 0;
-    glyphs.clear();
-    glyphCount = 0;
-  }
+  if (glyphCount > 400) dropGlyphs();
   let style = styleKeys.get(paint);
   if (style === undefined) styleKeys.set(paint, (style = `${paint.font}|${paint.color}|${paint.shadow?.join(',')}`));
   const key = `${style}|${tone}|${scale}`;
