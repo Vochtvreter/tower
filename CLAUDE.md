@@ -402,9 +402,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   change that makes one stat good at everything flattens the build choice
   again. Judge stat changes by forecasting every split of the points in
   quarters at a few checkpoints, not only by the pacing test.
-  `heroStats` keeps its last answer for each climber until something it
-  reads changes (level, points, gear ranks, tiers, the skill-ranks object,
-  the tower's rule, or any dial: every dial's setter bumps `tuningChanges`).
+  `heroStats` keeps its last answer for each climber under each tower's rule
+  until something it reads changes (level, points, gear ranks, tiers, the
+  skill-ranks object, or any dial: every dial's setter bumps `tuningChanges`).
   Its answer is shared, so never change it; and anything new it reads must
   be a dial or be added to `inputsOf` in `stats.ts`, or it will be stale.
 - The fights' health scale (the owner's call, 2026-12-15: the fights are

@@ -9,7 +9,7 @@ import { changed, compareOver, differs, placeAt } from '../game/forecast';
 import type { Change, Compared, Forecast } from '../game/forecast';
 import { forecastFor, forecastForBuild, forecastsAvailable } from '../forecasting';
 import { hero } from '../game/sim';
-import { changeCount, game, saveShown, tipProps, ui } from '../store';
+import { changeCount, game, saveShown, tipProps, ui, whenClimberChanges } from '../store';
 import { compact, fmt } from './common';
 import { Hold } from './Hold';
 
@@ -265,6 +265,8 @@ export function diffSentence(diff: string | undefined, f: Forecast, than: Foreca
 
 /** The last rates a forecast gave, per real minute at the speed then: a price's wait is read from them while a new build's forecast is worked out. */
 let pace: { xp: number; gold: number } | null = null;
+// Another climber's pace says nothing of this one's.
+whenClimberChanges(() => (pace = null));
 
 /**
  * How long a price takes to earn at the climber's pace (the forecast's XP and gold a minute, at the game's speed),

@@ -50,12 +50,13 @@ function saveWith(choice: PactChoice | null): Save {
   return save;
 }
 
-/** Start the vision of the pacts; nothing when it cannot be paid or one is already being weighed. */
+/** Start the vision of the pacts; nothing when it cannot be paid or this board's is already being weighed. Another climber's still running is let go, unpaid. */
 export function seekPactVision() {
   if (!game.save.classId) return;
   const c = hero(game);
   const p = c.penta;
-  if (!p || weighing || pactVisionProblem(p)) return;
+  if (!p || weighing?.p === p || pactVisionProblem(p)) return;
+  stop();
   const tower = game.run?.towerId ?? c.towerId;
   const choices = pactChoices(p);
   // Slot 0 is no pact at all: every choice is set beside it, climb by climb.
