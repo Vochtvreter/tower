@@ -9,7 +9,7 @@ import { changed, compareOver, differs, placeAt } from '../game/forecast';
 import type { Change, Compared, Forecast } from '../game/forecast';
 import { forecastFor, forecastForBuild, forecastsAvailable } from '../forecasting';
 import { hero } from '../game/sim';
-import { changeCount, game, saveShown, tipProps, ui, whenClimberChanges } from '../store';
+import { changeCount, game, tipProps, ui, whenClimberChanges } from '../store';
 import { compact, fmt } from './common';
 import { Hold } from './Hold';
 
@@ -345,13 +345,13 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
   );
 }
 
-/** The build bar, redrawn only when the forecasts, the game speed, the save or the layout change. */
+/** The build bar, redrawn only when the forecasts, the game speed or the layout change, or the player changes something. */
 export function BuildBar() {
   // Hooks before any early return, so every render calls them in the same order.
   const shown = useRef<unknown[]>([]);
   const available = forecastsAvailable();
   const { value, before, updating } = available ? forecastForBuild() : { value: undefined, before: undefined, updating: false };
-  const inputs = [value, before, updating, game.save.speed, ui.layout.panel, saveShown(), changeCount()];
+  const inputs = [value, before, updating, game.save.speed, ui.layout.panel, changeCount()];
   const same = inputs.every((x, i) => x === shown.current[i]);
   shown.current = inputs;
   return (

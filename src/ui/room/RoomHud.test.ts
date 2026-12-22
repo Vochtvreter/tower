@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { beginClimb, chooseClass, enterTower, newGame } from '../../game/sim';
 import type { LogLine, Run } from '../../game/types';
-import { feedLines } from './RoomHud';
+import { feedLines, feedShown } from './RoomHud';
 
 function climb(log: LogLine[]): Run {
   const g = newGame(3);
@@ -36,5 +36,23 @@ describe('the feed', () => {
   it('shows the last plain lines, dimmed, until there is a moment', () => {
     const run = climb([line(1, 'plain'), line(2, 'plain'), line(3, 'plain')]);
     expect(feedLines(run).map((l) => [l.line.id, l.quiet])).toEqual([[2, true], [3, true]]);
+  });
+
+  it('lets plain lines stand a second, however fast the blows come, and gives way to a moment at once', () => {
+    const run = climb([line(1, 'plain')]);
+    const shown = (now: number) => feedShown(run, now).map((l) => l.line.id);
+    expect(shown(0)).toEqual([1]);
+    run.log.push(line(2, 'plain'));
+    // The second line joins the first without a wait; then the two stand.
+    expect(shown(50)).toEqual([1, 2]);
+    run.log.push(line(3, 'plain'));
+    expect(shown(500)).toEqual([1, 2]);
+    run.log.push(line(4, 'plain'));
+    expect(shown(1040)).toEqual([1, 2]);
+    expect(shown(1060)).toEqual([3, 4]);
+    run.log.push(line(5, 'good'));
+    expect(shown(1100)).toEqual([5]);
+    // Another climb starts with its own lines.
+    expect(feedShown(climb([line(9, 'plain')]), 1200).map((l) => l.line.id)).toEqual([9]);
   });
 });

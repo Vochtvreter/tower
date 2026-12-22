@@ -692,8 +692,9 @@ export function TowerView() {
       <div class="ground" />
 
       {/* The tower changes from room to room, not from frame to frame: what is in the current room is
-          all that moves (the enemy that is there, a chest opened, a fall). */}
-      <Keep deps={[run.towerId, run.floor, run.room, run.beatenBefore, run.phase === 'dead', run.phase === 'loot', e ? e.type : '', !!e?.boss, ui.layout.towerLeft, ui.layout.towerZoom, saveShown(), changeCount()]}>
+          all that moves (the enemy that is there, a chest opened, a fall). Of the save it shows how far
+          the climber has come in it, and nothing that comes in with a kill. */}
+      <Keep deps={[run.towerId, run.floor, run.room, run.beatenBefore, run.phase === 'dead', run.phase === 'loot', e ? e.type : '', !!e?.boss, ui.layout.towerLeft, ui.layout.towerZoom, progress.best, progress.cleared, progress.lastDeath, changeCount()]}>
         <div class="floor-plate">
           <div class="pix18">
             Floor {run.floor + 1} of {count}

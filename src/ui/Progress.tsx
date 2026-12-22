@@ -479,14 +479,22 @@ function LastClimbs() {
   );
 }
 
-/** The progress chart and the last climbs, redrawn only when a climb ends, a forecast arrives or the player changes something. */
+/**
+ * The progress chart and the last climbs, redrawn only when a climb ends, a floor is beaten, a forecast arrives or the
+ * player changes something: keyed on the save as a whole, it was drawn again at every kill. (The final boss's card
+ * shows more of the climber: during an attempt it still follows all of it.)
+ */
 export function ProgressView() {
   const available = forecastsAvailable();
   const forecast = available ? forecastForBuild().value ?? null : null;
+  const attempt = isAttempt(game.run);
+  const towerId = shownTower();
+  const record = hero(game).towers[towerId];
+  const climbs = game.save.climbs;
   return (
-    <Keep deps={[changeCount(), saveShown(), forecast, ui.layout.extra, ui.layout.panel, isAttempt(game.run)]}>
+    <Keep deps={[changeCount(), attempt && saveShown(), climbs[climbs.length - 1], towerId, record?.best, record?.cleared, floorsBeaten(game, towerId), forecast, ui.layout.extra, ui.layout.panel]}>
       {/* During an attempt the panel shows the summit, not the chart of the tower the climber goes back to (round 4 ux T8, Leo). */}
-      {isAttempt(game.run) ? (
+      {attempt ? (
         <section class="block progress">
           <h2>The summit</h2>
           <FinalCard inPanel summit={game.run!.towerId} />

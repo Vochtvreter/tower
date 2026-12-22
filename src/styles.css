@@ -2385,8 +2385,9 @@ button.hunt-go:hover i { opacity: 1; }
 .portrait .floor-plate { left: 12px; top: 8px; gap: 5px; }
 .portrait .floor-plate .pix18 { font-size: 14px; }
 .portrait .floor-pips div { width: 10px; height: 8px; }
-/* At the gate the map keeps only its start button, in a band at the foot; the rest of the gate is in the room. */
-.portrait .tower-view .focus-card { display: none; }
+/* At the gate the map keeps only its start button, in a band at the foot; the rest of the gate is in the room. Between
+   climbs there is no button (they set off by themselves), so there is no band either: empty, it lay over floor 1. */
+.portrait .tower-view .focus-card, .portrait .tower-view .gate-card:not(:has(> .climb-btn)) { display: none; }
 .portrait .tower-view .gate-card { left: 8px; right: 8px; top: auto; bottom: 46px; width: auto; max-height: none; padding: 6px; z-index: 4; }
 .portrait .tower-view .gate-card > :not(.climb-btn) { display: none; }
 .portrait .tower-view .gate-card > .climb-btn { align-self: stretch; }

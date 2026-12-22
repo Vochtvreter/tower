@@ -2,7 +2,7 @@
  * The room (zoomed-in) view: the framed scene with its scenery, enemies' boxes,
  * plates, the canvas, the feed (at the gate, the gate's news and buttons) and the minimap. Its parts are in `room/`: what
  * stands still is drawn here with the page, what moves with the climb (the enemy,
- * the climber's plate, the action bar, the room's bell) redraws itself every frame.
+ * the climber's plate, the feed, the action bar, the room's bell) redraws itself.
  */
 
 import { useRef } from 'preact/hooks';
@@ -21,7 +21,7 @@ import { BossPlate, RoomPlate } from './room/RoomPlate';
 import { Crowd, DyingFoe, FoeSpot } from './room/Foe';
 import { HeroSpot } from './room/HeroSpot';
 import { RoomBell } from './room/Bell';
-import { ActionBar, Feed, Minimap, feedLines } from './room/RoomHud';
+import { ActionBar, Feed, Minimap } from './room/RoomHud';
 import { enemiesDown, foesOf } from './climbView';
 import { GateBar, GateNews } from './room/Gate';
 
@@ -38,10 +38,10 @@ import { GateBar, GateNews } from './room/Gate';
  * (FxLayer); the DOM here is the scenery, the plates and the shadows.
  *
  * This component is drawn with the page, which the climb redraws only when
- * its shape changes (a new room or enemy, a kill, the phase, the save: see
+ * its shape changes (a new room or enemy, a kill, the phase: see
  * `climbShape` in store/redraw.ts), so everything it shows must follow from
  * those. Whatever moves between them is in a part that redraws itself
- * (`useFrame`): FoeSpot, HeroSpot, ActionBar and RoomBell.
+ * (`useFrame`): FoeSpot, HeroSpot, Feed, ActionBar and RoomBell.
  */
 export function RoomView() {
   const run = game.run!;
@@ -116,9 +116,7 @@ export function RoomView() {
             </>
           ) : (
             <>
-              <Keep deps={[run.gold, run.xp, run.kills, feedLines(run).map((l) => `${l.line.id}${l.quiet}`).join(), changeCount()]}>
-                <Feed run={run} />
-              </Keep>
+              <Feed run={run} />
               <ActionBar />
             </>
           )}
