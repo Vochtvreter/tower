@@ -10,6 +10,7 @@ import { applyGraphicsMode, graphicsModeOf, onGraphicsChange } from './graphics'
 import { App } from './ui/App';
 import { notify, settings, startLoop } from './store';
 import { hideParts } from './render/flags';
+import { forgetText } from './render/fx';
 
 // The game fits itself to the window: a pinch (iOS Safari, which ignores the viewport's maximum-scale) only hides its edges.
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -17,6 +18,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 const asked = new URLSearchParams(location.search).get('graphics');
 applyGraphicsMode(asked === 'classic' || asked === 'original' ? 'original' : asked === 'enhanced' ? 'refined' : graphicsModeOf(settings.graphics));
 onGraphicsChange(notify);
+document.fonts?.addEventListener('loadingdone', forgetText);
 hideParts();
 render(<App />, document.getElementById('app')!);
 startLoop();

@@ -74,7 +74,7 @@ Entry point, UI state and the game loop, forecasts and meditation on workers, sa
 - **graphics.ts** (69 lines): Graphics selection changes presentation only, independently of saves.
   - Exports: `graphicsModeOf`, `onGraphicsChange`, `loadTowerSelectionGraphics`, `applyGraphicsMode`
   - Types: `GraphicsMode`
-- **main.tsx** (22 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
+- **main.tsx** (24 lines): Entry point: paints the scenery, renders `App` and starts the game loop.
 - **meditating.ts** (1056 lines): Runs a meditation (game/optimize.ts) for a goal on its own pool of forecast workers: finds the tower, weighs everything there, logs every batch for the meditation screen to replay, keeps the last answer, weighs the path from it as soon as it is found and the tree when asked, and holds that screen's actions, buying from the answer among them.
   - Exports: `meditation`, `kept`, `planning`, `SHOW_SECONDS`, `addClimbs`, `bestSoFar`, `meditationSeconds`, `noteShown`, `wakeEarly`, `stopMeditation`, `planProblem`, `planSeconds`, `followed`, `onPath`, `nextOnPath`, `sinceKept`, `keptHere`, `MEDITATED`, `meditationInvites`, `meditationWaits`, `meditateFromUpgrades`, `openMeditation`, `showMeditationChoices`, `leaveMeditation`, `closesToAnswer`, `beginMeditation`, `sortMeditation`, `showMeditationKind`, `wakeMeditation`, `showMeditationView`, `planAgain`, `pickTreeNode`, `followBranch`, `riseFromMeditation`, `placeMeditationPoints`, `canBuy`, `buyFromMeditation`, `disarmMeditation`, `stepPlans`, `ALL_READY`, `buyReadySteps`, `showUpgrade`
   - Types: `MeditationConfig`, `Tried`, `TowerFigure`, `Answer`, `Logged`, `Meditation`, `Kept`, `PlanKind`, `Planning`, `OnPath`, `StepPlan`
@@ -423,8 +423,8 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
   - Exports: `CROWD`, `HIDE_PARTS`, `HIDDEN`, `hideParts`
 - **foes.ts** (575 lines): The enemy rigs (`FOE_RIGS`): how each enemy's parts move when idle, winding up, attacking, flinching, arriving and dying. Later towers' rigs come from render/towers/.
   - Exports: `FOE_RIGS`
-- **fx.ts** (332 lines): Effects as small trees of boxes, written the way the CSS effects were: the node shape (`FxNode`) and drawing a tree on a canvas.
-  - Exports: `drawFx`, `lifeOf`, `startFx`, `playFx`
+- **fx.ts** (345 lines): Effects as small trees of boxes, written the way the CSS effects were: the node shape (`FxNode`) and drawing a tree on a canvas.
+  - Exports: `forgetText`, `drawFx`, `lifeOf`, `startFx`, `playFx`
   - Types: `Grad`, `Paint`, `FxNode`, `FxRun`
 - **fxKit.ts** (57 lines): Building blocks for writing effects (effects.ts and the later towers' enemy attacks in render/towers/).
   - Exports: `fx`, `loop`, `bit`, `at`, `streak`, `clear`, `POW`, `IMPACT`, `GOO_BURST`, `HERO_X`, `HERO_Y`
@@ -474,6 +474,7 @@ Tests:
 - **bitmaps.test.ts**: cropped pose bitmaps
 - **effects.test.ts**: canvas effects; the chest; climber rigs
 - **figure.test.ts**: a part's outline
+- **fx.test.ts**: text on the canvas
 - **moonFx.test.ts**: moon move effects
 - **moonPose.test.ts**: moon move poses
 - **pace.test.ts**: the room canvas's pace
