@@ -261,14 +261,26 @@ export function drawEdge(g: CanvasRenderingContext2D, art: string, size: number,
   const cell = cellFor(art, size * px);
   const t = g.getTransform();
   const imagePx = (cell * gridOf(art)) / size;
-  const ix = (imagePx * base[0]) / (Math.hypot(t.a, t.b) || 1);
-  const iy = (imagePx * base[1]) / (Math.hypot(t.c, t.d) || 1);
+  const ix = imagePx * widened(base[0], Math.hypot(t.a, t.b));
+  const iy = imagePx * widened(base[1], Math.hypot(t.c, t.d));
   const edge = edgeBitmap(art, cell, color, edgeOffsets(ix, iy), alpha, rim ? { color: rim, offsets: rimOffsets(ix, iy) } : undefined);
   if (!edge) return;
   const k = size / gridOf(art);
   g.globalAlpha = o;
   g.drawImage(edge.img, edge.x * k, edge.y * k, (edge.img.width / cell) * k, (edge.img.height / cell) * k);
   g.globalAlpha = 1;
+}
+
+/**
+ * How many times wider than the figure's own an outline is painted at most. A part on its way through nothing (the
+ * Spellwright turning on the spot as she wards, her spark going out under a storm) would else ask for one thousands of
+ * pixels wide for a frame, or past what a canvas can be, which threw and lost the rest of that frame.
+ */
+const EDGE_WIDEN = 4;
+
+/** How much wider an outline is painted for a part its pose draws at `scale`, so it shows as wide as the figure's at `base`. */
+function widened(base: number, scale: number): number {
+  return scale > 0 ? Math.min(EDGE_WIDEN, base / scale) : 1;
 }
 
 /** The scale of `g` across and down, where a figure's outline is measured from (see drawEdge). */

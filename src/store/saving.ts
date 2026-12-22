@@ -7,7 +7,7 @@
  */
 
 import { findClass, underwayOf } from '../game/sim';
-import type { Save } from '../game/types';
+import type { ClimbRecord, Save } from '../game/types';
 import { SAVE_KEY, backUp } from '../persist';
 import type { SaveStorage } from '../persist';
 import { USAGE_KEY } from '../usage';
@@ -16,11 +16,24 @@ import { noteBuys } from './usage';
 import { STAMP_KEY, game, live, presence, setTab, storage, ui } from './state';
 import { toast } from './tips';
 
+/**
+ * The climb history as text. It is nearly all of a late save (`CLIMBS_KEPT` climbs in each tower) and changes only as
+ * a climb is recorded at its end (`recordClimb`), so it is written out again then, not at every save.
+ */
+let history: { climbs: ClimbRecord[]; count: number; last: ClimbRecord | undefined; text: string } | null = null;
+
+function historyText(climbs: ClimbRecord[]): string {
+  const last = climbs[climbs.length - 1];
+  if (history?.climbs !== climbs || history.count !== climbs.length || history.last !== last) history = { climbs, count: climbs.length, last, text: JSON.stringify(climbs) };
+  return history.text;
+}
+
 /** Include the live climb even when the browser will not accept another write. */
 function snapshot(): string {
   const c = game.save.classId ? game.save.chars[game.save.classId] : null;
   const underway = c ? underwayOf(game, ui.climbStart?.level ?? c.level) : undefined;
-  return JSON.stringify(underway ? { ...game.save, underway } : game.save);
+  const { climbs, ...rest } = game.save;
+  return `${JSON.stringify(underway ? { ...rest, underway } : rest).slice(0, -1)},"climbs":${historyText(climbs)}}`;
 }
 
 function warn(message: string | null) {

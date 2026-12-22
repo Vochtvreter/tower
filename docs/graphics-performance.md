@@ -345,7 +345,11 @@ On a throttled laptop the late towers were at 20-32 frames a second (round
 pixels a frame against the Spire's 23k). The canvas now steps its
 resolution down a quarter, to half at most, whenever a second of its frames
 averages more than 1.25 times the motion setting's frame time
-(`paceShare` in `FxLayer.tsx`), and comes back in full in the next tower.
+(`paceShare` in `render/pace.ts`), and comes back in full in the next tower.
+Since 22 December 2026 it also comes back in full where half the pixels bring
+no more frames: an iPhone in Low Power Mode and Chrome's Energy Saver hand
+every page 30 frames a second however little it draws, which read as a slow
+machine and left the room at half its sharpness in every tower.
 With it, sounds at 4x play at most once in 80 ms each and eight at a time
 (`sound.ts`), `keepTime` asks the document for its animations only when
 something could have started one (`beat.ts`), and `textWidth` builds no
@@ -404,13 +408,14 @@ cost at 2.5% of self time; cache its list between redraws if it grows),
   starves everything else on the machine. Half the cores, at most four,
   would leave room. (Left for later, at the owner's word: the meditation
   screen is left as it is for now.)
-- **`saveShown`** (`store/redraw.ts`) writes the whole save as JSON on every
-  drawn frame, as its cache is keyed on the redraw count. Keying it on the
-  save's identity and a counter bumped when the save changes would save that.
-- **Per-frame lookups**: `textWidth` in `render/fx.ts` builds a cache key
-  string for every text on every frame (about 7% of the room's script time
-  under throttle), and every `useFrame` part asks `el.closest(OUT_OF_SIGHT)`
-  every frame (about 2%).
+- **`saveShown`** (`store/redraw.ts`) wrote the whole save as JSON on every
+  drawn frame, because the climb's shape (`climbShape`) held it. It is asked
+  only by the parts drawn with the page now: with that and the log's last line
+  out of the shape, script on the tower map late in the game at 4x fell from
+  306 to 159 ms a second and behind the Upgrades window from 269 to 139 (4x
+  throttle; 2026-12-22).
+- **Per-frame lookups**: every `useFrame` part asks `el.closest(OUT_OF_SIGHT)`
+  every frame (about 2% of the room's script time under throttle).
 - **Sound at 4x** creates oscillators, gains and filters for every hit on the
   main thread (about 10 ms a second under throttle). Capping sounds a second
   at high speed would trim it.

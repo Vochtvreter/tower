@@ -367,10 +367,10 @@ function Body({ u }: { u: UpgradesView }) {
 function PointButtons({ name, points, left, place }: { name: string; points: number; left: number; place: (delta: 1 | -1) => void }) {
   return (
     <>
-      <button type="button" class="upg-btn sq" disabled={points <= 0} aria-label={`Take a point from ${name}`} onClick={() => place(-1)}>
+      <button type="button" class="upg-btn sq" disabled={points <= 0} aria-label={`Take a point from ${name}`} onClick={() => place(-1)} {...(points > 0 ? {} : tipProps(name, `No points in ${name} to take back.`))}>
         −
       </button>
-      <button type="button" class={`upg-btn sq ${left > 0 ? 'amber' : ''}`} disabled={left <= 0} aria-label={`Put a point in ${name}`} onClick={() => place(1)}>
+      <button type="button" class={`upg-btn sq ${left > 0 ? 'amber' : ''}`} disabled={left <= 0} aria-label={`Put a point in ${name}`} onClick={() => place(1)} {...(left > 0 ? {} : tipProps(name, 'No points to place. Each level gives one, and any point can be taken back and placed again.'))}>
         +
       </button>
     </>

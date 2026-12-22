@@ -753,8 +753,10 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   full-size image each frame. Its backing store is capped at a pixel budget
   (`PIXEL_BUDGET` in `FxLayer.tsx`, less on touch screens) and scaled up
   pixelated above it, since a full redraw costs per pixel; when its frames
-  come late it steps down further, to half at most, until the next tower
-  (`paceShare`). Nothing animated
+  come late it steps down further, to half at most, until the next tower,
+  but where half the pixels bring no more frames it is sharp again (a browser
+  that caps every page at 30 a second, as an iPhone in Low Power Mode does:
+  `paceShare` in `render/pace.ts`). Nothing animated
   goes in the room's DOM spread over a large area: an animating element makes
   the browser lift everything painted after it into layers (the dust motes
   are on the canvas for this, and the torch glow and flame sit in boxes that
@@ -777,8 +779,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   (`props`: the pie in his hand, the peel underfoot), little squares while it
   stands (`idleBits`), a part that goes its own way in a move (`loose`: a hat
   left hanging in the air) and a part's own flinch (`hurt`). An outline is
-  baked an image a size, so a part never turns edge-on through nothing: it
-  flips in `steps`.
+  baked as an image for every size a part is drawn at, so a part that turns
+  round flips in `steps`, not through every width on the way.
 - Figures: climbers and monsters are Lantern-lit sprites in `src/ui/lantern.ts`
   (the first two towers' monsters) and `src/ui/towers/<tower>.ts` (each later
   tower's, with the shared palette, rims and `Figure` shape in
@@ -1538,6 +1540,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   moved in its element (browsers send "enter" when the page changes under a
   still pointer), on focus only for the keyboard, and `checkTip` closes it in
   the game loop's frame once its element is gone or left.
+  The game's text cannot be selected (`.viewport`, `.dock`): a held finger
+  asks for a tip, not for the browser's copy menu. Only what is typed and a
+  notice's words can.
 - One-time milestones on the gate card are worked out in `src/milestones.ts`
   from the climb's result and remembered on the climber (`c.firsts`), so each
   climber is shown its own firsts. On the gate
@@ -1620,12 +1625,18 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `ui` or a module about a climber belongs in one of the two.
 - Performance: a moving climb redraws in two lanes (`store/redraw.ts`). The
   whole page redraws only when the climb's shape changes (`climbShape`: a new
-  room, enemy, phase, kill, log line or save), on `notify()`, when the camera
-  steps and at least every `FULL_REDRAW_MS`. Every other frame only the parts
+  room, enemy, phase or kill), on `notify()`, when the camera
+  steps and at least every `FULL_REDRAW_MS`. The shape is asked in every
+  frame, so it holds nothing that has to be worked out: with the save as text
+  in it (`saveShown()`) every frame wrote the whole save, a quarter of a late
+  climb's script, and with the log's last line in it the page redrew twenty
+  times a second at 4x for the feed alone. Every other frame only the parts
   that show the climb as it moves redraw themselves, each with `useFrame(ref)`:
-  the enemy (`FoeSpot`), the climber's plate (`HeroSpot`), the action bar and
-  the room's bell (all in `src/ui/room/`), the Upgrades
+  the enemy (`FoeSpot`), the climber's plate (`HeroSpot`), the feed, the action
+  bar and the room's bell (all in `src/ui/room/`), the Upgrades
   window's live strip, the gate's countdown and the tower map's focus bar. A
+  part that changes only now and then gives `useFrame` what it shows as one
+  value (`news`, as the feed does) and is drawn when that is a new one. A
   part skips its frame while `ref` is inside `OUT_OF_SIGHT`. So anything drawn
   with the page must follow from `climbShape`; a new readout that changes
   mid-fight is a small `useFrame` part, never a reason to redraw the page.
@@ -1667,8 +1678,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   sight (`OUT_OF_SIGHT` in `store/redraw.ts`). A new full-screen window does the
   same. Parts that do not show the climb are held with
   `Hold` (`src/ui/Hold.tsx`): the camera layer out of view (also `.asleep`,
-  so the browser skips it), the build bar, the progress chart and the
-  Upgrades window's body (its header's live strip follows the climb). They redraw only when their inputs change: the save, the
+  so the browser skips it), the build bar, the progress chart, the
+  Upgrades window's body (its header's live strip follows the climb) and the
+  Codex's pages. They redraw only when their inputs change: the save, the
   layout and `changeCount()`, which every `notify()` bumps but the climb's
   own redraws do not. So a held part must never show the climb
   itself, and UI state must change through `act()` / `look()` / `notify()`. News that

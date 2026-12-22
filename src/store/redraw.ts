@@ -87,15 +87,20 @@ let draws = 0;
 /**
  * How the climb stands, in everything the page shows that does not move from
  * frame to frame: the room and the enemy in it, the phase, the tallies and
- * the feed, the result at the gate, and the save (gold, experience and finds
- * come in with each kill). A frame of the climb that leaves it as it was
+ * the result at the gate. A frame of the climb that leaves it as it was
  * redraws only the parts that show the climb as it moves (`useFrame`).
+ *
+ * It is asked in every frame, so it holds nothing that has to be worked out.
+ * What a climb brings (gold, experience, finds) comes in with a kill, a floor
+ * or a chest, which the tallies and the phase show; the clocks that run in the
+ * save beside it (a brew, a potion, the rift's rest) are shown in minutes, and
+ * `FULL_REDRAW_MS` is soon enough for them. The feed follows the log by itself
+ * (`Feed`, room/RoomHud.tsx).
  */
 function climbShape(): unknown[] {
   const run = game.run;
-  if (!run) return [run, saveShown()];
-  const log = run.log;
-  return [run, run.phase, run.towerId, run.floor, run.room, run.roomIndex, run.roomTotal, run.queue.length, run.enemy, run.pack?.length ?? 0, run.dying, log.length, log[log.length - 1], run.gold, run.xp, run.kills, run.beatenBefore, run.result, saveShown()];
+  if (!run) return [run];
+  return [run, run.phase, run.towerId, run.floor, run.room, run.roomIndex, run.roomTotal, run.queue.length, run.enemy, run.pack?.length ?? 0, run.dying, run.gold, run.xp, run.kills, run.beatenBefore, run.result];
 }
 
 let shownShape: unknown[] = [];
@@ -193,13 +198,21 @@ export function redrawMissed() {
  * (health and cooldowns, the enemy, the countdown). Skipped while `ref`'s
  * element is out of sight (`OUT_OF_SIGHT`); the frame it is back, it is
  * drawn again. Keep such a part small: everything it renders is redone up to
- * 60 times a second.
+ * 60 times a second. One that changes only now and then gives `news`, what it
+ * shows as one value read from the game (never from its props), and is drawn
+ * only in the frames that value is a new one.
  */
-export function useFrame(ref: RefObject<Element | null>) {
+export function useFrame(ref: RefObject<Element | null>, news?: () => unknown) {
   const [, setVersion] = useState(0);
   useEffect(() => {
+    let shown: unknown;
     const fn = () => {
       if (ref.current?.closest(OUT_OF_SIGHT)) return;
+      if (news) {
+        const now = news();
+        if (now === shown) return;
+        shown = now;
+      }
       setVersion((v) => (v + 1) % 1_000_000);
     };
     frameListeners.add(fn);

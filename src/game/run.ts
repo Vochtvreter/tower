@@ -86,13 +86,21 @@ import { heroStats, moonMeasureOf } from './stats';
 import { givePenta, tideAfter } from './pentagram';
 import { noteCleared } from './save';
 
+/** How many lines a climb's log keeps. */
+const LOG_KEPT = 40;
+
+/**
+ * Write a line in the climb's log. Past `LOG_KEPT` the oldest routine line goes first (a blow, an ordinary kill): the
+ * moments worth a glance are what the feed shows, and a late climber's blows, twenty a second at 4x, pushed each one
+ * out within two seconds.
+ */
 export function pushLog(run: Run, text: string, tone: LogLine['tone'] = 'plain', minor = false, unit?: LogLine['unit']) {
   const line: LogLine = { id: run.seq++, text, tone, at: run.time };
   if (minor) line.minor = true;
   if (unit) line.unit = unit;
   if (run.enemy?.uid !== undefined) line.foe = run.enemy.uid;
   run.log.push(line);
-  if (run.log.length > 40) run.log.splice(0, run.log.length - 40);
+  if (run.log.length > LOG_KEPT) run.log.splice(Math.max(0, run.log.findIndex((l) => l.tone === 'plain' || l.minor)), 1);
 }
 
 export function pushFx(run: Run, target: 'hero' | 'enemy', kind: FxKind, text: string) {

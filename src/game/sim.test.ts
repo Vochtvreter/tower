@@ -146,6 +146,7 @@ import { applyTuning, resetTuning } from './tuning';
 import type { Build, ClassId, ClimbRecord, Game } from './types';
 import { PIECES } from './types';
 import { goBackFor } from './bot';
+import { pushLog } from './run';
 
 /** A game standing at the gate, ready to climb. */
 function atGate(classId: ClassId = 'knight', seed = 42): Game {
@@ -408,6 +409,24 @@ describe('a climb', () => {
     const rate = payAt(towerPay(hero(g), 'crooked'), floorDepth(CROOKED_SPIRE, 2)).gold / TOWER_TUNE.crooked.gold;
     expect(hero(g).gold).toBe(gold + Math.round(floorReward('crooked', 2, 'retreated') * rate));
     expect(retreat(g)).toBe(false);
+  });
+
+  it('keeps its moments worth a glance in the log, however many blows follow them', () => {
+    const g = atGate();
+    beginClimb(g);
+    const run = g.run!;
+    pushLog(run, 'A find.', 'good');
+    pushLog(run, 'An ordinary kill.', 'gold', true);
+    for (let i = 0; i < 100; i++) pushLog(run, `Blow ${i}.`);
+    const texts = () => run.log.map((l) => l.text);
+    expect(run.log).toHaveLength(40);
+    expect(texts()).toContain('A find.');
+    expect(texts()).not.toContain('An ordinary kill.');
+    expect(texts().slice(-2)).toEqual(['Blow 98.', 'Blow 99.']);
+    // A log of nothing but moments is no longer than any other: the oldest goes.
+    for (let i = 0; i < 60; i++) pushLog(run, `Moment ${i}.`, 'bad');
+    expect(run.log).toHaveLength(40);
+    expect(texts()[0]).toBe('Moment 20.');
   });
 
   it('remembers the floors beaten on earlier climbs as the personal best', () => {

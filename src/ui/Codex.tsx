@@ -11,12 +11,13 @@ import { awayWindow, boonOf, droppersOf, hero, heroStats, huntShown, moonRisen, 
 import type { Character, HeroStats } from '../game/types';
 import { codexTowers, dropLines, dwellers, everyText, figuresAt, kindIn, met, metCount, moonMoveOf, nameIn, seen, traitsOf } from '../codex';
 import type { DropKind, Dweller } from '../codex';
-import { CODEX_NAME, CODEX_TABS, closeCodex, codexMonster, codexTower, dockTo, game, tipProps, ui, viewCodex } from '../store';
+import { CODEX_NAME, CODEX_TABS, changeCount, closeCodex, codexMonster, codexTower, dockTo, game, heroStatsNow, tipProps, ui, viewCodex } from '../store';
 import type { CodexView } from '../store';
 import { fmt } from './common';
 import { dmgText, hpText, lens } from './lens';
 import { matArt } from './matArt';
 import { BackChip, CodexIcon } from './Dock';
+import { Keep } from './Hold';
 import { Sprite } from './Sprite';
 import { iconOf } from './sprites';
 
@@ -504,7 +505,9 @@ export function Codex() {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
   if (!v) return null;
+  const c = hero(game);
   const lore = v.tab === 'towers';
+  const counted = v.tab === 'bestiary' || v.tab === 'materials';
   return (
     <section class="cx" role="dialog" aria-modal="true" aria-label="Codex">
       <header class="upg-head cx-head">
@@ -534,12 +537,16 @@ export function Codex() {
         <span class="cx-gap" />
         <BackChip />
       </header>
-      <div class="cx-body">
-        {v.tab === 'bestiary' && <Bestiary v={v} />}
-        {v.tab === 'handbook' && <Handbook v={v} />}
-        {v.tab === 'towers' && <TowersPage />}
-        {v.tab === 'materials' && <MaterialsPage />}
-      </div>
+      {/* The climb goes on behind the window and nothing of it shows here (Tower lore alone is nine thousand nodes):
+          the pages follow the climber's stats and progress, and where they are counted its materials. */}
+      <Keep deps={[changeCount(), ui.layout, heroStatsNow(), huntShown(c), JSON.stringify([c.towers, counted && [c.mats, c.dry]])]}>
+        <div class="cx-body">
+          {v.tab === 'bestiary' && <Bestiary v={v} />}
+          {v.tab === 'handbook' && <Handbook v={v} />}
+          {v.tab === 'towers' && <TowersPage />}
+          {v.tab === 'materials' && <MaterialsPage />}
+        </div>
+      </Keep>
     </section>
   );
 }

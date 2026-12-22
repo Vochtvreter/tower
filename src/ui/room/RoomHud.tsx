@@ -36,10 +36,39 @@ export function feedLines(run: Run): { line: LogLine; quiet: boolean }[] {
   return run.log.filter((line) => !line.minor).slice(-2).map((line) => ({ line, quiet: true }));
 }
 
+/**
+ * How long a climb's first, plain lines stand before others take their place, in ms: at 4x a late climber's blows came
+ * past up to sixteen times a second until the climb's first moment, and none could be read.
+ */
+const PLAIN_STANDS_MS = 1000;
+let standing: { run: Run; at: number; lines: ReturnType<typeof feedLines> } | null = null;
+
+/** What the feed shows now: `feedLines`, with the plain lines of a climb's start held long enough to read. */
+export function feedShown(run: Run, now = performance.now()): ReturnType<typeof feedLines> {
+  const lines = feedLines(run);
+  if (lines.some((l) => l.line.tone !== 'plain')) {
+    standing = null;
+    return lines;
+  }
+  // (Fewer lines than it could show are not held: the climb has only just set off.)
+  if (standing?.run === run && standing.lines.length === lines.length && now - standing.at < PLAIN_STANDS_MS) return standing.lines;
+  if (standing?.run !== run || standing.lines.map((l) => l.line.id).join() !== lines.map((l) => l.line.id).join()) standing = { run, at: now, lines };
+  return lines;
+}
+
+/** What the feed's lines look like now, as one value: it changes with the lines and as they dim. */
+const feedNews = () => (game.run ? feedShown(game.run).map((l) => `${l.line.id}${l.quiet}`).join() : '');
+
+/**
+ * The feed: its tallies come with the page (`climbShape`), its lines follow the log by themselves. Late in the game at
+ * 4x a line is written every few frames, and nothing else on the page shows them.
+ */
 export function Feed({ run }: { run: Run }) {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box, feedNews);
   const trophies = Object.values(run.trophies ?? {}).reduce((a, b) => a + b, 0);
   return (
-    <div class={`climb-feed ${run.hunt ? 'hunting' : ''}`} aria-live="off">
+    <div ref={box} class={`climb-feed ${run.hunt ? 'hunting' : ''}`} aria-live="off">
       {/* What the climb has brought. An attempt on the final boss pays nothing, so it has no tallies; a hunt says that it is one and counts its trophies in place of its kills (four tallies do not fit). */}
       {isAttempt(run) ? (
         <div class="feed-tally">
@@ -74,7 +103,7 @@ export function Feed({ run }: { run: Run }) {
           )}
         </div>
       )}
-      {feedLines(run).map(({ line, quiet }) => (
+      {feedShown(run).map(({ line, quiet }) => (
         <div key={line.id} class={`feed-line log-${line.tone} ${quiet ? 'feed-quiet' : ''}`}>
           {line.unit ? shownLine(line.text, compact) : line.text}
         </div>
