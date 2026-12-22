@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SCALAR_DIALS, LEVEL_CAP, MOON_XP_STEP, XP_CURVE_BASE, XP_CURVE_POWER, xpToNext, xpWorth, BREW_QUEUE, KNOW_SHELF, MASTERY_FIRST, MASTERY_STEP, POTIONS, POTION_SECONDS, TOWER_ORDER, ADDITIONS, ADDITION_IDS, ADD_COST, ADD_LASTS, ADD_CRIT, ADD_GOLD, RESEARCH_BATCH, RESEARCH_SECONDS, SET_ONE_ORDER, TOWER_MATS, rarityOf, FINDS, FIND_IDS, BOONS, BOON_LASTS, BOON_POTENCY, BOON_THRIFT, FIND_RARE_HOURS, FIND_EPIC_HOURS, FIND_SPREAD, ADD_RARE_POWER, POTION_IDS, MOON_IDS, MOON_POTENCY, STEEP_SHARE, STEEP_TIME, TWINS, PALE_IDS, moonOf, SET_TWO_ORDER, BLOOD_IDS, ADD_BLOOD_RARE, BOON_MOONBREW, BOON_SHELF, BOON_STEEP, BOON_MASTERY, BOON_CONDENSE, POTION_SHELF, RESEARCH_PASSES, RESEARCH_PASSES_STEP, RESEARCH_TIERS, RESEARCH_TIER_POTENCY } from './data';
-import { tickAlchemy, tickFinds, findSeen, hasBoon, bottleSeconds, boonWords, stills, potionShare, recipeOpen, researchMats, batchOf, additionOf, additionWords, additionsWorking, infusedOf, knownAdditions, potionCover, setAddition, alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, beginClimb, researchTier, researchGauge, researchTop, passesTo, researchBonus, additionSize, setRepeat } from './sim';
+import { tickAlchemy, tickFinds, findSeen, hasBoon, bottleSeconds, boonWords, stills, potionShare, recipeOpen, researchMats, batchOf, additionOf, additionWords, additionsWorking, infusedOf, knownAdditions, potionCover, setAddition, alchemyOf, discoveries, research, researchProblem, researchSeconds, tickResearch, repairAlchemy, alchemyOpen, condenseLeft, condenseSeconds, condensing, tickCondense, brew, brewProblem, brewSeconds, brewing, stillLeft, tickBrews, condense, condenseProblem, drink, enterTower, hero, heroStats, knowPrice, masteryOf, migrateSave, newGame, potionPowers, setKeep, step, tickPotions, keepUp, beginClimb, researchTier, researchGauge, researchTop, passesTo, researchBonus, additionSize, setRepeat } from './sim';
 import { steep, steepCost, steepProblem, steepSeconds, potionWaits, shelfMax } from './alchemy';
 import { payAbsence } from './absence';
 import { gainXp } from './run';
@@ -378,6 +378,47 @@ describe('the alchemist', () => {
     expect(c.alchemy!.active.vigor).toBeGreaterThan(0);
   });
 
+  it('kept up, drinks again once a bottle stands on a shelf that had run dry: in the game itself, live and away', () => {
+    const g = alchemist();
+    const c = hero(g);
+    known(c, 9);
+    made(c, 'vigor');
+    setKeep(c, 'vigor', true);
+    tickPotions(c, POTION_SECONDS + 5);
+    expect(c.alchemy!.active.vigor).toBeUndefined();
+    made(c, 'vigor');
+    enterTower(g, TOWER_ORDER[0]);
+    beginClimb(g);
+    // A forecast's climb, or the bot's, stays as it was.
+    step(g, 0.05);
+    expect(c.alchemy!.shelf.vigor).toBe(1);
+    g.away = 0;
+    step(g, 0.05);
+    expect(c.alchemy!.shelf.vigor).toBe(0);
+    expect(c.alchemy!.active.vigor).toBe(POTION_SECONDS);
+    // Away the same: three on the shelf and none at work, two hours of climbing.
+    delete c.alchemy!.active.vigor;
+    c.alchemy!.shelf.vigor = 3;
+    g.save.runCount = 1;
+    enterTower(g, TOWER_ORDER[0]);
+    payAbsence(g, 86400, 86400 + 7200);
+    expect(c.alchemy!.shelf.vigor).toBe(0);
+  });
+
+  it('kept up, a pale potion is left on the shelf while its moon form works', () => {
+    const c = hero(alchemist());
+    const a = alchemyOf(c);
+    a.keep = { vigor: true };
+    a.shelf.vigor = 1;
+    a.active[moonOf('vigor')] = 60;
+    keepUp(c);
+    expect(a.shelf.vigor).toBe(1);
+    delete a.active[moonOf('vigor')];
+    keepUp(c);
+    expect(a.shelf.vigor).toBe(0);
+    expect(a.active.vigor).toBeGreaterThan(0);
+  });
+
   it('masters a recipe by brewing it, a step at a time', () => {
     const g = alchemist();
     const c = hero(g);
@@ -420,6 +461,7 @@ describe('the alchemist', () => {
     for (let t = 0; t < 300; t++) {
       tickAlchemy(live, 1);
       tickPotions(live, 1);
+      keepUp(live);
     }
     // Beyond the earning window, treasure chests cannot add unrelated bottles.
     payAbsence(g, 86400, 86400 + 300);

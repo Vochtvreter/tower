@@ -5,13 +5,14 @@
  * button that starts the hunt there (and one on each trophy a price is short of).
  */
 
+import { useLayoutEffect } from 'preact/hooks';
 import { PERKS, PERK_BRANCHES, PERK_IDS, SET_ONE_ORDER, TOWERS, TROPHIES } from '../game/data';
 import type { EnemyType, PerkId } from '../game/data';
 import { finalOpen, hero, huntProblem, hunting, moonRisen, perkOpen, perkPrice, perkProblem, perkRank, perkText, trophyHome, trophySource } from '../game/sim';
 import type { Character } from '../game/types';
 import { buyPerkRank, closeUpgrades, game, huntArrive, huntIn, tipProps, ui, viewUpgrades } from '../store';
 import type { UpgradesView } from '../store';
-import { CoinGlyph, fmt, useBroughtUp } from './common';
+import { CoinGlyph, bringUp, fmt, useBroughtUp } from './common';
 import { LeaveAsk } from './gate';
 import { PERK_ICON, PERK_PLACE } from './huntArt';
 import { Sprite } from './Sprite';
@@ -43,7 +44,7 @@ function PerkNode({ c, id, on }: { c: Character; id: PerkId; on: boolean }) {
   const [x, y] = at(id);
   const what = `${rank > 0 ? perkText(id, rank) : perkText(id, 1)}${KIND_WORD[def.kind] ? ` ${KIND_WORD[def.kind]}.` : ''}${state === 'shut' ? ` Stands on ${def.needs.map((n) => PERKS[n].name).join(def.kind === 'capstone' ? ' and ' : ' or ')}.` : state === 'ready' ? ' You can pay for it now.' : ''}`;
   return (
-    <button type="button" class={`hunt-node ${state} ${def.kind} ${on ? 'on' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} aria-pressed={on} data-track={`perk-${id}`} onClick={() => viewUpgrades((v) => (v.perk = id))} {...tipProps(def.name, what)}>
+    <button type="button" class={`hunt-node ${state} ${def.kind} ${on ? 'on' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} aria-pressed={on} data-track={`perk-${id}`} onClick={() => (on ? bringUp(document.querySelector('.hunt-detail')) : viewUpgrades((v) => (v.perk = id)))} {...tipProps(def.name, what)}>
       <span class="hunt-frame">
         <Sprite name={PERK_ICON[id]} size={32} />
         {state === 'shut' && (
@@ -138,6 +139,13 @@ function Detail({ c, id }: { c: Character; id: PerkId }) {
   const problem = perkProblem(game, id);
   const price = full ? null : perkPrice(id, rank + 1);
   const card = useBroughtUp(id);
+  // Meditation's Show opened the page on this perk: its card is brought up, once, as the other pages do with their mark.
+  useLayoutEffect(() => {
+    const m = ui.upgrades?.mark;
+    if (m?.up.kind !== 'perk' || m.met) return;
+    m.met = true;
+    bringUp(card.current);
+  }, []);
   return (
     <div ref={card} class="upg-card hunt-detail">
       <span class="upg-lbl">

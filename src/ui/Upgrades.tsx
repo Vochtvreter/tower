@@ -55,7 +55,7 @@ import type { UpgradesPage, UpgradesView } from '../store';
 import { MerchantFace, MerchantPage } from './UpgradesMerchant';
 import { PlanGlyph, PlanPage } from './UpgradesPlan';
 import { choreCount, chores } from './chores';
-import { Bar, CoinGlyph, XpGlyph, fmt, skillsTitle, useBroughtUp } from './common';
+import { Bar, CoinGlyph, XpGlyph, bringUp, fmt, skillsTitle, useBroughtUp } from './common';
 import { clearShown } from './gate';
 import { goldTipProps } from './goldTip';
 import { looksOf, navIconStyle } from './gearArt';
@@ -851,7 +851,7 @@ function SkillsPage({ u }: { u: UpgradesView }) {
           const why = skillRankProblem(c, k);
           return (
             <div key={k} class={`upg-skrow ${k === id ? 'on' : ''}`}>
-              <button type="button" class="upg-skpick" aria-pressed={k === id} onClick={() => viewUpgrades((v) => { v.skill = k; v.arm = null; })}>
+              <button type="button" class="upg-skpick" aria-pressed={k === id} onClick={() => { viewUpgrades((v) => { v.skill = k; v.arm = null; }); if (k === id) bringUp(card.current); }}>
                 <Sprite name={k} size={40} />
                 <span class="upg-col upg-gap2 upg-min0">
                   <span class="row upg-gap8">

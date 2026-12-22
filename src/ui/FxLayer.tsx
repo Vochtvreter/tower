@@ -101,12 +101,23 @@ interface FxState {
   scene: { key: string; at: number };
   /** The scene whose victory already put the floats away. */
   victory: string;
+  /** The climb's own clock when it was last followed, seconds. */
+  time: number;
 }
+
+/**
+ * The climb moving on by more real seconds than this between two frames is a jump, and what it did in it is history: a
+ * tab back from the background (its last moves would all start in one frame), or a long catch-up. The sounds have the
+ * same rule (store/loop.ts).
+ */
+const JUMP_S = 0.5;
 
 /** Bring the state up to date with the run: note new moves, flinches and changes of place, and start new effects. */
 function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolean, scene: Scene | null) {
   const c = hero(game);
   const speed = game.save.speed;
+  if (run.time - (s.run === run ? s.time : 0) > JUMP_S * speed) spawn = false;
+  s.time = run.time;
   if (s.run !== run) {
     // a new climb: nothing seen yet
     s.run = run;
@@ -177,8 +188,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (run.ward <= 0) s.wardAt = null;
   if (run.bulwark && s.bulwarkAt === null) s.bulwarkAt = now;
   if (!run.bulwark) s.bulwarkAt = null;
-  // the cushion is down once he is: he lands a moment after the shot
-  if (run.cushion && s.cushionAt === null) s.cushionAt = now + (still ? 0 : (CUSHION_LANDS * 1000) / speed);
+  // the cushion is down once he is: he lands a moment after the shot (long ago, if the room was out of view)
+  if (run.cushion && s.cushionAt === null) s.cushionAt = now + (still || !spawn ? 0 : (CUSHION_LANDS * 1000) / speed);
   const marks = heroMoonOf(run);
   const marksKey = `${marks.hex}${marks.web}${marks.coil}${marks.beam}`;
   if (marksKey !== s.marks.key) s.marks = { key: marksKey, at: now };
@@ -201,8 +212,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const newFoe = foeKey !== s.foeKey;
   s.foeKey = foeKey;
   const sceneKey = sceneKeyOf(game.save.runCount, run);
-  // a cushion lies there until a blow comes down on it, or he has left the room
-  if (!run.cushion && (sceneKey !== s.scene.key || newActs.some((a) => a.kind === 'cushion'))) s.cushionAt = null;
+  // a cushion lies there until a blow comes down on it (out of view, perhaps), or he has left the room
+  if (!run.cushion && (!spawn || sceneKey !== s.scene.key || newActs.some((a) => a.kind === 'cushion'))) s.cushionAt = null;
   if (sceneKey !== s.scene.key) {
     s.scene = { key: sceneKey, at: now };
     s.packSwings.clear();
@@ -236,7 +247,12 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   const creamedFor = s.blindAt !== null && e === s.front && (wide || !e?.blind) ? now - s.blindAt : 0;
   if (!e?.blind) s.blindAt = null;
   else if (s.blindAt === null || wide || e !== s.front) s.blindAt = now;
-  if (!spawn) return;
+  if (!spawn) {
+    // back in view: what the pack and the moon did meanwhile is history too
+    for (const m of run.pack ?? []) if (m.uid !== undefined) s.packSwings.set(m.uid, m.swings ?? 0);
+    s.moonSeq = run.moonSeq ?? 0;
+    return;
+  }
   const siphon = uses(c, 'siphon');
   const dodged = !struck && newActs.some((a) => MOVE_LOOKS[a.kind].dodges);
   for (const a of newActs) {
@@ -339,6 +355,7 @@ export function FxLayer() {
     floats: newFloats(),
     scene: { key: '', at: 0 },
     victory: '',
+    time: 0,
   });
   // Moves already made when the room comes into view are history, not news.
   const started = useRef(false);

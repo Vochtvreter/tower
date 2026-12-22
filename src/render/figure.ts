@@ -178,12 +178,13 @@ export function apply(g: CanvasRenderingContext2D, p: Pose | null, pivot: Pivot,
   const at = p.pivot ?? pivot;
   const ox = at[0] * size;
   const oy = at[1] * size;
-  g.translate(ox + p.x * size, oy + p.y * size);
+  const [dx, dy] = [ox + p.x * size, oy + p.y * size];
+  if (dx !== 0 || dy !== 0) g.translate(dx, dy);
   if (p.scaleFirst && (p.sx !== 1 || p.sy !== 1)) g.scale(p.sx, p.sy);
   if (p.rot) g.rotate((p.rot * Math.PI) / 180);
   if (p.skew) g.transform(1, 0, Math.tan((p.skew * Math.PI) / 180), 1, 0, 0);
   if (!p.scaleFirst && (p.sx !== 1 || p.sy !== 1)) g.scale(p.sx, p.sy);
-  g.translate(-ox, -oy);
+  if (ox !== 0 || oy !== 0) g.translate(-ox, -oy);
   tint.o *= p.o;
   tint.b *= p.b;
   if (p.glow > tint.glow) {
@@ -413,14 +414,19 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
 
   // the part custard sits on, if it has any in its eyes
   const face = l.status.creamed && !edge ? `${l.type}${foeFace(l.type).part}` : null;
+  const last = rig.parts[rig.parts.length - 1];
   for (const part of rig.parts) {
-    g.save();
     const t = { ...tint };
     // a part's death replaces its idle loop; every part with an idle loop stops when the figure dies
     const partPose = dying ? (flat ? null : run(part.die, since(l.dyingAt, now), speed)) : !still ? run(part.idle, idleAt, 1) : null;
-    apply(g, partPose, part.pivot, size, t);
-    apply(g, run(part.hurt, since(l.hurtAt, now), speed), part.pivot, size, t);
+    const hurt = run(part.hurt, since(l.hurtAt, now), speed);
     const act = windup ? run(windupOf(part), since(l.windupAt, now), speed) : run(attackOf(part), since(l.actAt, now), speed);
+    // nothing to put back after a part that nothing moves, nor after the last: the figure's own restore is next
+    // (custard is drawn from its part's own place)
+    const moved = part !== last && (partPose || hurt || act || part.art === face);
+    if (moved) g.save();
+    apply(g, partPose, part.pivot, size, t);
+    apply(g, hurt, part.pivot, size, t);
     apply(g, act, part.pivot, size, t);
     // a static glow shows when no move of the part's own animates it
     if (!act && part.glow?.radius) t.glow = Math.max(t.glow, part.glow.radius);
@@ -429,7 +435,7 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     if (edge) drawEdge(g, art, size, px, t.o, edge, ELITE_ALPHA, base, edge === MOON_EDGE ? MOON_RIM : undefined);
     else drawPart(g, art, size, px, t, tone, part.glow ? (l.chilled ? chilled(part.glow.color) : part.glow.color) : null);
     if (part.art === face) drawCream(g, l, px, t);
-    g.restore();
+    if (moved) g.restore();
   }
   g.restore();
   return true;
@@ -745,7 +751,7 @@ function drawHeld(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
   const alpha = Math.min(1, tint.o);
   if (alpha <= 0) return;
   const m = l.size * HELD_MARGIN;
-  const key = `held:${l.type}${l.moon ? ':moon' : ''}:${l.size}:${px.toFixed(3)}`;
+  const key = `held:${l.type}${l.moon ? ':moon' : ''}${l.chilled ? ':chilled' : ''}:${l.size}:${px.toFixed(3)}`;
   const rest: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
   // its parts at rest, without the moves of the whole figure (drawn as transforms of the images)
   const still: FoeLook = { ...l, actAt: null, hurtAt: null, windupAt: null, dyingAt: null };

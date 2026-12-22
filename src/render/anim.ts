@@ -59,6 +59,8 @@ interface Point {
   at: number;
   v: Values;
   ease: Ease;
+  /** The next key is the same: nothing to work out between them. */
+  held?: boolean;
 }
 
 export interface Clip {
@@ -86,6 +88,8 @@ export interface Clip {
   glowColor?: string;
   /** The keys of each property, worked out once. */
   tracks: Record<Group, Point[]>;
+  /** The pose last asked for, and when it was of: an outlined figure is drawn twice in the same poses. */
+  last: { elapsed: number; speed: number; pose: Pose | null };
 }
 
 export interface ClipOptions {
@@ -117,6 +121,7 @@ export function clip(dur: number, e: Ease, keys: [number, Key][], opts: ClipOpti
     scaleFirst: opts.scaleFirst ?? false,
     glowColor: opts.glowColor,
     tracks: { t: track(keys, e, 't'), o: track(keys, e, 'o'), f: track(keys, e, 'f') },
+    last: { elapsed: NaN, speed: 1, pose: null },
   };
 }
 
@@ -208,6 +213,7 @@ function track(keys: [number, Key][], e: Ease, g: Group): Point[] {
   if (pts.length === 0) return pts;
   if (pts[0].at > 0) pts.unshift({ at: 0, v: RESTING[g], ease: e });
   if (pts[pts.length - 1].at < 1) pts.push({ at: 1, v: RESTING[g], ease: e });
+  for (let i = 0; i < pts.length - 1; i++) pts[i].held = pts[i].v.every((x, j) => x === pts[i + 1].v[j]);
   return pts;
 }
 
@@ -218,10 +224,13 @@ function sample(c: Clip, g: Group, p: number): Values {
   let i = 0;
   while (i < pts.length - 2 && p >= pts[i + 1].at) i++;
   const a = pts[i];
+  if (a.held) return a.v;
   const b = pts[i + 1];
   const span = b.at - a.at;
   const t = span > 0 ? ease(a.ease, Math.min(1, Math.max(0, (p - a.at) / span))) : 1;
-  return a.v.map((av, j) => av + (b.v[j] - av) * t);
+  const out: Values = [];
+  for (let j = 0; j < a.v.length; j++) out.push(a.v[j] + (b.v[j] - a.v[j]) * t);
+  return out;
 }
 
 /** Progress through a clip `elapsed` seconds after it was started, or null when it shows nothing (not begun, or over and not held). */
@@ -249,8 +258,13 @@ export function poseAt(c: Clip, p: number): Pose {
 
 /** The pose a clip gives `elapsed` seconds after it was started, or null if it shows nothing then. */
 export function play(c: Clip, elapsed: number, speed: number): Pose | null {
+  const { last } = c;
+  if (last.elapsed === elapsed && last.speed === speed) return last.pose;
   const p = progress(c, elapsed, speed);
-  return p === null ? null : poseAt(c, p);
+  last.elapsed = elapsed;
+  last.speed = speed;
+  last.pose = p === null ? null : poseAt(c, p);
+  return last.pose;
 }
 
 /**

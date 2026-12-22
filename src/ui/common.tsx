@@ -19,15 +19,20 @@ import { Sprite } from './Sprite';
  */
 const WHOLE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
+/** On a phone or tablet held upright the card a press on a list or a tree fills stands under it, out of view: this brings it up. */
+export function bringUp(card: Element | null | undefined) {
+  if (ui.layout.portrait && !ui.layout.side) card?.scrollIntoView({ block: 'nearest' });
+}
+
 /**
- * The card a press on a list or a tree fills stands under it on a phone or tablet held upright, out of view: when `key`
- * (what is picked) changes, the card is brought into view. Give the answer to the card as its ref.
+ * Brings that card up when `key` (what is picked) changes: give the answer to the card as its ref. A press on what is
+ * picked already changes nothing, so it asks `bringUp` itself.
  */
 export function useBroughtUp(key: string) {
   const card = useRef<HTMLDivElement>(null);
   const was = useRef(key);
   useLayoutEffect(() => {
-    if (was.current !== key && ui.layout.portrait && !ui.layout.side) card.current?.scrollIntoView({ block: 'nearest' });
+    if (was.current !== key) bringUp(card.current);
     was.current = key;
   }, [key]);
   return card;

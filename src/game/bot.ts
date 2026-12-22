@@ -411,7 +411,8 @@ const BOT_ALCHEMY_GOLD = 0.25;
  * The bot's alchemy (docs/specs/alchemy.md): it brews only from what nothing else of its wants: experience once every
  * level and training is bought, gold beyond what the gear and training still take (`goldNeeds`), and materials
  * beyond what the gear still takes (`gearNeeds`). In the first set that is nothing, so its pacing is as before; at
- * the moon's cap it is the pile. It keeps every recipe it has up.
+ * the moon's cap it is the pile. It keeps every recipe it has up until its shelf runs dry; from then on it leaves that
+ * one be, where a player's climber drinks again (`keepUp`, the game's own: the pacing was fitted without it).
  */
 function brewSpare(c: Character) {
   if (!alchemyOpen(c)) return;

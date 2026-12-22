@@ -1062,26 +1062,33 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
   // (data-act stays on after a move ends, so the part stays in front until the next move)
   const front = (p: HeroPart) => !!p.front && ((l.act !== null && p.front.acts.includes(l.act)) || (p.front.bulwark && l.bulwark));
   const order = [...rig.parts.filter((p) => !front(p)), ...rig.parts.filter(front)];
+  // what he holds only in this move goes in front of all of him (its outline is left out: it is gone in a moment)
+  const props = l.act && !edge ? rig.props?.filter((p) => p.on === l.act) : undefined;
+  const last = props?.length ? null : order[order.length - 1];
   for (const part of order) {
-    g.save();
     let t = { ...tint };
     const loose = !!part.loose && (fallen ? part.loose.includes('fallen') : l.act !== null && part.loose.includes(l.act));
-    if (loose) {
-      t = { ...rootTint };
-      g.setTransform(place);
-      apply(g, sway, rig.pivot, size, t);
-    }
     let pose = null;
     if (fallen) pose = run(part.fallen, since(l.moveAt, now), 1);
     else if (l.stance === 'cheer' && part.stance.cheer) pose = still ? null : run(part.stance.cheer, stanceT, speed);
     else if (l.bulwark && part.stance.bulwark) pose = run(still ? GUARD_STILL : part.stance.bulwark, stanceT, speed);
     else if (!still) pose = run(part.stance[l.stance] ?? part.stance.idle, stanceT, speed);
-    apply(g, pose, part.pivot, size, t);
-    if (!loose) apply(g, run(l.act ? part.swing?.[l.act] : undefined, actT, speed), part.pivot, size, t);
+    const swing = loose ? null : run(l.act ? part.swing?.[l.act] : undefined, actT, speed);
     const actClip = l.act ? part.acts?.[l.act] : undefined;
     const act = run(actClip, actT, speed);
+    const hurt = part.hurt && !fallen && !still ? run(part.hurt, since(l.hurtAt, now), speed) : null;
+    // nothing to put back after a part that nothing moves, nor after the last: the figure's own restore is next
+    const moved = part !== last && (loose || pose || swing || act || hurt);
+    if (moved) g.save();
+    if (loose) {
+      t = { ...rootTint };
+      g.setTransform(place);
+      apply(g, sway, rig.pivot, size, t);
+    }
+    apply(g, pose, part.pivot, size, t);
+    apply(g, swing, part.pivot, size, t);
     apply(g, act, part.pivot, size, t);
-    if (part.hurt && !fallen && !still) apply(g, run(part.hurt, since(l.hurtAt, now), speed), part.pivot, size, t);
+    apply(g, hurt, part.pivot, size, t);
     const art = lookPart(part.art, l.looks);
     // a part's own glow shows unless its move sets one of its own
     if (part.glow && !(act && actClip!.tracks.f.length > 0) && t.glow < part.glow.radius) {
@@ -1093,21 +1100,18 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
     }
     if (edge) drawEdge(g, art, size, px, t.o, edge, 1, base);
     else drawPart(g, art, size, px, t, 'plain', null);
-    g.restore();
+    if (moved) g.restore();
   }
-  // what he holds only in this move, in front of all of him (its outline is left out: it is gone in a moment)
-  if (rig.props && l.act && !edge) {
-    for (const p of rig.props) {
-      const pose = p.on === l.act ? run(p.clip, actT, speed) : null;
-      if (!pose) continue;
-      const t: Tint = { ...tint };
-      g.save();
-      apply(g, run(p.swing, actT, speed), p.at, size, t);
-      apply(g, pose, p.at, size, t);
-      g.translate((p.at[0] - p.size / 2) * size, (p.at[1] - p.size / 2) * size);
-      drawPart(g, p.art, p.size * size, px, t, 'plain', null);
-      g.restore();
-    }
+  for (const p of props ?? []) {
+    const pose = run(p.clip, actT, speed);
+    if (!pose) continue;
+    const t: Tint = { ...tint };
+    g.save();
+    apply(g, run(p.swing, actT, speed), p.at, size, t);
+    apply(g, pose, p.at, size, t);
+    g.translate((p.at[0] - p.size / 2) * size, (p.at[1] - p.size / 2) * size);
+    drawPart(g, p.art, p.size * size, px, t, 'plain', null);
+    g.restore();
   }
   g.restore();
 }
