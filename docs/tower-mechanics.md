@@ -83,7 +83,7 @@ tower. Only stat points are weighed, not gear:
 - The stat with the **most** points counts **25% more**, in full (items
   included).
 - Every stat that shares the **fewest** points counts **25% less**.
-- In a tie for most neither counts more, and an even split is left as it is. Leaning on
+- A tie for most lifts none of them, and an even split is left as it is. Leaning on
   one stat and spreading the rest evenly weighs all the rest down, so a lean
   means choosing what to give up.
 

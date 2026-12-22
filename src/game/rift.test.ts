@@ -231,6 +231,15 @@ describe('the rift', () => {
     expect(c.rift.gauge).toBe(100);
   });
 
+  it('readies the warp a full gauge held as soon as one is set off', () => {
+    const { save, c } = stocked({});
+    c.rift.warps = WARP_MAX;
+    c.rift.gauge = 100;
+    expect(activateWarp(save, c)).toBe(true);
+    expect(c.rift.warps).toBe(WARP_MAX);
+    expect(c.rift.gauge).toBe(0);
+  });
+
   it('cannot be fed while every warp is ready', () => {
     const { c } = stocked(PLENTY);
     topUpCravings(c);

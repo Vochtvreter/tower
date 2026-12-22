@@ -643,7 +643,9 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `openMeditation` ends a climb underway as a retreat and sits down (an
   attempt on the final boss is finished first, `meditationWaits`), and the
   rest starts afresh when the climber rises. So do not add anything that
-  holds the gate for a window or for activity. There is no button to start
+  holds the gate for a window or for activity (the climb goes on behind the
+  Towers tab as behind the others; only the class select and the big scenes
+  hold it, `loop.test.ts`). There is no button to start
   the next climb either: the gate shows its rest as a line (`GateRest`) and
   the Farm / Progress switch (`OnwardSwitch`, also on the Towers screen;
   `c.onward`). `onwardTower` in `run.ts` is the one rule for moving on: as

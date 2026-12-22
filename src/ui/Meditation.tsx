@@ -57,6 +57,7 @@ import { ART_H, ART_W, paintMeditation, preloadMeditation } from '../render/medi
 import { addPainter } from '../render/loop';
 import { game, look, showTip, tipProps, ui } from '../store';
 import type { MeditationSort } from '../store';
+import { skillsTitle } from './common';
 import { css } from './css';
 import { actorSheetUrl } from './actorSheetRegistry';
 import knGhost from './meditation/kn-ghost.png';
@@ -130,7 +131,12 @@ const KIND_WORDS: Record<WeighKind, { name: string; text: string }> = {
   gear: { name: 'Gear', text: 'The next rank of each gear line, bought with materials and gold.' },
   skills: { name: 'Skills', text: 'A rank or an alteration of each skill, with the training it takes (experience and gold).' },
   tier: { name: 'Tiers', text: "A piece's next tier, with its tower's boss drop and chest finds." },
-  perks: { name: 'Perks', text: 'The next rank of each perk of the Hunt, bought with trophies and gold. They count only against the tainted.' },
+  perks: {
+    name: 'Perks',
+    get text() {
+      return `The next rank of each perk of the Hunt, bought with trophies and gold. They count only against the tainted${bloodMoon(game) ? ' and the moon-touched' : ''}.`;
+    },
+  },
 };
 
 const SORT_WORDS: { id: MeditationSort; name: string; text: string }[] = [
@@ -967,7 +973,7 @@ function Armed({ up, cost }: { up: Upgrade; cost: Cost }) {
   const points = SKILLS[up.skill]?.cost ?? 0;
   return (
     <div class="med-arm">
-      {skillText(c, up.skill)} It takes {points} skill point{points === 1 ? '' : 's'}
+      {skillText(c, up.skill)} It takes {points} {CLASSES[c.classId].skillWord} point{points === 1 ? '' : 's'}
       {cost.trains > 0 ? `, so ${cost.trains === 1 ? 'a training is' : `${cost.trains} trainings are`} bought with it` : ''}. It cannot be undone: press again to learn it.
     </div>
   );
@@ -1092,7 +1098,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
   const topTower = Math.max(1e-9, s0, ...answer.towers.map((t) => t.figure));
   const tree = view === 'tree' && k ? k.tree : null;
   // Why there is no path, when there is none; with no reason, it can be weighed on a tap (woken before it was).
-  const noPath = view === 'path' && !on ? ((planning?.kind === 'path' && planning.failed) || planProblem()) : null;
+  const noPath = view === 'path' && !on ? ((planning?.kind === 'path' && planning.failed) || planProblem() || (k?.path ? NO_STEP : null)) : null;
 
   // What a wait is counted from: the climb weighed, or for the boss, whose attempts pay nothing, the climbs and hunts in the towers.
   const pays = answer.incomes ?? (answer.income ? [answer.income] : null);
@@ -1216,7 +1222,7 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
             <ViewTabs />
           </div>
           {view === 'path' && on && <span class="med-dim med-sum">{pathSummary(on, on.tree, goal)}</span>}
-          {view === 'tree' && tree && <span class="med-dim med-sum">{tree.branches.length === 1 ? 'Your best first step, followed' : `Your ${tree.branches.length} best first steps, each followed`}</span>}
+          {view === 'tree' && !!tree?.branches.length && <span class="med-dim med-sum">{tree.branches.length === 1 ? 'Your best first step, followed' : `Your ${tree.branches.length} best first steps, each followed`}</span>}
         </div>
         {view === 'path' ? (
           <div class="med-path-wrap">
@@ -1261,11 +1267,14 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
                   </Chip>
                   {(['points', 'level', 'skills', 'gear', 'tier', 'perks'] as WeighKind[])
                     .filter((kind) => counts.has(kind))
-                    .map((kind) => (
-                      <Chip key={kind} on={show === kind} onClick={() => showMeditationKind(kind)} tip={[KIND_WORDS[kind].name, KIND_WORDS[kind].text]}>
-                        {KIND_WORDS[kind].name} <small>{counts.get(kind)}</small>
-                      </Chip>
-                    ))}
+                    .map((kind) => {
+                      const name = kind === 'skills' ? skillsTitle(hero(game).classId) : KIND_WORDS[kind].name;
+                      return (
+                        <Chip key={kind} on={show === kind} onClick={() => showMeditationKind(kind)} tip={[name, KIND_WORDS[kind].text]}>
+                          {name} <small>{counts.get(kind)}</small>
+                        </Chip>
+                      );
+                    })}
                 </div>
               </div>
               {sorted.map(restRow)}
@@ -1291,9 +1300,9 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
               )}
             </div>
           </div>
-        ) : !tree ? (
+        ) : !tree?.branches.length ? (
           <div class="med-plan-none">
-            <span class="med-dim">{planning?.failed && planning.kind === 'tree' ? planning.failed : (planProblem() ?? '…')}</span>
+            <span class="med-dim">{planning?.failed && planning.kind === 'tree' ? planning.failed : (planProblem() ?? (tree ? NO_STEP : '…'))}</span>
           </div>
         ) : (
           <TreeView tree={tree} kept={k!} goal={goal} width={listW} height={height - 16 - top - 236} />
@@ -1331,6 +1340,8 @@ function AnswerView({ answer, goal, kept }: { answer: Answer; goal: Goal; kept: 
 
 const PATH_LEN = PATH_STEPS;
 const PLAN_HOURS = PATH_HORIZON / 60;
+/** What a path or a tree weighed to its end and found empty says: whatever is surely better is further off than it looks. */
+const NO_STEP = `No upgrade that is surely better comes within ${PLAN_HOURS} hours of climbing, so there is no path to follow yet.`;
 
 /** Path | Tree: the answer two ways. A tree not yet weighed says what it costs to think. */
 function ViewTabs() {
@@ -1385,10 +1396,10 @@ function pathSummary(on: OnPath | null, plan: TreeResult, goal: Goal): string {
   if (!steps.length) return 'No steps';
   if (on && stepsHad(on) > 0 && !on.off) {
     const next = steps[on.done];
-    return next ? `${stepsHad(on)} of ${steps.length} done · next: ${nodeText(next)}` : `All ${steps.length} done: meditate again`;
+    return next ? `${stepsHad(on)} of ${steps.length} done · next: ${nodeText(next)}` : `${steps.length === 1 ? 'Done' : `All ${steps.length} done`}: meditate again`;
   }
   const last = steps[steps.length - 1];
-  return `${steps.length} steps · about ${waitText(last.when)} · ${pctText(last.total, plan.start)} ${MORE[goal]}`;
+  return `${steps.length} ${steps.length === 1 ? 'step' : 'steps'} · ${last.when > 0 ? 'about ' : ''}${waitText(last.when)} · ${pctText(last.total, plan.start)} ${MORE[goal]}`;
 }
 
 /** Above a kept path: on it (how far), or off it (what was bought that it does not hold). */

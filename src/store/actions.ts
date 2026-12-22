@@ -105,6 +105,7 @@ function forgetClimber(startedOver: boolean) {
   ui.confirmTravel = null;
   ui.confirmFrom = null;
   ui.confirmClass = null;
+  ui.meditateNext = false;
   ui.cameFrom = null;
   ui.codex = null;
   ui.upgrades = null;
@@ -131,6 +132,8 @@ export function pickClass(classId: ClassId) {
     ui.confirmClass = null;
     if (other || !game.run) {
       if (game.save.classId) ui.speeds[game.save.classId] = game.save.speed;
+      // Meditating was asked for the climber left, not for the one picked.
+      ui.meditateNext = false;
       leaveClimb();
       chooseClass(game, classId);
       enterTower(game);
@@ -192,6 +195,9 @@ export function travel(towerId: string, opts: { ask?: boolean; from?: string } =
     if (game.run?.towerId !== towerId) {
       leaveClimb();
       enterTower(game, towerId);
+      // Going to a cleared tower by hand is choosing to farm there: with Progress left on, the gate's rest would take
+      // the climber straight on again.
+      if (hero(game).towers[towerId]?.cleared) setOnward(game, false);
       jumpCamera('tower');
     }
     ui.screen = 'main';
@@ -261,7 +267,7 @@ export function endingDue(): boolean {
   if (!game.save.classId || ui.ending) return false;
   const c = hero(game);
   if (!c.towers[LAST_SUMMIT.id]?.cleared || c.firsts?.includes(ENDING)) return false;
-  return ui.screen === 'main' && !ui.upgrades && !ui.settingsOpen && !ui.meditation && !ui.faceoff && !ui.bloodMoon && !ui.notice && !ui.counting && game.run?.phase !== 'victory';
+  return ui.screen === 'main' && !ui.upgrades && !ui.codex && !ui.settingsOpen && !ui.meditation && !ui.faceoff && !ui.bloodMoon && !ui.notice && !ui.counting && game.run?.phase !== 'victory';
 }
 
 /** Play the ending: once by itself for each climber (`endingDue`), and again from the Towers screen, where `done` opens it at the end screen. */
@@ -370,14 +376,14 @@ const AWAY_KEEP_MS = 60_000;
 
 /**
  * The welcome card puts itself away once the player has clearly moved on (playtest round 3: seven of eight found
- * it lingering across travel, boss fights and hours): a climb begun after it opened has ended, at least a minute
- * after it opened, and the pointer is not on it. Travelling closes it too (`travel`). Called as a climb ends. An
+ * it lingering across travel, boss fights and hours): a climb begun after it came in sight has ended, at least a minute
+ * after it did, and the pointer is not on it. Travelling closes it too (`travel`). Called as a climb ends. An
  * attempt on the final boss keeps the climb count (it counts on the summit), so any attempt's end puts it away too
  * (round 4: the card came back after each of Leo's attempts).
  */
 function awayDone(runNumber: number, attempt: boolean) {
   const a = ui.away;
-  if (a && !a.hover && (attempt || runNumber > a.runAt) && Date.now() - a.openedAt >= AWAY_KEEP_MS) ui.away = null;
+  if (a?.seen && !a.hover && (attempt || runNumber > a.seen.run) && Date.now() - a.seen.at >= AWAY_KEEP_MS) ui.away = null;
 }
 
 /** A climb just ended: work out which firsts it reached, once, for the gate card. */
@@ -397,8 +403,15 @@ export function backAtGate() {
   if (result.final) {
     noteFinal(result, c);
     // A first win plays the Blood Moon's rising (final-boss.md, F22), unless the face-off is switched off.
-    if (ui.milestones.some((m) => m.id === 'final') && settings.faceoff !== 'never') ui.bloodMoon = { done: false, at: performance.now() };
+    if (ui.milestones.some((m) => m.id === 'final') && settings.faceoff !== 'never') {
+      ui.bloodMoon = { done: false, at: performance.now() };
+      // It is drawn over the main screen: a win while the player looks at the towers brings that up.
+      ui.screen = 'main';
+    }
     topUpCravings(c);
+    // Meditation asked for during the attempt opens now, as its words say. After the win that ends the act its scene
+    // comes first (`endingDue`), and the moon's rising holds it back by itself.
+    if (!c.towers[LAST_SUMMIT.id]?.cleared || c.firsts?.includes(ENDING)) for (const then of atGate) then();
     return;
   }
   recordClimb(game.save, {

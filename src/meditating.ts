@@ -187,6 +187,8 @@ export let kept: Kept | null = null;
 export let planning: Planning | null = null;
 /** The workers at work: one pool at a time, for a meditation or a path. */
 let working: ClimbPool | null = null;
+/** How the player last ordered the answer's list, for the next time it opens. */
+let lastSort: MeditationSort = 'value';
 
 /** The least time the screen takes to show a meditation, in seconds: a quick search is replayed at this pace. */
 export const SHOW_SECONDS = 20;
@@ -723,8 +725,8 @@ export function meditateFromUpgrades(): void {
   atFrameEnd(openMeditation);
 }
 
-// Meditation asked for mid-climb opens when the climb is back at the gate, over the Upgrades window too; never over
-// the final boss's scenes, and not at an attempt's end (it waits for the next gate of a climb).
+// Meditation asked for mid-climb opens when the climb is back at the gate, over the Upgrades window too, and at the end
+// of an attempt on the final boss as well; never over that boss's scenes (it then waits for the next climb's gate).
 whenBackAtGate(() => {
   if (!ui.meditateNext || ui.faceoff || ui.bloodMoon || ui.ending || !game.run || game.run.phase !== 'gate') return;
   ui.meditateNext = false;
@@ -765,7 +767,9 @@ export function openMeditation(): void {
     // Noted on the climber, so the gate stops pointing at it (ux T10: `meditationInvites`).
     const c = hero(game);
     if (!c.firsts?.includes(MEDITATED)) c.firsts = [...(c.firsts ?? []), MEDITATED];
-    ui.meditation = { screen: k && !stale(k) ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: last?.sort ?? 'value', show: 'all', view: 'path', pick: null, armed: null };
+    // It is drawn over the main screen: asked for mid-climb, it can come while the player looks at the towers.
+    ui.screen = 'main';
+    ui.meditation = { screen: k && !stale(k) ? 'kept' : 'config', goal: last?.goal ?? k?.config.goal ?? 'depth', sort: lastSort, show: 'all', view: 'path', pick: null, armed: null };
     ui.tip = null;
   });
 }
@@ -824,6 +828,7 @@ export function beginMeditation(goal: Goal, then: PlanKind = 'path'): void {
 
 /** Order the answer's list: the most gain a minute waited, the soonest, or the biggest. */
 export function sortMeditation(sort: MeditationSort): void {
+  lastSort = sort;
   look(() => {
     if (ui.meditation) ui.meditation.sort = sort;
   });

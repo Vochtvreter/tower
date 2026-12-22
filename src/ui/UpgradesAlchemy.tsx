@@ -607,7 +607,7 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
     else toast(`Research takes ${RESEARCH_SLOTS} at the most: take one out first.`, 'bad');
   };
   // A found recipe pressed picks its reagents that can go further and are held.
-  const pickRecipe = (id: PotionId) => setPicked(matsOf(id).filter((m) => !full(m) && (c.mats[m] ?? 0) >= batchOf(m)).slice(0, RESEARCH_SLOTS));
+  const reagents = (id: PotionId) => matsOf(id).filter((m) => !full(m) && (c.mats[m] ?? 0) >= batchOf(m)).slice(0, RESEARCH_SLOTS);
   const wantTower = want && !recipeOpen(c, want) ? POTIONS[want].tower : null;
   const rank = (m: string) => RARITIES.indexOf(rarityOf(m));
   const shown = RARITIES.filter((r) => researchMats().some((m) => rarityOf(m) === r));
@@ -630,9 +630,9 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
                   class="alc-rec alc-recb"
                   style={ink(POTIONS[id].color)}
                   data-track="alchemy-research-recipe"
-                  disabled={busy || !further}
-                  onClick={() => pickRecipe(id)}
-                  {...tipProps(POTIONS[id].name, `Found. Made of ${matsOf(id).map((m) => `${MAT_NAME[m]} (tier ${roman(researchTier(c, m))})`).join(' and ')}.${bonus > 0 ? ` Research makes it ${pct(bonus)} stronger.` : ''} ${further ? 'Press to pick its materials for research.' : 'Its materials are researched in full.'}`)}
+                  disabled={busy || !reagents(id).length}
+                  onClick={() => setPicked(reagents(id))}
+                  {...tipProps(POTIONS[id].name, `Found. Made of ${matsOf(id).map((m) => `${MAT_NAME[m]} (tier ${roman(researchTier(c, m))})`).join(' and ')}.${bonus > 0 ? ` Research makes it ${pct(bonus)} stronger.` : ''} ${!further ? 'Its materials are researched in full.' : reagents(id).length ? 'Press to pick its materials for research.' : `Research takes ${RESEARCH_BATCH} of each, and you hold too few.`}`)}
                 >
                   <Sprite name={ICON[id]} size={30} />
                   <span class="alc-recname">
@@ -781,7 +781,7 @@ function ResearchTab({ c, picked, setPicked, want }: { c: Character; picked: str
                         data-track="alchemy-research-mat"
                         disabled={busy || done || (held < batch && !on)}
                         onClick={() => toggle(m)}
-                        {...tipProps(MAT_NAME[m], `${RARITY_NAME[rarityOf(m)]}${find ? `, found now and then while climbing ${TOWERS[t]?.name}` : isAddition(m) ? ', only from chests' : ''}. ${gaugeWords(c, m)} ${going ? 'Being researched now. ' : ''}${fmt(held)} held, ${batch > 1 ? `a batch is ${batch}` : 'research takes one'}.`)}
+                        {...tipProps(MAT_NAME[m], `${RARITY_NAME[rarityOf(m)]}${find ? `, found now and then while climbing ${TOWERS[t]?.name}` : isAddition(m) ? ', only from chests' : ''}. ${gaugeWords(c, m)} ${going ? 'Being researched now. ' : ''}${fmt(held)} held, ${batch > 1 ? `a batch is ${batch}` : 'research takes one'}.${busy && !going ? ' A research is under way.' : ''}`)}
                       >
                         <span class="alc-matin">
                           <MatIcon mat={m} size={22} />

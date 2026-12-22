@@ -172,10 +172,10 @@ export interface MerchantOffer {
   kind: OfferKind;
   /** The material priced (what he buys or sells; for a swap, what you get). */
   mat: string;
-  /** What the climber gives and gets for one lot. For `buys` and `sells` the gold is worked out from the price as it stands (`offerSides`). */
+  /** What the climber gives and gets for one lot. For `buys` and `sells` the gold is worked out from the price as it stands (`offerSides`); sold out, what it was traded at. */
   give: TradeSide[];
   get: TradeSide[];
-  /** The visit's mood for `mat`: today's price against its usual price, before trading moved it. */
+  /** The visit's mood for `mat`: today's price against its usual price, before trading moved it; sold out, as it was traded. */
   mood: number;
   left: number;
 }

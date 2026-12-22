@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
-import { AWAY_GRACE_MINUTES, AWAY_SHARE, BEHIND_PAY, ELITE_COMMONS, ELITE_GOLD, ELITE_POWER, ELITE_XP, ENEMY_FURY, FURY_GRACE, FURY_MAX, MAT_NAME, MAX_CRIT, PACK_FROM, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_MATS, TOWER_RULES, weightOf, VENOM_TIME, eliteHp, floorDepth, hitSize, rarityOf, ruleText, blockShare } from '../game/data';
+import { AWAY_GRACE_MINUTES, AWAY_SHARE, BEHIND_PAY, ELITE_COMMONS, ELITE_GOLD, ELITE_POWER, ELITE_XP, ENEMY_FURY, FURY_GRACE, FURY_MAX, MAT_NAME, MAX_CRIT, PACK_FROM, STAT_INFO, TAINT_DEPTH, TOWERS, TOWER_MATS, TOWER_RULES, weightOf, VENOM_TIME, eliteHp, floorDepth, hitSize, rarityOf, ruleText, blockShare, statText as figureText } from '../game/data';
 import { awayWindow, boonOf, droppersOf, hero, heroStats, huntShown, moonRisen, shownAmount, shownPart } from '../game/sim';
 import type { Character, HeroStats } from '../game/types';
 import { codexTowers, dropLines, dwellers, everyText, figuresAt, kindIn, met, metCount, moonMoveOf, nameIn, seen, traitsOf } from '../codex';
@@ -265,11 +265,10 @@ function statValue(c: Character, s: HeroStats, id: BookStat): number {
  * so is the difference between two climbers' (a part): only plain power still needs the climber's factor (`shown.ts`).
  */
 function statText(id: BookStat, raw: number): string {
-  if (id === 'wisdom' || id === 'luck') return `+${Math.round(raw * 100)}%`;
-  if (id === 'crit') return `${Math.round(raw)}%`;
+  if (id === 'wisdom' || id === 'luck') return `+${Math.round(raw * 1000) / 10}%`;
   const n = id === 'power' ? shownPart(id, raw, lens()) : raw;
-  if (id === 'speed' || id === 'regen') return String(Math.round(n * 100) / 100);
-  return fmt(Math.round(n));
+  // Written as the panel and the Character page write it: 7.3 armor there was 7 here.
+  return Math.abs(n) < 1000 ? figureText(id, n) : fmt(Math.round(n));
 }
 
 /** Where a stat comes from, a part at a time: the climber bare, then with its gear, its stones and potions, and its points. */

@@ -9,7 +9,7 @@ import { MAT_NAME, PLAN_GOLD, PLAN_MAX_STEPS, PLAN_STEP_GROWTH, PLAN_XP, TOWERS,
 import { addStepProblem, gearNeeds, heldOf, hero, matInfo, planOf, planSlots, planTargets, slotPrice, towerOpen, unlockProblem } from '../game/sim';
 import type { Character, PlanStep } from '../game/types';
 import { forecastFor } from '../forecasting';
-import { game, onBeat, planAdd, planCount, planFollow, planMove, planRemove, planUnlock, tipProps, useFrame } from '../store';
+import { game, onBeat, planAdd, planCount, planFollow, planMove, planRemove, planUnlock, tipProps, ui, useFrame } from '../store';
 import { Sprite } from './Sprite';
 import { Coin, fmt } from './common';
 import { MatIcon } from './UpgradesGear';
@@ -276,12 +276,24 @@ export function PlanPage() {
           {p.steps.map((s, i) => (
             <StepCard key={s.id} c={c} s={s} i={i} count={p.steps.length} on={p.on} />
           ))}
-          {Array.from({ length: slots - p.steps.length }, (_, k) => (
-            <button key={`free${k}`} type="button" class="pl-free" data-track="plan-free" onClick={(e) => pick(e, true)}>
-              <span class="pl-num">{p.steps.length + k + 1}</span>
-              <span class="dim">Free step: pick what to farm</span>
-            </button>
-          ))}
+          {Array.from({ length: slots - p.steps.length }, (_, k) => {
+            const words = (
+              <>
+                <span class="pl-num">{p.steps.length + k + 1}</span>
+                <span class="dim">Free step: pick what to farm</span>
+              </>
+            );
+            // Only a phone, which shows the steps or the picker, has a picker to open: elsewhere it stands beside them.
+            return ui.layout.portrait ? (
+              <button key={`free${k}`} type="button" class="pl-free" data-track="plan-free" onClick={(e) => pick(e, true)}>
+                {words}
+              </button>
+            ) : (
+              <div key={`free${k}`} class="pl-free">
+                {words}
+              </div>
+            );
+          })}
           {Array.from({ length: Math.max(0, PLAN_MAX_STEPS - slots) }, (_, k) => slots + 1 + k).map((slot) => (
             <Locked key={slot} c={c} slot={slot} />
           ))}

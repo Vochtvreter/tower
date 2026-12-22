@@ -71,11 +71,11 @@ export function GateNews() {
         </>
       )}
       {!news && (
-        <div class="feed-line" {...tipProps(r ? resultTitle(r) : tower.name, line)}>
+        <div class="feed-line" {...(r && line === milestone?.title ? tipProps(milestone.title, milestone.text) : tipProps(r ? resultTitle(r) : tower.name, line))}>
           {line}
         </div>
       )}
-      {!news && r?.outcome === 'cleared' && milestone && <div class="feed-line gate-news-more">{milestone.title}</div>}
+      {!news && r?.outcome === 'cleared' && milestone && <div class="feed-line gate-news-more" {...tipProps(milestone.title, milestone.text)}>{milestone.title}</div>}
       {news ? (
         <ClearNews small />
       ) : (
@@ -127,7 +127,7 @@ function AwayGate({ news }: { news: NonNullable<ReturnType<typeof awayNews>> }) 
         <button type="button" class="chore" onClick={() => openUpgrades(first.page)}>
           <Sprite name={first.icon} size={16} />
           <span>{first.text}</span>
-          {todo.length > 1 && <em>+{todo.length - 1} more</em>}
+          {todo.length > 1 && <em {...tipProps(`${todo.length - 1} more`, todo.slice(1).map((t) => t.text).join(' · '))}>+{todo.length - 1} more</em>}
           <i aria-hidden="true">›</i>
         </button>
       )}

@@ -103,7 +103,7 @@ function HeroId() {
         </div>
         <Bar value={Math.min(c.xp, need)} max={need} color={ready ? '#ffb84a' : '#8be05c'} class={`thin ${ready ? 'xp-ready' : ''}`} />
         <div class="row-between muted small">
-          <span {...tipProps('Experience', 'Kept until you spend it: on levels, or on training for skill points, under Climber.')}>
+          <span {...tipProps('Experience', `Kept until you spend it: on levels, or on training for ${CLASSES[c.classId].skillWord} points, under Climber.`)}>
             <span class="text">{fmt(c.xp)} XP</span> banked
           </span>
           <span class={big ? 'next-up big' : 'next-up'} {...tipProps(c.level >= levelCap(c) ? 'Level cap' : `Level ${nextLevel}`, c.level >= levelCap(c) ? levelProblem(c)! : 'A level gives growth in every stat and a stat point. It is bought with banked experience, under Climber.')}>{nextUp}</span>

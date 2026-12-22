@@ -133,11 +133,12 @@ function advance() {
   }
   if (paid) heard = soundSnap(game);
   // While meditating the climber sits still at the gate: the next climb waits (the one thing that stops the climbs).
-  if (ui.screen !== 'main' || !game.run || !live() || ui.meditation || ui.faceoff || ui.bloodMoon || ui.ending) {
+  // The Towers screen is a tab to look at like the others, and the climb goes on behind it; the class select holds it.
+  if (ui.screen === 'class' || !game.run || !live() || ui.meditation || ui.faceoff || ui.bloodMoon || ui.ending) {
     acc = 0;
     // The alchemist works on at the gate whatever the climber does (`step` ticks it there too): research, the still
     // and condensing do not wait for a climber who meditates or watches a scene (the owner found research stalled).
-    if (ui.screen === 'main' && game.run && live() && game.save.classId) workAtGate(elapsed);
+    if (ui.screen !== 'class' && game.run && live() && game.save.classId) workAtGate(elapsed);
     heard = soundSnap(game);
     redrawFrame(false, cameraStepped);
     return;

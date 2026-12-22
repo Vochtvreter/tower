@@ -66,7 +66,7 @@ import {
 import { EMPTY_BOARD_SINCE, migrateSave } from './save';
 import { roomCleared } from './run';
 import { enemyHits, heroDeals, tickBleed, tickPact } from './combat';
-import { carve, put, putWay, putBetter, grindStones, emptyFills, isSpare, isStepUp, lightsAt, lineFixes, setAuto, setFills, bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, junkSpare, litAfterSet, afterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
+import { carve, put, putWay, putBetter, grindStones, emptyFills, isSpare, isStepUp, lightsAt, lineFixes, setAuto, setFills, bestPlaceFor, dropRoll, keepRoll, findStone, pactNews, pactRange, seePacts, recutOdds, shardLines, graftCost, graftProblem, graftStepUps, stepUpCost, stepUps, surelyBetter, junkSpare, litAfterSet, afterSet, PLACE_LINES, spareStones, stonesAway } from './pentagram';
 import type { Game, PactChoice, Penta, Stone } from './types';
 import { imaginePact, keepPactVision, pactChoices, pactVisionOf, pactVisionProblem } from './pentagram';
 import { simulate } from './forecast';
@@ -526,6 +526,21 @@ describe('the Pentagram', () => {
     expect(setFills(p)).toBe(fills.length);
     expect(emptyFills(p)).toEqual([]);
     expect(p.board.filter((id) => id != null).length).toBe(5);
+  });
+
+  it('calls surely better exactly the stones that fill an empty place or are a sure step up', () => {
+    const p = newPenta(3);
+    const add = (kind: Stone['kind'], tier: number) => (p.stones.push({ id: p.next++, kind, tier, shards: [0, 1, 2, 3] }), p.next - 1);
+    const [low, high] = [add('hour', 1), add('hour', 3)];
+    // One place, two stones for it: the dock and the finds' toast name the one that would go in, not both.
+    expect([...surelyBetter(p)]).toEqual([high]);
+    expect(setFills(p)).toBe(1);
+    expect(surelyBetter(p).has(low)).toBe(false);
+    const full = fullPenta(9);
+    const more: Stone = { id: full.next++, kind: 'hour', tier: 9, shards: [1, 2, 3, 4] };
+    full.stones.push(more);
+    full.rev++;
+    expect(surelyBetter(full)).toEqual(new Set(stepUps(full).map((u) => u.id)));
   });
 
   it('lists the ways to light a dark line, and each one that is sure lights it', () => {
