@@ -1,3 +1,7 @@
+/**
+ * Building blocks for writing enemy rigs (the later towers' rigs in render/towers/).
+ */
+
 import { clip } from './anim';
 import type { Clip, Key } from './anim';
 

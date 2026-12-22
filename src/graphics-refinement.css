@@ -1,0 +1,104 @@
+@import './room-materials.css';
+
+/*
+ * Crooked Spire: a baked, high-resolution material behind the pixel scene.
+ *
+ * Original mode does not match these selectors. The Blood Moon Spire and
+ * bridges retain their own lighting, and the other four towers are unchanged.
+ * The authored figures, animation rigs, health plates and HUD are untouched.
+ *
+ * The smooth wall replaces the existing static background layer. Native props
+ * and characters stay pixelated. Torch motion uses the existing clipped lights
+ * and shared beat; no extra animated layer, blur, filter or canvas is added.
+ */
+
+html[data-graphics='refined'] .room-view.theme-spire:not(.moonlit):not(.type-bridge) .room-frame {
+  image-rendering: auto;
+  background-image: var(--room-light), url('./assets/refinement/spire-wall-hybrid.webp');
+  background-size: 100% 100%, 840px 440px;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+  /* The colder middle course helps the original warm sprite rims read. Keep
+     the ceiling and ground occlusion on the game's existing pixel steps. */
+  --room-light: linear-gradient(
+    180deg,
+    rgba(7, 6, 13, .57) 0 24px,
+    rgba(7, 6, 13, .36) 24px 39px,
+    rgba(7, 6, 13, .2) 39px 57px,
+    rgba(7, 6, 13, .07) 57px 81px,
+    rgba(114, 128, 165, .035) 81px 303px,
+    rgba(7, 6, 13, .08) 303px 342px,
+    rgba(7, 6, 13, .23) 342px 363px,
+    rgba(7, 6, 13, .36) 363px
+  );
+}
+
+/* Smooth only the painted material, not the native foreground pixels. */
+html[data-graphics='refined'] .room-view.theme-spire:not(.moonlit):not(.type-bridge) .scene,
+html[data-graphics='refined'] .room-view.theme-spire:not(.moonlit):not(.type-bridge) .authored {
+  image-rendering: pixelated;
+}
+
+html[data-graphics='refined'] .room-view.theme-spire.type-boss:not(.moonlit) .room-frame {
+  background-image: linear-gradient(rgba(120, 28, 52, .2), rgba(120, 28, 52, .2)), var(--room-light), url('./assets/refinement/spire-wall-hybrid.webp');
+  background-size: 100% 100%, 100% 100%, 840px 440px;
+}
+
+html[data-graphics='refined'] .room-view.theme-spire.type-treasure:not(.moonlit) .room-frame {
+  background-image: linear-gradient(rgba(255, 190, 110, .05), rgba(255, 190, 110, .05)), var(--room-light), url('./assets/refinement/spire-wall-hybrid.webp');
+  background-size: 100% 100%, 100% 100%, 840px 440px;
+}
+
+html[data-graphics='refined'] .room-view.theme-spire:not(.moonlit):not(.type-bridge) .glow {
+  /* A small pale core, amber body, and low red falloff: torchlight with depth,
+     rather than a larger or brighter blur laid over the room. */
+  background: radial-gradient(
+    circle,
+    rgba(255, 232, 173, .3) 0,
+    rgba(255, 194, 104, .25) 14%,
+    rgba(247, 148, 58, .13) 37%,
+    rgba(208, 99, 38, .035) 58%,
+    transparent 73%
+  );
+}
+
+html[data-graphics='refined'] .room-view.theme-spire.type-boss:not(.moonlit) .glow {
+  /* The Bell Warden's room keeps its original red warning light. */
+  background: radial-gradient(
+    circle,
+    rgba(255, 199, 144, .27) 0,
+    rgba(255, 119, 106, .22) 17%,
+    rgba(225, 70, 78, .1) 39%,
+    rgba(167, 42, 64, .025) 60%,
+    transparent 73%
+  );
+}
+
+/* Three unblurred bands make a soft-looking contact without smearing pixels.
+   Their widths still come from the original hero/foe mounting. Flight and hover
+   offsets remain governed by the original inline shadow styles and animation. */
+html[data-graphics='refined'] .room-view.theme-spire:not(.moonlit):not(.type-bridge) .hero-wrap > .shadow,
+html[data-graphics='refined'] .room-view.theme-spire:not(.moonlit):not(.type-bridge) .enemy-wrap > .shadow {
+  background: linear-gradient(
+    180deg,
+    rgba(7, 6, 13, .25) 0 25%,
+    rgba(7, 6, 13, .69) 25% 75%,
+    rgba(7, 6, 13, .29) 75%
+  );
+  clip-path: polygon(
+    12% 0, 88% 0,
+    88% 25%, 100% 25%, 100% 75%,
+    88% 75%, 88% 100%, 12% 100%,
+    12% 75%, 0 75%, 0 25%, 12% 25%
+  );
+}
+
+/* Tiny static occlusion at the stone edges separates the architectural frame
+   from its rear wall. These are narrow hard shadows, not composited filters. */
+html[data-graphics='refined'] .room-view.theme-spire:not(.moonlit):not(.type-bridge) .pillar.left {
+  box-shadow: 3px 0 0 rgba(7, 6, 13, .32), 6px 0 0 rgba(7, 6, 13, .12);
+}
+
+html[data-graphics='refined'] .room-view.theme-spire:not(.moonlit):not(.type-bridge) .pillar.right {
+  box-shadow: -3px 0 0 rgba(7, 6, 13, .32), -6px 0 0 rgba(7, 6, 13, .12);
+}

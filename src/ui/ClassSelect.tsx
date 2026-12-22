@@ -1,11 +1,14 @@
+/** The class select screen: each class on a pedestal, showing off its moves, with what its climber has earned so far. */
+
 import { useEffect, useState } from 'preact/hooks';
-import { CLASSES, CLASS_IDS, STAT_INFO, classOpen, classSkills } from '../game/data';
-import type { ClassId } from '../game/types';
-import { SLOTS, STAT_IDS } from '../game/types';
-import { game, go, pickClass, ui } from '../store';
-import { Confetti } from './Confetti';
+import { BLOOD_FINAL_BOSS, BLOOD_SUMMIT, CLASSES, CLASS_IDS, CLASS_SKILLS, FINAL_BOSS, SKILLS, STAT_INFO, SUMMIT, TOWERS, TOWER_ORDER } from '../game/data';
+import type { Character, ClassId } from '../game/types';
+import { PIECES, STAT_IDS } from '../game/types';
+import { game, go, pickClass, tipProps, ui } from '../store';
+import { classProblem, skillText } from '../game/sim';
 import { HeroFigure } from './HeroFigure';
-import { Sprite } from './sprites';
+import { Sprite } from './Sprite';
+import { fmt } from './common';
 import { css } from './css';
 
 /** Step through a class's moves on a timer (not at all if the player asked for less motion). */
@@ -36,20 +39,32 @@ function countWord(n: number): string {
   return ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][n] ?? String(n);
 }
 
+/** How far a climber has come, in a line: its furthest tower, its gold, and the final boss once it has fallen to them. Null before the first climb. */
+export function ownProgress(c: Character): string | null {
+  const id = [...TOWER_ORDER].reverse().find((t) => c.towers[t].best > 0 || c.towers[t].cleared);
+  if (!id) return null;
+  const at = c.towers[id];
+  const where = at.cleared ? `${TOWERS[id].name} cleared` : `${TOWERS[id].name}, floor ${at.best}`;
+  return [where, `${fmt(c.gold)} gold`, ...(c.towers[BLOOD_SUMMIT.id]?.cleared ? [`${BLOOD_FINAL_BOSS.name} beaten`] : c.towers[SUMMIT.id].cleared ? [`${FINAL_BOSS.name} beaten`] : [])].join(' · ');
+}
+
 function ClassCard({ classId }: { classId: ClassId }) {
   const cls = CLASSES[classId];
   const char = game.save.chars[classId];
-  const first = classSkills(classId)[0];
+  const five = CLASS_SKILLS[classId];
   const started = char.level > 1;
+  const own = ownProgress(char);
   const show = useShowcase(classId);
+  const locked = classProblem(game.save, classId);
+  // Mid-climb, another class asks first: the climb would end (the first press armed it).
+  const asking = ui.confirmClass === classId;
   return (
-    <section class={`class-card ${ui.arrived === classId ? 'arrived' : ''}`} style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
+    <section class={`class-card${locked ? ' locked' : ''}`} style={css({ boxShadow: `0 0 0 4px ${cls.accent}, 0 0 0 8px #0b0a14` })}>
       <div class="pedestal-stage">
         <div class="spot" style={css({ background: `radial-gradient(ellipse at 50% 50%, ${cls.accent}55 0, transparent 68%)` })} />
         <HeroFigure classId={classId} size={160} label={cls.name} act={show.act} actId={show.actId} />
         <div class="slab a" />
         <div class="slab b" />
-        {ui.arrived === classId && <Confetti />}
       </div>
       <div class="stack6">
         <div class="row-between baseline">
@@ -57,6 +72,7 @@ function ClassCard({ classId }: { classId: ClassId }) {
           <span class="style-tag">{cls.playStyle}</span>
         </div>
         <div class="class-tag">{cls.tagline}</div>
+        {own && <div class="class-own">{own}</div>}
       </div>
       <div class="class-cols">
         <div class="stack8">
@@ -72,56 +88,53 @@ function ClassCard({ classId }: { classId: ClassId }) {
           ))}
         </div>
         <div class="stack6">
-          {SLOTS.map((slot) => {
-            const base = cls.gear[slot];
-            if (!base) return null;
+          {PIECES.map((slot) => {
+            const piece = cls.pieces[slot];
             return (
               <div class="gear-line" key={slot}>
-                <Sprite name={base} size={24} />
-                {cls.gearText[slot]}
+                <Sprite name={piece.icon} size={24} />
+                {piece.name}
               </div>
             );
           })}
+          {/* One tip a skill, with this climber's own numbers (QA systems 2.14). */}
           <div class="gear-line">
-            <Sprite name={first.id} size={24} />
-            First {cls.skillWord}: {first.name}
+            {five.map((id) => (
+              <span key={id} class="cs-skill" tabIndex={0} {...tipProps(SKILLS[id].name, skillText(char, id))}>
+                <Sprite name={id} size={24} />
+              </span>
+            ))}
           </div>
         </div>
       </div>
-      <button type="button" class="btn big" style={css({ background: cls.accent, color: '#12101f', boxShadow: 'inset 0 4px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.25)' })} onClick={() => pickClass(classId)}>
-        {started ? `Continue as ${cls.name} · level ${char.level}` : `Climb as ${cls.name}`}
-      </button>
+      {locked ? (
+        <button type="button" class="btn big locked-btn" aria-disabled="true" data-track={`locked ${classId}`} {...tipProps(`${cls.name}`, locked)}>
+          Joins under the Blood Moon
+        </button>
+      ) : (
+        // The card names the class, so the button need not: "Continue as Demon Hunter · level 8" was cut at both ends (Blood Moon round 1, Dana).
+        <button type="button" class="btn big" aria-label={started && !asking ? `Continue as ${cls.name} · level ${char.level}` : undefined} style={css({ background: cls.accent, color: '#12101f', boxShadow: 'inset 0 4px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.25)' })} onClick={() => pickClass(classId)} {...(asking ? tipProps('Leave this climb?', `The climb underway ends here, as walking back does, and ${cls.name} takes over at the gate. Press again to switch.`) : {})}>
+          {asking ? 'Leave this climb? It ends here.' : started ? `Continue · level ${char.level}` : `Climb as ${cls.name}`}
+        </button>
+      )}
     </section>
   );
 }
 
 export function ClassSelect() {
-  const shown = CLASS_IDS.filter((id) => classOpen(game.save, id));
-  // A climber found a while ago (ClownPeek) is welcomed the first time this screen shows them.
-  useEffect(
-    () => () => {
-      ui.arrived = null;
-    },
-    [],
-  );
   return (
     <div class="screen class-select wall">
       <div class="hall-floor" />
       <div class="title-block">
-        <h1>Choose your climber</h1>
-        <div>{countWord(shown.length)} ways up the tower. You start with nothing equipped: gear is found on the climb or bought at the gate.</div>
+        <h1 tabIndex={0} {...tipProps('Your climber', `${countWord(CLASS_IDS.length)} ways up the tower. Each brings three pieces of gear, raised with what the monsters drop. You can switch climber at any time. Each keeps their own level, gear, materials, gold and towers: nothing is shared.`)}>
+          Choose your climber
+        </h1>
       </div>
-      <div class={`class-row ${shown.length > 2 ? 'three' : ''}`}>
-        {shown.map((id) => (
+      <div class="class-row">
+        {CLASS_IDS.map((id) => (
           <ClassCard classId={id} key={id} />
         ))}
       </div>
-      {ui.arrived && (
-        <div class="class-arrived" role="status">
-          Honk! {CLASSES[ui.arrived].heroName} the {CLASSES[ui.arrived].name} has joined the climbers.
-        </div>
-      )}
-      <div class="class-note">You can switch climber at any time. Each keeps their own level; gold and items are shared.</div>
       {game.save.classId && game.run && (
         <button type="button" class="btn back" onClick={() => go('main')}>
           Back to the tower

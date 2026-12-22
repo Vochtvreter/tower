@@ -1,13 +1,18 @@
+/**
+ * What stops the game until the player deals with it (a newer or unreadable save,
+ * another tab, an error), and the error boundary.
+ */
+
 import { Component } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { crash, startOverFromBroken, storedSaveText, ui } from '../store';
 import { takeTab } from '../tabLock';
+import { focusOnce } from './common';
 
-function focusOnce(el: HTMLElement | null) {
-  if (!el || el.dataset.focused) return;
-  el.dataset.focused = '1';
-  el.focus();
+/** A `ref` that selects a box's text as it appears (named, so a redraw does not run it again). */
+function selectAll(el: HTMLTextAreaElement | null) {
+  el?.select();
 }
 
 /**
@@ -28,14 +33,18 @@ export function CopyButton({ label, text, primary }: { label: string; text: () =
         {state === 'copied' ? 'Copied' : label}
       </button>
       {typeof state === 'object' && (
-        <textarea class="save-text" readOnly value={state.manual} aria-label="Save to copy" ref={(el) => el?.select()} />
+        <textarea class="save-text" readOnly value={state.manual} aria-label="Save to copy" ref={selectAll} />
       )}
     </>
   );
 }
 
-/** Catches an error while drawing the page and stops the game with a notice, instead of leaving it half drawn. */
-export class ErrorBoundary extends Component<{ children: ComponentChildren }, { failed: boolean }> {
+/**
+ * Catches an error while drawing the page and stops the game with a notice, instead of leaving it half drawn. Anything
+ * drawn outside one takes the notice down with it. `bare` leaves nothing in the part's place, for what stands beside
+ * the stage, where the notice shows.
+ */
+export class ErrorBoundary extends Component<{ children: ComponentChildren; bare?: boolean }, { failed: boolean }> {
   state = { failed: false };
 
   componentDidCatch(error: unknown) {
@@ -44,7 +53,19 @@ export class ErrorBoundary extends Component<{ children: ComponentChildren }, { 
   }
 
   render() {
-    return this.state.failed ? null : this.props.children;
+    // Never a blank page: the crash notice shows over this, and if it cannot, this still says what to do
+    // (a player once saw only the stage's navy after Show: room-bugs T6).
+    if (!this.state.failed) return this.props.children;
+    if (this.props.bare) return null;
+    return (
+      <div class="crash-fallback" role="alert">
+        <h1>Something broke</h1>
+        <p>The page stopped drawing. Your progress is saved: reload to go on.</p>
+        <button type="button" class="btn primary" onClick={() => location.reload()}>
+          Reload
+        </button>
+      </div>
+    );
   }
 }
 
@@ -63,7 +84,7 @@ function Card({ title, children, actions }: { title: string; children: Component
 /** Whatever stops the game until the player deals with it (see `Notice` in the store), over everything else. */
 export function NoticeLayer() {
   const n = ui.notice;
-  if (!n) return null;
+  if (!n) return ui.saveWarning && !ui.settingsOpen ? <div class="save-warning" role="alert">{ui.saveWarning}</div> : null;
   const reload = (
     <button type="button" class="btn small primary" onClick={() => location.reload()} ref={focusOnce}>
       Reload
@@ -116,7 +137,7 @@ export function NoticeLayer() {
   }
   return (
     <Card title="Something went wrong" actions={<>{reload}<CopyButton label="Copy save" text={storedSaveText} /></>}>
-      <p>The game hit an error and has stopped. Your progress is kept up to the last save, a few seconds ago. Reload to carry on.</p>
+      <p>The game has stopped. Reload to return to the last successful save.</p>
       <p class="muted notice-error">{n.message}</p>
     </Card>
   );

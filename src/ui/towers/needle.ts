@@ -1,3 +1,5 @@
+/** The Starless Needle's monsters as Lantern-lit figures. */
+
 import type { Rim } from "../pixel";
 import type { Figure } from "../lanternKit";
 

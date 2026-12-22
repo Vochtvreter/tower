@@ -1,19 +1,33 @@
-import { canUse, hero, itemSlot, unchosenRows, unspentPoints } from '../game/sim';
-import { SLOTS } from '../game/types';
+/**
+ * What is worth doing in the Upgrades window before the next climb (points, skill points,
+ * gear upgrades, and levels and training that can be paid for), for the gate card and the build bar.
+ */
+
+import { hero, levelsReady, perksReady, skillPoints, trainProblem, unspentPoints, upgradesReady } from '../game/sim';
 import { game } from '../store';
+import type { UpgradesPage } from '../store';
 
 /**
- * Something worth doing in the build planner before the next climb. The gate
- * card lists them in full; the build bar's Plan button counts them and names
- * them in a few words.
+ * Something worth doing in the Upgrades window before the next climb. The gate
+ * card lists them in full, each opening the window's page for it; the build
+ * bar's Upgrades button counts them.
  */
 export interface Chore {
-  id: 'points' | 'skills' | 'empty';
+  id: 'level' | 'points' | 'skills' | 'train' | 'upgrades' | 'perks';
+  /** The Upgrades page it is done on. */
+  page: UpgradesPage;
   icon: string;
   /** The full sentence, for the gate card. */
   text: string;
-  /** A few words, for under the Plan button. */
+  /** A few words, for the Upgrades button's tip. */
   short: string;
+  /** How many things to do it counts (levels, points, upgrades...): the Upgrades button's badge and the tabs add these up. */
+  n: number;
+}
+
+/** The things waiting in the Upgrades window, all told, or on one of its pages: what every badge counts (round 4: the button counted kinds, the tabs upgrades). */
+export function choreCount(list: Chore[], page?: UpgradesPage): number {
+  return list.reduce((n, ch) => n + (!page || ch.page === page ? ch.n : 0), 0);
 }
 
 function plural(n: number, one: string, many: string): string {
@@ -23,12 +37,16 @@ function plural(n: number, one: string, many: string): string {
 export function chores(): Chore[] {
   const c = hero(game);
   const out: Chore[] = [];
+  const levels = levelsReady(c);
+  if (levels > 0) out.push({ id: 'level', page: 'char', icon: 'star', text: levels === 1 ? `Level ${c.level + 1} to buy with your XP` : `${levels} levels to buy with your XP`, short: plural(levels, 'level', 'levels'), n: levels });
   const points = unspentPoints(c);
-  if (points > 0) out.push({ id: 'points', icon: 'power', text: `${plural(points, 'stat point', 'stat points')} to place`, short: plural(points, 'point', 'points') });
-  const waiting = unchosenRows(c).length;
-  if (waiting > 0) out.push({ id: 'skills', icon: 'star', text: waiting === 1 ? 'A new skill to choose' : `${waiting} new skills to choose`, short: waiting === 1 ? 'a skill' : `${waiting} skills` });
-  const usable = game.save.collection.filter((item) => canUse(item, c.classId));
-  const empty = SLOTS.filter((slot) => !c.equipment[slot] && usable.some((item) => itemSlot(item) === slot)).length;
-  if (empty > 0) out.push({ id: 'empty', icon: 'armor', text: `${plural(empty, 'empty slot', 'empty slots')} you have an item for`, short: plural(empty, 'empty slot', 'empty slots') });
+  if (points > 0) out.push({ id: 'points', page: 'char', icon: 'power', text: `${plural(points, 'stat point', 'stat points')} to place`, short: plural(points, 'point', 'points'), n: points });
+  const skill = skillPoints(c);
+  if (skill > 0) out.push({ id: 'skills', page: 'skills', icon: 'star', text: `${plural(skill, 'skill point', 'skill points')} to spend`, short: plural(skill, 'skill point', 'skill points'), n: skill });
+  else if (!trainProblem(c, hero(game).gold)) out.push({ id: 'train', page: 'skills', icon: 'star', text: 'A skill point to train', short: 'training', n: 1 });
+  const ready = upgradesReady(game);
+  if (ready > 0) out.push({ id: 'upgrades', page: 'gear', icon: 'armor', text: `${plural(ready, 'gear upgrade', 'gear upgrades')} you can pay for`, short: plural(ready, 'upgrade', 'upgrades'), n: ready });
+  const perks = perksReady(game);
+  if (perks > 0) out.push({ id: 'perks', page: 'hunt', icon: 'grave', text: `${plural(perks, 'perk', 'perks')} of the Hunt you can pay for`, short: plural(perks, 'perk', 'perks'), n: perks });
   return out;
 }

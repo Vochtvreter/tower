@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, step } from './game/sim';
-import type { Game } from './game/types';
+import type { ClassId, Game } from './game/types';
 import { RECIPES } from './sound';
-import { soundSnap, soundsSince } from './soundEvents';
+import { MOON_SFX, soundSnap, soundsSince } from './soundEvents';
 import type { Sfx } from './soundEvents';
 
-function atGate(classId: 'knight' | 'spellwright', seed = 42): Game {
+function atGate(classId: ClassId, seed = 42): Game {
   const g = newGame(seed);
   chooseClass(g, classId);
   enterTower(g);
@@ -47,8 +47,9 @@ describe('sounds of a climb', () => {
   it('give the spellwright casts instead of swings, and a sound for each spell', () => {
     const g = atGate('spellwright');
     const c = hero(g);
-    c.level = 12;
-    c.points = { health: 20, armor: 6, power: 6, speed: 1 };
+    // Sturdy, and not so strong that the first floors are over before every spell has been cast.
+    c.level = 6;
+    c.points = { health: 20, armor: 6, power: 6, speed: 1, wisdom: 0, luck: 0 };
     c.skills = ['ember', 'ward', 'frost', 'storm'];
     beginClimb(g);
     g.run!.hp = heroStats(c).maxHp;
@@ -59,12 +60,32 @@ describe('sounds of a climb', () => {
 
   it('do not replay when the climber is carried back to the gate', () => {
     const g = atGate('knight');
-    g.save.autoClimb = false;
     beginClimb(g);
     listen(g, (x) => x.run!.phase === 'dead');
     const heard = listen(g, (x) => x.run!.phase === 'gate');
-    // Floor 1 was never beaten, so there is no personal best to announce either.
-    expect(heard).toEqual([]);
+    // Nothing from the climb plays again; a new best floor, if this climb set one, is the one thing announced.
+    expect(heard).toEqual(g.run!.result?.newBest ? ['best'] : []);
+  });
+});
+
+describe('moon moves', () => {
+  it('sound by their monster, a charged blow landing heavy, and the Eclipse\'s moon with its own boom', () => {
+    const g = atGate('knight');
+    beginClimb(g);
+    listen(g, (x) => x.run?.phase === 'fight');
+    const made = (by: NonNullable<NonNullable<Game['run']>['moonBy']>): Sfx[] => {
+      const snap = soundSnap(g);
+      g.run!.moonSeq = (g.run!.moonSeq ?? 0) + 1;
+      g.run!.moonBy = by;
+      return soundsSince(snap, g);
+    };
+    expect(made({ type: 'spider' })).toContain(MOON_SFX.spider);
+    expect(made({ type: 'bones' })).toContain('moonKnit');
+    expect(made({ type: 'drowned', landed: true })).toContain('moonHeavy');
+    expect(made({ type: 'eclipse', landed: true })).toContain('moonfall');
+    expect(made({ type: 'from an old save' })).toContain('moon');
+    // more than one sound among them: a move is told by ear
+    expect(new Set(Object.values(MOON_SFX)).size).toBeGreaterThan(5);
   });
 });
 

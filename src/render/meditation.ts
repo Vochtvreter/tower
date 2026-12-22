@@ -1,7 +1,12 @@
+/**
+ * The meditation scene: pixel art from src/ui/meditation/ painted every frame on one
+ * small canvas, the climbers breathing and their ghosts acting out climbs.
+ */
+
 import type { ClassId } from '../game/types';
-import clBase from '../ui/meditation/cl-base.png';
-import clPom from '../ui/meditation/cl-pom.png';
-import clUpper from '../ui/meditation/cl-upper.png';
+import dhBase from '../ui/meditation/dh-base.png';
+import dhScarf from '../ui/meditation/dh-scarf.png';
+import dhUpper from '../ui/meditation/dh-upper.png';
 import knBase from '../ui/meditation/kn-base.png';
 import knPlume from '../ui/meditation/kn-plume.png';
 import knUpper from '../ui/meditation/kn-upper.png';
@@ -10,6 +15,7 @@ import scClouds from '../ui/meditation/sc-clouds.png';
 import scFlame from '../ui/meditation/sc-flame.png';
 import scFore from '../ui/meditation/sc-fore.png';
 import scSky from '../ui/meditation/sc-sky.png';
+import scSkyBlood from '../ui/meditation/sc-sky-blood.png';
 import scTwinkleA from '../ui/meditation/sc-twinkle-a.png';
 import scTwinkleB from '../ui/meditation/sc-twinkle-b.png';
 import swBase from '../ui/meditation/sw-base.png';
@@ -17,6 +23,7 @@ import swBook from '../ui/meditation/sw-book.png';
 import swTip from '../ui/meditation/sw-tip.png';
 import swUpper from '../ui/meditation/sw-upper.png';
 import { reducedMotion } from './loop';
+import { img } from './images';
 
 /**
  * The meditation screen's scene: the terrace on top of the Crooked Spire at
@@ -50,11 +57,11 @@ interface Figure {
 const FIGURES: Record<ClassId, Figure> = {
   knight: { base: knBase, upper: knUpper, sway: knPlume, swaySeconds: 2.8, x: 114, y: 76, w: 128, h: 116, glow: '255,184,74' },
   spellwright: { base: swBase, upper: swUpper, sway: swTip, swaySeconds: 3.6, x: 114, y: 60, w: 128, h: 132, glow: '63,224,197' },
-  clown: { base: clBase, upper: clUpper, sway: clPom, swaySeconds: 2.2, x: 114, y: 60, w: 128, h: 132, glow: '255,111,181' },
+  hunter: { base: dhBase, upper: dhUpper, sway: dhScarf, swaySeconds: 3, x: 114, y: 60, w: 128, h: 132, glow: '255,233,168' },
 };
 
 /** Where the climber's head is in the art, for the motes of a meditation under way. */
-export const HEAD: Record<ClassId, { x: number; y: number }> = { knight: { x: 177, y: 80 }, spellwright: { x: 177, y: 74 }, clown: { x: 178, y: 70 } };
+export const HEAD: Record<ClassId, { x: number; y: number }> = { knight: { x: 177, y: 80 }, spellwright: { x: 177, y: 74 }, hunter: { x: 177, y: 72 } };
 
 /** Candles on the terrace: the left of each flame, and its top. */
 const FLAMES: [number, number, number][] = [
@@ -82,20 +89,10 @@ const FIREFLIES: { x: number; y: number; path: Path; secs: number; delay: number
   { x: 215, y: 85, path: PATH_B, secs: 11, delay: 5, teal: false },
 ];
 
-const images = new Map<string, HTMLImageElement>();
-function img(src: string): HTMLImageElement | null {
-  let im = images.get(src);
-  if (!im) {
-    im = new Image();
-    im.src = src;
-    images.set(src, im);
-  }
-  return im.complete && im.naturalWidth > 0 ? im : null;
-}
 
 /** Start loading everything, so the first frames are not empty. */
 export function preloadMeditation(): void {
-  for (const src of [scSky, scClouds, scFore, scTwinkleA, scTwinkleB, scFlame, scBeam, swBook, ...Object.values(FIGURES).flatMap((f) => [f.base, f.upper, f.sway])]) img(src);
+  for (const src of [scSky, scSkyBlood, scClouds, scFore, scTwinkleA, scTwinkleB, scFlame, scBeam, swBook, ...Object.values(FIGURES).flatMap((f) => [f.base, f.upper, f.sway])]) img(src);
 }
 
 function along(path: Path, p: number): [number, number, number] {
@@ -154,12 +151,13 @@ const stepOf = (t: number, secs: number, n: number) => Math.floor(((t % secs) / 
  * Paint the scene at `seconds`. `deep` while a meditation is under way: the
  * glow deepens and motes rise from the climber's head.
  */
-export function paintMeditation(ctx: CanvasRenderingContext2D, classId: ClassId, seconds: number, deep: boolean): void {
+export function paintMeditation(ctx: CanvasRenderingContext2D, classId: ClassId, seconds: number, deep: boolean, moon = false): void {
   const t = reducedMotion() ? 0 : seconds;
   const fig = FIGURES[classId];
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, ART_W, ART_H);
-  draw(ctx, scSky, 0, 0);
+  // once the climber has seen the Blood Moon rise, its moon is red here too (Blood Moon round 1, Pia)
+  draw(ctx, moon ? scSkyBlood : scSky, 0, 0);
 
   // The Beacon's light sweeps one way, then the other.
   const beam = (phase: number) => {
@@ -212,7 +210,7 @@ export function paintMeditation(ctx: CanvasRenderingContext2D, classId: ClassId,
   for (const [x, y] of [FLAMES[1], FLAMES[4]]) glow(ctx, x + 3, y + 6, 26, 26, '255,184,74', 0.16 + 0.05 * Math.sin(t * 2.4 + x));
   for (const [x, y, secs] of FLAMES) frame(ctx, scFlame, 4, stepOf(t, secs, 4), x, y);
 
-  // The climber: the lower half sits still, the upper half breathes a pixel, the plume, hat tip or pompom sways.
+  // The climber: the lower half sits still, the upper half breathes a pixel, the plume or hat tip sways.
   const p = (t % 5.2) / 5.2;
   const lift = p >= 0.38 && p < 0.72 ? -1 : 0;
   const spell = classId === 'spellwright';

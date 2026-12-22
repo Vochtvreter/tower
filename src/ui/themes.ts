@@ -1,3 +1,8 @@
+/**
+ * How each tower theme looks on the tower map: its roof and its boss mark
+ * (`THEME_LOOKS`).
+ */
+
 import type { TowerTheme } from '../game/data';
 
 /**

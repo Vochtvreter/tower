@@ -1,3 +1,5 @@
+/** The Drowned Beacon's enemy rigs and attack effects. */
+
 import { clip } from '../anim';
 import type { Key, Pivot } from '../anim';
 import type { FoeRig } from '../figure';

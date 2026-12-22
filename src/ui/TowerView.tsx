@@ -1,17 +1,30 @@
+/**
+ * The tower (zoomed-out) map: the tower's rooms floor by floor with its stonework,
+ * roof, ground and key, and where the climber is.
+ */
+
 import { Component } from 'preact';
+import { useRef } from 'preact/hooks';
 import type { CSSProperties, JSX } from 'preact';
-import { ENEMIES, TOWERS, TOWER_ORDER, TOWER_RULES, floorColumns, xpToNext } from '../game/data';
+import { BLOOD_SUMMIT, FINAL_PHASES, PERKS, TOWERS, TOWER_ORDER, TOWER_RULES, TROPHIES, floorColumns, ruleLead, ruleText, xpToNext } from '../game/data';
+import type { EnemyType } from '../game/data';
 import type { TowerDef } from '../game/data';
-import { currentRoom, floorsBeaten, hero, sellValue, towerOpen } from '../game/sim';
+import { currentRoom, floorsBeaten, hasKeystone, hero, levelCap, huntOpen, huntShown, isPrize, towerOpen } from '../game/sim';
 import type { RunResult } from '../game/types';
 import type { Run } from '../game/types';
-import { game, go, openPlanner, setCamera, startClimb, tipProps, toggleAuto, toggleLegend, ui } from '../store';
-import { Bar, Coin, ItemTile, clock, fmt } from './common';
-import { Sprite, iconOf } from './sprites';
+import { changeCount, game, go, openUpgrades, saveShown, setCamera, tipProps, toggleLegend, ui, useFrame } from '../store';
+import { Keep } from './Hold';
+import { Bar, Coin, MatChip, clock, fmt } from './common';
+import { Sprite } from './Sprite';
+import { meditationInvites, openMeditation } from '../meditating';
+import { iconOf } from './sprites';
+import { phaseIcon } from './huntArt';
 import { css } from './css';
 import { chores } from './chores';
 import { THEME_LOOKS } from './themes';
-import { openMeditation } from '../meditating';
+import { moonIntro } from './moonWords';
+import { moonStain } from './scenery/install';
+import { How, BossButton, OnwardSwitch, ClimbButton, ClearNews, awayNews, clearShown, HuntRow, resultLine, resultTitle } from './gate';
 
 /** Grid pitch of the tower map in px (cell + gap). */
 const PITCH_X = 50;
@@ -144,9 +157,10 @@ function stoneworkInk(tower: TowerDef, fi: number, a: number, b: number, roofed 
   );
 }
 
-/** A stepped pixel roof sized to the block it sits on. */
-function Roof({ width, theme }: { width: number; theme: TowerDef['theme'] }) {
-  const roof = THEME_LOOKS[theme].roof;
+/** A stepped pixel roof sized to the block it sits on; under the Blood Moon stained red like the rest of its tower (Blood Moon round 1: the Blood Fangs kept teal roofs). */
+function Roof({ width, theme, moon }: { width: number; theme: TowerDef['theme']; moon?: boolean }) {
+  const pale = THEME_LOOKS[theme].roof;
+  const roof = moon ? { ...pale, colors: pale.colors.map((c) => moonStain(c, false)) as [string, string], eaves: moonStain(pale.eaves, false) } : pale;
   const rows: number[] = [];
   for (let w = width + 24; w > 12; w -= roof.step) rows.unshift(w);
   return (
@@ -182,7 +196,7 @@ function SceneryCell({ tower, fi, si }: { tower: TowerDef; fi: number; si: numbe
   return (
     <div class="room solid" style={gridPlace(tower, fi, a, b)}>
       {stonework(tower, fi, a, b, block.roof)}
-      {block.roof && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} />}
+      {block.roof && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} moon={!!tower.moon} />}
     </div>
   );
 }
@@ -200,7 +214,7 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
   // Beaten by an earlier climb but not yet passed on this one.
   const beaten = !lit && fi < run.beatenBefore;
   const ladder = ladderAt(tower, fi, a, b);
-  const death = game.save.towers[tower.id].lastDeath;
+  const death = hero(game).towers[tower.id].lastDeath;
   const grave = !lit && death !== null && death.floor === fi && death.room === ri;
 
   const style = gridPlace(tower, fi, a, b);
@@ -212,7 +226,7 @@ function RoomCell({ tower, fi, ri, run }: { tower: TowerDef; fi: number; ri: num
     <>
       {stonework(tower, fi, a, b)}
       {ladder !== null && <span class="ladder" style={css({ left: ladder, opacity: lit ? 1 : 0.5 })} />}
-      {last && <Roof width={width} theme={tower.theme} />}
+      {last && <Roof width={width} theme={tower.theme} moon={!!tower.moon} />}
     </>
   );
 
@@ -275,7 +289,7 @@ class TowerGlow extends Component<{ tower: TowerDef; template: CSSProperties }> 
     const { tower, template } = this.props;
     const block = (key: string, fi: number, [a, b]: [number, number], roofed: boolean) => (
       <i key={key} style={gridPlace(tower, fi, a, b)}>
-        {roofed && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} />}
+        {roofed && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} moon={!!tower.moon} />}
       </i>
     );
     const last = tower.floors.length - 1;
@@ -307,7 +321,7 @@ class TowerInk extends Component<{ tower: TowerDef; template: CSSProperties }> {
     const block = (key: string, fi: number, [a, b]: [number, number], kind: 'block' | 'bridge', roofed: boolean, stones: boolean) => (
       <i key={key} class={kind === 'bridge' ? 'bridge' : undefined} style={gridPlace(tower, fi, a, b)}>
         {stones && stoneworkInk(tower, fi, a, b, roofed)}
-        {roofed && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} />}
+        {roofed && <Roof width={(b - a + 1) * PITCH_X - 4} theme={tower.theme} moon={!!tower.moon} />}
       </i>
     );
     return (
@@ -368,7 +382,13 @@ function TowerLive({ tower, run, template }: { tower: TowerDef; run: Run; templa
             <span class="occupants">
               {dead ? <Sprite name="grave" size={24} /> : <Sprite name={hero(game).classId} size={32} class="bob" />}
               {run.enemy && !dead && <Sprite name={run.enemy.boss && width < 150 ? iconOf(run.enemy.type) : run.enemy.type} size={run.enemy.boss && width >= 150 ? 48 : 32} />}
-              {run.phase === 'loot' && <Sprite name="chestOpen" size={24} />}
+              {run.phase === 'loot' && (
+                <span class="map-chest">
+                  <Sprite name="chestOpen" size={24} />
+                  {/* what it gave pops out of it, once */}
+                  <Sprite name="coin" size={12} class="map-coin" />
+                </span>
+              )}
             </span>
           )}
         </div>
@@ -385,17 +405,22 @@ function TowerLive({ tower, run, template }: { tower: TowerDef; run: Run; templa
   );
 }
 
-/** A gold line over the ceiling of the highest floor beaten before this climb: the personal best. */
+/**
+ * The personal best before this climb: the floor reached, as the header counts it ("Best: floor 7"), a gold line
+ * over that floor's ceiling with its flag in the floor's own row (playtest round 3: it sat a floor low, by F6).
+ */
 function RecordLine({ tower, run }: { tower: TowerDef; run: Run }) {
   const n = tower.floors.length;
   const beaten = run.beatenBefore;
   if (beaten <= 0 || beaten >= n) return null;
-  // Sits in the 4px gap above the top beaten floor, which is grid row n - beaten + 1 counted from 0.
-  const top = (n - beaten + 1) * PITCH_Y - 4;
-  const passed = run.floor >= beaten;
+  const reached = beaten + 1;
+  // Sits in the 4px gap above the floor reached, which is grid row n - reached + 1 counted from 0.
+  const top = (n - reached + 1) * PITCH_Y - 4;
+  const passed = run.floor + 1 > reached;
   return (
     <div class={`record ${passed ? 'passed' : ''}`} style={css({ top })} aria-hidden="true">
-      <span class="record-tag">
+      {/* The best before this climb: it stays put while the climb passes it (R2 ux T16d). */}
+      <span class="record-tag" {...tipProps('Your best', `The highest floor reached before this climb: floor ${reached}. It moves once the climb is over.`)}>
         <Sprite name="pennant" size={16} />
         Best
       </span>
@@ -426,9 +451,9 @@ function focusText(run: Run): { head: string; line: string } {
 const KEY_CLIMBS = 3;
 
 function bestText(tower: TowerDef, reached: number, beaten: number): string {
-  if (beaten >= tower.floors.length) return 'Personal best: tower cleared';
-  if (beaten > 0) return `Personal best: ${beaten} of ${tower.floors.length} floors beaten`;
-  return reached > 0 ? 'Personal best: no floor beaten yet' : 'Not climbed yet';
+  // One count everywhere: the floor reached, as the result card and the last climbs say it (docs/ui-audit.md, W1).
+  if (beaten >= tower.floors.length) return 'Tower cleared';
+  return reached > 0 ? `Best: floor ${Math.min(beaten + 1, tower.floors.length)}` : 'Not climbed yet';
 }
 
 /**
@@ -436,31 +461,23 @@ function bestText(tower: TowerDef, reached: number, beaten: number): string {
  * card leads with what was gained and what to do next, not with the defeat.
  */
 function ResultBody({ r }: { r: RunResult }) {
-  const run = game.run!;
-  const tower = TOWERS[run.towerId];
   const c = hero(game);
-  const levels = ui.climbStart ? c.level - ui.climbStart.level : 0;
-  const sold = r.loot.filter((item) => r.sold.includes(item.id));
-  const kept = r.loot.filter((item) => !r.sold.includes(item.id));
-  const title = r.outcome === 'cleared' ? 'Tower cleared' : `Reached floor ${r.floor}`;
-  const line =
-    r.outcome === 'fell'
-      ? `Fell in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.lastHit ? ` to ${r.lastHit.enemy}` : ''}.`
-      : r.outcome === 'cleared'
-        ? `${ENEMIES[tower.boss].name} is defeated. Every floor is yours.`
-        : 'You walked back to the gate.';
+  // Rares and boss drops first: they are the news.
+  const found = Object.keys(r.mats).sort((a, b) => +isPrize(b) - +isPrize(a));
+  const title = resultTitle(r);
+  const line = resultLine(r);
   const need = xpToNext(c.level);
   const todo = chores();
   return (
     <>
       <span class="pix12 muted">
-        Climb {r.runNumber} · {clock(r.time)}
+        {r.final ? `Attempt ${hero(game).towers[r.towerId]?.attempts ?? 1}` : `Climb ${r.runNumber}`} · {clock(r.time)}
       </span>
       <span class={`gate-title ${r.outcome === 'cleared' ? 'cleared' : r.newBest ? 'best' : ''}`}>{title}</span>
       {r.newBest && r.outcome !== 'cleared' && (
         <span class="new-best">
           <Sprite name="pennant" size={16} />
-          New best: floor {r.floor - 1} beaten
+          New best
         </span>
       )}
       <span class="soft">{line}</span>
@@ -475,7 +492,39 @@ function ResultBody({ r }: { r: RunResult }) {
         </div>
       ))}
 
-      <div class="gains">
+      {/* How far the attempt got, as the bar over the fight showed it: five phases, the ones answered marked. */}
+      {r.final && (
+        <div class="boss-bar result">
+          {FINAL_PHASES.map((p, i) => {
+            const held = hasKeystone(c, i + 1);
+            const left = Math.min(1, Math.max(0, 1 - (r.final!.share * FINAL_PHASES.length - i)));
+            return (
+              <span key={p.id} class={`boss-seg ${i + 1 === r.final!.phase && r.outcome !== 'cleared' ? 'now' : ''} ${held ? 'held' : ''}`} {...tipProps(`Phase ${i + 1}: ${p.name}`, `${p.text} ${held ? `You hold its answer, ${PERKS[p.keystone].name}.` : `Answered by ${PERKS[p.keystone].name}, a keystone of the Hunt.`}`)}>
+                <i class="boss-fill" style={css({ transform: `scaleX(${left})` })} />
+                <b>
+                  <Sprite name={phaseIcon(i + 1)} size={16} label={held ? 'answered' : undefined} />
+                </b>
+              </span>
+            );
+          })}
+        </div>
+      )}
+      {r.final && r.outcome !== 'cleared' && r.towerId === BLOOD_SUMMIT.id && (
+        <button type="button" class="chore" onClick={() => openUpgrades('pentagram')} {...tipProps('The Pentagram', 'An attempt pays nothing, and nothing locks this fight: it is won with power. Higher stones, every line lit and a demon\'s pact are most of what is left to gain.')}>
+          <Sprite name="grave" size={20} />
+          <span>Its answer is the Pentagram</span>
+          <i aria-hidden="true">›</i>
+        </button>
+      )}
+      {r.final && r.outcome !== 'cleared' && r.towerId !== BLOOD_SUMMIT.id && !huntOpen(c) && <span class="muted fs14">Hunt the tainted in a cleared tower: their trophies buy what answers each phase.</span>}
+      {r.final && r.outcome !== 'cleared' && r.towerId !== BLOOD_SUMMIT.id && huntShown(c) && (
+        <button type="button" class="chore" onClick={() => openUpgrades('hunt')} {...tipProps('The Hunt', 'An attempt pays nothing. What beats the boss is bought with trophies, on the Hunt page in Upgrades: each keystone answers one of its phases.')}>
+          <Sprite name="grave" size={20} />
+          <span>Its answers are in the Hunt</span>
+          <i aria-hidden="true">›</i>
+        </button>
+      )}
+      <div class={`gains ${r.final ? 'none' : ''}`}>
         <div class="gain">
           <Coin size={20} />
           <b style={css({ color: '#ffe9a8' })}>+{fmt(r.gold + r.reward)}</b>
@@ -484,27 +533,29 @@ function ResultBody({ r }: { r: RunResult }) {
         <div class="gain">
           <Sprite name="star" size={20} />
           <b style={css({ color: '#c9f7a8' })}>+{fmt(r.xp)}</b>
-          <span>{levels > 0 ? (levels === 1 ? 'XP · level up!' : `XP · ${levels} levels up!`) : `XP · ${fmt(need - c.xp)} to level ${c.level + 1}`}</span>
+          <span>{c.level >= levelCap(c) ? 'XP' : c.xp >= need ? `XP · level ${c.level + 1} is ready to buy` : `XP · ${fmt(need - c.xp)} to level ${c.level + 1}`}</span>
         </div>
-        <Bar value={c.xp} max={need} color="#8be05c" class="thin" />
+        <Bar value={Math.min(c.xp, need)} max={need} color="#8be05c" class="thin" />
         {r.reward === 0 && r.outcome === 'fell' && ui.milestones.length === 0 && <div class="gain-tip">Reach floor 2 and every climb pays a gold reward.</div>}
       </div>
 
-      {kept.length > 0 && (
+      {Object.keys(r.trophies ?? {}).length > 0 && (
         <div class="gate-loot">
-          <span class="muted fs14">Kept</span>
-          {kept.slice(-5).map((item) => (
-            <div style={css({ width: 36 })} key={item.id}>
-              <ItemTile item={item} where="loot" height={36} icon={24} />
-            </div>
+          <span class="muted fs14">Trophies</span>
+          {Object.entries(r.trophies).map(([type, n]) => (
+            <span key={type} class="trophy-chip">
+              {n} {TROPHIES[type as EnemyType]}
+            </span>
           ))}
-          {kept.length > 5 && <span class="muted fs14">+{kept.length - 5}</span>}
         </div>
       )}
-      {sold.length > 0 && (
-        <div class="gate-sold muted fs14" {...tipProps('Finds you had already', 'Items of a kind you already have, no better than yours, are sold on the spot. The gold is counted in the climb\'s gold.')}>
-          {kept.length === 0 ? 'Found' : 'Also found'} {sold.length} {sold.length === 1 ? 'item' : 'items'} you had as good or better: sold for <Coin size={13} />
-          {fmt(sold.reduce((n, i) => n + sellValue(i), 0))}
+
+      {found.length > 0 && (
+        <div class="gate-loot">
+          <span class="muted fs14">Found</span>
+          {found.map((m) => (
+            <MatChip key={m} mat={m} n={r.mats[m]} short />
+          ))}
         </div>
       )}
 
@@ -512,14 +563,46 @@ function ResultBody({ r }: { r: RunResult }) {
         <div class="chores">
           <span class="pix12 amber">Before you climb</span>
           {todo.map((t) => (
-            <button type="button" key={t.id} class="chore" onClick={openPlanner}>
+            <button type="button" key={t.id} class="chore" onClick={() => openUpgrades(t.page)}>
               <Sprite name={t.icon} size={20} />
               <span>{t.text}</span>
               <i aria-hidden="true">›</i>
             </button>
           ))}
+          {meditationInvites(todo.length) && (
+            <button type="button" class="chore chore-med" data-track="chore-meditate" onClick={openMeditation}>
+              <Sprite name="star" size={20} />
+              <span>Not sure what first? Meditate</span>
+              <i aria-hidden="true">›</i>
+            </button>
+          )}
         </div>
       )}
+    </>
+  );
+}
+
+/** The enemy's health on the focus card, redrawn every frame the climb moves. */
+function FocusFoeBar() {
+  const box = useRef<HTMLDivElement>(null);
+  useFrame(box);
+  const e = game.run!.enemy;
+  return e ? <Bar box={box} value={e.hp} max={e.maxHp} color="#6fdc5c" class="thin" /> : null;
+}
+
+/** The map's gate card after time away played climbs, as the room's gate says it (`awayNews`). */
+function AwayBody({ news }: { news: NonNullable<ReturnType<typeof awayNews>> }) {
+  return (
+    <>
+      <span class="pix12 muted">While away</span>
+      <span class={`gate-title ${news.best ? 'best' : ''}`}>{news.title}</span>
+      {news.best && (
+        <span class="new-best">
+          <Sprite name="pennant" size={16} />
+          New best
+        </span>
+      )}
+      <span class="soft">{news.line}</span>
     </>
   );
 }
@@ -529,46 +612,42 @@ function GateCard() {
   const run = game.run!;
   const tower = TOWERS[run.towerId];
   const r = run.result;
-  const auto = game.save.autoClimb;
-  const c = hero(game);
-  const counting = !!r && auto;
   // After a clear, point at the tower that just opened (if the climber has not been there yet).
   const after = TOWER_ORDER[TOWER_ORDER.indexOf(tower.id) + 1];
-  const nextTower = r?.outcome === 'cleared' && after && towerOpen(game, after) && game.save.towers[after].best === 0 ? after : null;
+  const nextTower = r?.outcome === 'cleared' && after && towerOpen(game, after) && hero(game).towers[after].best === 0 ? after : null;
   return (
     <div class={`gate-card ${r ? r.outcome : 'first'}`}>
       {/* Everything above the buttons scrolls if it ever outgrows the stage, so the buttons always stay in view. */}
       <div class="gate-body">
-        {r ? (
-          <ResultBody r={r} />
+        {awayNews(r) ? (
+          <AwayBody news={awayNews(r)!} />
+        ) : r ? (
+          // The countdown below moves every frame; what the last climb brought does not.
+          <Keep deps={[r, saveShown(), ui.milestones, changeCount()]}>
+            <ResultBody r={r} />
+          </Keep>
         ) : (
           <>
             <span class="pix12 amber">At the gate</span>
             <span class="gate-title">{tower.name}</span>
-            <span class="soft">
-              {tower.floors.length} floors, with a boss at the top.
-            </span>
-            {tower.baseDepth === 0 ? (
-              <ul class="how">
-                <li>
-                  <Sprite name={c.classId} size={24} />
-                  <span>{c.name} climbs and fights alone.</span>
-                </li>
-                <li>
-                  <Sprite name="power" size={24} />
-                  <span>You shape the build: stats, skills and gear.</span>
-                </li>
-                <li>
-                  <Sprite name="grave" size={24} />
-                  <span>Falling is part of it. You keep everything and climb again stronger.</span>
-                </li>
-              </ul>
+            {/* How the game goes, once, before the first climb; after that the gate card has the last climb to show. */}
+            {game.save.runCount === 0 ? (
+              <How />
             ) : (
               <>
-                <span class="muted fs14">A new tower: tougher enemies and better loot.</span>
+                {/* A blood tower says what the moon brings, with every monster's move in the tip (QA systems 2.6). */}
+                {moonIntro(tower.id) ? (
+                  <span class="muted fs14" tabIndex={0} {...tipProps('Under the Blood Moon', moonIntro(tower.id)!.tip)}>
+                    {hero(game).towers[tower.id].best === 0 ? moonIntro(tower.id)!.line : 'Under the Blood Moon: packs and moon moves.'}
+                  </span>
+                ) : (
+                  tower.baseDepth > 0 && hero(game).towers[tower.id].best === 0 && <span class="muted fs14">A new tower: tougher enemies and new materials.</span>
+                )}
+                {/* The rule in full on the first visit; after that its name, with the words in its tip (docs/ui-audit.md, B1). */}
                 {tower.rule && (
-                  <span class="fs14 rule-line">
-                    <b>{TOWER_RULES[tower.rule].name}.</b> {TOWER_RULES[tower.rule].text}
+                  <span class="fs14 rule-line" tabIndex={0} {...tipProps(`Tower rule: ${TOWER_RULES[tower.rule].name}`, ruleText(tower.rule, hero(game).classId))}>
+                    {/* Its first sentence in place; the rest in the tip (R2 ux T12). */}
+                    <b>Rule: {TOWER_RULES[tower.rule].name}{hero(game).towers[tower.id].best === 0 ? '.' : ''}</b> {hero(game).towers[tower.id].best === 0 ? ruleLead(tower.rule, hero(game).classId) : ''}
                   </span>
                 )}
               </>
@@ -576,30 +655,16 @@ function GateCard() {
           </>
         )}
       </div>
-      <button type="button" class="btn primary big climb-btn" onClick={startClimb}>
-        {counting && <span class="climb-fill" style={css({ transform: `scaleX(${Math.max(0, Math.min(1, 1 - run.timer / run.phaseDuration))})` })} />}
-        <span>{r ? 'Climb again' : 'Start the climb'}</span>
-        {counting && <span class="climb-count">{Math.max(1, Math.ceil(run.timer))}s</span>}
-      </button>
-      <button
-        type="button"
-        class="btn meditate-btn"
-        onClick={openMeditation}
-        {...tipProps('Meditate', `${c.name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, to find a better split of points or better gear among what you own. Free. The next climb waits until ${c.name} rises.`)}
-      >
-        Meditate
-      </button>
-      {nextTower && (
+      <ClimbButton big />
+      <BossButton />
+      <ClearNews />
+      {nextTower && !clearShown() && (
         <button type="button" class="btn good" onClick={() => go('towers')}>
           {TOWERS[nextTower].name} is open
         </button>
       )}
-      {r && (
-        <label class="auto-row">
-          <input type="checkbox" checked={auto} onChange={toggleAuto} />
-          <span>Climb again automatically</span>
-        </label>
-      )}
+      <HuntRow />
+      <OnwardSwitch />
     </div>
   );
 }
@@ -607,9 +672,10 @@ function GateCard() {
 export function TowerView() {
   const run = game.run!;
   // The key explains the map on the first few climbs, then waits behind its button.
-  const legendOpen = ui.legendOpen ?? game.save.runCount < KEY_CLIMBS;
+  // On a phone the key would cover the tower it explains, so there it opens only when asked for.
+  const legendOpen = ui.legendOpen ?? (!ui.layout.portrait && game.save.runCount < KEY_CLIMBS);
   const tower = TOWERS[run.towerId];
-  const progress = game.save.towers[tower.id];
+  const progress = hero(game).towers[tower.id];
   const count = tower.floors.length;
   const room = currentRoom(run);
   const focus = focusText(run);
@@ -617,7 +683,7 @@ export function TowerView() {
   const template = css({ gridTemplateColumns: `repeat(${tower.columns}, 46px)`, gridTemplateRows: `repeat(${count + 1}, ${ROW_H}px)` });
 
   return (
-    <div class={`tower-view theme-${tower.theme}`}>
+    <div class={`tower-view theme-${tower.theme} ${tower.moon ? 'moonlit' : ''}`}>
       <div class="stars twinkle" />
       <div class="stars big" />
       <div class="moon" />
@@ -625,40 +691,44 @@ export function TowerView() {
       <div class="hills near" />
       <div class="ground" />
 
-      <div class="floor-plate">
-        <div class="pix18">
-          Floor {run.floor + 1} of {count}
-        </div>
-        <div class="floor-pips" aria-hidden="true">
-          {tower.floors.map((_, i) => (
-            <div key={i} class={i < run.floor ? 'done' : i === run.floor ? 'now' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} />
-          ))}
-        </div>
-        <div class="soft">{bestText(tower, game.save.towers[tower.id].best, floorsBeaten(game, tower.id))}</div>
-      </div>
-
-      <div class="tower-wrap" style={css({ left: ui.layout.towerLeft, transform: `scale(${ui.layout.towerZoom})` })}>
-        <div class="ruler" aria-hidden="true">
-          {tower.floors
-            .map((_, i) => i)
-            .reverse()
-            .map((i) => (
-              <div key={i} class={i === run.floor ? 'now' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} style={i === count - 1 ? { gridRow: '1 / 3' } : undefined}>
-                F{i + 1}
-              </div>
-            ))}
-        </div>
-        <div class="tower-body">
-          <TowerGlow tower={tower} template={template} />
-          <TowerInk tower={tower} template={template} />
-          <div class={`tower-grid theme-${tower.theme}`} style={template}>
-            {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((_, si) => <SceneryCell key={`${tower.id}-s${fi}-${si}`} tower={tower} fi={fi} si={si} />))}
-            {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${tower.id}-${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}
+      {/* The tower changes from room to room, not from frame to frame: what is in the current room is
+          all that moves (the enemy that is there, a chest opened, a fall). */}
+      <Keep deps={[run.towerId, run.floor, run.room, run.beatenBefore, run.phase === 'dead', run.phase === 'loot', e ? e.type : '', !!e?.boss, ui.layout.towerLeft, ui.layout.towerZoom, saveShown(), changeCount()]}>
+        <div class="floor-plate">
+          <div class="pix18">
+            Floor {run.floor + 1} of {count}
           </div>
-          <TowerLive tower={tower} run={run} template={template} />
+          <div class="floor-pips" aria-hidden="true">
+            {tower.floors.map((_, i) => (
+              <div key={i} class={i < run.floor ? 'done' : i === run.floor ? 'now' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} />
+            ))}
+          </div>
+          <div class="soft">{bestText(tower, hero(game).towers[tower.id].best, floorsBeaten(game, tower.id))}</div>
         </div>
-        <RecordLine tower={tower} run={run} />
-      </div>
+
+        <div class="tower-wrap" style={css({ left: ui.layout.towerLeft, transform: `scale(${ui.layout.towerZoom})` })}>
+          <div class="ruler" aria-hidden="true">
+            {tower.floors
+              .map((_, i) => i)
+              .reverse()
+              .map((i) => (
+                <div key={i} class={i === run.floor ? 'now' : i < run.beatenBefore ? 'beaten' : i === count - 1 ? 'boss' : i + 1 === progress.best ? 'best' : ''} style={i === count - 1 ? { gridRow: '1 / 3' } : undefined}>
+                  F{i + 1}
+                </div>
+              ))}
+          </div>
+          <div class="tower-body">
+            <TowerGlow tower={tower} template={template} />
+            <TowerInk tower={tower} template={template} />
+            <div class={`tower-grid theme-${tower.theme} ${tower.moon ? 'moonlit' : ''}`} style={template}>
+              {tower.floors.map((floor, fi) => (floor.scenery ?? []).map((_, si) => <SceneryCell key={`${tower.id}-s${fi}-${si}`} tower={tower} fi={fi} si={si} />))}
+              {tower.floors.map((floor, fi) => floor.rooms.map((_, ri) => <RoomCell key={`${tower.id}-${fi}-${ri}`} tower={tower} fi={fi} ri={ri} run={run} />))}
+            </div>
+            <TowerLive tower={tower} run={run} template={template} />
+          </div>
+          <RecordLine tower={tower} run={run} />
+        </div>
+      </Keep>
 
       {run.phase === 'gate' ? <GateCard /> : <button type="button" class="focus-card" onClick={() => setCamera('room')}>
         <span class="pix12 amber">{focus.head}</span>
@@ -678,7 +748,7 @@ export function TowerView() {
                 </span>
               </span>
             </span>
-            <Bar value={e.hp} max={e.maxHp} color="#6fdc5c" class="thin" />
+            <FocusFoeBar />
           </>
         ) : (
           <span class="soft">{focus.line || 'Next enemy approaches'}</span>
@@ -687,8 +757,8 @@ export function TowerView() {
       </button>}
 
       <div class="legend-wrap">
-        {tower.rule && (
-          <div class="rule-tag" {...tipProps(TOWER_RULES[tower.rule].name, TOWER_RULES[tower.rule].text)}>
+        {tower.rule && run.phase !== 'gate' && (
+          <div class="rule-tag" {...tipProps(TOWER_RULES[tower.rule].name, ruleText(tower.rule, hero(game).classId))}>
             Tower rule: {TOWER_RULES[tower.rule].name}
           </div>
         )}
@@ -705,7 +775,7 @@ export function TowerView() {
         )}
         <button type="button" class="legend-toggle" aria-expanded={legendOpen} aria-controls="map-key" onClick={() => toggleLegend(!legendOpen)}>
           <b>?</b>
-          {legendOpen ? 'Hide map key' : 'Map key'}
+          <span>{legendOpen ? 'Hide map key' : 'Map key'}</span>
         </button>
       </div>
     </div>

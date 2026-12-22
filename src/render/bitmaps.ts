@@ -1,8 +1,14 @@
+/**
+ * Sprites as images for the canvas: text art painted once per sharpness and tone
+ * (frost, gray, venom, elite outline, glows) and cached.
+ */
+
 import { spriteArt } from '../ui/sprites';
+import type { Refined } from '../ui/pixel';
 
 /**
  * Sprites as images for canvas drawing. The art stays as text (lantern.ts,
- * sprites.tsx); the first time a sprite is drawn at a given sharpness and tone
+ * sprites.ts); the first time a sprite is drawn at a given sharpness and tone
  * it is painted once, cell by cell, onto an offscreen canvas, and that image
  * is reused for every frame after.
  *
@@ -17,12 +23,26 @@ import { spriteArt } from '../ui/sprites';
  */
 /** A painted sprite. The image has one empty cell all round, for the outline refined sprites draw just outside their grid. */
 export type Bitmap = HTMLCanvasElement;
-export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | 'venom' | 'ghost' | 'iceseal' | string;
+export type Tone = 'plain' | 'chill' | 'gray' | 'chill-gray' | 'venom' | 'ghost' | 'iceseal' | 'taint' | 'moon' | string;
 /** Cells of margin round every bitmap. */
 export const PAD = 1;
 
 const cache = new Map<string, Bitmap>();
-const RECT = /M(-?\d+) (-?\d+)h(\d+)v(\d+)h-\d+z/g;
+// Optional material details use half-cell rectangles over the original opaque cells; bitmap dimensions stay native.
+const RECT = /M(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)h(\d+(?:\.\d+)?)v(\d+(?:\.\d+)?)h-\d+(?:\.\d+)?z/g;
+type SpriteRect = [x: number, y: number, w: number, h: number];
+type ParsedLayer = { fill: string; rects: SpriteRect[] };
+let geometry = new WeakMap<Refined, ParsedLayer[]>();
+
+/** Parse source paths once per art identity, shared by bounds and every sharpness/tone cache miss. */
+function parsedLayers(art: Refined): ParsedLayer[] {
+  let layers = geometry.get(art);
+  if (!layers) {
+    layers = art.layers.map(([fill, path]) => ({ fill, rects: [...path.matchAll(RECT)].map(m => [+m[1], +m[2], +m[3], +m[4]] as SpriteRect) }));
+    geometry.set(art, layers);
+  }
+  return layers;
+}
 
 /* ------------------------------------------------------------------ */
 /* CSS filter colour maths (Filter Effects spec), for tones             */
@@ -57,6 +77,33 @@ const VENOM = [hueRotate(100), saturate(1.3)];
 const GHOST = [brightness(0.9), sepia(), saturate(3)];
 /** `.w-tomb .seal`: sepia(1) hue-rotate(160deg) saturate(3). */
 const ICESEAL = [sepia(), hueRotate(160), saturate(3)];
+
+/** The tainted (docs/specs/perks.md, P10): darkened, half drained of colour and turned toward violet. GUESS at the look. */
+const TAINT = [saturate(0.55), brightness(0.6), hueRotate(-55), saturate(1.5)];
+
+/**
+ * Moon-touched (docs/specs/blood-moon.md, B7; the design page's bestiary): a monster of a blood tower keeps its own
+ * colours. Only what glows on it burns red: its eyes, lanterns and witch-light (the shared palette's glow keys, and
+ * any bright, saturated green, teal, blue or violet of its own). The red on its body is light, not paint: the rim
+ * baked into its outline (`MOON_RIM` in figure.ts). It was drawn most of the way to red until the audit of
+ * 2026-12-13, which made every monster one red shape.
+ */
+const MOON_GLOW: Record<string, string> = { '#3fe0c5': '#ff3446', '#b8fff0': '#ffb0a0', '#b8ffb0': '#ffb0a0', '#ff5d6c': '#ff3446', '#ffe9a8': '#ff6a5a' };
+
+function moonBurn(fill: string): string {
+  const known = MOON_GLOW[fill.toLowerCase()];
+  if (known) return known;
+  const [[r, g, b], a] = parseColor(fill);
+  if (a < 1) return fill;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return fill;
+  const sat = d / (1 - Math.abs(2 * l - 1));
+  const h = ((max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 + 360) % 360;
+  return sat > 0.6 && l > 0.5 && h > 90 && h < 330 ? (l > 0.78 ? '#ffb0a0' : '#ff3446') : fill;
+}
 
 const GRAY: Matrix = [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722];
 
@@ -112,6 +159,8 @@ function tonedNow(fill: string, tone: Tone): string {
   if (tone === 'ghost') return through(fill, GHOST);
   if (tone === 'iceseal') return through(fill, ICESEAL);
   if (tone === 'chill') return through(fill, CHILL);
+  if (tone === 'taint') return through(fill, TAINT);
+  if (tone === 'moon') return moonBurn(fill);
   if (tone === 'gray') return through(fill, [GRAY]);
   if (tone === 'chill-gray') return through(fill, [...CHILL, GRAY]);
   return tone;
@@ -120,16 +169,70 @@ function tonedNow(fill: string, tone: Tone): string {
 /* ------------------------------------------------------------------ */
 /* Painting                                                             */
 /* ------------------------------------------------------------------ */
-function paint(name: string, cell: number, tone: Tone, ink: string): Bitmap {
+/**
+ * Where a sprite's art lies on its grid, in cells: the box round every art
+ * pixel, widened by PAD all round, and never past the image `bitmap` paints
+ * (the grid and its PAD). A part's art fills about a third of its grid on
+ * average, so drawing only this box draws a third of the pixels.
+ */
+export interface ArtBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const boxes = new Map<string, ArtBox>();
+
+/** Release painted variants when the review switches its source art. */
+export function clearBitmapCache() {
+  for (const canvas of cache.values()) canvas.width = canvas.height = 0;
+  cache.clear();
+  boxes.clear();
+  geometry = new WeakMap();
+}
+
+export function artBox(name: string): ArtBox {
+  let b = boxes.get(name);
+  if (!b) {
+    const art = spriteArt(name);
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const { rects } of parsedLayers(art))
+      for (const [x, y, w, h] of rects) {
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x + w);
+        y1 = Math.max(y1, y + h);
+      }
+    if (x0 === Infinity) b = { x: 0, y: 0, w: 0, h: 0 };
+    else {
+      const lo = -PAD;
+      const hi = art.size + PAD;
+      x0 = Math.max(lo, x0 - PAD);
+      y0 = Math.max(lo, y0 - PAD);
+      x1 = Math.min(hi, x1 + PAD);
+      y1 = Math.min(hi, y1 + PAD);
+      b = { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
+    }
+    boxes.set(name, b);
+  }
+  return b;
+}
+
+/** Paint a sprite's cells inside `box` (grid cells) onto a canvas of the box's size. */
+function paint(name: string, cell: number, tone: Tone, ink: string, box: ArtBox): Bitmap {
   const art = spriteArt(name);
   const canvas = document.createElement('canvas');
-  canvas.width = (art.size + 2 * PAD) * cell;
-  canvas.height = (art.size + 2 * PAD) * cell;
+  canvas.width = Math.max(1, box.w * cell);
+  canvas.height = Math.max(1, box.h * cell);
   const g = canvas.getContext('2d')!;
-  for (const [fill, d] of art.layers) {
+  for (const { fill, rects } of parsedLayers(art)) {
     // effect sprites drawn in `currentColor` take the colour of the effect they are part of
     g.fillStyle = toned(fill === 'currentColor' ? ink : fill, tone);
-    for (const m of d.matchAll(RECT)) g.fillRect((+m[1] + PAD) * cell, (+m[2] + PAD) * cell, +m[3] * cell, +m[4] * cell);
+    for (const [x, y, w, h] of rects) g.fillRect((x - box.x) * cell, (y - box.y) * cell, w * cell, h * cell);
   }
   return canvas;
 }
@@ -163,20 +266,113 @@ function cached(key: string): Bitmap | undefined {
   return b;
 }
 
+/**
+ * An image of `w` x `h` pixels painted once by `paint` and kept in the cache under `key` with every other: a whole
+ * figure baked in one pose (`drawFoe`'s held members).
+ */
+export function baked(key: string, w: number, h: number, paint: (g: CanvasRenderingContext2D) => void): Bitmap {
+  let b = cached(key);
+  if (!b) {
+    b = document.createElement('canvas');
+    b.width = w;
+    b.height = h;
+    paint(b.getContext('2d')!);
+    remember(key, b);
+  }
+  return b;
+}
+
+/** A cached image's crop in the original, uncropped image's pixel coordinates. */
+export interface BakedRegion {
+  img: Bitmap;
+  x: number;
+  y: number;
+}
+const regions = new WeakMap<Bitmap, BakedRegion>();
+
+/**
+ * Bake only a measured part of an image. Measuring happens on a cache miss,
+ * never in an ordinary frame. The crop follows the image's cache lifetime,
+ * so a graphics switch or eviction cannot leave stale geometry behind.
+ */
+export function bakedRegion(key: string, measure: () => ArtBox, paint: (g: CanvasRenderingContext2D, box: ArtBox) => void): BakedRegion {
+  let b = cached(key);
+  if (!b) {
+    const box = measure();
+    b = document.createElement('canvas');
+    b.width = box.w;
+    b.height = box.h;
+    paint(b.getContext('2d')!, box);
+    regions.set(b, { img: b, x: box.x, y: box.y });
+    remember(key, b);
+  }
+  return regions.get(b)!;
+}
+
 /** A sprite painted at `cell` image pixels per art pixel, in a tone; `ink` stands in for `currentColor`. */
 export function bitmap(name: string, cell: number, tone: Tone = 'plain', ink = '#ffffff'): Bitmap {
   const key = `${name}@${cell}:${tone}:${ink}`;
   let b = cached(key);
   if (!b) {
-    b = paint(name, cell, tone, ink);
+    const size = spriteArt(name).size + 2 * PAD;
+    b = paint(name, cell, tone, ink, { x: -PAD, y: -PAD, w: size, h: size });
     remember(key, b);
   }
   return b;
 }
 
 /**
+ * A sprite painted as `bitmap` paints it, but only its art's box (`artBox`):
+ * what the room draws, every part of every figure every frame. Its top-left
+ * is at `artBox(name).x, .y` on the grid. Null for a sprite with no art.
+ */
+export function trimmed(name: string, cell: number, tone: Tone = 'plain', ink = '#ffffff'): Bitmap | null {
+  const box = artBox(name);
+  if (box.w === 0) return null;
+  const key = `${name}@${cell}:${tone}:${ink}:trim`;
+  let b = cached(key);
+  if (!b) {
+    b = paint(name, cell, tone, ink, box);
+    remember(key, b);
+  }
+  return b;
+}
+
+/**
+ * The outline of a sprite, baked: its silhouette in `color`, stamped at each
+ * of `offsets` (image pixels) with `alpha`, into one image, so an outline is
+ * drawn once a part instead of once an offset. Stamps of one colour add up
+ * the same in any order, so this is what drawing them one by one gave.
+ * `x`, `y` is the image's top-left on the grid, in cells.
+ */
+export function edgeBitmap(name: string, cell: number, color: string, offsets: readonly (readonly [number, number])[], alpha: number, rim?: { color: string; offsets: readonly (readonly [number, number])[] }): { img: Bitmap; x: number; y: number } | null {
+  const src = trimmed(name, cell, color);
+  if (!src) return null;
+  const box = artBox(name);
+  const reach = Math.max(0, ...offsets.map(([dx, dy]) => Math.max(Math.abs(dx), Math.abs(dy))));
+  const key = `${name}@${cell}:${color}:edge:${offsets.join(';')}:${alpha}${rim ? `:rim:${rim.color}:${rim.offsets.join(';')}` : ''}`;
+  let b = cached(key);
+  if (!b) {
+    b = document.createElement('canvas');
+    b.width = src.width + 2 * reach;
+    b.height = src.height + 2 * reach;
+    const g = b.getContext('2d')!;
+    g.globalAlpha = alpha;
+    for (const [dx, dy] of offsets) g.drawImage(src, reach + dx, reach + dy);
+    // a thin rim in another colour, hugging the silhouette inside the outline (the body covers the rest of it)
+    if (rim) {
+      const inner = trimmed(name, cell, rim.color);
+      if (inner) for (const [dx, dy] of rim.offsets) g.drawImage(inner, reach + dx, reach + dy);
+    }
+    remember(key, b);
+  }
+  return { img: b, x: box.x - reach / cell, y: box.y - reach / cell };
+}
+
+/**
  * A sprite's glow on its own: its shape blurred in a colour, as a CSS
- * drop-shadow draws it, painted once and drawn under the sprite. Blurring
+ * drop-shadow draws it, painted once and drawn under the sprite (round its
+ * `trimmed` image, which it reaches `margin` beyond). Blurring
  * live every frame is the costliest thing a canvas does, and it grows with
  * the screen's pixel density. `sigma` is the blur in image pixels, a whole
  * number, so a glow that swells and fades uses a handful of images. The image
@@ -187,7 +383,7 @@ export function glowBitmap(name: string, cell: number, tone: Tone, ink: string, 
   const key = `${name}@${cell}:${tone}:${ink}:glow:${color}:${sigma}`;
   let b = cached(key);
   if (!b) {
-    const src = bitmap(name, cell, tone, ink);
+    const src = trimmed(name, cell, tone, ink) ?? bitmap(name, cell, tone, ink);
     b = document.createElement('canvas');
     b.width = src.width + 2 * margin;
     b.height = src.height + 2 * margin;

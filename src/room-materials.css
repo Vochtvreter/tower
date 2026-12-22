@@ -1,0 +1,119 @@
+/*
+ * Uncommitted all-room review candidate, layered after the accepted Spire pass.
+ * One cached wall per material family, shared with its rebuilt Blood Moon rooms.
+ * The native foreground, lights, figures, effects and frame gate are retained.
+ * `approved` review frames never match these rules. Original mode is unchanged.
+ */
+
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-spire {
+  --hybrid-wall: url('./assets/refinement/spire-wall-hybrid.webp');
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-fangs {
+  --hybrid-wall: url('./assets/refinement/fangs-wall-hybrid.webp');
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-beacon {
+  --hybrid-wall: url('./assets/refinement/beacon-wall-hybrid.webp');
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-ziggurat {
+  --hybrid-wall: url('./assets/refinement/ziggurat-wall-hybrid.webp');
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-needle {
+  --hybrid-wall: url('./assets/refinement/needle-wall-hybrid.webp');
+}
+
+/* Ordinary Spire rooms already have the approved wall and lighting. All other
+ * interiors, including both summits, receive the same treatment. The Blood Moon
+ * keeps each tower's own stone: red still comes from its native cracks, windows
+ * and moon shafts, rather than a filter across the entire room. */
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view:not(.type-bridge):is(:not(.theme-spire), .moonlit) .room-frame {
+  image-rendering: auto;
+  background-image: var(--room-light), var(--hybrid-wall);
+  background-size: 100% 100%, 840px 440px;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.type-boss:is(:not(.theme-spire), .moonlit) .room-frame {
+  background-image: linear-gradient(rgba(120, 28, 52, .2), rgba(120, 28, 52, .2)), var(--room-light), var(--hybrid-wall);
+  background-size: 100% 100%, 100% 100%, 840px 440px;
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.type-treasure:is(:not(.theme-spire), .moonlit) .room-frame {
+  background-image: linear-gradient(rgba(255, 190, 110, .05), rgba(255, 190, 110, .05)), var(--room-light), var(--hybrid-wall);
+  background-size: 100% 100%, 100% 100%, 840px 440px;
+}
+
+/* Smooth only the material layer. Integer-sized native props, scenery and rigs
+ * stay crisp, including the deliberately pixelated floor and low ceilings. */
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view .scene,
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view .authored {
+  image-rendering: pixelated;
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view:not(.type-bridge) .pillar.left {
+  box-shadow: 3px 0 0 rgba(7, 6, 13, .32), 6px 0 0 rgba(7, 6, 13, .12);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view:not(.type-bridge) .pillar.right {
+  box-shadow: -3px 0 0 rgba(7, 6, 13, .32), -6px 0 0 rgba(7, 6, 13, .12);
+}
+
+/* The native clipped 240px glows continue on the existing shared beat. Deeper
+ * light cores use the existing gradients, without new lights or moving layers. */
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-fangs:not(.type-bridge) .glow {
+  background: radial-gradient(circle, rgba(174, 241, 218, .28) 0, rgba(80, 207, 176, .21) 14%, rgba(42, 154, 127, .09) 40%, transparent 73%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-beacon:not(.type-bridge) .glow {
+  background: radial-gradient(circle, rgba(255, 239, 191, .31) 0, rgba(255, 209, 102, .23) 14%, rgba(201, 140, 62, .08) 40%, transparent 73%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-ziggurat:not(.type-bridge) .glow {
+  background: radial-gradient(circle, rgba(255, 235, 180, .31) 0, rgba(255, 184, 74, .24) 14%, rgba(204, 112, 38, .09) 40%, transparent 73%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-needle:not(.type-bridge) .glow {
+  background: radial-gradient(circle, rgba(222, 205, 255, .28) 0, rgba(166, 112, 255, .22) 14%, rgba(103, 63, 180, .09) 40%, transparent 73%);
+}
+
+/* Bridges use their own scene branch. Replace the existing sky gradient and
+ * narrow stone faces; keep every native rail, plank, star and crossing position.
+ * These are static backgrounds on existing elements, with no parallax or blur. */
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.type-bridge .room-frame {
+  background-image: none;
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.type-bridge .bridge-spire {
+  image-rendering: auto;
+  --bridge-shade: linear-gradient(90deg, rgba(5, 6, 13, .18), rgba(5, 6, 13, .72));
+  background-image: var(--bridge-shade), var(--hybrid-wall);
+  background-size: 100% 100%, 840px 440px;
+  background-position: 0 0, 0 0;
+  background-repeat: no-repeat;
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.type-bridge .bridge-spire.right {
+  --bridge-shade: linear-gradient(90deg, rgba(5, 6, 13, .72), rgba(5, 6, 13, .18));
+  background-position: 0 0, -752px 0;
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.type-bridge.moonlit .bridge-spire {
+  --bridge-shade: linear-gradient(90deg, rgba(91, 13, 30, .35), rgba(26, 3, 10, .78));
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.type-bridge.moonlit .bridge-spire.right {
+  --bridge-shade: linear-gradient(90deg, rgba(26, 3, 10, .78), rgba(91, 13, 30, .35));
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-fangs .bridge-sky {
+  background: linear-gradient(180deg, #080f19 0%, #10202d 32%, #18333f 65%, #294750 84%, #1b3c48 100%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-beacon .bridge-sky {
+  background: linear-gradient(180deg, #080f17 0%, #142a37 42%, #27464f 56%, #35636a 57%, #173c46 58%, #0c202a 100%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-ziggurat .bridge-sky {
+  background: linear-gradient(180deg, #151023 0%, #342039 33%, #663348 64%, #a3564b 84%, #a66750 100%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-needle .bridge-sky {
+  background: linear-gradient(180deg, #030309 0%, #090612 35%, #160e29 74%, #24183c 100%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-fangs.moonlit .bridge-sky {
+  background: linear-gradient(180deg, #100913 0%, #291420 37%, #49212e 72%, #65303b 100%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-beacon.moonlit .bridge-sky {
+  background: linear-gradient(180deg, #130a14 0%, #321b28 43%, #653141 56%, #884353 57%, #451c2d 58%, #1b0c1a 100%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-ziggurat.moonlit .bridge-sky {
+  background: linear-gradient(180deg, #1a0b1c 0%, #402033 34%, #793542 65%, #ae554b 84%, #8d4340 100%);
+}
+html[data-graphics='refined'][data-room-materials='expanded'] .room-view.theme-needle.moonlit .bridge-sky {
+  background: linear-gradient(180deg, #07030c 0%, #1b0a1a 36%, #381229 75%, #551c36 100%);
+}

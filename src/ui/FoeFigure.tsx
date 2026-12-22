@@ -1,8 +1,15 @@
+/**
+ * An enemy in the room: notes when its moves start, joins the room's scene for the
+ * canvas to draw, and leaves an empty box for its plate and shadow.
+ */
+
 import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
 import { game } from '../store';
 import { newLook } from '../render/figure';
 import type { FoeLook } from '../render/figure';
 import { FOE_RIGS } from '../render/foes';
+import { moonPose } from '../render/moonPose';
+import { ENEMY_MID, HERO_FRONT } from './climbView';
 import type { SceneFigure } from '../render/scene';
 import { SceneContext } from './SceneLayer';
 import { css } from './css';
@@ -12,13 +19,19 @@ interface FoeFigureProps {
   type: string;
   size: number;
   label?: string;
-  /** State words: `windup`, `alt`, `elite`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`. */
+  /** State words: `windup`, `alt`, `elite`, `tainted`, `dying`, `stunned`, `slowed`, `frozen`, `burning`, `wounded`, and the moon's `charging` and `stone`. */
   state?: string;
   /** `attack` or `attack-b`; it starts over whenever `actId` changes. */
   act?: string | null;
   actId?: number;
   /** Changes every time the enemy is hurt. */
   hurtId?: number;
+  /** Its place in a pack, 0 in front: those behind are drawn behind it, and measured again as they step up. */
+  slot?: number;
+  /** The number of its last moon move (`Run.moonSeq` when the move was its own, else 0): its pose starts when it changes. */
+  moonId?: number;
+  /** That move was a charged blow landing. */
+  moonLanded?: boolean;
 }
 
 /**
@@ -32,11 +45,11 @@ interface FoeFigureProps {
  * A move starts when its counter changes, so the same move can play twice in
  * a row.
  */
-export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0 }: FoeFigureProps) {
+export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, moonId = 0, moonLanded = false }: FoeFigureProps) {
   const rig = FOE_RIGS[type];
   const scene = useContext(SceneContext);
   const box = useRef<HTMLDivElement>(null);
-  const seen = useRef<{ fig: SceneFigure; actId: number; hurtId: number } | null>(null);
+  const seen = useRef<{ fig: SceneFigure; actId: number; hurtId: number; moonId: number } | null>(null);
   const now = performance.now();
   const words = state.split(' ');
 
@@ -45,16 +58,24 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
     const look = newLook(rig, size, now, type);
     if (act) look.actAt = now;
     if (hurtId > 0) look.hurtAt = now;
-    seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId };
+    seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId, moonId };
   }
   const s = seen.current;
   const look: FoeLook = s.fig.look;
   look.rig = rig;
   look.size = size;
   look.speed = game.save.speed;
+  // a lunge stops where the art (a swinging claw or leg included) meets the climber's front
+  look.reach = (HERO_FRONT - (ENEMY_MID - size / 2)) / size;
   if (actId !== s.actId) {
     s.actId = actId;
     look.actAt = act ? now : null;
+  }
+  // its moon move: the pose starts when the move's number changes to one of its own
+  if (moonId !== s.moonId) {
+    s.moonId = moonId;
+    look.moonClip = moonPose(type, moonLanded);
+    look.moonAt = moonId > 0 ? now : null;
   }
   look.actB = act === 'attack-b';
   look.alt = words.includes('alt');
@@ -67,7 +88,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   if (!windup) look.windupAt = null;
   const dying = words.includes('dying');
   if (dying && look.dyingAt === null) look.dyingAt = now;
-  s.fig.depth = dying ? 0 : 1;
+  s.fig.depth = dying ? 0 : 1 - slot / 10;
   const stunned = words.includes('stunned');
   if (stunned && !look.stunned) look.pausedSince = now;
   if (!stunned && look.stunned && look.pausedSince !== null) {
@@ -76,10 +97,13 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   }
   look.stunned = stunned;
   look.elite = words.includes('elite');
+  look.tainted = words.includes('tainted');
+  look.moon = words.includes('moon-touched');
+  look.behind = slot > 0 && !dying;
   look.chilled = words.includes('slowed');
   const frozen = words.includes('frozen');
   if (frozen && !look.status.frozen) look.frozenAt = now;
-  look.status = { stunned: stunned, frozen, slowed: look.chilled, burning: words.includes('burning'), wounded: words.includes('wounded') };
+  look.status = { stunned: stunned, frozen, slowed: look.chilled, burning: words.includes('burning'), wounded: words.includes('wounded'), charging: words.includes('charging'), stone: words.includes('stone') };
 
   // Where the box sits in the scene. It does not move once placed (all motion is drawn),
   // so it is measured when it arrives or changes size, not every frame.
@@ -95,7 +119,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
     }
     s.fig.x = x;
     s.fig.y = y;
-  }, [size]);
+  }, [size, slot]);
 
   useLayoutEffect(() => scene?.add(s.fig), [scene]);
 

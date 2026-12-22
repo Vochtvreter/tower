@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The final boss and the Bloodline (draft mockups)</title>
+<meta name="claude:search" content="Draft mockups for an idle pixel-art auto-battler: a final boss revealed above the last tower, a playable face-off cutscene of the climber against a horned demon, the boss's fight card, a clickable perk tree page and a meditation goal for the boss. Dark pixel-art game UI, like a game design storyboard.">
+<!-- Mockups for docs/specs/final-boss.md and docs/specs/perks.md. Nothing here runs the game. The climbers are the game's own sprites (src/ui/lantern.ts, every look); the boss is a sketch painted by the script below, not final art. Every number is made up. -->
+<style>
+@font-face { font-family: 'Silkscreen'; font-weight: 400; src: url(silkscreen-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Silkscreen'; font-weight: 700; src: url(silkscreen-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Jersey 10'; src: url(jersey-10-latin-400-normal.woff2) format('woff2'); }
+:root {
+  --pix: 'Silkscreen', ui-monospace, monospace; --body: 'Jersey 10', system-ui, sans-serif;
+  --ink: #0b0a14; --night: #07060d; --soft: #dcd8f0; --dim: #9a94c4; --label: #7d76a6; --faint: #5d5784;
+  --acc: #ffb84a; --acc-soft: rgba(255,184,74,.45); --acc-hi: #ffe9a8; --acc-lo: #d98a2b; --now: #a5ec7c;
+  --blood: #ff4a3d; --blood-lo: #7a0f1c; --blood-soft: rgba(255,74,61,.4);
+  --bane: #ff6a52; --ward: #6c9bf0; --rite: #c79bff;
+  --shade: 2px 2px 0 var(--ink); --glow: 0 0 12px var(--acc-soft), 2px 2px 0 var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #14121f; color: var(--soft); font-family: var(--body); font-size: 20px; }
+header.page { max-width: 1180px; margin: 0 auto; padding: 32px 24px 8px; }
+h1 { font-family: var(--pix); font-size: 22px; letter-spacing: 3px; color: var(--acc); text-shadow: var(--glow); margin: 0 0 12px; text-transform: uppercase; }
+header.page p, .note p, .note li { color: var(--dim); line-height: 1.25; margin: 6px 0; }
+header.page b, .note b { color: var(--soft); font-weight: 400; }
+section.design { max-width: 1280px; margin: 44px auto; padding: 0 20px; }
+h2 { font-family: var(--pix); font-size: 15px; letter-spacing: 2px; color: var(--acc-hi); margin: 0 0 6px; text-transform: uppercase; }
+h2 small { color: var(--label); font-size: 12px; margin-left: 10px; text-transform: none; letter-spacing: 1px; }
+h3 { font-family: var(--pix); font-size: 12px; letter-spacing: 2px; color: var(--label); text-transform: uppercase; margin: 0 0 8px; font-weight: 400; }
+.note { max-width: 1100px; margin: 0 0 14px; }
+.note ul { margin: 4px 0; padding-left: 22px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.frame { position: relative; overflow: hidden; background: var(--night); border-radius: 4px; box-shadow: 0 0 0 2px #2a2640, 0 10px 30px rgba(0,0,0,.5); }
+.label { font-family: var(--pix); font-size: 11px; letter-spacing: 3px; color: var(--label); text-transform: uppercase; }
+.dim { color: var(--dim); }
+.solid { display: inline-flex; align-items: center; justify-content: center; text-transform: uppercase; height: 48px; padding: 0 22px; font-family: var(--pix); font-size: 13px; font-weight: 700; letter-spacing: 3px; background: var(--acc); color: var(--night); box-shadow: inset 0 4px 0 var(--acc-hi), inset 0 -4px 0 var(--acc-lo), 0 0 24px var(--acc-soft); white-space: nowrap; border: 0; cursor: pointer; }
+.solid.blood { background: var(--blood); box-shadow: inset 0 4px 0 #ffb38a, inset 0 -4px 0 var(--blood-lo), 0 0 24px var(--blood-soft); }
+.solid:disabled { background: #3a3557; color: #8e88b8; box-shadow: none; cursor: default; }
+.ghost { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; font-family: var(--body); font-size: 21px; color: #a9a3d0; background: rgba(20,18,34,.6); box-shadow: inset 0 0 0 2px #2a2640; border: 0; cursor: pointer; }
+.ghost.on { color: var(--night); background: var(--acc); box-shadow: inset 0 3px 0 var(--acc-hi), inset 0 -3px 0 var(--acc-lo); }
+.tag { font-family: var(--pix); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 3px 6px; color: var(--night); background: var(--acc); white-space: nowrap; }
+.tag.dimtag { background: #3a3557; color: var(--soft); }
+.tag.bloodtag { background: var(--blood); color: #1a0508; }
+.callout { position: absolute; font-family: var(--body); font-size: 18px; color: #fff3c8; background: rgba(255,110,64,.92); padding: 5px 9px; border-radius: 3px; max-width: 260px; line-height: 1.1; box-shadow: 0 4px 14px rgba(0,0,0,.5); z-index: 9; }
+.callout::before { content: attr(data-n); font-family: var(--pix); font-size: 11px; background: #1b1430; color: #ff9b6a; padding: 1px 5px; margin-right: 6px; }
+.pixel { image-rendering: pixelated; display: block; }
+
+/* 1 · towers screen */
+.towers { height: 440px; background: linear-gradient(#0a0812, #120d1c 60%, #1a1426); }
+.towers .row5 { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center; gap: 22px; align-items: flex-end; }
+.tw { width: 74px; background: #2a2440; position: relative; box-shadow: inset 4px 0 0 #3a3357; }
+.tw.cleared::after { content: '✓'; position: absolute; top: -26px; left: 0; right: 0; text-align: center; color: var(--now); font-family: var(--pix); font-size: 14px; }
+.tw b { position: absolute; bottom: -26px; left: 0; right: 0; text-align: center; font-family: var(--pix); font-size: 10px; color: var(--label); font-weight: 400; letter-spacing: 1px; }
+.moon-place { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.moon-place .name { font-family: var(--pix); font-size: 13px; letter-spacing: 3px; text-transform: uppercase; }
+.moon-place .sub { font-size: 19px; color: var(--dim); text-align: center; line-height: 1.05; }
+.locked .moon-place canvas { filter: grayscale(1) brightness(.45); }
+.locked .moon-place .name { color: var(--faint); }
+.open .moon-place .name { color: #ff8a6a; text-shadow: 0 0 10px var(--blood-soft), var(--shade); }
+.beam { position: absolute; left: 50%; width: 2px; top: 150px; bottom: 170px; background: repeating-linear-gradient(#5d5784 0 6px, transparent 6px 12px); }
+.open .beam { background: repeating-linear-gradient(#ff4a3d 0 6px, transparent 6px 12px); box-shadow: 0 0 8px var(--blood-soft); }
+
+/* 2 · cutscene */
+.cut-wrap { position: relative; aspect-ratio: 16 / 9; width: 100%; background: #000; }
+.cut-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cut-text { position: absolute; inset: 0; pointer-events: none; font-family: var(--pix); text-transform: uppercase; }
+.cut-text > div { position: absolute; opacity: 0; }
+.cut-intro { left: 0; right: 0; top: 44%; text-align: center; font-family: var(--body) !important; font-size: clamp(16px, 2.6vw, 34px); color: #d9c9e0; text-transform: none; letter-spacing: 1px; }
+.card { padding: 10px 16px; background: rgba(7,6,13,.82); box-shadow: inset 0 0 0 2px #2a2640; }
+.card .big { font-size: clamp(14px, 2.2vw, 30px); letter-spacing: 4px; font-weight: 700; }
+.card .small { font-family: var(--body); text-transform: none; font-size: clamp(13px, 1.5vw, 21px); color: var(--dim); margin-top: 4px; }
+.cut-climber { left: 3%; bottom: 0.6%; background: none; box-shadow: none; }
+.cut-climber .big { color: var(--acc-hi); text-shadow: var(--glow); }
+.cut-boss { right: 3%; top: 0.6%; text-align: right; background: none; box-shadow: none; }
+.cut-boss .big { color: #ff8a6a; text-shadow: 0 0 14px var(--blood-soft), var(--shade); font-size: clamp(18px, 3.2vw, 44px); }
+.cut-vs { left: 0; right: 0; top: 38%; text-align: center; font-size: clamp(30px, 8vw, 110px); font-weight: 700; color: #fff3e0; text-shadow: 0 0 24px rgba(255,74,61,.9), 4px 4px 0 #000; letter-spacing: 6px; }
+.cut-begin { left: 0; right: 0; bottom: 12%; text-align: center; }
+.cut-begin .solid { pointer-events: auto; }
+.cut-begin .small { font-family: var(--body); text-transform: none; color: var(--dim); font-size: clamp(13px, 1.5vw, 20px); margin-top: 8px; }
+.cut-skip { right: 2%; bottom: 4%; font-size: 11px; letter-spacing: 2px; color: #8e88b8; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 12px 0 0; }
+.controls .grp { display: flex; gap: 6px; align-items: center; }
+.controls input[type=range] { width: 220px; accent-color: var(--acc); }
+.beats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 12px; }
+.beat { padding: 8px 10px; background: #1b1830; box-shadow: inset 0 0 0 2px #2a2640; font-size: 18px; color: var(--dim); line-height: 1.05; cursor: pointer; }
+.beat b { display: block; font-family: var(--pix); font-size: 10px; letter-spacing: 2px; color: var(--label); font-weight: 400; margin-bottom: 4px; }
+.beat.on { box-shadow: inset 0 0 0 2px var(--acc); color: var(--soft); }
+.tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+.tiercard { padding: 12px 14px; background: #1b1830; box-shadow: inset 0 0 0 2px #2a2640; color: var(--dim); font-size: 19px; line-height: 1.1; }
+.tiercard.rec { box-shadow: inset 0 0 0 2px var(--acc); }
+.tiercard h4 { margin: 0 0 6px; font-family: var(--pix); font-size: 12px; letter-spacing: 2px; color: var(--soft); font-weight: 400; text-transform: uppercase; }
+
+/* 3 · boss card at the gate */
+.bosscard { height: 480px; padding: 26px 30px; background: radial-gradient(ellipse at 75% 30%, #2a0a14, #0b0710 65%); display: grid; grid-template-columns: 300px 1fr; gap: 26px; }
+.phases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 6px 0 4px; }
+.ph { height: 82px; background: #1b1626; box-shadow: inset 0 0 0 2px #2a2640; padding: 6px 7px; position: relative; font-size: 17px; line-height: 1; color: var(--dim); }
+.ph b { display: block; font-family: var(--pix); font-size: 9px; letter-spacing: 1px; color: var(--label); font-weight: 400; margin-bottom: 5px; }
+.ph.reached { background: #2a1420; box-shadow: inset 0 0 0 2px #5a1420; color: #f0c8c0; }
+.ph .seal { position: absolute; bottom: 6px; left: 7px; font-family: var(--pix); font-size: 9px; letter-spacing: 1px; }
+.ph .seal.have { color: var(--now); }
+.ph .seal.miss { color: #8e6a7a; }
+.taken { height: 10px; background: #1b1626; box-shadow: inset 0 0 0 1px #2a2640; position: relative; }
+.taken i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #7a0f1c, #ff4a3d); }
+.taken em { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--acc-hi); }
+.figs { display: flex; gap: 26px; margin: 16px 0; }
+.fig .v { font-family: var(--pix); font-size: 26px; color: var(--soft); text-shadow: var(--shade); }
+.fig .k { font-size: 18px; color: var(--label); }
+
+/* 4 · the Bloodline page */
+.upg { height: 700px; display: grid; grid-template-columns: 210px 1fr 340px; background: #0d0b16; }
+.menu { padding: 22px 0; background: #110e1d; box-shadow: inset -2px 0 0 #221e36; display: flex; flex-direction: column; }
+.menu a { display: flex; gap: 10px; align-items: center; height: 54px; padding: 0 22px; color: #8e88b8; font-size: 23px; text-decoration: none; }
+.menu a.on { color: var(--acc-hi); background: linear-gradient(90deg, rgba(255,184,74,.14), transparent); box-shadow: inset 3px 0 0 var(--acc); }
+.menu a.new::after { content: 'new'; font-family: var(--pix); font-size: 9px; color: var(--night); background: var(--blood); padding: 2px 4px; margin-left: auto; letter-spacing: 1px; }
+.menu .foot { margin-top: auto; padding: 0 22px; font-size: 17px; color: var(--faint); line-height: 1.1; }
+.treebox { position: relative; }
+.treehead { position: absolute; left: 20px; right: 20px; top: 16px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 2; }
+.souls { display: flex; gap: 10px; align-items: center; }
+.souls .v { font-family: var(--pix); font-size: 22px; color: #ffd0c0; text-shadow: 0 0 10px var(--blood-soft), var(--shade); }
+.souls .r { font-size: 18px; color: var(--dim); }
+.price { text-align: right; font-size: 18px; color: var(--dim); line-height: 1.1; }
+.price b { color: var(--soft); font-weight: 400; }
+.treebox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.node { cursor: pointer; }
+.node text { font-family: 'Jersey 10', sans-serif; font-size: 17px; fill: #a9a3d0; paint-order: stroke; stroke: #0b0a14; stroke-width: 3px; }
+.node .rk { font-family: 'Silkscreen', monospace; font-size: 9px; fill: #cfc9ef; letter-spacing: 1px; }
+.branchlabel { font-family: 'Silkscreen', monospace; font-size: 11px; letter-spacing: 3px; }
+.detail { padding: 22px 22px; background: #110e1d; box-shadow: inset 2px 0 0 #221e36; display: flex; flex-direction: column; gap: 12px; }
+.detail .nm { font-family: var(--pix); font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: var(--acc-hi); text-shadow: var(--glow); }
+.detail .ranks { display: flex; gap: 4px; flex-wrap: wrap; }
+.detail .ranks i { width: 18px; height: 10px; background: #2a2640; }
+.detail .ranks i.f { background: var(--acc); box-shadow: inset 0 2px 0 var(--acc-hi); }
+.detail p { margin: 0; color: var(--dim); line-height: 1.15; font-size: 20px; }
+.detail p b { color: var(--soft); font-weight: 400; }
+.detail .keyline { padding: 8px 10px; background: #1f0f18; box-shadow: inset 0 0 0 2px #5a1420; color: #f0c8c0; font-size: 19px; line-height: 1.1; }
+.detail .why { font-size: 18px; color: #ff9b6a; }
+.detail .note2 { margin-top: auto; font-size: 17px; color: var(--faint); line-height: 1.1; }
+
+/* 5 · meditation */
+.med { height: 500px; padding: 24px 30px; background: radial-gradient(ellipse at 50% 0%, #1e1a33, #0b0a14 70%); }
+.goals { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 16px; }
+.mrow { display: grid; grid-template-columns: 36px 1fr 150px 130px 110px; align-items: center; gap: 12px; height: 58px; padding: 0 12px; background: #15122a; box-shadow: inset 0 0 0 2px #221e36; margin-bottom: 6px; font-size: 21px; }
+.mrow .k { font-family: var(--pix); font-size: 9px; letter-spacing: 2px; color: var(--label); }
+.mrow .imp { color: var(--now); font-family: var(--pix); font-size: 14px; }
+.mrow .imp.dimimp { color: var(--faint); font-family: var(--body); font-size: 18px; }
+.mrow .w { color: var(--dim); font-size: 19px; }
+.mrow .sw { width: 22px; height: 22px; }
+
+/* 6 · roadmap */
+.road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.step { padding: 12px 14px; background: #1b1830; box-shadow: inset 0 0 0 2px #2a2640; font-size: 19px; color: var(--dim); line-height: 1.12; }
+.step h4 { margin: 0 0 6px; font-family: var(--pix); font-size: 11px; letter-spacing: 2px; color: var(--acc-hi); font-weight: 400; text-transform: uppercase; }
+.step.econ { box-shadow: inset 0 0 0 2px #5a1420; }
+.step ul { margin: 4px 0 0; padding-left: 18px; }
+footer { max-width: 1180px; margin: 50px auto 70px; padding: 0 24px; color: var(--faint); font-size: 18px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>The final boss · the Bloodline</h1>
+  <p>Mockups for <b>docs/specs/final-boss.md</b> and <b>docs/specs/perks.md</b>. The climbers are the game's own sprites in every look; the boss is a sketch, not final art. Every number on this page is made up.</p>
+  <p>Names are proposals for the owner: the boss <b>Vharzul, the Moon-Eater</b> (it ate the moon above the Starless Needle; beating it lets the moon back out, red: the Blood Moon), the perk tree <b>the Bloodline</b>, its currency <b>souls</b>.</p>
+</header>
+
+<!-- 1 -->
+<section class="design">
+  <h2>1 · It appears when the Needle falls <small>Towers screen, before and after</small></h2>
+  <div class="note"><p>Before the Needle is cleared there is nothing above the five towers (F1). The clear's milestone on the gate card is the reveal; after it, the boss has its place above the towers, its name, its best attempt and the forecast's chance to win.</p></div>
+  <div class="grid2">
+    <div class="frame towers locked">
+      <div class="callout" data-n="F1" style="left:50%;top:70px;transform:translateX(-50%);max-width:300px">Nothing above the Needle until it is cleared: the boss is a surprise. (A dim teaser here is Q5 in the spec.)</div>
+      <div class="row5"><div class="tw cleared" style="height:120px"><b>I</b></div><div class="tw cleared" style="height:140px"><b>II</b></div><div class="tw cleared" style="height:150px"><b>III</b></div><div class="tw cleared" style="height:130px"><b>IV</b></div><div class="tw" style="height:170px;box-shadow:inset 4px 0 0 #3a3357, 0 0 0 2px var(--acc)"><b>V</b></div></div>
+    </div>
+    <div class="frame towers open">
+      <div class="moon-place"><canvas class="pixel moonicon" width="40" height="40" style="width:120px;height:120px"></canvas><div class="name">The Moon-Eater</div><div class="sub">Best: phase 3, 46% of its health<br>Chance to win now: <span style="color:#ff8a6a">0%</span> · 11 attempts</div></div>
+      <div class="beam"></div>
+      <div class="row5"><div class="tw cleared" style="height:120px"><b>I</b></div><div class="tw cleared" style="height:140px"><b>II</b></div><div class="tw cleared" style="height:150px"><b>III</b></div><div class="tw cleared" style="height:130px"><b>IV</b></div><div class="tw cleared" style="height:170px"><b>V</b></div></div>
+      <div class="callout" data-n="F2" style="right:16px;top:60px;max-width:200px">Its own place, above the five. Tapping it shows its card (frame 3).</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="design">
+  <h2>2 · The face-off <small>plays when an attempt starts · ~9 seconds · skippable</small></h2>
+  <div class="note"><p>Drawn on one small canvas (240×135 art pixels here, scaled up without smoothing), like the meditation and timewarp scenes. The climber is drawn from the same sprite and looks the room uses (<b>climberLook</b>), so it always wears its gear as it is. Try the class and the look below.</p></div>
+  <div class="frame cut-wrap" id="cut">
+    <canvas id="cutCanvas" class="pixel" width="240" height="135"></canvas>
+    <div class="cut-text">
+      <div class="cut-intro" id="tIntro">Above the Starless Needle, something ate the moon.</div>
+      <div class="cut-climber card" id="tClimber"><div class="big" id="tClimberName">Knight</div><div class="small" id="tClimberSub">Level 35</div></div>
+      <div class="cut-boss card" id="tBoss"><div class="big">Vharzul</div><div class="small">the Moon-Eater · five phases</div></div>
+      <div class="cut-vs" id="tVs">VS</div>
+      <div class="cut-begin" id="tBegin"><button class="solid blood">Begin</button><div class="small">Phase 1 · the Toll · keystones: 2 of 5</div></div>
+      <div class="cut-skip" id="tSkip">tap to skip</div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="grp"><span class="label">Class</span><button class="ghost on" data-cls="knight">Knight</button><button class="ghost" data-cls="spellwright">Spellwright</button></div>
+    <div class="grp"><span class="label">Look</span><input type="range" min="0" max="4" value="4" id="lookIn"><span id="lookName" class="dim"></span></div>
+    <div class="grp"><button class="ghost" id="replay">Replay</button><button class="ghost" id="pause">Pause</button></div>
+  </div>
+  <div class="beats" id="beats"></div>
+  <div class="tiers">
+    <div class="tiercard"><h4>A · a title card</h4>Letterbox, the two sprites side by side on black, names, Begin. No scene. About a day. Cheap, but no sense of place.</div>
+    <div class="tiercard rec"><h4>B · this mockup <span class="tag">recommended</span></h4>One painted backdrop (Python, like <b>scripts/meditation-art/</b>), the room's own sprites, a short timeline in code: walk in, eyes, flash, names, VS. Every look for free. Two to four days with the art.</div>
+    <div class="tiercard"><h4>C · bespoke</h4>Hand-drawn large climber poses per class and look (5 looks × 2 classes), boss reveal frames. A week or more, and redone with every new class or look. Only worth it if the climber is always Ascended by then.</div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="design">
+  <h2>3 · The boss's card <small>at the gate, from the Towers screen or after an attempt</small></h2>
+  <div class="note"><p>One fight, no floors. The bar shows the best attempt and where the forecast says a usual attempt ends. Each phase says whether a keystone of the Bloodline answers it.</p></div>
+  <div class="frame bosscard">
+    <div><canvas id="cardBoss" class="pixel" width="64" height="64" style="width:256px;height:256px;margin:10px 0 0 20px"></canvas></div>
+    <div>
+      <div class="label">The final boss</div>
+      <div style="font-family:var(--pix);font-size:22px;letter-spacing:3px;color:#ff8a6a;text-shadow:0 0 12px var(--blood-soft),var(--shade);margin:4px 0 2px">VHARZUL, THE MOON-EATER</div>
+      <div class="dim" style="font-size:19px;margin-bottom:12px">Five phases, one for each tower climbed. It enrages after 3 minutes.</div>
+      <div class="phases">
+        <div class="ph reached"><b>1 · THE TOLL</b>heavy blows that stun<div class="seal have">◆ Unshaken</div></div>
+        <div class="ph reached"><b>2 · VENOM</b>every blow stacks poison<div class="seal have">◆ Clean Blood</div></div>
+        <div class="ph reached"><b>3 · THE TIDE</b>mends unless pressed<div class="seal miss">◇ Rending Light</div></div>
+        <div class="ph"><b>4 · THE WEIGHING</b>your stats tipped<div class="seal miss">◇ Unweighed</div></div>
+        <div class="ph"><b>5 · THE ECHO</b>its blows repeat<div class="seal miss">◇ Stillness</div></div>
+      </div>
+      <div class="taken"><i style="width:46%"></i><em style="left:38%"></em></div>
+      <div class="dim" style="font-size:17px;margin-top:5px">red: best attempt, 46% · mark: a usual attempt now, 38%</div>
+      <div class="figs">
+        <div class="fig"><div class="v">0%</div><div class="k">chance to win</div></div>
+        <div class="fig"><div class="v">38%</div><div class="k">health a usual attempt takes</div></div>
+        <div class="fig"><div class="v">+4.2k</div><div class="k">souls an attempt brings</div></div>
+      </div>
+      <div style="display:flex;gap:10px"><button class="solid blood">Attempt</button><button class="ghost">Meditate on it</button><button class="ghost">Back to the towers</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="design">
+  <h2>4 · The Bloodline <small>a page of the Upgrades window · click a node</small></h2>
+  <div class="note">
+    <p>Perks fight <b>demons</b> only. No monster in towers I to V is a demon, so nothing here changes a tower climb (a test holds this). The first demon is the Moon-Eater; the Blood Moon brings more.</p>
+    <p>Paid in <b>souls</b>, which every kill gives, steeply more the deeper it is: a Spire kill gives almost none, a kill at the Needle's top gives one, a boss many. So the Bloodline opens during the climb, grows slowly through the later towers, and really fills after the Needle. Every rank bought anywhere makes the next one dearer, so the order changes what comes first, never the total.</p>
+  </div>
+  <div class="frame upg">
+    <div class="menu">
+      <a href="#" onclick="return false">Character</a><a href="#" onclick="return false">Skills</a><a href="#" onclick="return false">Gear</a><a href="#" onclick="return false" class="on new">Bloodline</a><a href="#" onclick="return false">Timewarp</a>
+      <div class="foot">Forecast: Needle floor 12 · unchanged by the Bloodline</div>
+    </div>
+    <div class="treebox">
+      <div class="treehead">
+        <div class="souls"><canvas id="soulIcon" class="pixel" width="12" height="12" style="width:24px;height:24px"></canvas><span class="v" id="soulsV">3,420</span><span class="r">souls · about +40 a minute at the Needle</span></div>
+        <div class="price">next rank, any perk: <b id="nextPrice">80</b><br><span id="rankCount">8</span> of 54 ranks bought</div>
+      </div>
+      <svg id="tree" viewBox="0 40 720 600" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div class="detail" id="detail"></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="design">
+  <h2>5 · Meditation on the boss <small>a new goal beside deeper, XP and gold</small></h2>
+  <div class="note"><p>The goal's score is the share of the boss's health a usual attempt takes (it climbs smoothly; a chance to win stays 0% for a long time and could not rank anything). Perk ranks join the upgrades it weighs. Under the other goals, perks are left out: they change nothing there. A <b>souls a minute</b> goal picks where to grind.</p></div>
+  <div class="frame med">
+    <div class="label">Meditate on</div>
+    <div class="goals"><button class="ghost">Deeper</button><button class="ghost">XP a minute</button><button class="ghost">Gold a minute</button><button class="ghost">Souls a minute</button><button class="ghost on">The Moon-Eater</button></div>
+    <div class="mrow"><canvas class="pixel sw" data-ico="perk"></canvas><div>Rending Light <span class="k">BLOODLINE · KEYSTONE</span></div><div class="imp">+21% taken</div><div class="w">in 3 h 10 min</div><button class="ghost">Show</button></div>
+    <div class="mrow"><canvas class="pixel sw" data-ico="perk"></canvas><div>Demonbane 5 → 6 <span class="k">BLOODLINE</span></div><div class="imp">+6% taken</div><div class="w">now</div><button class="ghost">Show</button></div>
+    <div class="mrow"><canvas class="pixel sw" data-ico="gear"></canvas><div>Sword · Edge 23 → 24 <span class="k">GEAR</span></div><div class="imp">+5% taken</div><div class="w">in 40 min</div><button class="ghost">Show</button></div>
+    <div class="mrow"><canvas class="pixel sw" data-ico="pts"></canvas><div>Points: 2 from armor to power <span class="k">BUILD</span></div><div class="imp">+5% taken</div><div class="w">now</div><button class="ghost">Use</button></div>
+    <div class="mrow"><canvas class="pixel sw" data-ico="perk"></canvas><div>Patience 1 → 2 <span class="k">BLOODLINE</span></div><div class="imp dimimp">no significant impact</div><div class="w">now</div><button class="ghost">Show</button></div>
+    <div class="dim" style="font-size:17px;margin-top:10px">Each row weighed alone against the climber now, on the same dice, as today. Chance to win: 0% now; 4% with the first row.</div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="design">
+  <h2>6 · How we get there <small>the outline; the specs hold the detail</small></h2>
+  <div class="road">
+    <div class="step"><h4>0 · Decide</h4>The open questions in the two specs: names, souls as the currency, keystones, the tree's shape, the cutscene's level.</div>
+    <div class="step"><h4>1 · Per character</h4><b>character-progress.md</b> first: towers and gold move onto each climber. The boss and the Bloodline are each character's.</div>
+    <div class="step"><h4>2 · Souls and the tree</h4>Souls earned per kill (through <b>earn</b>), the Bloodline's data, prices, buying, the page. Demons as an enemy kind. A test: every rank bought, every tower plays the same.</div>
+    <div class="step"><h4>3 · The fight</h4>An attempt as a run of one room; five phases reusing the tower rules' code; keystones; the enrage clock; the win and its record. Forecasts learn it.</div>
+    <div class="step"><h4>4 · Art and the face-off</h4>Boss sprite, rig, five attack effects and sounds, the arena, a tune; the cutscene at level B.</div>
+    <div class="step"><h4>5 · Meditation</h4>The boss goal and the souls goal; perk ranks as an upgrade kind (<b>imagine</b> equal to buying).</div>
+    <div class="step"><h4>6 · The bot</h4>It grinds the Bloodline after the Needle and attempts the boss at a 50% forecast. The balance report gains the endgame lines.</div>
+    <div class="step econ"><h4>7 · The economy pass</h4>The drop and resource rebalance you planned, with the endgame in place: tower pacing, gear materials, then the souls curve and perk prices sized to real nights.<ul><li>souls are kept apart from materials so this pass cannot break the tree</li></ul></div>
+  </div>
+</section>
+
+<footer>Static mockup · docs/designs/final-boss/index.html · open from disk · sprites from src/ui/lantern.ts (every look), the boss painted by paintDemon() below.</footer>
+
+<script>
+const SPRITES = {"knight@000":[["#ffb84a","M10 0h1v1h-1zM9 1h1v1h-1zM8 2h1v2h-1zM7 4h1v2h-1zM11 6h1v3h-1zM12 9h1v2h-1zM9 11h1v3h-1zM10 14h1v17h-1zM15 14h1v1h-1zM14 15h1v1h-1zM16 15h1v1h-1zM15 16h1v1h-1zM14 18h1v1h-1zM9 31h1v1h-1z"],["#b06a3a","M11 0h2v1h-2zM13 1h2v1h-2zM15 2h1v1h-1zM16 3h1v1h-1zM17 4h1v1h-1zM18 5h1v1h-1zM19 11h3v1h-3zM22 12h1v1h-1z"],["#f07a5c","M10 1h2v1h-2zM10 2h1v1h-1zM13 13h1v4h-1zM14 19h1v2h-1z"],["#d8434a","M12 1h1v1h-1zM9 2h1v1h-1zM11 2h2v1h-2zM14 13h2v1h-2zM14 14h1v1h-1zM14 16h1v1h-1zM13 17h2v1h-2zM13 19h1v2h-1zM15 19h1v1h-1zM14 21h1v1h-1z"],["#8a2432","M13 2h2v1h-2zM8 4h1v1h-1zM16 13h1v2h-1zM16 16h1v1h-1zM15 17h2v1h-2zM16 19h1v1h-1zM15 20h2v1h-2zM15 21h1v1h-1z"],["#561a3c","M9 3h1v1h-1z"],["#6d6a83","M12 3h1v1h-1zM15 3h1v1h-1zM11 4h1v1h-1zM14 4h2v1h-2zM12 5h4v1h-4zM11 11h1v1h-1zM18 11h1v1h-1zM15 12h1v1h-1zM19 12h2v1h-2zM17 25h1v1h-1z"],["#8e8ba3","M13 3h2v1h-2zM12 4h2v1h-2zM10 11h1v1h-1zM11 25h1v1h-1z"],["#56536b","M16 4h1v2h-1zM11 5h1v1h-1zM12 8h1v1h-1zM13 9h1v1h-1zM14 10h1v1h-1zM12 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM10 12h2v1h-2zM14 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM21 12h1v1h-1zM17 14h1v1h-1zM17 16h1v1h-1zM11 19h1v1h-1zM17 19h1v1h-1zM11 22h1v2h-1zM16 22h1v2h-1zM12 25h1v1h-1zM16 25h1v1h-1zM11 27h1v2h-1zM16 27h1v2h-1z"],["#434058","M17 5h1v1h-1zM12 6h1v2h-1zM13 8h5v1h-5zM14 9h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM12 12h2v1h-2zM17 12h1v1h-1zM10 13h2v1h-2zM18 13h2v1h-2zM11 14h1v4h-1zM18 14h1v1h-1zM17 15h2v1h-2zM18 16h1v1h-1zM17 17h1v1h-1zM18 19h1v1h-1zM11 20h1v2h-1zM17 20h2v1h-2zM17 21h1v3h-1zM12 22h1v2h-1zM11 24h2v1h-2zM18 25h1v1h-1zM11 26h1v1h-1zM16 26h1v1h-1zM12 27h1v2h-1zM17 27h1v2h-1zM11 29h1v1h-1zM16 29h1v1h-1zM11 30h2v1h-2zM17 30h1v1h-1z"],["#0d0b18","M13 6h5v1h-5zM13 7h1v1h-1zM15 7h2v1h-2zM11 18h2v1h-2zM16 18h3v1h-3zM14 31h1v1h-1zM21 31h1v1h-1z"],["#2c2a3c","M18 6h1v3h-1zM17 9h1v1h-1zM16 10h2v1h-2zM13 11h1v1h-1zM12 13h1v5h-1zM17 13h1v1h-1zM20 13h1v1h-1zM19 14h1v3h-1zM18 17h2v1h-2zM19 18h1v3h-1zM12 19h1v2h-1zM12 21h2v1h-2zM16 21h1v1h-1zM18 21h2v3h-2zM13 22h1v4h-1zM16 24h3v1h-3zM19 25h1v1h-1zM12 26h2v1h-2zM17 26h2v1h-2zM13 27h1v2h-1zM18 27h2v2h-2zM12 29h2v1h-2zM17 29h2v1h-2zM13 30h1v1h-1zM16 30h1v1h-1zM18 30h2v2h-2zM11 31h2v1h-2z"],["#ffe9a8","M14 7h1v1h-1zM17 7h1v1h-1zM15 15h1v1h-1z"],["#1b1832","M13 18h1v1h-1zM15 18h1v1h-1zM19 24h1v1h-1zM19 26h1v1h-1zM19 29h1v1h-1zM14 30h1v1h-1zM20 30h1v2h-1zM10 31h1v1h-1zM13 31h1v1h-1zM16 31h2v1h-2z"],["#6d6a83","M21 13h1v1h-1zM22 14h1v1h-1z"],["#56536b","M22 13h1v1h-1zM21 14h1v1h-1zM22 15h1v1h-1z"],["#2c2a3c","M23 13h1v1h-1zM24 14h1v2h-1z"],["#434058","M23 14h1v2h-1z"],["#ffb84a","M2 11h1v9h-1zM3 20h1v2h-1zM4 22h1v1h-1zM5 23h1v1h-1zM6 24h1v1h-1zM7 25h1v1h-1z"],["#b06a3a","M3 11h10v1h-10z"],["#5a3a22","M3 12h1v8h-1zM6 12h1v12h-1zM9 12h1v11h-1z"],["#a8743a","M4 12h2v10h-2zM7 12h2v7h-2zM10 12h1v3h-1zM7 19h1v1h-1zM5 22h1v1h-1z"],["#7a5230","M11 12h1v3h-1zM10 15h2v5h-2zM8 19h1v1h-1zM7 20h2v4h-2zM10 20h1v2h-1zM7 24h1v1h-1z"],["#4b4778","M12 12h1v8h-1zM11 20h1v2h-1zM10 22h1v1h-1zM9 23h1v1h-1zM8 24h1v1h-1z"],["#a3a0b8","M25 0h1v15h-1zM25 15h2v1h-2z"],["#6d6a83","M26 1h1v12h-1zM24 15h1v1h-1zM27 15h2v1h-2zM25 19h1v1h-1z"],["#4f4c64","M26 13h1v2h-1zM23 15h1v1h-1zM29 15h1v1h-1zM26 19h1v1h-1z"],["#7b77aa","M24 16h1v2h-1z"],["#a7a1cf","M25 16h1v1h-1z"],["#625d93","M26 16h1v1h-1zM25 17h1v1h-1z"],["#2f2b52","M27 16h1v2h-1zM26 18h1v1h-1z"],["#4b4778","M26 17h1v1h-1zM24 18h2v1h-2z"],["#1b1832","M27 18h1v1h-1z"]],"knight@111":[["#ffb84a","M10 0h1v1h-1zM9 1h1v1h-1zM8 2h1v2h-1zM7 4h1v2h-1zM11 6h1v3h-1zM12 9h1v2h-1zM9 11h1v3h-1zM10 14h1v17h-1zM15 14h1v1h-1zM14 15h1v1h-1zM16 15h1v1h-1zM15 16h1v1h-1zM14 18h1v1h-1zM9 31h1v1h-1z"],["#b06a3a","M11 0h2v1h-2zM13 1h2v1h-2zM15 2h1v1h-1zM16 3h1v1h-1zM17 4h1v1h-1zM18 5h1v1h-1zM19 11h3v1h-3zM22 12h1v1h-1z"],["#f07a5c","M10 1h2v1h-2zM10 2h1v1h-1zM13 13h1v4h-1zM14 19h1v2h-1z"],["#d8434a","M12 1h1v1h-1zM9 2h1v1h-1zM11 2h2v1h-2zM14 13h2v1h-2zM14 14h1v1h-1zM14 16h1v1h-1zM13 17h2v1h-2zM13 19h1v2h-1zM15 19h1v1h-1zM14 21h1v1h-1z"],["#8a2432","M13 2h2v1h-2zM8 4h1v1h-1zM16 13h1v2h-1zM16 16h1v1h-1zM15 17h2v1h-2zM16 19h1v1h-1zM15 20h2v1h-2zM15 21h1v1h-1z"],["#561a3c","M9 3h1v1h-1z"],["#9b97c9","M12 3h1v1h-1zM15 3h1v1h-1zM11 4h1v1h-1zM14 4h2v1h-2zM12 5h4v1h-4zM11 11h1v1h-1zM18 11h1v1h-1zM15 12h1v1h-1zM19 12h2v1h-2zM17 25h1v1h-1z"],["#c9c6ea","M13 3h2v1h-2zM12 4h2v1h-2zM10 11h1v1h-1zM11 25h1v1h-1z"],["#7571ad","M16 4h1v2h-1zM11 5h1v1h-1zM12 8h1v1h-1zM13 9h1v1h-1zM14 10h1v1h-1zM12 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM10 12h2v1h-2zM14 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM21 12h1v1h-1zM17 14h1v1h-1zM17 16h1v1h-1zM11 19h1v1h-1zM17 19h1v1h-1zM11 22h1v2h-1zM16 22h1v2h-1zM12 25h1v1h-1zM16 25h1v1h-1zM11 27h1v2h-1zM16 27h1v2h-1z"],["#56528b","M17 5h1v1h-1zM12 6h1v2h-1zM13 8h5v1h-5zM14 9h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM12 12h2v1h-2zM17 12h1v1h-1zM10 13h2v1h-2zM18 13h2v1h-2zM11 14h1v4h-1zM18 14h1v1h-1zM17 15h2v1h-2zM18 16h1v1h-1zM17 17h1v1h-1zM18 19h1v1h-1zM11 20h1v2h-1zM17 20h2v1h-2zM17 21h1v3h-1zM12 22h1v2h-1zM11 24h2v1h-2zM18 25h1v1h-1zM11 26h1v1h-1zM16 26h1v1h-1zM12 27h1v2h-1zM17 27h1v2h-1zM11 29h1v1h-1zM16 29h1v1h-1zM11 30h2v1h-2zM17 30h1v1h-1z"],["#0d0b18","M13 6h5v1h-5zM13 7h1v1h-1zM15 7h2v1h-2zM11 18h2v1h-2zM16 18h3v1h-3zM14 31h1v1h-1zM21 31h1v1h-1z"],["#36325f","M18 6h1v3h-1zM17 9h1v1h-1zM16 10h2v1h-2zM13 11h1v1h-1zM12 13h1v5h-1zM17 13h1v1h-1zM20 13h1v1h-1zM19 14h1v3h-1zM18 17h2v1h-2zM19 18h1v3h-1zM12 19h1v2h-1zM12 21h2v1h-2zM16 21h1v1h-1zM18 21h2v3h-2zM13 22h1v4h-1zM16 24h3v1h-3zM19 25h1v1h-1zM12 26h2v1h-2zM17 26h2v1h-2zM13 27h1v2h-1zM18 27h2v2h-2zM12 29h2v1h-2zM17 29h2v1h-2zM13 30h1v1h-1zM16 30h1v1h-1zM18 30h2v2h-2zM11 31h2v1h-2z"],["#ffe9a8","M14 7h1v1h-1zM17 7h1v1h-1zM15 15h1v1h-1z"],["#1b1832","M13 18h1v1h-1zM15 18h1v1h-1zM19 24h1v1h-1zM19 26h1v1h-1zM19 29h1v1h-1zM14 30h1v1h-1zM20 30h1v2h-1zM10 31h1v1h-1zM13 31h1v1h-1zM16 31h2v1h-2z"],["#9b97c9","M21 13h1v1h-1zM22 14h1v1h-1z"],["#7571ad","M22 13h1v1h-1zM21 14h1v1h-1zM22 15h1v1h-1z"],["#36325f","M23 13h1v1h-1zM24 14h1v2h-1z"],["#56528b","M23 14h1v2h-1z"],["#ffb84a","M2 11h1v9h-1zM3 20h1v2h-1zM4 22h1v1h-1zM5 23h1v1h-1zM6 24h1v1h-1zM7 25h1v1h-1z"],["#b06a3a","M3 11h10v1h-10z"],["#5a3a22","M3 12h1v2h-1zM6 12h1v2h-1zM9 12h1v2h-1zM3 15h1v5h-1zM6 15h1v1h-1zM9 15h1v5h-1zM6 18h1v2h-1zM6 21h1v3h-1zM9 21h1v2h-1z"],["#a8743a","M4 12h2v2h-2zM7 12h2v2h-2zM10 12h1v2h-1zM4 15h2v5h-2zM7 15h2v1h-2zM8 16h1v2h-1zM7 18h2v1h-2zM7 19h1v1h-1zM4 21h2v1h-2zM5 22h1v1h-1z"],["#7a5230","M11 12h1v2h-1zM10 15h2v5h-2zM8 19h1v1h-1zM7 21h2v3h-2zM10 21h1v1h-1zM7 24h1v1h-1z"],["#4b4778","M12 12h1v2h-1zM3 14h10v1h-10zM12 15h1v5h-1zM4 20h8v1h-8zM11 21h1v1h-1zM10 22h1v1h-1zM9 23h1v1h-1zM8 24h1v1h-1z"],["#a7a1cf","M6 16h1v1h-1z"],["#7b77aa","M7 16h1v1h-1zM6 17h1v1h-1z"],["#625d93","M7 17h1v1h-1z"],["#cfcbee","M25 0h1v15h-1zM25 15h2v1h-2z"],["#a7a1cf","M26 1h1v4h-1zM24 15h1v1h-1zM27 15h1v1h-1zM25 16h1v1h-1z"],["#7b77aa","M26 5h1v8h-1zM23 15h1v1h-1zM28 15h1v1h-1zM24 16h1v2h-1zM25 19h1v1h-1z"],["#625d93","M26 13h1v2h-1zM26 16h1v1h-1zM25 17h1v1h-1z"],["#2f2b52","M22 15h1v1h-1zM29 15h1v1h-1zM27 16h1v2h-1zM26 18h1v2h-1z"],["#4b4778","M26 17h1v1h-1zM24 18h2v1h-2z"],["#1b1832","M27 18h1v1h-1z"]],"knight@222":[["#ffb84a","M10 0h1v1h-1zM9 1h1v1h-1zM8 2h1v2h-1zM7 4h1v2h-1zM11 6h1v3h-1zM12 9h1v2h-1zM9 11h1v1h-1zM9 12h2v1h-2zM20 12h1v1h-1zM9 13h1v1h-1zM10 14h1v17h-1zM15 14h1v1h-1zM14 15h1v1h-1zM16 15h1v1h-1zM15 16h1v1h-1zM14 18h1v1h-1zM9 31h1v1h-1z"],["#b06a3a","M11 0h2v1h-2zM13 1h2v1h-2zM15 2h1v1h-1zM16 3h1v1h-1zM17 4h1v1h-1zM18 5h1v1h-1zM19 11h3v1h-3zM22 12h1v1h-1z"],["#f07a5c","M10 1h2v1h-2zM10 2h1v1h-1zM13 13h1v4h-1zM14 19h1v2h-1z"],["#d8434a","M12 1h1v1h-1zM9 2h1v1h-1zM11 2h2v1h-2zM14 13h2v1h-2zM14 14h1v1h-1zM14 16h1v1h-1zM13 17h2v1h-2zM13 19h1v2h-1zM15 19h1v1h-1zM14 21h1v1h-1z"],["#8a2432","M13 2h2v1h-2zM8 4h1v1h-1zM16 13h1v2h-1zM16 16h1v1h-1zM15 17h2v1h-2zM16 19h1v1h-1zM15 20h2v1h-2zM15 21h1v1h-1z"],["#561a3c","M9 3h1v1h-1z"],["#9b97c9","M12 3h1v1h-1zM15 3h1v1h-1zM11 4h1v1h-1zM14 4h2v1h-2zM12 5h4v1h-4zM11 11h1v1h-1zM18 11h1v1h-1zM15 12h1v1h-1z"],["#c9c6ea","M13 3h2v1h-2zM12 4h2v1h-2zM10 11h1v1h-1z"],["#7571ad","M16 4h1v2h-1zM11 5h1v1h-1zM12 8h1v1h-1zM13 9h1v1h-1zM14 10h1v1h-1zM12 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM17 14h1v1h-1zM17 16h1v1h-1zM11 19h1v1h-1zM17 19h1v1h-1zM11 22h1v2h-1zM16 22h1v2h-1zM12 25h1v1h-1zM16 25h1v1h-1zM11 27h1v2h-1zM16 27h1v2h-1z"],["#56528b","M17 5h1v1h-1zM12 6h1v2h-1zM13 8h5v1h-5zM14 9h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM12 12h2v1h-2zM17 12h1v1h-1zM10 13h2v1h-2zM18 13h2v1h-2zM11 14h1v4h-1zM18 14h1v1h-1zM17 15h2v1h-2zM18 16h1v1h-1zM17 17h1v1h-1zM18 19h1v1h-1zM11 20h1v2h-1zM17 20h2v1h-2zM17 21h1v3h-1zM12 22h1v2h-1zM11 24h2v1h-2zM18 25h1v1h-1zM11 26h1v1h-1zM16 26h1v1h-1zM12 27h1v2h-1zM17 27h1v2h-1zM11 29h1v1h-1zM16 29h1v1h-1zM11 30h2v1h-2zM17 30h1v1h-1z"],["#0d0b18","M13 6h5v1h-5zM13 7h1v1h-1zM15 7h2v1h-2zM11 18h2v1h-2zM16 18h3v1h-3zM14 31h1v1h-1zM21 31h1v1h-1z"],["#36325f","M18 6h1v3h-1zM17 9h1v1h-1zM16 10h2v1h-2zM13 11h1v1h-1zM12 13h1v5h-1zM17 13h1v1h-1zM20 13h1v1h-1zM19 14h1v3h-1zM18 17h2v1h-2zM19 18h1v3h-1zM12 19h1v2h-1zM12 21h2v1h-2zM16 21h1v1h-1zM18 21h2v3h-2zM13 22h1v4h-1zM16 24h3v1h-3zM19 25h1v1h-1zM12 26h2v1h-2zM17 26h2v1h-2zM13 27h1v2h-1zM18 27h2v2h-2zM12 29h2v1h-2zM17 29h2v1h-2zM13 30h1v1h-1zM16 30h1v1h-1zM18 30h2v2h-2zM11 31h2v1h-2z"],["#ffe9a8","M14 7h1v1h-1zM17 7h1v1h-1zM15 15h1v1h-1z"],["#a8743a","M11 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM11 25h1v1h-1zM17 25h1v1h-1z"],["#1b1832","M13 18h1v1h-1zM15 18h1v1h-1zM19 24h1v1h-1zM19 26h1v1h-1zM19 29h1v1h-1zM14 30h1v1h-1zM20 30h1v2h-1zM10 31h1v1h-1zM13 31h1v1h-1zM16 31h2v1h-2z"],["#9b97c9","M21 13h1v1h-1zM22 14h1v1h-1z"],["#7571ad","M22 13h1v1h-1zM21 14h1v1h-1zM22 15h1v1h-1z"],["#36325f","M23 13h1v1h-1zM24 14h1v2h-1z"],["#56528b","M23 14h1v2h-1z"],["#ffb84a","M2 11h1v9h-1zM3 20h1v2h-1zM4 22h1v1h-1zM5 23h1v1h-1zM6 24h1v1h-1zM7 25h1v1h-1z"],["#b06a3a","M3 11h10v1h-10z"],["#d8434a","M3 12h8v1h-8z"],["#8a2432","M11 12h1v1h-1z"],["#a8743a","M12 12h1v8h-1zM11 20h1v2h-1zM10 22h1v1h-1zM9 23h1v1h-1zM8 24h1v1h-1z"],["#5d80dc","M3 13h2v1h-2zM3 14h1v1h-1z"],["#cfcbee","M5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM5 14h4v1h-4zM6 15h2v2h-2zM6 17h1v1h-1z"],["#3f5fbf","M6 13h1v1h-1zM8 13h1v1h-1zM10 13h1v2h-1zM4 14h1v1h-1zM3 15h3v3h-3zM9 15h1v3h-1zM3 18h6v1h-6zM3 19h5v1h-5zM4 20h3v1h-3zM4 21h2v1h-2zM5 22h1v1h-1z"],["#24347a","M11 13h1v2h-1zM10 15h2v2h-2zM10 17h1v1h-1zM9 18h2v1h-2zM8 19h3v1h-3zM7 20h3v1h-3zM6 21h3v1h-3zM6 22h2v1h-2zM6 23h1v1h-1z"],["#8a86a6","M9 14h1v1h-1zM8 15h1v3h-1z"],["#0d0b18","M7 17h1v1h-1z"],["#161d52","M11 17h1v3h-1zM10 20h1v1h-1zM9 21h2v1h-2zM8 22h2v1h-2zM7 23h2v1h-2zM7 24h1v1h-1z"],["#cfcbee","M25 0h1v3h-1zM25 4h1v11h-1z"],["#a7a1cf","M26 1h1v4h-1zM25 16h1v1h-1z"],["#ffffff","M25 3h1v1h-1z"],["#7b77aa","M26 5h1v1h-1zM26 7h1v2h-1zM26 10h1v3h-1zM24 16h1v2h-1z"],["#ffb84a","M26 6h1v1h-1zM26 9h1v1h-1zM23 15h1v1h-1zM26 15h2v1h-2zM25 19h1v1h-1z"],["#625d93","M26 13h1v2h-1zM26 16h1v1h-1zM25 17h1v1h-1z"],["#a8743a","M22 15h1v1h-1zM28 15h1v1h-1zM26 19h1v1h-1z"],["#ffe9a8","M24 15h2v1h-2z"],["#6b4a2a","M29 15h1v1h-1z"],["#2f2b52","M27 16h1v2h-1zM26 18h1v1h-1z"],["#4b4778","M26 17h1v1h-1zM24 18h2v1h-2z"],["#1b1832","M27 18h1v1h-1z"]],"knight@333":[["#ffb84a","M10 0h1v1h-1zM9 1h1v1h-1zM8 2h1v2h-1zM7 4h1v2h-1zM11 6h1v3h-1zM12 9h1v2h-1zM9 11h1v1h-1zM9 12h2v1h-2zM20 12h1v1h-1zM9 13h1v1h-1zM10 14h1v17h-1zM15 14h1v1h-1zM14 15h1v1h-1zM16 15h1v1h-1zM15 16h1v1h-1zM14 18h1v1h-1zM9 31h1v1h-1z"],["#b06a3a","M11 0h2v1h-2zM13 1h2v1h-2zM15 2h1v1h-1zM16 3h1v1h-1zM17 4h1v1h-1zM18 5h1v1h-1zM19 11h3v1h-3zM22 12h1v1h-1z"],["#f07a5c","M10 1h2v1h-2zM10 2h1v1h-1zM13 13h1v4h-1zM14 19h1v2h-1z"],["#d8434a","M12 1h1v1h-1zM9 2h1v1h-1zM11 2h2v1h-2zM14 13h2v1h-2zM14 14h1v1h-1zM14 16h1v1h-1zM13 17h2v1h-2zM13 19h1v2h-1zM15 19h1v1h-1zM14 21h1v1h-1z"],["#8a2432","M13 2h2v1h-2zM8 4h1v1h-1zM16 13h1v2h-1zM16 16h1v1h-1zM15 17h2v1h-2zM16 19h1v1h-1zM15 20h2v1h-2zM15 21h1v1h-1z"],["#561a3c","M9 3h1v1h-1z"],["#9b97c9","M12 3h1v1h-1zM15 3h1v1h-1zM11 4h1v1h-1zM14 4h2v1h-2zM12 5h4v1h-4zM11 11h1v1h-1zM18 11h1v1h-1z"],["#c9c6ea","M13 3h2v1h-2zM12 4h2v1h-2zM10 11h1v1h-1z"],["#7571ad","M16 4h1v2h-1zM11 5h1v1h-1zM12 8h1v1h-1zM13 9h1v1h-1zM14 10h1v1h-1zM12 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM17 14h1v1h-1zM17 16h1v1h-1zM11 19h1v1h-1zM17 19h1v1h-1zM11 22h1v2h-1zM16 22h1v2h-1zM12 25h1v1h-1zM16 25h1v1h-1zM11 27h1v2h-1zM16 27h1v2h-1z"],["#56528b","M17 5h1v1h-1zM12 6h1v2h-1zM14 9h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM12 12h2v1h-2zM17 12h1v1h-1zM10 13h2v1h-2zM18 13h2v1h-2zM11 14h1v4h-1zM18 14h1v1h-1zM17 15h2v1h-2zM18 16h1v1h-1zM17 17h1v1h-1zM18 19h1v1h-1zM11 20h1v2h-1zM17 20h2v1h-2zM17 21h1v3h-1zM12 22h1v2h-1zM11 24h2v1h-2zM18 25h1v1h-1zM11 26h1v1h-1zM16 26h1v1h-1zM12 27h1v2h-1zM17 27h1v2h-1zM11 29h1v1h-1zM16 29h1v1h-1zM11 30h2v1h-2zM17 30h1v1h-1z"],["#0d0b18","M13 6h5v1h-5zM13 7h1v1h-1zM15 7h2v1h-2zM11 18h2v1h-2zM16 18h3v1h-3zM14 31h1v1h-1zM21 31h1v1h-1z"],["#36325f","M18 6h1v3h-1zM17 9h1v1h-1zM16 10h2v1h-2zM13 11h1v1h-1zM12 13h1v5h-1zM17 13h1v1h-1zM20 13h1v1h-1zM19 14h1v3h-1zM18 17h2v1h-2zM19 18h1v3h-1zM12 19h1v2h-1zM12 21h2v1h-2zM16 21h1v1h-1zM18 21h2v3h-2zM13 22h1v4h-1zM16 24h3v1h-3zM19 25h1v1h-1zM12 26h2v1h-2zM17 26h2v1h-2zM13 27h1v2h-1zM18 27h2v2h-2zM12 29h2v1h-2zM17 29h2v1h-2zM13 30h1v1h-1zM16 30h1v1h-1zM18 30h2v2h-2zM11 31h2v1h-2z"],["#ffe9a8","M14 7h1v1h-1zM17 7h1v1h-1zM15 15h1v1h-1z"],["#a8743a","M13 8h5v1h-5zM11 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM11 25h1v1h-1zM17 25h1v1h-1z"],["#ff5d6c","M15 12h1v1h-1z"],["#1b1832","M13 18h1v1h-1zM15 18h1v1h-1zM19 24h1v1h-1zM19 26h1v1h-1zM19 29h1v1h-1zM14 30h1v1h-1zM20 30h1v2h-1zM10 31h1v1h-1zM13 31h1v1h-1zM16 31h2v1h-2z"],["#9b97c9","M21 13h1v1h-1zM22 14h1v1h-1z"],["#7571ad","M22 13h1v1h-1zM21 14h1v1h-1zM22 15h1v1h-1z"],["#36325f","M23 13h1v1h-1zM24 14h1v2h-1z"],["#56528b","M23 14h1v2h-1z"],["#ffb84a","M2 11h1v9h-1zM3 20h1v2h-1zM4 22h1v1h-1zM5 23h1v1h-1zM6 24h1v1h-1zM7 25h1v1h-1z"],["#b06a3a","M3 11h4v1h-4zM8 11h5v1h-5z"],["#ff5d6c","M7 11h1v1h-1z"],["#d8434a","M3 12h8v1h-8z"],["#8a2432","M11 12h1v1h-1z"],["#a8743a","M12 12h1v8h-1zM11 20h1v2h-1zM10 22h1v1h-1zM9 23h1v1h-1zM8 24h1v1h-1z"],["#5d80dc","M3 13h2v1h-2zM3 14h1v1h-1z"],["#cfcbee","M5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM5 14h4v1h-4zM6 15h2v2h-2zM6 17h1v1h-1z"],["#3f5fbf","M6 13h1v1h-1zM8 13h1v1h-1zM10 13h1v2h-1zM4 14h1v1h-1zM3 15h3v3h-3zM9 15h1v3h-1zM3 18h6v1h-6zM3 19h5v1h-5zM4 20h3v1h-3zM4 21h2v1h-2zM5 22h1v1h-1z"],["#24347a","M11 13h1v2h-1zM10 15h2v2h-2zM10 17h1v1h-1zM9 18h2v1h-2zM8 19h3v1h-3zM7 20h3v1h-3zM6 21h3v1h-3zM6 22h2v1h-2zM6 23h1v1h-1z"],["#8a86a6","M9 14h1v1h-1zM8 15h1v3h-1z"],["#0d0b18","M7 17h1v1h-1z"],["#161d52","M11 17h1v3h-1zM10 20h1v1h-1zM9 21h2v1h-2zM8 22h2v1h-2zM7 23h2v1h-2zM7 24h1v1h-1z"],["#cfcbee","M25 0h1v3h-1zM25 4h1v11h-1z"],["#a7a1cf","M26 1h1v4h-1zM25 16h1v1h-1z"],["#ffffff","M25 3h1v1h-1z"],["#7b77aa","M26 5h1v1h-1zM26 7h1v2h-1zM26 10h1v3h-1zM24 16h1v2h-1z"],["#ffb84a","M26 6h1v1h-1zM26 9h1v1h-1zM22 15h1v1h-1zM24 15h1v1h-1zM27 15h1v1h-1zM29 15h1v1h-1z"],["#625d93","M26 13h1v2h-1zM26 16h1v1h-1zM25 17h1v1h-1z"],["#a8743a","M21 15h1v1h-1zM30 15h1v1h-1z"],["#ffe9a8","M23 15h1v1h-1zM28 15h1v1h-1z"],["#ff5d6c","M25 15h2v1h-2zM25 19h1v1h-1z"],["#2f2b52","M27 16h1v2h-1zM26 18h1v1h-1z"],["#4b4778","M26 17h1v1h-1zM24 18h2v1h-2z"],["#1b1832","M27 18h1v1h-1z"],["#8a2432","M26 19h1v1h-1z"]],"knight@444":[["#ffb84a","M10 0h1v1h-1zM9 1h1v1h-1zM8 2h1v2h-1zM7 4h1v2h-1zM11 6h1v3h-1zM12 9h1v1h-1zM9 10h1v2h-1zM9 12h2v1h-2zM20 12h1v1h-1zM9 13h1v1h-1zM10 14h1v17h-1zM15 14h1v1h-1zM14 15h1v1h-1zM16 15h1v1h-1zM15 16h1v1h-1zM14 18h1v1h-1zM9 31h1v1h-1z"],["#b06a3a","M11 0h2v1h-2zM13 1h2v1h-2zM15 2h1v1h-1zM16 3h1v1h-1zM17 4h1v1h-1zM18 5h1v1h-1zM21 10h1v1h-1zM19 11h2v1h-2zM22 12h1v1h-1z"],["#f07a5c","M10 1h2v1h-2zM10 2h1v1h-1zM13 13h1v4h-1zM14 19h1v2h-1z"],["#d8434a","M12 1h1v1h-1zM9 2h1v1h-1zM11 2h2v1h-2zM14 13h2v1h-2zM14 14h1v1h-1zM14 16h1v1h-1zM13 17h2v1h-2zM13 19h1v2h-1zM15 19h1v1h-1zM14 21h1v1h-1z"],["#8a2432","M13 2h2v1h-2zM8 4h1v1h-1zM16 13h1v2h-1zM16 16h1v1h-1zM15 17h2v1h-2zM16 19h1v1h-1zM15 20h2v1h-2zM15 21h1v1h-1z"],["#561a3c","M9 3h1v1h-1z"],["#56c7b0","M12 3h1v1h-1zM15 3h1v1h-1zM11 4h1v1h-1zM14 4h2v1h-2zM12 5h4v1h-4zM11 11h1v1h-1zM18 11h1v1h-1z"],["#a6f2e0","M13 3h2v1h-2zM12 4h2v1h-2zM10 11h1v1h-1z"],["#329c8c","M16 4h1v2h-1zM11 5h1v1h-1zM12 8h1v1h-1zM13 9h1v1h-1zM14 10h1v1h-1zM12 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM21 11h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM17 14h1v1h-1zM17 16h1v1h-1zM11 19h1v1h-1zM17 19h1v1h-1zM11 22h1v2h-1zM16 22h1v2h-1zM12 25h1v1h-1zM16 25h1v1h-1zM11 27h1v2h-1zM16 27h1v2h-1z"],["#23716b","M17 5h1v1h-1zM12 6h1v2h-1zM14 9h3v1h-3zM13 10h1v1h-1zM15 10h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM12 12h2v1h-2zM17 12h1v1h-1zM10 13h2v1h-2zM18 13h2v1h-2zM11 14h1v4h-1zM18 14h1v1h-1zM17 15h2v1h-2zM18 16h1v1h-1zM17 17h1v1h-1zM18 19h1v1h-1zM11 20h1v2h-1zM17 20h2v1h-2zM17 21h1v3h-1zM12 22h1v2h-1zM11 24h2v1h-2zM18 25h1v1h-1zM11 26h1v1h-1zM16 26h1v1h-1zM12 27h1v2h-1zM17 27h1v2h-1zM11 29h1v1h-1zM16 29h1v1h-1zM11 30h2v1h-2zM17 30h1v1h-1z"],["#0d0b18","M13 6h5v1h-5zM13 7h1v1h-1zM15 7h2v1h-2zM11 18h2v1h-2zM16 18h3v1h-3zM14 31h1v1h-1zM21 31h1v1h-1z"],["#174b4b","M18 6h1v3h-1zM17 9h1v1h-1zM12 10h1v1h-1zM16 10h2v1h-2zM13 11h1v1h-1zM12 13h1v5h-1zM17 13h1v1h-1zM20 13h1v1h-1zM19 14h1v3h-1zM18 17h2v1h-2zM19 18h1v3h-1zM12 19h1v2h-1zM12 21h2v1h-2zM16 21h1v1h-1zM18 21h2v3h-2zM13 22h1v4h-1zM16 24h3v1h-3zM19 25h1v1h-1zM12 26h2v1h-2zM17 26h2v1h-2zM13 27h1v2h-1zM18 27h2v2h-2zM12 29h2v1h-2zM17 29h2v1h-2zM13 30h1v1h-1zM16 30h1v1h-1zM18 30h2v2h-2zM11 31h2v1h-2z"],["#ffe9a8","M14 7h1v1h-1zM17 7h1v1h-1zM15 15h1v1h-1z"],["#a8743a","M13 8h5v1h-5zM11 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM11 25h1v1h-1zM17 25h1v1h-1z"],["#ff5d6c","M15 12h1v1h-1z"],["#1b1832","M13 18h1v1h-1zM15 18h1v1h-1zM19 24h1v1h-1zM19 26h1v1h-1zM19 29h1v1h-1zM14 30h1v1h-1zM20 30h1v2h-1zM10 31h1v1h-1zM13 31h1v1h-1zM16 31h2v1h-2z"],["#56c7b0","M21 13h1v1h-1zM22 14h1v1h-1z"],["#329c8c","M22 13h1v1h-1zM21 14h1v1h-1zM22 15h1v1h-1z"],["#174b4b","M23 13h1v1h-1zM24 14h1v2h-1z"],["#23716b","M23 14h1v2h-1z"],["#ffb84a","M2 11h1v9h-1zM3 20h1v2h-1zM4 22h1v1h-1zM5 23h1v1h-1zM6 24h1v1h-1zM7 25h1v1h-1z"],["#b06a3a","M3 11h4v1h-4zM8 11h5v1h-5z"],["#ff5d6c","M7 11h1v1h-1z"],["#1b1832","M3 12h2v1h-2zM6 12h3v1h-3zM10 12h2v1h-2z"],["#ffffff","M5 12h1v1h-1zM9 12h1v1h-1z"],["#a8743a","M12 12h1v8h-1zM11 20h1v2h-1zM10 22h1v1h-1zM9 23h1v1h-1zM8 24h1v1h-1z"],["#5fd0bb","M3 13h2v1h-2zM3 14h1v1h-1z"],["#b8fff0","M5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM5 14h4v1h-4zM6 15h2v2h-2zM6 17h1v1h-1z"],["#2b8f86","M6 13h1v1h-1zM8 13h1v1h-1zM10 13h1v2h-1zM4 14h1v1h-1zM3 15h3v3h-3zM9 16h1v2h-1zM3 18h1v1h-1zM5 18h4v1h-4zM3 19h5v1h-5zM4 20h3v1h-3zM4 21h1v1h-1zM5 22h1v1h-1z"],["#1e615e","M11 13h1v2h-1zM10 15h2v2h-2zM10 17h1v1h-1zM9 18h2v1h-2zM8 19h3v1h-3zM7 20h3v1h-3zM6 21h3v1h-3zM6 22h2v1h-2zM6 23h1v1h-1z"],["#8a86a6","M9 14h1v1h-1zM8 15h1v3h-1z"],["#cfc9dd","M9 15h1v1h-1zM4 18h1v1h-1zM5 21h1v1h-1z"],["#0d0b18","M7 17h1v1h-1z"],["#133f42","M11 17h1v3h-1zM10 20h1v1h-1zM9 21h2v1h-2zM8 22h2v1h-2zM7 23h2v1h-2zM7 24h1v1h-1z"],["#b8fff0","M25 0h1v3h-1zM25 4h1v12h-1z"],["#3fe0c5","M26 1h1v12h-1zM24 15h1v1h-1zM26 15h1v1h-1zM25 19h1v1h-1z"],["#ffffff","M25 3h1v1h-1z"],["#2c6a72","M26 13h1v2h-1z"],["#a8743a","M21 15h1v1h-1zM29 15h1v1h-1z"],["#ffb84a","M22 15h1v1h-1zM28 15h1v1h-1z"],["#ffe9a8","M23 15h1v1h-1zM27 15h1v1h-1z"],["#7b77aa","M24 16h1v2h-1z"],["#a7a1cf","M25 16h1v1h-1z"],["#625d93","M26 16h1v1h-1zM25 17h1v1h-1z"],["#2f2b52","M27 16h1v2h-1zM26 18h1v1h-1z"],["#4b4778","M26 17h1v1h-1zM24 18h2v1h-2z"],["#1b1832","M27 18h1v1h-1z"],["#173d48","M26 19h1v1h-1z"]],"spellwright@000":[["#ffb84a","M11 0h1v1h-1zM10 1h1v2h-1zM11 3h1v2h-1zM10 5h1v2h-1zM9 7h1v1h-1zM6 9h1v1h-1zM7 10h1v1h-1zM10 11h1v4h-1zM9 15h1v1h-1zM8 16h1v2h-1zM7 18h1v5h-1zM10 22h1v1h-1zM6 23h1v4h-1zM5 27h1v5h-1z"],["#b06a3a","M12 0h1v1h-1zM13 2h1v1h-1zM14 3h1v1h-1zM15 4h1v1h-1zM16 6h1v1h-1zM17 7h1v1h-1zM18 8h1v1h-1zM7 9h2v1h-2zM19 9h2v1h-2zM21 17h1v1h-1zM22 18h2v1h-2z"],["#8c6be2","M11 1h1v2h-1zM12 3h1v3h-1zM11 6h1v1h-1zM10 7h1v1h-1z"],["#261a55","M12 1h1v1h-1zM14 5h2v1h-2zM15 6h1v1h-1zM16 7h1v1h-1zM18 9h1v1h-1zM18 10h2v1h-2z"],["#3d2a80","M12 2h1v1h-1zM13 3h1v1h-1zM13 4h2v1h-2zM13 5h1v1h-1zM13 6h2v1h-2zM13 7h3v1h-3zM11 9h7v1h-7z"],["#6a48cc","M11 5h1v1h-1zM12 6h1v1h-1zM11 7h2v1h-2zM9 9h2v1h-2z"],["#3fe0c5","M9 8h1v1h-1zM11 8h7v1h-7zM13 12h1v1h-1zM16 12h1v1h-1zM12 17h1v4h-1zM12 22h1v8h-1z"],["#b8fff0","M10 8h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1z"],["#170f38","M8 10h10v1h-10z"],["#0d0b18","M11 11h6v1h-6zM11 12h1v1h-1zM14 12h1v1h-1zM11 13h6v1h-6zM12 14h4v1h-4z"],["#8a86a6","M17 11h1v3h-1zM16 14h2v2h-2z"],["#cfc9dd","M11 14h1v1h-1zM10 15h2v1h-2z"],["#3e3658","M12 15h4v1h-4zM11 16h6v1h-6zM10 17h2v1h-2zM13 17h4v2h-4zM9 18h3v1h-3zM21 18h1v1h-1zM8 19h4v2h-4zM13 19h3v1h-3zM13 20h2v1h-2zM8 22h2v1h-2zM11 22h1v2h-1zM13 22h4v1h-4zM7 23h3v1h-3zM13 23h2v3h-2zM16 23h2v2h-2zM7 24h2v2h-2zM10 24h2v2h-2zM16 25h1v1h-1zM7 26h1v1h-1zM9 26h3v2h-3zM13 26h3v4h-3zM17 26h1v5h-1zM6 27h2v1h-2zM6 28h1v2h-1zM8 28h4v2h-4zM8 30h2v1h-2zM14 30h1v1h-1z"],["#2a2440","M18 15h1v1h-1zM17 16h2v3h-2zM16 19h3v1h-3zM15 20h3v1h-3zM19 21h1v1h-1zM17 22h2v1h-2zM15 23h1v3h-1zM18 23h2v2h-2zM9 24h1v2h-1zM17 25h2v1h-2zM8 26h1v2h-1zM16 26h1v4h-1zM18 26h1v1h-1zM18 27h2v1h-2zM7 28h1v2h-1zM18 28h1v3h-1zM21 28h1v2h-1zM6 30h1v1h-1zM10 30h1v1h-1zM15 30h1v1h-1zM9 31h1v1h-1zM17 31h1v1h-1z"],["#5c5178","M9 16h2v1h-2zM9 17h1v1h-1zM20 17h1v1h-1zM8 18h1v1h-1z"],["#18142a","M19 16h1v4h-1zM18 20h2v1h-2zM19 22h1v1h-1zM20 23h1v2h-1zM19 25h2v2h-2zM20 27h2v1h-2zM19 28h2v2h-2zM19 30h1v1h-1zM21 30h1v1h-1z"],["#a8743a","M8 21h7v1h-7zM10 23h1v1h-1z"],["#6b4a2a","M15 21h4v1h-4z"],["#2c6a72","M12 30h1v1h-1z"],["#6b4a2a","M8 22h3v1h-3zM8 23h1v2h-1zM10 23h1v2h-1zM8 25h3v1h-3z"],["#a8743a","M9 23h1v2h-1z"],["#fff3d6","M23 15h3v1h-3zM27 15h3v1h-3zM23 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM29 16h1v1h-1zM23 17h3v1h-3zM27 17h3v1h-3zM23 18h1v1h-1zM25 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM24 19h2v1h-2zM27 19h2v1h-2z"],["#c9b88f","M24 16h1v1h-1zM28 16h1v1h-1zM26 17h1v2h-1zM24 18h1v1h-1zM28 18h1v1h-1zM23 19h1v1h-1zM29 19h1v1h-1z"],["#6b4a2a","M26 19h1v1h-1zM24 20h6v1h-6zM24 21h5v1h-5z"],["#a8743a","M23 20h1v1h-1z"],["#3fe0c5","M26 6h1v1h-1zM24 8h1v1h-1zM28 8h1v1h-1zM26 10h1v1h-1z"],["#b8fff0","M26 7h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM26 9h1v1h-1z"],["#ffffff","M26 8h1v1h-1z"]],"spellwright@111":[["#ffb84a","M11 0h1v1h-1zM10 1h1v2h-1zM11 3h1v2h-1zM10 5h1v2h-1zM9 7h1v1h-1zM6 9h1v1h-1zM7 10h1v1h-1zM10 11h1v4h-1zM9 15h1v1h-1zM8 16h1v2h-1zM7 18h1v5h-1zM10 22h1v1h-1zM6 23h1v4h-1zM5 27h1v5h-1z"],["#b06a3a","M12 0h1v1h-1zM13 2h1v1h-1zM14 3h1v1h-1zM15 4h1v1h-1zM16 6h1v1h-1zM17 7h1v1h-1zM18 8h1v1h-1zM7 9h2v1h-2zM19 9h2v1h-2zM21 17h1v1h-1zM22 18h2v1h-2z"],["#8c6be2","M11 1h1v2h-1zM12 3h1v3h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 16h1v1h-1z"],["#261a55","M12 1h1v1h-1zM14 5h2v1h-2zM15 6h1v1h-1zM16 7h1v1h-1zM18 9h1v1h-1zM18 10h2v1h-2zM18 15h1v1h-1zM17 16h2v3h-2zM16 19h3v1h-3zM15 20h3v1h-3zM19 21h1v1h-1zM17 22h2v1h-2zM18 23h2v2h-2zM17 25h2v1h-2zM18 26h1v1h-1zM18 27h2v1h-2zM18 28h1v2h-1zM21 28h1v2h-1zM7 29h1v1h-1zM16 29h1v1h-1zM9 31h1v1h-1zM17 31h1v1h-1z"],["#3d2a80","M12 2h1v1h-1zM13 3h1v1h-1zM13 4h2v1h-2zM13 5h1v1h-1zM13 6h2v1h-2zM13 7h3v1h-3zM11 9h7v1h-7zM12 15h4v1h-4zM11 16h6v1h-6zM10 17h2v1h-2zM13 17h4v2h-4zM9 18h3v1h-3zM21 18h1v1h-1zM8 19h4v2h-4zM13 19h3v1h-3zM13 20h2v1h-2zM8 22h2v1h-2zM11 22h1v2h-1zM13 22h4v1h-4zM7 23h3v1h-3zM13 23h2v1h-2zM16 23h2v2h-2zM7 24h2v1h-2zM10 24h2v2h-2zM13 24h1v1h-1zM7 25h1v2h-1zM13 25h2v1h-2zM16 25h1v1h-1zM9 26h3v2h-3zM13 26h3v1h-3zM17 26h1v4h-1zM6 27h1v3h-1zM13 27h2v1h-2zM8 28h4v2h-4zM13 28h3v2h-3z"],["#6a48cc","M11 5h1v1h-1zM12 6h1v1h-1zM11 7h2v1h-2zM9 9h2v1h-2zM10 16h1v1h-1zM9 17h1v1h-1zM20 17h1v1h-1zM8 18h1v1h-1z"],["#3fe0c5","M9 8h1v1h-1zM11 8h7v1h-7zM13 12h1v1h-1zM16 12h1v1h-1zM12 17h1v4h-1zM12 22h1v8h-1z"],["#b8fff0","M10 8h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1z"],["#170f38","M8 10h10v1h-10zM19 16h1v4h-1zM18 20h2v1h-2zM19 22h1v1h-1zM20 23h1v2h-1zM19 25h2v2h-2zM20 27h2v1h-2zM19 28h2v2h-2z"],["#0d0b18","M11 11h6v1h-6zM11 12h1v1h-1zM14 12h1v1h-1zM11 13h6v1h-6zM12 14h4v1h-4z"],["#8a86a6","M17 11h1v3h-1zM16 14h2v2h-2z"],["#cfc9dd","M11 14h1v1h-1zM10 15h2v1h-2zM6 30h1v1h-1zM8 30h3v1h-3zM12 30h1v1h-1zM14 30h2v1h-2zM17 30h3v1h-3zM21 30h1v1h-1z"],["#d8434a","M8 21h7v1h-7z"],["#8a2432","M15 21h4v1h-4z"],["#a8743a","M10 23h1v1h-1z"],["#31226a","M15 23h1v3h-1zM9 24h1v2h-1zM8 26h1v2h-1zM16 26h1v3h-1zM7 28h1v1h-1z"],["#4e37a3","M14 24h1v1h-1zM8 25h1v1h-1zM7 27h1v1h-1zM15 27h1v1h-1z"],["#6b4a2a","M8 22h3v1h-3zM8 23h1v2h-1zM10 23h1v2h-1zM8 25h3v1h-3z"],["#3f5fbf","M9 23h1v1h-1z"],["#a8743a","M9 24h1v1h-1z"],["#fff3d6","M23 15h3v1h-3zM27 15h3v1h-3zM23 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM29 16h1v1h-1zM23 17h3v1h-3zM27 17h3v1h-3zM23 18h1v1h-1zM25 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM24 19h2v1h-2zM27 19h2v1h-2z"],["#c9b88f","M24 16h1v1h-1zM28 16h1v1h-1zM26 17h1v2h-1zM24 18h1v1h-1zM28 18h1v1h-1zM23 19h1v1h-1zM29 19h1v1h-1z"],["#6b4a2a","M26 19h1v1h-1z"],["#d8434a","M23 20h1v1h-1zM26 22h1v1h-1z"],["#8a2432","M24 20h5v1h-5zM24 21h1v1h-1zM28 21h1v1h-1z"],["#561a3c","M29 20h1v1h-1zM25 21h1v1h-1zM27 21h1v1h-1z"],["#ffb84a","M26 21h1v1h-1z"],["#3fe0c5","M26 6h1v1h-1zM24 8h1v1h-1zM28 8h1v1h-1zM26 10h1v1h-1z"],["#b8fff0","M26 7h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM26 9h1v1h-1z"],["#ffffff","M26 8h1v1h-1z"]],"spellwright@222":[["#ffb84a","M11 0h1v1h-1zM10 1h1v2h-1zM11 3h1v2h-1zM10 5h1v2h-1zM9 7h1v1h-1zM6 9h1v1h-1zM7 10h1v1h-1zM10 11h1v4h-1zM9 15h1v1h-1zM8 16h1v2h-1zM7 18h1v3h-1zM7 21h2v1h-2zM10 21h5v1h-5zM7 22h1v1h-1zM10 22h1v1h-1zM6 23h1v4h-1zM16 26h1v1h-1zM5 27h1v5h-1zM9 27h1v1h-1z"],["#b06a3a","M12 0h1v1h-1zM13 2h1v1h-1zM14 3h1v1h-1zM15 4h1v1h-1zM16 6h1v1h-1zM17 7h1v1h-1zM18 8h1v1h-1zM7 9h2v1h-2zM19 9h2v1h-2zM21 17h1v1h-1zM22 18h2v1h-2z"],["#8c6be2","M11 1h1v2h-1zM12 3h1v3h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 16h1v1h-1z"],["#261a55","M12 1h1v1h-1zM14 5h2v1h-2zM15 6h1v1h-1zM16 7h1v1h-1zM18 9h1v1h-1zM18 10h2v1h-2zM18 15h1v1h-1zM17 16h2v3h-2zM16 19h3v1h-3zM15 20h3v1h-3zM19 21h1v1h-1zM17 22h2v1h-2zM18 23h2v2h-2zM17 25h2v1h-2zM18 26h1v1h-1zM18 27h2v1h-2zM18 28h1v2h-1zM21 28h1v2h-1zM7 29h1v1h-1zM16 29h1v1h-1zM9 31h1v1h-1zM17 31h1v1h-1z"],["#3d2a80","M12 2h1v1h-1zM13 3h1v1h-1zM13 4h2v1h-2zM13 5h1v1h-1zM13 6h2v1h-2zM13 7h3v1h-3zM11 9h7v1h-7zM12 15h4v1h-4zM11 16h6v1h-6zM10 17h2v1h-2zM13 17h4v2h-4zM9 18h3v1h-3zM21 18h1v1h-1zM8 19h4v2h-4zM13 19h3v1h-3zM13 20h2v1h-2zM8 22h2v1h-2zM11 22h1v2h-1zM13 22h4v1h-4zM7 23h3v1h-3zM13 23h2v1h-2zM16 23h2v2h-2zM7 24h2v1h-2zM10 24h2v2h-2zM13 24h1v1h-1zM7 25h1v2h-1zM13 25h2v1h-2zM16 25h1v1h-1zM9 26h3v1h-3zM13 26h3v1h-3zM17 26h1v4h-1zM6 27h1v3h-1zM10 27h2v1h-2zM13 27h2v1h-2zM8 28h4v2h-4zM13 28h3v2h-3z"],["#6a48cc","M11 5h1v1h-1zM12 6h1v1h-1zM11 7h2v1h-2zM9 9h2v1h-2zM10 16h1v1h-1zM9 17h1v1h-1zM20 17h1v1h-1zM8 18h1v1h-1z"],["#3fe0c5","M9 8h1v1h-1zM11 8h7v1h-7zM13 12h1v1h-1zM16 12h1v1h-1zM12 17h1v4h-1zM12 22h1v8h-1z"],["#b8fff0","M10 8h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1z"],["#170f38","M8 10h10v1h-10zM19 16h1v4h-1zM18 20h2v1h-2zM19 22h1v1h-1zM20 23h1v2h-1zM19 25h2v2h-2zM20 27h2v1h-2zM19 28h2v2h-2z"],["#0d0b18","M11 11h6v1h-6zM11 12h1v1h-1zM14 12h1v1h-1zM11 13h6v1h-6zM12 14h4v1h-4z"],["#8a86a6","M17 11h1v3h-1zM16 14h2v2h-2z"],["#cfc9dd","M11 14h1v1h-1zM10 15h2v1h-2z"],["#ffe9a8","M9 21h1v1h-1z"],["#a8743a","M15 21h2v1h-2zM10 23h1v1h-1zM6 30h1v1h-1zM8 30h3v1h-3zM12 30h1v1h-1zM14 30h2v1h-2zM17 30h3v1h-3zM21 30h1v1h-1z"],["#6b4a2a","M17 21h2v1h-2z"],["#31226a","M15 23h1v3h-1zM9 24h1v2h-1zM8 26h1v2h-1zM16 27h1v2h-1zM7 28h1v1h-1z"],["#4e37a3","M14 24h1v1h-1zM8 25h1v1h-1zM7 27h1v1h-1zM15 27h1v1h-1z"],["#a8743a","M8 22h1v1h-1zM10 22h1v1h-1zM9 24h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1z"],["#ffb84a","M9 22h1v1h-1zM9 25h1v1h-1z"],["#6b4a2a","M8 23h1v2h-1zM10 23h1v2h-1z"],["#ff5d6c","M9 23h1v1h-1z"],["#fff3d6","M23 15h3v1h-3zM27 15h3v1h-3zM23 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM29 16h1v1h-1zM23 17h3v1h-3zM27 17h3v1h-3zM23 18h1v1h-1zM25 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM24 19h2v1h-2zM27 19h2v1h-2z"],["#3f5fbf","M24 16h1v1h-1zM28 16h1v1h-1zM24 18h1v1h-1zM28 18h1v1h-1z"],["#c9b88f","M26 17h1v2h-1zM23 19h1v1h-1zM29 19h1v1h-1z"],["#6b4a2a","M26 19h1v1h-1z"],["#d8434a","M23 20h1v1h-1zM26 22h1v1h-1z"],["#8a2432","M24 20h5v1h-5zM24 21h1v1h-1zM28 21h1v1h-1z"],["#561a3c","M29 20h1v1h-1zM25 21h1v1h-1zM27 21h1v1h-1z"],["#ffb84a","M26 21h1v1h-1z"],["#3fe0c5","M26 6h1v1h-1zM24 8h1v1h-1zM28 8h1v1h-1zM26 10h1v1h-1z"],["#b8fff0","M26 7h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM26 9h1v1h-1z"],["#ffffff","M26 8h1v1h-1z"]],"spellwright@333":[["#ffb84a","M11 0h1v1h-1zM10 1h1v2h-1zM11 3h1v2h-1zM10 5h1v2h-1zM9 7h1v1h-1zM6 9h1v1h-1zM7 10h1v1h-1zM10 11h1v4h-1zM9 15h2v1h-2zM17 15h1v1h-1zM8 16h1v2h-1zM7 18h1v3h-1zM7 21h2v1h-2zM10 21h5v1h-5zM7 22h1v1h-1zM10 22h1v1h-1zM6 23h1v4h-1zM5 27h1v3h-1zM5 30h2v1h-2zM8 30h3v1h-3zM12 30h1v1h-1zM14 30h2v1h-2zM17 30h3v1h-3zM21 30h1v1h-1zM5 31h1v1h-1z"],["#b06a3a","M12 0h1v1h-1zM13 2h1v1h-1zM14 3h1v1h-1zM15 4h1v1h-1zM16 6h1v1h-1zM17 7h1v1h-1zM18 8h1v1h-1zM7 9h2v1h-2zM19 9h2v1h-2zM21 17h1v1h-1zM22 18h2v1h-2z"],["#8c6be2","M11 1h1v2h-1zM12 3h1v3h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 16h1v1h-1z"],["#261a55","M12 1h1v1h-1zM14 5h2v1h-2zM15 6h1v1h-1zM16 7h1v1h-1zM18 9h1v1h-1zM18 10h2v1h-2zM18 15h1v1h-1zM17 16h2v3h-2zM16 19h3v1h-3zM16 20h2v1h-2zM19 21h1v1h-1zM17 22h2v1h-2zM18 23h2v2h-2zM17 25h2v1h-2zM18 26h1v1h-1zM18 27h2v1h-2zM18 28h1v2h-1zM21 28h1v2h-1zM7 29h1v1h-1zM16 29h1v1h-1zM9 31h1v1h-1zM17 31h1v1h-1z"],["#3d2a80","M12 2h1v1h-1zM13 3h1v1h-1zM13 4h2v1h-2zM13 5h1v1h-1zM13 6h2v1h-2zM13 7h3v1h-3zM11 9h7v1h-7zM12 15h4v1h-4zM11 16h6v1h-6zM10 17h2v2h-2zM13 17h4v2h-4zM21 18h1v1h-1zM8 19h4v2h-4zM13 19h3v1h-3zM13 20h2v1h-2zM8 22h2v1h-2zM11 22h1v2h-1zM13 22h4v1h-4zM7 23h3v1h-3zM13 23h2v1h-2zM16 23h2v1h-2zM7 24h2v1h-2zM10 24h2v2h-2zM13 24h1v1h-1zM16 24h1v2h-1zM7 25h1v2h-1zM13 25h2v1h-2zM9 26h3v2h-3zM13 26h3v1h-3zM17 26h1v4h-1zM6 27h1v3h-1zM13 27h2v1h-2zM8 28h2v1h-2zM11 28h1v1h-1zM13 28h3v2h-3zM8 29h4v1h-4z"],["#6a48cc","M11 5h1v1h-1zM12 6h1v1h-1zM11 7h2v1h-2zM9 9h2v1h-2zM10 16h1v1h-1zM9 17h1v1h-1zM20 17h1v1h-1zM8 18h1v1h-1z"],["#3fe0c5","M9 8h1v1h-1zM11 8h7v1h-7zM13 12h1v1h-1zM16 12h1v1h-1zM12 17h1v4h-1zM12 22h1v8h-1z"],["#b8fff0","M10 8h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM15 20h1v1h-1zM10 28h1v1h-1z"],["#170f38","M8 10h10v1h-10zM19 16h1v4h-1zM18 20h2v1h-2zM19 22h1v1h-1zM20 23h1v2h-1zM19 25h2v2h-2zM20 27h2v1h-2zM19 28h2v2h-2z"],["#0d0b18","M11 11h6v1h-6zM11 12h1v1h-1zM14 12h1v1h-1zM11 13h6v1h-6zM12 14h4v1h-4z"],["#8a86a6","M17 11h1v3h-1zM16 14h2v1h-2zM16 15h1v1h-1z"],["#cfc9dd","M11 14h1v2h-1z"],["#ffffff","M9 18h1v1h-1zM17 24h1v1h-1zM8 25h1v1h-1zM15 27h1v1h-1z"],["#ffe9a8","M9 21h1v1h-1z"],["#a8743a","M15 21h2v1h-2zM10 23h1v1h-1z"],["#6b4a2a","M17 21h2v1h-2z"],["#31226a","M15 23h1v3h-1zM9 24h1v2h-1zM8 26h1v2h-1zM16 26h1v3h-1zM7 28h1v1h-1z"],["#4e37a3","M14 24h1v1h-1zM7 27h1v1h-1z"],["#ffb84a","M8 22h1v1h-1zM10 22h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1z"],["#8c6be2","M9 22h1v1h-1zM8 23h1v2h-1zM10 23h1v2h-1zM9 25h1v1h-1z"],["#b8fff0","M9 23h1v1h-1z"],["#6a48cc","M9 24h1v1h-1z"],["#ffb84a","M23 15h1v1h-1zM29 15h1v1h-1zM26 21h1v1h-1z"],["#fff3d6","M24 15h2v1h-2zM27 15h2v1h-2zM23 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM29 16h1v1h-1zM23 17h3v1h-3zM27 17h3v1h-3zM23 18h1v1h-1zM25 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM24 19h2v1h-2zM27 19h2v1h-2z"],["#3f5fbf","M24 16h1v1h-1zM28 16h1v1h-1zM24 18h1v1h-1zM28 18h1v1h-1z"],["#c9b88f","M26 17h1v2h-1zM23 19h1v1h-1zM29 19h1v1h-1z"],["#6b4a2a","M26 19h1v1h-1z"],["#d8434a","M23 20h1v1h-1zM26 22h1v1h-1z"],["#8a2432","M24 20h5v1h-5zM24 21h1v1h-1zM28 21h1v1h-1z"],["#561a3c","M29 20h1v1h-1zM25 21h1v1h-1zM27 21h1v1h-1z"],["#7f9bff","M26 6h1v1h-1zM24 8h1v1h-1zM28 8h1v1h-1zM26 10h1v1h-1z"],["#dfe6ff","M26 7h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM26 9h1v1h-1z"],["#ffffff","M26 8h1v1h-1z"]],"spellwright@444":[["#ffb84a","M11 0h1v1h-1zM10 1h1v2h-1zM11 3h1v2h-1zM10 5h1v2h-1zM9 7h1v1h-1zM6 9h1v1h-1zM7 10h1v1h-1zM10 11h1v4h-1zM9 15h1v1h-1zM8 16h1v2h-1zM7 18h1v3h-1zM7 21h2v1h-2zM10 21h5v1h-5zM7 22h1v1h-1zM10 22h1v1h-1zM6 23h1v4h-1zM5 27h1v3h-1zM5 30h2v1h-2zM8 30h3v1h-3zM12 30h1v1h-1zM14 30h2v1h-2zM17 30h3v1h-3zM21 30h1v1h-1zM5 31h1v1h-1z"],["#b06a3a","M12 0h1v1h-1zM13 2h1v1h-1zM14 3h1v1h-1zM15 4h1v1h-1zM16 6h1v1h-1zM17 7h1v1h-1zM18 8h1v1h-1zM7 9h2v1h-2zM19 9h2v1h-2zM21 17h1v1h-1zM22 18h2v1h-2z"],["#8c6be2","M11 1h1v2h-1zM12 3h1v3h-1zM11 6h1v1h-1zM10 7h1v1h-1z"],["#261a55","M12 1h1v1h-1zM14 5h2v1h-2zM15 6h1v1h-1zM16 7h1v1h-1zM18 9h1v1h-1zM18 10h2v1h-2z"],["#3d2a80","M12 2h1v1h-1zM13 3h1v1h-1zM13 4h2v1h-2zM13 5h1v1h-1zM13 6h2v1h-2zM13 7h3v1h-3zM11 9h7v1h-7z"],["#6a48cc","M11 5h1v1h-1zM12 6h1v1h-1zM11 7h2v1h-2zM9 9h2v1h-2z"],["#3fe0c5","M9 8h1v1h-1zM11 8h7v1h-7zM13 12h1v1h-1zM16 12h1v1h-1zM12 17h1v4h-1zM12 22h1v8h-1z"],["#b8fff0","M10 8h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM15 20h1v1h-1zM10 28h1v1h-1z"],["#170f38","M8 10h10v1h-10z"],["#0d0b18","M11 11h6v1h-6zM11 12h1v1h-1zM14 12h1v1h-1zM11 13h6v1h-6zM12 14h4v1h-4z"],["#8a86a6","M17 11h1v3h-1zM16 14h2v2h-2z"],["#cfc9dd","M11 14h1v1h-1zM10 15h2v1h-2z"],["#252a78","M12 15h4v1h-4zM11 16h6v1h-6zM10 17h2v2h-2zM13 17h4v2h-4zM21 18h1v1h-1zM8 19h4v2h-4zM13 19h3v1h-3zM13 20h2v1h-2zM8 22h2v1h-2zM11 22h1v2h-1zM13 22h4v1h-4zM7 23h3v1h-3zM13 23h2v3h-2zM16 23h2v1h-2zM7 24h2v1h-2zM10 24h2v2h-2zM16 24h1v2h-1zM7 25h1v2h-1zM9 26h3v2h-3zM13 26h3v1h-3zM17 26h1v4h-1zM6 27h2v1h-2zM13 27h2v1h-2zM6 28h1v2h-1zM8 28h2v1h-2zM11 28h1v1h-1zM13 28h3v2h-3zM8 29h4v1h-4z"],["#181b50","M18 15h1v1h-1zM17 16h2v3h-2zM16 19h3v1h-3zM16 20h2v1h-2zM19 21h1v1h-1zM17 22h2v1h-2zM15 23h1v3h-1zM18 23h2v2h-2zM9 24h1v2h-1zM17 25h2v1h-2zM8 26h1v2h-1zM16 26h1v4h-1zM18 26h1v1h-1zM18 27h2v1h-2zM7 28h1v2h-1zM18 28h1v2h-1zM21 28h1v2h-1zM9 31h1v1h-1zM17 31h1v1h-1z"],["#3c43a8","M9 16h2v1h-2zM9 17h1v1h-1zM20 17h1v1h-1zM8 18h1v1h-1z"],["#0e1032","M19 16h1v4h-1zM18 20h2v1h-2zM19 22h1v1h-1zM20 23h1v2h-1zM19 25h2v2h-2zM20 27h2v1h-2zM19 28h2v2h-2z"],["#ffffff","M9 18h1v1h-1zM17 24h1v1h-1zM8 25h1v1h-1zM15 27h1v1h-1z"],["#ffe9a8","M9 21h1v1h-1z"],["#a8743a","M15 21h2v1h-2zM10 23h1v1h-1z"],["#6b4a2a","M17 21h2v1h-2z"],["#ffb84a","M8 22h1v1h-1zM10 22h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1z"],["#3f5fbf","M9 22h1v1h-1zM8 23h1v2h-1zM10 23h1v2h-1zM9 25h1v1h-1z"],["#ffffff","M9 23h1v1h-1z"],["#5e6bb0","M9 24h1v1h-1z"],["#ffb84a","M23 15h1v1h-1zM29 15h1v1h-1zM26 21h1v1h-1z"],["#fff3d6","M24 15h2v1h-2zM27 15h2v1h-2zM23 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM29 16h1v1h-1zM23 17h3v1h-3zM27 17h3v1h-3zM23 18h1v1h-1zM25 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM24 19h2v1h-2zM27 19h2v1h-2z"],["#6a48cc","M24 16h1v1h-1zM28 16h1v1h-1zM24 18h1v1h-1zM28 18h1v1h-1zM26 22h1v1h-1z"],["#c9b88f","M26 17h1v2h-1zM23 19h1v1h-1zM29 19h1v1h-1z"],["#6b4a2a","M26 19h1v1h-1z"],["#3d2a80","M23 20h1v1h-1z"],["#261a55","M24 20h6v1h-6zM24 21h2v1h-2zM27 21h2v1h-2z"],["#b77bff","M26 6h1v1h-1zM24 8h1v1h-1zM28 8h1v1h-1zM26 10h1v1h-1z"],["#f1dcff","M26 7h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM26 9h1v1h-1z"],["#ffffff","M26 8h1v1h-1z"]],"eclipse":[["#ff5ad9","M20 0h2v1h-2zM20 1h1v1h-1zM22 1h1v1h-1zM10 2h1v1h-1zM23 2h1v2h-1zM11 3h1v1h-1zM19 3h1v1h-1zM29 3h2v1h-2zM11 4h2v1h-2zM18 4h2v1h-2zM24 4h2v1h-2zM28 4h1v1h-1zM30 4h1v2h-1zM11 5h1v1h-1zM14 5h1v1h-1zM17 5h1v1h-1zM38 5h1v1h-1zM15 6h2v1h-2zM36 6h3v1h-3zM12 7h1v1h-1zM32 7h1v1h-1zM34 7h1v1h-1zM37 8h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM7 12h3v1h-3zM8 13h1v1h-1zM36 13h1v1h-1zM9 14h1v1h-1zM38 14h4v1h-4zM40 15h1v1h-1zM39 16h1v3h-1zM9 18h1v1h-1zM7 19h1v1h-1zM40 19h1v1h-1zM4 20h2v1h-2zM42 20h2v1h-2zM6 21h1v1h-1zM44 21h2v1h-2zM8 22h1v6h-1zM42 22h3v1h-3zM39 23h2v1h-2zM39 24h1v1h-1zM38 25h1v2h-1zM7 28h1v1h-1zM38 28h1v2h-1zM6 29h5v1h-5zM6 30h1v1h-1zM12 30h1v1h-1zM35 30h5v1h-5zM13 31h1v1h-1zM34 31h2v1h-2zM33 32h1v5h-1zM13 33h1v3h-1zM27 33h2v1h-2zM17 34h3v1h-3zM24 34h1v1h-1zM16 35h1v1h-1zM20 35h1v1h-1zM14 36h1v1h-1zM21 36h1v1h-1zM23 36h1v1h-1zM31 36h1v1h-1zM12 37h2v1h-2zM22 37h1v2h-1zM32 37h2v1h-2zM12 38h1v1h-1zM33 38h1v1h-1z"],["#5d2bb0","M22 0h1v1h-1zM9 1h1v1h-1zM19 1h1v2h-1zM30 2h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM18 3h1v1h-1zM24 3h2v1h-2zM13 4h1v1h-1zM17 4h1v1h-1zM26 4h2v1h-2zM39 4h1v2h-1zM37 5h1v1h-1zM31 6h1v1h-1zM35 6h1v1h-1zM33 7h1v1h-1zM38 7h1v1h-1zM36 10h1v1h-1zM10 11h1v1h-1zM42 14h1v1h-1zM9 15h1v1h-1zM41 15h1v1h-1zM40 16h1v1h-1zM40 18h1v1h-1zM6 19h1v1h-1zM41 19h1v1h-1zM3 20h1v1h-1zM44 20h1v1h-1zM4 21h2v1h-2zM46 21h1v1h-1zM7 22h1v1h-1zM45 22h2v1h-2zM41 23h2v1h-2zM39 25h1v1h-1zM7 27h1v1h-1zM38 27h1v1h-1zM6 28h1v1h-1zM5 30h1v1h-1zM7 30h5v1h-5zM12 31h1v1h-1zM39 31h2v1h-2zM13 32h1v1h-1zM34 32h1v1h-1zM29 34h1v1h-1zM18 35h2v1h-2zM30 35h1v1h-1zM12 36h1v1h-1zM15 36h1v1h-1zM14 37h1v1h-1zM21 37h1v1h-1zM34 37h1v3h-1zM13 38h1v1h-1zM11 39h2v1h-2zM22 39h1v1h-1zM11 40h1v1h-1z"],["#a65bff","M21 1h1v1h-1zM20 2h3v2h-3zM20 4h1v1h-1zM22 4h2v1h-2zM29 4h1v1h-1zM12 5h2v1h-2zM18 5h3v1h-3zM24 5h6v1h-6zM12 6h3v1h-3zM17 6h2v1h-2zM29 6h2v1h-2zM13 7h1v4h-1zM15 7h3v1h-3zM30 7h2v1h-2zM35 7h3v1h-3zM32 8h5v1h-5zM35 9h2v1h-2zM35 10h1v2h-1zM12 11h1v1h-1zM10 12h2v1h-2zM9 13h2v1h-2zM10 14h1v3h-1zM37 14h1v1h-1zM38 15h2v1h-2zM38 16h1v3h-1zM8 19h2v1h-2zM38 19h2v1h-2zM6 20h2v1h-2zM39 20h3v1h-3zM7 21h2v1h-2zM40 21h4v1h-4zM9 22h1v3h-1zM39 22h3v1h-3zM38 23h1v1h-1zM37 24h2v1h-2zM9 25h2v2h-2zM37 25h1v1h-1zM36 26h2v3h-2zM9 27h1v1h-1zM8 28h4v1h-4zM11 29h3v1h-3zM35 29h3v1h-3zM13 30h2v1h-2zM33 30h2v1h-2zM14 31h1v3h-1zM32 31h2v1h-2zM32 32h1v2h-1zM17 33h3v1h-3zM29 33h1v1h-1zM14 34h3v1h-3zM20 34h2v1h-2zM23 34h1v1h-1zM30 34h3v1h-3zM14 35h2v1h-2zM21 35h3v1h-3zM31 35h2v1h-2zM13 36h1v1h-1zM22 36h1v1h-1zM32 36h1v1h-1z"],["#cdb4ff","M21 4h1v1h-1zM21 5h3v1h-3zM19 6h2v1h-2zM27 6h2v1h-2zM14 7h1v1h-1zM14 8h2v1h-2zM14 9h1v1h-1zM33 9h2v1h-2zM34 10h1v1h-1zM11 13h1v1h-1zM37 15h1v2h-1zM8 20h2v1h-2zM38 20h1v1h-1zM9 21h1v1h-1zM38 21h2v1h-2zM38 22h1v1h-1zM10 23h1v2h-1zM37 23h1v1h-1zM11 26h1v1h-1zM10 27h2v1h-2zM12 28h1v1h-1zM35 28h1v1h-1zM34 29h1v1h-1zM15 31h1v1h-1zM15 32h3v1h-3zM30 32h2v2h-2zM15 33h2v1h-2zM20 33h1v1h-1zM22 34h1v1h-1z"],["#f6f0ff","M21 6h6v1h-6zM18 7h12v1h-12zM16 8h16v1h-16zM15 9h18v1h-18zM14 10h20v1h-20zM13 11h22v1h-22zM12 12h24v2h-24zM11 14h26v3h-26zM10 17h28v6h-28zM11 23h26v3h-26zM12 26h24v2h-24zM13 28h22v1h-22zM14 29h20v1h-20zM15 30h18v1h-18zM16 31h16v1h-16zM18 32h12v1h-12zM21 33h6v1h-6z"],["#2c2250","M30 26h1v1h-1zM29 27h1v1h-1zM28 28h1v2h-1zM29 30h1v2h-1zM30 32h1v2h-1zM31 34h1v2h-1zM32 36h1v1h-1zM33 37h1v2h-1zM41 38h1v1h-1zM34 39h1v1h-1zM39 39h1v1h-1zM38 40h1v1h-1zM43 40h1v1h-1zM37 41h1v1h-1zM36 42h1v1h-1zM40 42h1v1h-1zM35 44h1v2h-1zM37 44h1v1h-1zM39 45h1v1h-1zM43 45h1v1h-1z"],["#1c1533","M31 26h1v1h-1zM30 27h2v1h-2zM29 28h3v2h-3zM30 30h2v1h-2zM30 31h3v1h-3zM31 32h2v2h-2zM32 34h2v1h-2zM32 35h3v1h-3zM33 36h2v1h-2zM34 37h2v2h-2zM42 38h1v1h-1zM35 39h1v1h-1zM40 39h3v1h-3zM37 40h1v1h-1zM39 40h1v1h-1zM44 40h1v1h-1zM35 41h2v1h-2zM38 41h2v1h-2zM37 42h2v1h-2zM41 42h2v1h-2zM35 43h3v1h-3zM39 43h4v1h-4zM38 44h1v1h-1zM43 44h1v1h-1zM40 45h1v3h-1zM44 45h1v1h-1zM35 46h1v1h-1zM34 47h1v1h-1z"],["#0f0b1d","M32 27h1v1h-1zM32 28h2v3h-2zM33 31h2v3h-2zM34 34h2v1h-2zM35 35h1v1h-1zM35 36h2v1h-2zM36 37h1v1h-1zM36 38h2v1h-2zM36 39h3v1h-3zM43 39h1v1h-1zM35 40h2v1h-2zM40 40h1v2h-1zM34 41h1v1h-1zM35 42h1v1h-1zM39 42h1v1h-1zM38 43h1v1h-1zM43 43h1v1h-1zM36 44h1v3h-1zM39 44h1v1h-1zM41 47h1v1h-1z"],["#5d2bb0","M45 41h1v1h-1zM44 46h1v1h-1z"],["#0f0b1d","M20 7h8v1h-8zM20 8h10v1h-10zM18 9h4v1h-4zM30 9h2v1h-2zM17 10h3v1h-3zM32 10h1v1h-1zM16 11h2v1h-2zM14 12h1v1h-1zM16 12h1v1h-1zM14 13h2v1h-2zM13 14h2v2h-2zM12 16h2v1h-2zM12 17h1v2h-1zM11 19h2v4h-2zM11 23h1v1h-1zM12 24h1v2h-1zM13 27h1v1h-1zM14 28h1v1h-1z"],["#1c1533","M18 8h2v1h-2zM16 9h2v1h-2zM15 10h2v1h-2zM15 11h1v1h-1zM13 12h1v2h-1zM12 14h1v2h-1zM11 16h1v3h-1z"],["#06040e","M22 9h8v1h-8zM20 10h12v1h-12zM18 11h15v1h-15zM17 12h15v1h-15zM33 12h2v1h-2zM17 13h14v2h-14zM32 13h3v1h-3zM15 14h1v2h-1zM33 14h3v2h-3zM17 15h15v1h-15zM14 16h23v1h-23zM13 17h24v6h-24zM12 23h25v1h-25zM13 24h23v1h-23zM13 25h17v1h-17zM31 25h5v1h-5zM16 26h13v1h-13zM31 26h4v1h-4zM14 27h1v1h-1zM17 27h12v1h-12zM30 27h5v1h-5zM15 28h1v1h-1zM17 28h13v1h-13zM31 28h3v1h-3zM15 29h8v1h-8zM24 29h7v1h-7zM32 29h1v1h-1zM16 30h6v1h-6zM24 30h8v1h-8zM18 31h4v1h-4zM23 31h7v1h-7zM20 32h8v1h-8z"],["#5d2bb0","M14 11h1v1h-1zM33 11h1v1h-1zM15 12h1v1h-1zM32 12h1v1h-1zM31 13h1v1h-1zM16 14h1v2h-1zM32 14h1v2h-1zM30 25h1v2h-1zM13 26h1v1h-1zM15 26h1v1h-1zM15 27h2v1h-2zM29 27h1v1h-1zM16 28h1v1h-1zM30 28h1v1h-1zM23 29h1v2h-1zM31 29h1v1h-1zM22 31h1v1h-1z"],["#a65bff","M16 13h1v1h-1zM31 14h1v1h-1zM14 26h1v1h-1zM29 26h1v1h-1zM22 30h1v1h-1z"],["#5d2bb0","M19 17h1v1h-1zM23 17h1v1h-1zM16 18h1v1h-1zM26 18h1v1h-1zM13 20h1v1h-1zM29 20h1v1h-1zM16 22h1v1h-1zM26 22h1v1h-1zM19 23h1v1h-1zM23 23h1v1h-1z"],["#ff5ad9","M20 17h3v1h-3zM17 18h2v1h-2zM24 18h2v1h-2zM15 19h1v1h-1zM27 19h1v1h-1zM14 20h1v1h-1zM28 20h1v1h-1zM15 21h1v1h-1zM27 21h1v1h-1zM17 22h2v1h-2zM24 22h2v1h-2zM20 23h3v1h-3z"],["#06040e","M19 18h1v1h-1zM19 19h2v4h-2z"],["#d24fe6","M20 18h4v1h-4zM18 19h1v1h-1zM21 19h1v1h-1zM26 19h1v1h-1zM27 20h1v1h-1zM26 21h1v1h-1z"],["#f6f0ff","M16 19h2v1h-2zM16 20h1v1h-1z"],["#cdb4ff","M22 19h4v1h-4zM15 20h1v1h-1zM17 20h2v1h-2zM21 20h6v1h-6zM16 21h3v1h-3zM21 21h5v1h-5zM21 22h3v1h-3z"],["#45377a","M17 26h1v1h-1zM16 27h2v1h-2zM16 28h1v1h-1zM15 29h2v1h-2zM15 30h1v3h-1zM14 33h1v1h-1zM6 34h2v1h-2zM13 34h1v2h-1zM12 36h2v1h-2zM4 37h1v1h-1zM9 37h2v1h-2zM7 43h1v1h-1zM10 43h1v3h-1zM6 44h1v1h-1zM5 45h1v1h-1zM4 46h1v1h-1zM9 46h1v1h-1z"],["#2c2250","M18 26h2v2h-2zM17 28h2v2h-2zM16 30h2v3h-2zM15 33h2v1h-2zM8 34h1v1h-1zM14 34h2v3h-2zM6 35h2v1h-2zM5 37h1v1h-1zM11 37h2v1h-2zM3 38h2v1h-2zM9 38h3v1h-3zM6 39h5v1h-5zM6 40h4v1h-4zM4 41h4v1h-4zM3 42h1v1h-1zM6 42h2v1h-2zM10 42h1v1h-1zM8 43h1v1h-1zM11 43h1v2h-1zM7 44h1v1h-1zM6 45h1v1h-1z"],["#1c1533","M20 26h1v2h-1zM19 28h2v2h-2zM18 30h3v1h-3zM18 31h2v2h-2zM17 33h2v1h-2zM16 34h3v1h-3zM8 35h2v1h-2zM16 35h2v2h-2zM13 37h4v1h-4zM5 38h2v1h-2zM12 38h4v1h-4zM2 39h1v2h-1zM5 39h1v1h-1zM11 39h4v1h-4zM10 40h4v1h-4zM8 41h5v1h-5zM4 42h2v1h-2zM8 42h1v1h-1zM11 42h2v1h-2zM3 43h1v1h-1zM12 43h1v2h-1zM2 44h1v2h-1zM8 44h1v1h-1zM7 45h1v1h-1zM11 45h1v1h-1zM5 46h1v1h-1zM10 46h1v1h-1z"],["#0f0b1d","M21 27h1v4h-1zM20 31h1v2h-1zM19 33h1v2h-1zM18 35h1v2h-1zM9 36h2v1h-2zM17 37h1v1h-1zM7 38h1v1h-1zM16 38h1v1h-1zM15 39h1v1h-1zM14 40h1v1h-1zM13 41h1v2h-1zM9 42h1v3h-1z"],["#cdbcff","M5 34h1v1h-1zM8 36h1v1h-1zM3 37h1v1h-1zM2 38h1v1h-1zM1 39h1v1h-1zM3 41h1v1h-1zM2 42h1v2h-1zM1 44h1v2h-1z"],["#a65bff","M5 35h1v1h-1zM0 40h2v1h-2zM1 46h1v1h-1zM4 47h1v1h-1zM8 47h1v1h-1z"],["#5d2bb0","M5 47h1v1h-1zM9 47h1v1h-1z"]]};
+// Paints the Moon-Eater: a 64px demon facing left, Lantern-lit (rim on the left and top).
+function paintDemon() {
+  const N = 64;
+  const g = Array.from({ length: N }, () => Array(N).fill(null));
+  const P = {
+    w0: '#120810', w1: '#1f0d19', w2: '#2e1424', // wings
+    b0: '#1a0c16', b1: '#2a1222', b2: '#3d1a2e', b3: '#55223c', b4: '#6e2c4a', // body
+    h0: '#4f4536', h1: '#7d6f57', h2: '#b3a27f', h3: '#e2d3ad', // horn/bone
+    c0: '#7a0f1c', c1: '#c4202c', c2: '#ff4a3d', c3: '#ff9a6a', c4: '#ffe3c4', // the eaten moon
+    e: '#ff6a3d', E: '#fff0c8', rim: '#ff7a52', top: '#ffb48a', claw: '#d8c9a8',
+  };
+  const set = (x, y, k) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < N && y < N) g[y][x] = k; };
+  const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  const poly = (pts, k) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (inPoly(pts, x + 0.5, y + 0.5)) set(x, y, typeof k === 'function' ? k(x, y) : k); };
+  const ell = (cx, cy, rx, ry, k) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; if (dx * dx + dy * dy <= 1) set(x, y, typeof k === 'function' ? k(x, y, dx, dy) : k); } };
+  const line = (x0, y0, x1, y1, k, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2; for (let i = 0; i <= n; i++) { const t = i / n; for (let a = 0; a < w; a++) for (let b = 0; b < w; b++) set(Math.round(x0 + (x1 - x0) * t) + a, Math.round(y0 + (y1 - y0) * t) + b, k); } };
+
+  // wings: tattered, behind everything
+  const wingR = [[38, 22], [50, 4], [56, 8], [63, 2], [62, 16], [60, 26], [63, 34], [56, 34], [58, 42], [50, 40], [44, 38]];
+  const wingL = [[24, 22], [14, 6], [9, 10], [2, 6], [3, 18], [6, 26], [1, 32], [8, 32], [5, 40], [13, 37], [20, 36]];
+  poly(wingR, (x, y) => ((x + y) % 7 === 0 ? 'w2' : 'w1'));
+  poly(wingL, (x, y) => ((x + y) % 7 === 0 ? 'w2' : 'w0'));
+  line(38, 22, 50, 4, 'h0'); line(44, 30, 63, 2, 'h0'); line(46, 34, 60, 26, 'h0');
+  line(24, 22, 14, 6, 'h0'); line(20, 30, 2, 6, 'h0'); line(18, 34, 6, 26, 'h0');
+  // lower body: robe of smoke tapering down
+  poly([[18, 40], [44, 40], [47, 52], [44, 63], [38, 58], [34, 63], [29, 58], [24, 63], [20, 56], [15, 60], [16, 50]], (x, y) => (y > 52 && (x + y) % 3 === 0 ? 'b0' : 'b1'));
+  // torso
+  poly([[16, 24], [46, 24], [48, 30], [44, 44], [36, 47], [26, 47], [18, 44], [14, 30]], (x, y) => (x < 22 ? 'b3' : x < 34 ? 'b2' : 'b1'));
+  // shoulders / pauldrons of bone
+  poly([[9, 31], [11, 26], [12, 21], [15, 25], [19, 25], [21, 29], [18, 33], [11, 34]], (x, y) => (y < 27 ? 'h2' : 'h1'));
+  poly([[38, 24], [42, 20], [45, 16], [47, 21], [51, 22], [52, 28], [46, 30], [40, 29]], (x, y) => (y < 24 ? 'h1' : 'h0'));
+  // ribs over the chest
+  for (const y of [30, 33, 36, 39]) { line(20, y, 26, y + 1, 'h1'); line(42, y, 36, y + 1, 'h0'); }
+  // the eaten moon in the chest
+  ell(31, 34, 6.5, 6.5, (x, y, dx, dy) => { const r = Math.hypot(dx, dy); return r < 0.35 ? 'c4' : r < 0.6 ? 'c3' : r < 0.82 ? 'c2' : 'c1'; });
+  ell(31, 34, 7.5, 7.5, (x, y, dx, dy) => (Math.hypot(dx, dy) > 0.87 ? 'c0' : g[y][x]));
+  // back arm, hanging
+  poly([[44, 28], [49, 30], [50, 44], [47, 50], [44, 48], [45, 38]], 'b1');
+  for (let i = 0; i < 3; i++) line(45 + i, 49, 44 + i * 2, 54, 'h1');
+  // front arm reaching toward the climber (left)
+  poly([[18, 27], [13, 31], [8, 40], [4, 46], [8, 48], [13, 42], [19, 34]], (x, y) => (x < 10 ? 'b4' : 'b3'));
+  // claws
+  line(4, 46, 1, 51, 'claw'); line(6, 47, 4, 53, 'claw'); line(8, 48, 8, 54, 'claw'); line(3, 45, 0, 47, 'claw');
+  // head: a long horned skull, snout to the left, jaw hanging open
+  poly([[23, 8], [33, 7], [38, 11], [38, 18], [34, 23], [27, 23], [22, 21], [15, 20], [14, 17], [18, 14]], (x, y) => (x < 22 ? 'b4' : x < 30 ? 'b3' : 'b2'));
+  poly([[15, 21], [27, 23], [31, 25], [28, 29], [21, 28], [16, 25]], (x, y) => (y > 26 ? 'b1' : 'b3'));
+  line(17, 29, 29, 30, 'b0');
+  for (const x of [16, 18, 20, 22, 24]) { set(x, 21, 'E'); set(x + 1, 23, 'h3'); }
+  set(14, 17, 'b2'); set(15, 18, 'b1'); // nostril
+  // eyes: two embers under a heavy brow
+  line(19, 12, 30, 12, 'b1');
+  set(21, 14, 'E'); set(20, 14, 'e'); set(21, 15, 'e'); set(27, 14, 'E'); set(26, 14, 'e'); set(27, 15, 'e');
+  // horns: two big curves up and back
+  const horn = (pts, k) => { for (let i = 0; i < pts.length - 1; i++) line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], k, pts[i][2] || 1); };
+  horn([[25, 9, 3], [21, 5, 3], [19, 1, 2], [21, 0, 1], [24, 0, 1]], 'h2');
+  horn([[32, 8, 3], [37, 4, 3], [42, 2, 2], [46, 3, 1], [48, 6, 1]], 'h1');
+  horn([[36, 12, 2], [41, 10, 2], [44, 12, 1]], 'h0');
+  set(20, 2, 'h3'); set(21, 4, 'h3'); set(22, 6, 'h3');
+
+  // rim light: left edge of each row and top edge of each column, skipping glows
+  const glow = new Set(['c0', 'c1', 'c2', 'c3', 'c4', 'e', 'E']);
+  const out = g.map((r) => r.slice());
+  for (let y = 0; y < N; y++) { const x = g[y].findIndex((c) => c !== null); if (x >= 0 && !glow.has(g[y][x])) out[y][x] = 'rim'; }
+  for (let x = 0; x < N; x++) { let y = 0; while (y < N && g[y][x] === null) y++; if (y < N && !glow.has(g[y][x])) out[y][x] = 'top'; }
+  return { size: N, grid: out.map((r) => r.map((k) => (k ? P[k] : null))) };
+}
+
+const LOOK_NAMES = {
+  knight: ['plain', 'Tempered · Banded · Riveted', 'Engraved · Blazoned · Fluted', 'Jeweled · Gilded · Gilded', 'Drowned · Barnacled · Brine-forged (Ascended)'],
+  spellwright: ['plain', 'Inked · Clasped · Hemmed', 'Gilded · Warded · Embroidered', 'Runed · Sigiled · Runed', 'Starbound · Astral · Starwoven (Ascended)'],
+};
+const LEVELS = [9, 16, 24, 31, 35];
+
+// ---- sprites: the game's layers ([fill, path]) to grids
+function raster(size, layers) {
+  const g = Array.from({ length: size }, () => Array(size).fill(null));
+  const seg = /M(\d+) (\d+)h(\d+)v(\d+)h-\d+z/g;
+  for (const [fill, d] of layers) for (const m of d.matchAll(seg)) for (let y = +m[2]; y < +m[2] + +m[4]; y++) for (let x = +m[1]; x < +m[1] + +m[3]; x++) g[y][x] = fill;
+  return g;
+}
+const GRIDS = {};
+for (const k in SPRITES) GRIDS[k] = raster(k === 'eclipse' ? 48 : 32, SPRITES[k]);
+const DEMON = paintDemon().grid;
+
+function blit(ctx, grid, x0, y0, opts = {}) {
+  const { scale = 1, tint = null, flip = false, clip = null, alpha = 1 } = opts;
+  const n = grid.length;
+  ctx.globalAlpha = alpha;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const c = grid[y][x]; if (!c) continue;
+    if (clip && (y < clip[1] || y >= clip[3] || x < clip[0] || x >= clip[2])) continue;
+    ctx.fillStyle = tint ? tint(c) : c;
+    const xx = flip ? n - 1 - x : x;
+    ctx.fillRect(Math.round(x0 + xx * scale), Math.round(y0 + y * scale), scale, scale);
+  }
+  ctx.globalAlpha = 1;
+}
+const GLOWS = new Set(['#ff6a3d', '#fff0c8', '#7a0f1c', '#c4202c', '#ff4a3d', '#ff9a6a', '#ffe3c4']);
+
+// ---- the eaten moon (Towers screen icon and the scene)
+function paintMoon(ctx, cx, cy, r, t, big) {
+  for (let y = Math.floor(cy - r * 1.7); y <= cy + r * 1.7; y++) for (let x = Math.floor(cx - r * 1.7); x <= cx + r * 1.7; x++) {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const ray = big ? (Math.sin(a * 7 + t * 0.9) * 0.5 + Math.sin(a * 13 - t * 1.3) * 0.5) : Math.sin(a * 6) ;
+    const outer = r + 2.2 + Math.max(0, ray) * (big ? 5 : 2.5);
+    let c = null;
+    if (d < r) c = d > r - 1 ? '#1a0408' : '#040205';
+    else if (d < r + 1.3) c = '#ffe3c4';
+    else if (d < r + 2.4) c = '#ff4a3d';
+    else if (d < outer) c = ((x + y) & 1) ? '#c4202c' : '#7a0f1c';
+    else if (big && d < r * 1.6 && ((x * 3 + y * 5) % 4 === 0)) c = '#2a0810';
+    if (c) { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); }
+  }
+}
+document.querySelectorAll('.moonicon').forEach((cv) => paintMoon(cv.getContext('2d'), 20, 20, 11, 0, false));
+{ const c = document.getElementById('cardBoss').getContext('2d'); blit(c, DEMON, 0, 0); }
+
+// ---- the cutscene
+const W = 240, H = 135, FLOOR = 112;
+const cv = document.getElementById('cutCanvas'), ctx = cv.getContext('2d');
+const bg = document.createElement('canvas'); bg.width = W; bg.height = H; const bx = bg.getContext('2d');
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+function paintBackdrop() {
+  const sky = ['#05030a', '#0b0510', '#140712', '#1f0a14', '#2c0d16', '#3a1018'];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const f = Math.min(sky.length - 1.001, (y / 100) * (sky.length - 1)), i = Math.floor(f), frac = f - i;
+    bx.fillStyle = frac * 16 > BAYER[y & 3][x & 3] ? sky[i + 1] : sky[i]; bx.fillRect(x, y, 1, 1);
+  }
+  // the Needle's broken spires on the horizon
+  const spire = (x, w, h, c) => { for (let y = 0; y < h; y++) { const half = Math.max(0, Math.round((w / 2) * (y / h))); bx.fillStyle = c; bx.fillRect(x - half, 104 - h + y, half * 2 + 1, 1); } };
+  [[14, 10, 34], [40, 6, 22], [66, 12, 46], [98, 5, 18], [118, 8, 28], [214, 9, 40], [232, 6, 24], [196, 5, 16]].forEach(([x, w, h], i) => spire(x, w, h, i % 2 ? '#0d0710' : '#120a16'));
+  // the platform of black glass
+  for (let y = 100; y < H; y++) for (let x = 0; x < W; x++) {
+    let c = y === 100 ? '#6a4a72' : y === 101 ? '#3a2742' : '#160e1c';
+    if (y > 101 && ((x * 2 + y * 3) % 23 === 0 || (x - y * 2) % 31 === 0)) c = '#24182e';
+    if (y > 101 && y < 106 && (x + y) % 2 === 0) c = '#1f1428';
+    bx.fillStyle = c; bx.fillRect(x, y, 1, 1);
+  }
+  // cracks lit from below by the moon's red
+  [[150, 103, 18], [60, 108, 26], [184, 118, 22]].forEach(([x, y, l]) => { for (let i = 0; i < l; i++) { bx.fillStyle = i % 3 ? '#5a1420' : '#9a2230'; bx.fillRect(x + i, y + Math.round(Math.sin(i * 0.7) * 1.5), 1, 1); } });
+}
+paintBackdrop();
+
+const BEATS = [
+  [0, 'Black', 'Letterbox. One line of story.'],
+  [2.0, 'The scene', 'The eaten moon over the Needle; the boss only a shape and its chest.'],
+  [3.0, 'Walk in', 'The climber walks in, in its own looks.'],
+  [5.0, 'Who', 'The climber\'s card: class, level, gear.'],
+  [5.8, 'Reveal', 'Eyes, a flash, the boss lit, its name.'],
+  [8.4, 'VS', 'The two faced off. Begin, or tap anywhere.'],
+];
+const END = 11;
+const beatsEl = document.getElementById('beats');
+BEATS.forEach(([t, n, d], i) => { const b = document.createElement('div'); b.className = 'beat'; b.innerHTML = `<b>${t.toFixed(1)}s · ${n}</b>${d}`; b.onclick = () => { start = performance.now() - t * 1000 - 1; paused = false; }; beatsEl.appendChild(b); });
+
+let cls = 'knight', look = 4, start = performance.now(), paused = false, pausedAt = 0;
+const lookIn = document.getElementById('lookIn'), lookName = document.getElementById('lookName');
+function setLook() { look = +lookIn.value; lookName.textContent = LOOK_NAMES[cls][look]; document.getElementById('tClimberName').textContent = cls === 'knight' ? 'Knight' : 'Spellwright'; document.getElementById('tClimberSub').textContent = `Level ${LEVELS[look]} · ${LOOK_NAMES[cls][look]}`; }
+lookIn.oninput = setLook;
+document.querySelectorAll('[data-cls]').forEach((b) => (b.onclick = () => { cls = b.dataset.cls; document.querySelectorAll('[data-cls]').forEach((x) => x.classList.toggle('on', x === b)); setLook(); }));
+document.getElementById('replay').onclick = () => { start = performance.now(); paused = false; };
+document.getElementById('pause').onclick = (e) => { paused = !paused; if (paused) pausedAt = performance.now(); else start += performance.now() - pausedAt; e.target.textContent = paused ? 'Play' : 'Pause'; };
+document.getElementById('cut').onclick = (e) => { if (e.target.closest('button')) return; const t = (performance.now() - start) / 1000; if (t < 8.4) start = performance.now() - 8.4 * 1000; };
+setLook();
+
+const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 3));
+const win = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+const silhouette = (c) => (GLOWS.has(c) ? c : '#0a0509');
+const show = (id, o, tf = '') => { const el = document.getElementById(id); el.style.opacity = o; el.style.transform = tf; };
+
+function drawScene(t) {
+  const shake = t > 6.2 && t < 6.7 ? [Math.round(Math.sin(t * 90)), Math.round(Math.cos(t * 70))] : [0, 0];
+  ctx.save(); ctx.translate(shake[0], shake[1]);
+  ctx.drawImage(bg, 0, 0);
+  paintMoon(ctx, 178, 52, 24, t, true);
+  // motes rising
+  for (let i = 0; i < 26; i++) { const x = (i * 37 + Math.sin(t * 0.6 + i) * 6) % W, y = (H - ((t * (6 + (i % 5) * 2) + i * 19) % H)); ctx.fillStyle = i % 4 ? '#5a1420' : '#ff6a52'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  // shadows
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(158, FLOOR - 1, 46, 3); ctx.fillRect(160, FLOOR, 42, 2);
+  // the boss: a shape until the reveal
+  const lit = t > 6.25;
+  const breathe = Math.round(Math.sin(t * 1.6) * 0.8);
+  blit(ctx, DEMON, 148, FLOOR - 64 + 3 + breathe, { tint: lit ? null : (c) => (t > 5.8 || !['#ff6a3d', '#fff0c8'].includes(c) ? silhouette(c) : '#0a0509') });
+  // the climber walks in
+  const wx = -34 + ease(win(t, 3.0, 4.8)) * 92;
+  const walking = t > 3.0 && t < 4.8;
+  const bob = walking ? (Math.floor(t * 8) % 2) : (cls === 'spellwright' ? Math.round(Math.sin(t * 2.2)) : 0);
+  const cy = FLOOR - 32 + (cls === 'spellwright' ? -3 : 0) - bob;
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(Math.round(wx) + 8, FLOOR - 1, 16, 2);
+  blit(ctx, GRIDS[`${cls}@${look}${look}${look}`], Math.round(wx), cy);
+  ctx.restore();
+  // fades, flash, letterbox
+  const fade = 1 - win(t, 2.0, 3.0);
+  if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
+  if (t > 6.2 && t < 6.45) { ctx.fillStyle = `rgba(255,236,220,${1 - win(t, 6.2, 6.45)})`; ctx.fillRect(0, 0, W, H); }
+  const bar = Math.round(ease(win(t, 0, 0.8)) * 17);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+}
+
+function drawVs(t) {
+  const k = ease(win(t, 8.4, 8.9));
+  for (let y = 0; y < H; y++) {
+    const seam = Math.round(W / 2 + (y - H / 2) * 0.35 + (1 - k) * (y % 2 ? -260 : 260));
+    ctx.fillStyle = '#100d26'; ctx.fillRect(0, y, Math.max(0, seam), 1);
+    ctx.fillStyle = '#2a0610'; ctx.fillRect(Math.max(0, seam), y, W, 1);
+    ctx.fillStyle = '#fff3e0'; ctx.fillRect(seam - 1, y, 2, 1);
+  }
+  for (let i = 0; i < 18; i++) { const y = (i * 29 + Math.floor(t * 120)) % H; ctx.fillStyle = i % 2 ? '#1c1840' : '#3e0a14'; ctx.fillRect(i % 2 ? 0 : W / 2 + 20, y, 70 + (i * 13) % 40, 1); }
+  const slide = (1 - k) * 80;
+  blit(ctx, GRIDS[`${cls}@${look}${look}${look}`], 6 - slide, 18 + (cls === 'spellwright' ? -6 : 0), { scale: 3 });
+  blit(ctx, DEMON, 116 + slide, -8, { scale: 2, clip: [0, 0, 64, 52] });
+  const bar = 17; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  let t = ((paused ? pausedAt : now) - start) / 1000;
+  if (t > END) t = END;
+  if (t < 8.4) drawScene(t); else drawVs(t);
+  show('tIntro', Math.min(win(t, 0.4, 1.0), 1 - win(t, 2.2, 2.8)));
+  show('tClimber', t < 8.4 ? win(t, 5.0, 5.3) : 0, `translateX(${(1 - ease(win(t, 5.0, 5.4))) * -40}px)`);
+  show('tBoss', t < 8.4 ? win(t, 6.6, 6.75) : 0, `translateX(${(1 - ease(win(t, 6.6, 6.9))) * 120}px) scale(${1 + (1 - win(t, 6.6, 6.9)) * 0.4})`);
+  show('tVs', win(t, 8.7, 8.8), `scale(${1 + (1 - ease(win(t, 8.7, 9.0))) * 1.6})`);
+  show('tBegin', win(t, 9.4, 9.8));
+  show('tSkip', t < 8.4 ? 0.7 : 0);
+  let on = 0; BEATS.forEach(([b], i) => { if (t >= b) on = i; });
+  [...beatsEl.children].forEach((el, i) => el.classList.toggle('on', i === on));
+}
+requestAnimationFrame(frame);
+
+// ---- the Bloodline
+const BR = { root: '#ffb84a', bane: '#ff6a52', ward: '#6c9bf0', rite: '#c79bff' };
+const NODES = [
+  { id: 'root', name: 'Awakened Blood', br: 'root', max: 1, x: 360, y: 590, req: [], fx: (r) => `You know demons for what they are: they take <b>2% more damage</b> from you.` },
+  { id: 'bane', name: 'Demonbane', br: 'bane', max: 10, x: 190, y: 490, req: ['root'], fx: (r) => `Demons take <b>${r}% more damage</b> from you.`, step: '+1% a rank' },
+  { id: 'sunder', name: 'Sundering', br: 'bane', max: 5, x: 95, y: 390, req: ['bane'], fx: (r) => `Your hits ignore <b>${r * 3}%</b> of a demon's armor.`, step: '+3% a rank' },
+  { id: 'hex', name: 'Hexbreaker', br: 'bane', max: 3, x: 225, y: 395, req: ['bane'], fx: (r) => `Against demons your skills come back <b>${r * 3}%</b> sooner.`, step: '+3% a rank' },
+  { id: 'rend', name: 'Rending Light', br: 'bane', max: 1, x: 100, y: 280, req: ['sunder'], key: '3 · the Tide', fx: () => `Each of your hits stops a demon's mending for 2 seconds.` },
+  { id: 'pierce', name: 'Moonpiercer', br: 'bane', max: 1, x: 170, y: 170, req: ['rend', 'hex'], cap: true, fx: () => `Your critical hits on demons deal <b>three times</b> the damage, not two.` },
+  { id: 'ward', name: 'Hellward', br: 'ward', max: 10, x: 360, y: 480, req: ['root'], fx: (r) => `Demons hit you <b>${r}% softer</b>.`, step: '+1% a rank' },
+  { id: 'shaken', name: 'Unshaken', br: 'ward', max: 1, x: 310, y: 355, req: ['ward'], key: '1 · the Toll', fx: () => `A demon's blow can no longer stun you.` },
+  { id: 'thick', name: 'Thick Blood', br: 'ward', max: 5, x: 415, y: 375, req: ['ward'], fx: (r) => `A demon's poison stacks <b>${r * 6}%</b> lower.`, step: '+6% a rank' },
+  { id: 'clean', name: 'Clean Blood', br: 'ward', max: 1, x: 415, y: 270, req: ['thick'], key: '2 · Venom', fx: () => `A demon's poison stacks half as high.` },
+  { id: 'vigil', name: 'Last Vigil', br: 'ward', max: 1, x: 360, y: 170, req: ['shaken', 'clean'], cap: true, fx: () => `Once a fight, a demon's blow that would fell you leaves you at 1 health and warded for 2 seconds.` },
+  { id: 'pat', name: 'Patience', br: 'rite', max: 5, x: 530, y: 490, req: ['root'], fx: (r) => `The Moon-Eater enrages <b>${r * 4}%</b> later.`, step: '+4% a rank' },
+  { id: 'steady', name: 'Steady Heart', br: 'rite', max: 3, x: 505, y: 390, req: ['pat'], fx: (r) => `A demon's tipping moves your stats <b>${r * 15}%</b> less.`, step: '+15% a rank' },
+  { id: 'breath', name: 'Iron Breath', br: 'rite', max: 5, x: 630, y: 390, req: ['pat'], fx: (r) => `Against demons, fury builds <b>${r * 5}%</b> slower.`, step: '+5% a rank' },
+  { id: 'unw', name: 'Unweighed', br: 'rite', max: 1, x: 510, y: 280, req: ['steady'], key: '4 · the Weighing', fx: () => `A demon can no longer tip your stats.` },
+  { id: 'still', name: 'Stillness', br: 'rite', max: 1, x: 630, y: 280, req: ['breath'], key: '5 · the Echo', fx: () => `A demon's echoed blows land at half strength.` },
+];
+const BYID = Object.fromEntries(NODES.map((n) => [n.id, n]));
+const ranks = { root: 1, bane: 4, ward: 2, pat: 1 };
+let souls = 3420, selected = 'bane';
+const PRICE = (k) => Math.round(40 * Math.pow(1.09, k));
+const bought = () => Object.values(ranks).reduce((a, b) => a + b, 0);
+const open = (n) => n.req.length === 0 || (n.cap ? n.req.every((r) => (ranks[r] || 0) > 0) : n.req.some((r) => (ranks[r] || 0) > 0));
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+function drawTree() {
+  const svg = document.getElementById('tree'); svg.innerHTML = '';
+  [['BANE', 'strike demons', 'bane', 135], ['WARD', 'endure demons', 'ward', 360], ['RITE', 'the long fight', 'rite', 570]].forEach(([t, sub, b, x]) => { const l = el('text', { x, y: 100, 'text-anchor': 'middle', class: 'branchlabel', fill: BR[b] }, svg); l.textContent = t; const s2 = el('text', { x, y: 120, 'text-anchor': 'middle', fill: '#7d76a6', style: "font-family:'Jersey 10',sans-serif;font-size:17px" }, svg); s2.textContent = sub; });
+  for (const n of NODES) for (const r of n.req) { const p = BYID[r]; const live = (ranks[r] || 0) > 0; el('line', { x1: p.x, y1: p.y, x2: n.x, y2: n.y, stroke: live ? BR[n.br] : '#2a2640', 'stroke-width': live ? 3 : 2, 'stroke-dasharray': live ? '' : '6 6', opacity: live ? 0.75 : 1 }, svg); }
+  for (const n of NODES) {
+    const g = el('g', { class: 'node', transform: `translate(${n.x},${n.y})` }, svg);
+    const r = ranks[n.id] || 0, o = open(n), c = BR[n.br], full = r === n.max;
+    const size = n.key || n.cap ? 25 : 21;
+    if (n.id === selected) el('circle', { r: size + 9, fill: 'none', stroke: '#ffe9a8', 'stroke-width': 2, 'stroke-dasharray': '4 4' }, g);
+    if (n.key) el('rect', { x: -size, y: -size, width: size * 2, height: size * 2, transform: 'rotate(45)', fill: full ? c : o ? '#1b1626' : '#100d1a', stroke: o ? c : '#2a2640', 'stroke-width': 3 }, g);
+    else if (n.cap) { el('polygon', { points: [0, -size - 4, size + 2, -4, size - 6, size, -size + 6, size, -size - 2, -4].join(' '), fill: full ? c : o ? '#1b1626' : '#100d1a', stroke: o ? c : '#2a2640', 'stroke-width': 3 }, g); }
+    else el('circle', { r: size, fill: r ? '#1f1a30' : o ? '#15121f' : '#100d1a', stroke: o ? c : '#2a2640', 'stroke-width': 3 }, g);
+    if (!n.key && !n.cap && r > 0) { const a = (r / n.max) * Math.PI * 2; const big = a > Math.PI ? 1 : 0; el('path', { d: r === n.max ? `M0 ${-size} A${size} ${size} 0 1 1 -0.01 ${-size}` : `M0 ${-size} A${size} ${size} 0 ${big} 1 ${Math.sin(a) * size} ${-Math.cos(a) * size}`, fill: 'none', stroke: c, 'stroke-width': 6 }, g); }
+    const rk = el('text', { y: 4, 'text-anchor': 'middle', class: 'rk', fill: full && (n.key || n.cap) ? '#0b0a14' : '' }, g); rk.textContent = n.max > 1 ? `${r}/${n.max}` : full ? '✓' : n.key ? '◆' : '★';
+    if (full && (n.key || n.cap)) rk.setAttribute('style', 'fill:#0b0a14');
+    const lb = el('text', { y: size + 20, 'text-anchor': 'middle' }, g); lb.textContent = n.name; if (!o) lb.setAttribute('style', 'fill:#4d4770');
+    g.onclick = () => { selected = n.id; drawTree(); drawDetail(); };
+  }
+}
+function drawDetail() {
+  const n = BYID[selected], r = ranks[n.id] || 0, o = open(n), price = PRICE(bought()), full = r === n.max;
+  const canBuy = o && !full && souls >= price;
+  const why = !o ? `Opens with ${n.req.map((x) => BYID[x].name).join(n.cap ? ' and ' : ' or ')}.` : full ? 'Full.' : souls < price ? `${(price - souls).toLocaleString()} souls short.` : '';
+  const kind = n.key ? 'Keystone' : n.cap ? 'Capstone' : n.br === 'root' ? 'Root' : 'Perk';
+  document.getElementById('detail').innerHTML = `
+    <div class="label" style="color:${BR[n.br]}">${n.br === 'root' ? 'the root' : n.br.toUpperCase()} · ${kind}</div>
+    <div class="nm">${n.name}</div>
+    <div class="ranks">${Array.from({ length: n.max }, (_, i) => `<i class="${i < r ? 'f' : ''}"></i>`).join('')}</div>
+    <p>${r ? 'Now: ' + n.fx(r) : 'Not learned.'}</p>
+    ${!full ? `<p>${r ? 'Next' : 'First'} rank: ${n.fx(r + 1)}${n.step ? ` <span class="dim">(${n.step})</span>` : ''}</p>` : ''}
+    ${n.key ? `<div class="keyline">Answers the Moon-Eater's phase <b>${n.key}</b>.</div>` : ''}
+    <p>Price: <b>${price.toLocaleString()} souls</b> <span class="dim">(the ${bought() + 1}th rank bought)</span></p>
+    <button class="solid" ${canBuy ? '' : 'disabled'} id="buy">Buy rank</button>
+    ${why ? `<div class="why">${why}</div>` : ''}
+    <div class="note2">Demons only: no monster in towers I to V is a demon. Ranks are kept for good, into the Blood Moon.</div>`;
+  document.getElementById('buy').onclick = () => { if (!canBuy) return; souls -= price; ranks[n.id] = r + 1; refresh(); };
+}
+function refresh() {
+  document.getElementById('soulsV').textContent = souls.toLocaleString();
+  document.getElementById('nextPrice').textContent = PRICE(bought()).toLocaleString();
+  document.getElementById('rankCount').textContent = bought();
+  drawTree(); drawDetail();
+}
+refresh();
+
+// small icons
+function soulIcon(c) { const x = c.getContext('2d'); const rows = ['....##......', '...#cc#.....', '..#cwwc#....', '..#cwwc#....', '.#cwwwwc#...', '.#cwwwwc#...', '#ccwwwwcc#..', '#cccwwccc#..', '.#cccccc#...', '..##cc##....', '....##......', '............']; const P = { '#': '#5a1420', c: '#ff4a3d', w: '#ffe3c4' }; rows.forEach((r, y) => [...r].forEach((k, X) => { if (P[k]) { x.fillStyle = P[k]; x.fillRect(X + 1, y, 1, 1); } })); }
+soulIcon(document.getElementById('soulIcon'));
+document.querySelectorAll('canvas[data-ico]').forEach((c) => { c.width = 12; c.height = 12; const k = c.dataset.ico; if (k === 'perk') soulIcon(c); else { const x = c.getContext('2d'); x.fillStyle = k === 'gear' ? '#dfe6f0' : '#ffb84a'; x.fillRect(5, 1, 2, 8); x.fillRect(3, 8, 6, 2); x.fillStyle = '#b0703a'; x.fillRect(5, 10, 2, 2); } });
+</script>
+</body>
+</html>

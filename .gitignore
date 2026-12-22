@@ -2,3 +2,8 @@ node_modules
 dist
 *.log
 .DS_Store
+__pycache__/
+
+# Generated graphics review packages and source-rendered stills.
+/review/
+/docs/room-review-stills/

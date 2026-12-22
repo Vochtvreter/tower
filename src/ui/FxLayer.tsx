@@ -1,44 +1,41 @@
+/**
+ * The room's one canvas: enemies, climber, effects and floating numbers, painted every
+ * frame from the run.
+ */
+
 import { useContext, useEffect, useRef } from 'preact/hooks';
-import { currentRoom, hero, uses } from '../game/sim';
-import type { Dying, Enemy, Run } from '../game/types';
-import { game, heroStatsNow, ui } from '../store';
-import { bulwarkAura, cushionProp, floatFx, foeFx, motes, moveFx, wardAura } from '../render/effects';
+import { currentRoom, hero, moonTiers, uses, wornOf } from '../game/sim';
+import type { Enemy, Run } from '../game/types';
+import { MOON_MOVES, TOWERS } from '../game/data';
+import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
+import { MOTION_FPS } from '../frameRate';
+import { bulwarkAura, chestFx, chestGold, chestLoot, foeFx, motes, moveFx, wardAura } from '../render/effects';
+import { heroMoonFx, moonMoveFx } from '../render/moonFx';
+import { moonRoomFx } from '../render/moonRoom';
+import { dressFor } from './scenery/sets';
+import type { HeroMoon } from '../render/moonFx';
 import { drawFx, playFx, startFx } from '../render/fx';
-import type { FxRun } from '../render/fx';
-import { drawHero, HERO_BOX, HERO_RIGS, newHeroLook } from '../render/hero';
+import { addFloats, drawFloats, fadeFloats, newFloats, plateBand } from './floats';
+import type { FloatPlace, Floats } from './floats';
+import type { FxNode, FxRun } from '../render/fx';
+import { drawHero, HERO_RIGS, heroPlace, newHeroLook } from '../render/hero';
 import type { HeroLook, Stance } from '../render/hero';
 import { addPainter, reducedMotion } from '../render/loop';
-import { foeLook, MOVE_LOOKS, shakingMove } from '../render/looks';
+import { HIDDEN } from '../render/flags';
+import { MOVE_LOOKS } from '../render/looks';
 import { clip, play } from '../render/anim';
-import type { Clip } from '../render/anim';
 import { SceneContext } from './SceneLayer';
-import { aimAt, AUTHORED, ENEMY_MID, enemySizeOf, foePlace, HERO_X, heroView } from './climbView';
+import type { Scene } from '../render/scene';
+import { aimAt, AUTHORED, enemySizeOf, foePlace, foeStatusWords, foesOf, heroView } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
+import { CHEST_BOX, CHEST_MOUTH } from './chestArt';
+import { moonRim } from './gearArt';
 
 /** The authored space (`.authored` in styles.css): its offset in the room and its scale. */
 const AUTHORED_LEFT = 250 - (200 * 2) / 3;
 const AUTHORED_TOP = 380 - (594 * 2) / 3;
-/**
- * The room's own motion, which the enemies on this canvas follow as the DOM
- * scene does: heavy moves jolt it (`shake`), the Bell Warden shakes it
- * (`quake`, `quakeSoft`) and each room slides in (`sceneIn`), with the same
- * keys as those keyframes in styles.css. Offsets are room pixels.
- */
-const SHAKE_KEYS: [number, { x: number; y: number }][] = [[0, { x: 0, y: 0 }], [0.15, { x: 6, y: -3 }], [0.3, { x: -6, y: 3 }], [0.45, { x: 4, y: 2 }], [0.6, { x: -3, y: -2 }], [0.8, { x: 2, y: 1 }], [1, { x: 0, y: 0 }]];
-const QUAKE_KEYS: [number, { x: number; y: number }][] = [[0, { x: 0, y: 0 }], [0.12, { x: 0, y: 6 }], [0.28, { x: -4, y: -4 }], [0.44, { x: 3, y: 3 }], [0.6, { x: -2, y: -2 }], [0.8, { x: 1, y: 1 }], [1, { x: 0, y: 0 }]];
-/** A jolt from one of the climber's moves, started as its blow lands (`MOVE_LOOKS`). */
-const shakes = new Map<number, Clip>();
-function shakeClip(delay: number): Clip {
-  let c = shakes.get(delay);
-  if (!c) shakes.set(delay, (c = clip(0.3, 'linear', SHAKE_KEYS, { delay })));
-  return c;
-}
-const QUAKE: Record<string, Clip> = {
-  land: clip(0.4, 'linear', QUAKE_KEYS, { delay: 0.34, scaled: false }),
-  slam: clip(0.36, 'linear', QUAKE_KEYS, { delay: 0.16 }),
-  toll: clip(0.5, 'linear', [[0, { x: 0 }], [0.2, { x: 3 }], [0.4, { x: -3 }], [0.6, { x: 2 }], [0.8, { x: -1 }], [1, { x: 0 }]], { delay: 0.1 }),
-};
+/** Each room slides in (`sceneIn` in styles.css), and the dust and the enemies on this canvas with it. Offsets are room pixels. */
 const SCENE_IN = clip(0.5, [0.2, 0.8, 0.2, 1], [[0, { o: 0, x: 46 }], [1, { o: 1, x: 0 }]], { scaled: false });
 
 /**
@@ -58,6 +55,33 @@ function maxScale(): number {
   return Math.sqrt((coarse?.matches ? PIXEL_BUDGET.touch : PIXEL_BUDGET.fine) / (ROOM_W * ROOM_H));
 }
 
+/**
+ * The canvas's share of its resolution, stepped down a quarter (to half at most) when the frames it is drawn in come
+ * late against the motion setting's rate, a second at a time: a throttled laptop at 20-30 frames a second in the
+ * late towers, whose big figures and auras fill many pixels (playtest round 3). It comes back in full in the next
+ * tower; never up within one, which would only swing back and forth.
+ */
+const pace = { share: 1, last: 0, sum: 0, n: 0, tower: '' };
+const PACE_FRAMES = 60;
+const PACE_LATE = 1.25;
+const PACE_FLOOR = 0.5;
+function paceShare(now: number, towerId: string): number {
+  if (pace.tower !== towerId) Object.assign(pace, { share: 1, sum: 0, n: 0, tower: towerId });
+  const dt = pace.last ? now - pace.last : 0;
+  pace.last = now;
+  // a hidden tab or a held frame is no measure of the drawing
+  if (dt > 0 && dt < 250) {
+    pace.sum += dt;
+    pace.n++;
+  }
+  if (pace.n >= PACE_FRAMES) {
+    if (pace.sum / pace.n > (1000 / MOTION_FPS[settings.motion]) * PACE_LATE) pace.share = Math.max(PACE_FLOOR, pace.share - 0.25);
+    pace.sum = 0;
+    pace.n = 0;
+  }
+  return pace.share;
+}
+
 /** Everything the layer remembers between frames: what it has already started, and what is playing. */
 interface FxState {
   run: Run | null;
@@ -68,70 +92,35 @@ interface FxState {
   lastAct: number;
   lastFloat: number;
   foeKey: string;
+  /** The enemy in front when last seen. */
+  front: Enemy | null;
+  /** The blows already seen of each of a pack's members behind the one in front, by its number. */
+  packSwings: Map<number, number>;
+  /** The pack's members behind the one in front as last drawn, by number: the one that steps up is among them. */
+  packUids: Set<number>;
   aim: number;
+  /** The target's plate and newest number, about its middle (authored): the bolt passes behind them. */
+  gap?: [number, number];
   wardAt: number | null;
   bulwarkAt: number | null;
-  cushionAt: number | null;
+  /** The moon moves already seen (`Run.moonSeq`), and what the moon's monsters have left on the climber, since when. */
+  moonSeq: number;
+  marks: { key: string; at: number };
   moves: FxRun[];
   foes: FxRun[];
-  floats: Float[];
-  /** The room's motion: which jolt, quake and room started when. */
-  shake: { key: string; clip: Clip | null; at: number };
-  quake: { key: string; kind: string; at: number };
+  /** A chest being opened: its room and the climb's gold before it paid, so what it gave can be counted as it pays. */
+  loot: { key: string; gold: number } | null;
+  /** What the chest threw out, and its gold counted (the room's own pixels). */
+  chest: FxRun[];
+  floats: Floats;
+  /** When the room shown slid in. */
   scene: { key: string; at: number };
-}
-
-/** A floating number, and whether it floats over the enemy (those are kept few, see FOE_FLOATS). */
-type Float = FxRun & { foe: boolean; fading?: boolean };
-
-/**
- * At most this many numbers float over an enemy at once; when another comes,
- * the oldest fades out in FLOAT_FADE seconds. Fast hits (and the Needle's
- * echoes) otherwise piled numbers into an unreadable heap over the enemy.
- */
-const FOE_FLOATS = 4;
-const FLOAT_FADE = 0.15;
-/** Height of an enemy's name plate (name, health bar, status line), room pixels. */
-const PLATE_H = 32;
-
-/**
- * Where a floating number starts in the room. The climber's float by the
- * climber. The enemy's hits float in a band just above its name plate, in
- * three staggered lanes, so they cover neither the monster nor its health;
- * a word about it (Wounded, gold) shows on its upper body.
- */
-function floatAt(kind: string, target: string, id: number, e: Enemy | Dying | null): [number, number] {
-  const jitter = (id * 37) % 48;
-  if (target === 'hero' || !e) {
-    const base = target === 'hero' ? HERO_X - 6 : ENEMY_MID - 36;
-    // the climber's hits and heals float just above its plate (its top is about 232 with a ward bar)
-    const top = kind === 'block' || kind === 'ward' || kind === 'poison' || kind === 'status' ? 300 : kind === 'burn' ? 266 : kind === 'gold' ? 318 : target === 'hero' ? 214 : 236;
-    // words about the climber (Blocked, Warded, Poisoned) stand beside it, clear of its plate
-    const word = target === 'hero' && (kind === 'block' || kind === 'ward' || kind === 'poison' || kind === 'status');
-    const left = word ? HERO_X - 104 : base + jitter;
-    return [left, top - (id % 3) * 11];
-  }
-  const size = enemySizeOf(e);
-  const look = foeLook(e.type);
-  // .enemy-wrap stands 60px off the room's bottom, more for a flyer
-  const feet = ROOM_H - 60 - (look.lift ?? 0);
-  if (kind === 'status' || kind === 'gold') return [ENEMY_MID - 40 + (jitter >> 1), feet - size * 0.8 - (id % 3) * 8];
-  const [share, gap] = look.plate ?? [1, 10];
-  const lane = id % 3;
-  const top = feet - size * share - gap - PLATE_H - 20 - lane * 13;
-  return [ENEMY_MID - 52 + [0, 28, -14][lane] + (jitter >> 1), Math.max(68, top)];
-}
-
-/** Fade a number out now, to make room for a newer one. */
-function fadeOut(f: Float, now: number) {
-  const t = (now - f.at) / 1000;
-  f.node = { box: [0, 0, 0, 0], kids: [f.node], clip: clip(FLOAT_FADE, 'linear', [[0, { o: 1 }], [1, { o: 0 }]], { both: true, delay: t, scaled: false }) };
-  f.life = t + FLOAT_FADE;
-  f.fading = true;
+  /** The scene whose victory already put the floats away. */
+  victory: string;
 }
 
 /** Bring the state up to date with the run: note new moves, flinches and changes of place, and start new effects. */
-function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolean) {
+function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolean, scene: Scene | null) {
   const c = hero(game);
   const speed = game.save.speed;
   if (s.run !== run) {
@@ -142,7 +131,10 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.foeKey = '';
     s.moves = [];
     s.foes = [];
-    s.floats = [];
+    s.loot = null;
+    s.chest = [];
+    s.floats = newFloats();
+    s.moonSeq = run.moonSeq ?? 0;
   }
   if (!s.look || s.lookClass !== c.classId) {
     s.look = newHeroLook(HERO_RIGS[c.classId], now);
@@ -150,6 +142,11 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.look.hurtSeq = run.heroHurtSeq;
   }
   const l = s.look;
+  // the climber wears its gear's looks, past Ascended in their moon tiers' casts
+  const w = wornOf(c, 'weapon');
+  const o = wornOf(c, 'offhand');
+  const a = wornOf(c, 'armor');
+  if (!l.looks || l.looks.weapon !== w || l.looks.offhand !== o || l.looks.armor !== a) l.looks = { weapon: w, offhand: o, armor: a };
   const v = heroView(run, c, heroStatsNow());
   l.speed = speed;
   // a CSS animation restarts when its name changes: the walk alternates by room
@@ -158,6 +155,10 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     s.moveKey = moveKey;
     l.move = v.move;
     l.moveAt = now;
+    // the climber leaves the room (or falls): what floated over the fight goes with it
+    if (v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen') fadeFloats(s.floats, now);
+    // and an enemy still falling fades rather than be walked through
+    if (scene) scene.walkFrom = v.move === 'walk-out' ? now : null;
   }
   if (v.timed) l.moveFor = Math.max(0.05, run.phaseDuration / speed);
   if (v.actId !== l.actId || (v.pose === null) !== (l.act === null)) {
@@ -178,37 +179,68 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   l.bulwark = v.bulwark;
   l.ironwill = v.ironwill;
   l.poisoned = !!run.poison;
+  // in the Blood Moon's light, and wherever it goes once its gear is past Ascended (the moon's tiers)
+  const moonTier = moonTiers(c);
+  l.moonlit = !!TOWERS[run.towerId]?.moon || moonTier > 0;
+  // each moon tier its own rim, baked like the red one (Blood Moon round 2, R4)
+  l.moonRim = moonTier > 0 ? moonRim(moonTier) : undefined;
   if (run.ward > 0 && s.wardAt === null) s.wardAt = now;
   if (run.ward <= 0) s.wardAt = null;
   if (run.bulwark && s.bulwarkAt === null) s.bulwarkAt = now;
   if (!run.bulwark) s.bulwarkAt = null;
-  if (run.cushion && s.cushionAt === null) s.cushionAt = now;
-  if (!run.cushion) s.cushionAt = null;
+  const marks = heroMoonOf(run);
+  const marksKey = `${marks.hex}${marks.web}${marks.coil}${marks.beam}`;
+  if (marksKey !== s.marks.key) s.marks = { key: marksKey, at: now };
 
   // effects aim at the middle of the enemy, and stay there while it dies
   const target = run.enemy ?? run.dying;
-  if (target) s.aim = aimAt(target);
+  if (target) {
+    s.aim = aimAt(target);
+    // the plate's span, from the room into the authored space, about the enemy's middle
+    const mid = AUTHORED_TOP + ((744 - s.aim) * 2) / 3;
+    const [top, bottom] = plateBand(target, floatPlace(run));
+    s.gap = [(top - mid) * AUTHORED, (bottom - mid) * AUTHORED];
+  }
   const newActs = run.acts.filter((a) => a.id > s.lastAct);
-  const newFloats = run.fx.filter((f) => f.id > s.lastFloat);
+  const fresh = run.fx.filter((f) => f.id > s.lastFloat);
   if (newActs.length) s.lastAct = newActs[newActs.length - 1].id;
-  if (newFloats.length) s.lastFloat = newFloats[newFloats.length - 1].id;
+  if (fresh.length) s.lastFloat = fresh[fresh.length - 1].id;
   const e = run.enemy;
   const foeKey = e && run.phase === 'fight' && run.enemyAttackSeq > 0 ? `${run.floor}-${run.room}-${run.roomIndex}-${run.enemyAttackSeq}` : s.foeKey;
   const newFoe = foeKey !== s.foeKey;
   s.foeKey = foeKey;
-  // the room's motion, restarted when the DOM's shake and quake restart (useReplay in RoomView)
-  const heavy = shakingMove(run);
-  const shakeKey = heavy ? `${heavy.id}` : '';
-  if (shakeKey !== s.shake.key) s.shake = { key: shakeKey, clip: heavy ? shakeClip(MOVE_LOOKS[heavy.kind].shake!) : null, at: now };
-  const quake = e && e.boss ? (run.enemyAttackSeq === 0 ? 'land' : run.enemyAttackSeq % 2 ? 'slam' : 'toll') : '';
-  const quakeKey = quake ? `${run.roomIndex}-${run.enemyAttackSeq}` : '';
-  if (quakeKey !== s.quake.key) s.quake = { key: quakeKey, kind: quake, at: now };
   const sceneKey = `${game.save.runCount}-${run.floor}-${run.room}`;
-  if (sceneKey !== s.scene.key) s.scene = { key: sceneKey, at: now };
+  if (sceneKey !== s.scene.key) {
+    s.scene = { key: sceneKey, at: now };
+    s.packSwings.clear();
+    // nothing floats on into the next room
+    fadeFloats(s.floats, now);
+  }
+  // nor under the victory banner
+  if (run.phase === 'victory' && s.victory !== sceneKey) {
+    s.victory = sceneKey;
+    fadeFloats(s.floats, now);
+  }
+  // A chest opened: what it holds pops out of it, and its gold is counted over it as the loot pays (the climb's gold
+  // then against its gold before: the simulation pays it at the loot's end and says nothing more).
+  if (run.phase === 'loot') {
+    if (s.loot?.key !== sceneKey) {
+      s.loot = { key: sceneKey, gold: run.gold };
+      if (spawn) s.chest.push(startFx(chestFx(MOUTH_X, MOUTH_Y, still), now, speed));
+    }
+  } else if (s.loot) {
+    const gave = run.gold - s.loot.gold;
+    if (spawn && s.loot.key === sceneKey && gave > 0) {
+      s.chest.push(startFx(chestGold(MOUTH_X, MOUTH_Y, gave), now, 1));
+      // And what else it held, each on its own line over the gold (`run.chest`, set as the loot pays).
+      if (run.chest) for (const node of chestLoot(MOUTH_X, MOUTH_Y, run.chest)) s.chest.push(startFx(node, now, 1));
+    }
+    s.loot = null;
+  }
   if (!spawn) return;
   const siphon = uses(c, 'siphon');
   for (const a of newActs) {
-    const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && !!MOVE_LOOKS[a.kind].drains, still });
+    const node = moveFx(c.classId, a.kind, { ey: s.aim, alt: a.id % 2 === 1, drain: siphon && !!MOVE_LOOKS[a.kind].drains, still, gap: s.gap });
     // An echo (the Needle's rule) replays the effect in violet glass, fainter, so the pair does not bury the enemy.
     if (node) s.moves.push(startFx(a.echo ? { box: [0, 0, 0, 0], kids: [node], tone: 'echo', rest: { o: 0.55 } } : node, now, speed));
   }
@@ -217,24 +249,62 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     const node = foeFx({ type: e.type, seq: run.enemyAttackSeq, left, size: enemySizeOf(e) * AUTHORED, feet });
     if (node) s.foes.push(startFx(node, now, speed));
   }
-  for (const f of newFloats) {
-    const [left, top] = floatAt(f.kind, f.target, f.id, run.enemy ?? run.dying);
-    s.floats.push({ ...startFx(floatFx(f.kind, f.kind === 'hurt' ? `-${f.text}` : f.text, left, top), now, 1), foe: f.target === 'enemy' });
+  // A pack's members behind the one in front strike from where they stand.
+  run.pack?.forEach((m, i) => {
+    const swings = m.swings ?? 0;
+    if (m.uid === undefined || swings <= (s.packSwings.get(m.uid) ?? 0)) return;
+    s.packSwings.set(m.uid, swings);
+    if (run.phase !== 'fight') return;
+    const { left, feet } = foePlace(m, i + 1, (run.pack?.length ?? 0) + 1);
+    const node = foeFx({ type: m.type, seq: swings, left, size: enemySizeOf(m) * AUTHORED, feet });
+    if (node) s.foes.push(startFx(node, now, speed));
+  });
+  // A moon move: its effect, from the monster that made it (one fallen as it moved stood where the dying one does).
+  const moonSeq = run.moonSeq ?? 0;
+  if (moonSeq !== s.moonSeq) {
+    s.moonSeq = moonSeq;
+    const by = run.moonBy;
+    if (by && moonSeq > 0) {
+      const foes = foesOf(run);
+      const slot = foes.findIndex((x) => x.uid !== undefined && x.uid === by.uid);
+      const who = slot >= 0 ? foes[slot] : run.dying ? { type: by.type, elite: run.dying.elite, boss: run.dying.boss } : (run.enemy ?? { type: by.type });
+      const { left, feet } = foePlace(who as Enemy, slot >= 0 ? slot : (run.dying?.slot ?? 0), slot >= 0 ? foes.length : foes.length + 1);
+      // one behind the one in front has its move named over it: the front one's floats as a word (floats.ts)
+      const name = slot > 0 && !by.landed ? (MOON_MOVES as Partial<Record<string, { name: string }>>)[by.type]?.name : undefined;
+      s.foes.push(startFx(moonMoveFx({ type: by.type, left, size: enemySizeOf(who) * AUTHORED, feet, landed: !!by.landed, name, move: by.move }), now, speed));
+    }
   }
-  if (newFloats.length) {
-    const over = s.floats.filter((f) => f.foe && !f.fading);
-    for (const f of over.slice(0, Math.max(0, over.length - FOE_FLOATS))) fadeOut(f, now);
+  // a new one in front (the next, or one of a pack stepping up): the gold of the kills before it goes, and stays off it
+  // one of the pack stepping up into the place of the one that fell: the kill's words and gold rise beside it
+  const steppedUp = run.enemy !== s.front && run.enemy?.uid !== undefined && s.packUids.has(run.enemy.uid);
+  if (run.enemy !== s.front) {
+    s.front = run.enemy;
+    fadeFloats(s.floats, now, 'loot');
   }
+  s.packUids = new Set((run.pack ?? []).map((m) => m.uid!).filter((u) => u !== undefined));
+  if (fresh.length) addFloats(s.floats, fresh, run.enemy ?? run.dying, now, speed, v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen', { ...floatPlace(run), dying: run.dying, steppedUp });
 }
+
+/** What the floats need to know of the room around the enemy (a pack behind it, and the phone's larger plates) and which of its numbers the player wants. */
+function floatPlace(run: Run): FloatPlace {
+  return { pack: (run.pack?.length ?? 0) > 0, portrait: ui.layout.portrait, numbers: settings.numbers, count: foesOf(run).length + (run.dying ? 1 : 0), status: run.enemy ? foeStatusWords(run, run.enemy).length : 0 };
+}
+
+/** The chest's mouth in the room, design pixels from its left and top. */
+const MOUTH_X = CHEST_BOX.left + CHEST_MOUTH[0];
+const MOUTH_Y = ROOM_H - CHEST_BOX.bottom - CHEST_BOX.size + CHEST_MOUTH[1];
 
 const NO_TINT = { o: 1, b: 1, glow: 0, gray: 0 };
 
+/** What the moon's monsters have left on the climber now (blood-moon.md, B8). */
+function heroMoonOf(run: Run): HeroMoon {
+  return { hex: !!run.hex, web: (run.web ?? 0) > 0, coil: (run.coil ?? 0) > 0, beam: !!run.beam };
+}
+
 /**
  * The room's one canvas, over the scenery: the enemies (the scene's figures,
- * moving with the room's jolts, quakes and slide-in), the climber and its
- * auras, the effects of its moves and of the enemy's attacks, and the numbers
- * that float up. The climber and the effects are not shaken, as the DOM they
- * replace was not. The canvas loop paints it every frame straight from the
+ * sliding in with the room), the climber and its auras, the effects of its
+ * moves and of the enemy's attacks, and the numbers that float up. The canvas loop paints it every frame straight from the
  * run; Preact only places it. One canvas, not one per layer: every canvas
  * costs the browser a full-size image to put on screen each frame.
  */
@@ -250,16 +320,21 @@ export function FxLayer() {
     lastAct: 0,
     lastFloat: 0,
     foeKey: '',
+    front: null,
+    packSwings: new Map(),
+    packUids: new Set(),
     aim: 222,
     wardAt: null,
+    moonSeq: 0,
+    marks: { key: '', at: 0 },
     bulwarkAt: null,
-    cushionAt: null,
     moves: [],
     foes: [],
-    floats: [],
-    shake: { key: '', clip: null, at: 0 },
-    quake: { key: '', kind: '', at: 0 },
+    loot: null,
+    chest: [],
+    floats: newFloats(),
     scene: { key: '', at: 0 },
+    victory: '',
   });
   // Moves already made when the room comes into view are history, not news.
   const started = useRef(false);
@@ -270,23 +345,25 @@ export function FxLayer() {
       const el = canvas.current;
       const run = game.run;
       const s = state.current;
-      if (!el || !el.isConnected || !run) return;
-      // Out of view (the room's camera layer is asleep): no painting and no bookkeeping. On waking,
-      // the first frame catches up with the run without starting effects for moves already made.
-      if (el.closest('.asleep')) {
+      if (!el || !el.isConnected || !run || HIDDEN.has('canvas')) return;
+      // Out of view (the room's camera layer is asleep, the Upgrades window covers the screen, or
+      // the climber is meditating): no painting and no bookkeeping. On waking, the first frame
+      // catches up with the run without starting effects for moves already made.
+      if (el.closest(OUT_OF_SIGHT)) {
         if (started.current) {
           started.current = false;
           s.moves = [];
           s.foes = [];
-          s.floats = [];
+          s.chest = [];
+          s.floats = newFloats();
         }
         return;
       }
       const still = reducedMotion();
-      follow(s, run, now, still, started.current);
+      follow(s, run, now, still, started.current, scene);
       started.current = true;
       // Canvas pixels per design pixel: the game's scale, the room's zoom and the screen, within the budget.
-      const px = Math.min((ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1), maxScale());
+      const px = Math.min((ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1), maxScale()) * paceShare(now, run.towerId);
       const w = Math.round(ROOM_W * px);
       const h = Math.round(ROOM_H * px);
       if (el.width !== w || el.height !== h) {
@@ -297,38 +374,41 @@ export function FxLayer() {
       if (!g || !s.look) return;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, w, h);
-      // the dust in the air and the enemies, moving with the room: its jolts and quakes, and its slide in
+      // the dust in the air and the enemies, sliding in with the room
       const dusty = currentRoom(run).type !== 'bridge';
       if (dusty || (scene && scene.figures.size > 0)) {
-        const speed = game.save.speed;
-        const at = (c: Clip | null | undefined, since: number) => (c && !still ? play(c, (now - since) / 1000, speed) : null);
-        const jolt = at(s.shake.clip, s.shake.at);
-        const quake = at(QUAKE[s.quake.kind], s.quake.at);
         const slide = play(SCENE_IN, (now - s.scene.at) / 1000, 1);
-        const dx = (jolt?.x ?? 0) + (quake?.x ?? 0) + (slide?.x ?? 0);
-        const dy = (jolt?.y ?? 0) + (quake?.y ?? 0);
-        g.setTransform(px, 0, 0, px, dx * px, dy * px);
+        g.setTransform(px, 0, 0, px, (slide?.x ?? 0) * px, 0);
         const alpha = slide?.o ?? 1;
         if (dusty) drawFx(g, motes(still), now / 1000, 1, px, { o: alpha, b: 1, glow: 0, gray: 0 }, 'plain');
+        // a rebuilt blood room's own motion: dust in the moonlight, drips, swinging cages, the rune's lights
+        const room = currentRoom(run);
+        const tower = TOWERS[run.towerId];
+        const moonDress = tower?.moon && dusty ? dressFor(tower.theme, room.type, room.name, true).moon : undefined;
+        const ladder = !!tower && run.room === tower.floors[run.floor].rooms.length - 1 && run.floor < tower.floors.length - 1;
+        if (moonDress) drawFx(g, moonRoomFx(moonDress, still, ladder), now / 1000, 1, px, { o: alpha, b: 1, glow: 0, gray: 0 }, 'plain');
         if (scene) scene.paint(g, now, px, still, alpha);
       }
       // the authored space: 1.5x, offset into the room
       const apx = (px * 2) / 3;
       g.setTransform(apx, 0, 0, apx, AUTHORED_LEFT * px, AUTHORED_TOP * px);
-      const inBox = (draw: () => void) => {
+      // the auras go where the climber goes: out of the room with its walk, up the ladder, down with its fall
+      const look = s.look;
+      const aura = (node: FxNode, at: number) => {
         g.save();
-        g.translate(HERO_BOX.x, HERO_BOX.y);
-        draw();
+        const o = heroPlace(g, look, now);
+        if (o > 0) drawFx(g, node, (now - at) / 1000, 1, apx, { ...NO_TINT, o }, 'plain');
         g.restore();
       };
-      if (s.cushionAt !== null) inBox(() => drawFx(g, cushionProp(still), (now - s.cushionAt!) / 1000, 1, apx, NO_TINT, 'plain'));
-      if (s.wardAt !== null) inBox(() => drawFx(g, wardAura(still), (now - s.wardAt!) / 1000, 1, apx, NO_TINT, 'plain'));
-      drawHero(g, s.look, now, apx, still);
-      if (s.bulwarkAt !== null) inBox(() => drawFx(g, bulwarkAura(still), (now - s.bulwarkAt!) / 1000, 1, apx, NO_TINT, 'plain'));
+      if (s.wardAt !== null) aura(wardAura(still), s.wardAt);
+      drawHero(g, look, now, apx, still);
+      if (s.bulwarkAt !== null) aura(bulwarkAura(still), s.bulwarkAt);
+      for (const n of heroMoonFx(heroMoonOf(run), still)) aura(n, s.marks.at);
       s.moves = s.moves.filter((f) => playFx(g, f, now, apx));
       s.foes = s.foes.filter((f) => playFx(g, f, now, apx));
       g.setTransform(px, 0, 0, px, 0, 0);
-      s.floats = s.floats.filter((f) => playFx(g, f, now, px));
+      s.chest = s.chest.filter((f) => playFx(g, f, now, px));
+      drawFloats(g, s.floats, now, px);
     });
   }, []);
 

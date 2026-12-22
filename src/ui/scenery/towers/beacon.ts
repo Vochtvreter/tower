@@ -1,3 +1,5 @@
+/** The Drowned Beacon's own scenery pieces. */
+
 import { fromRows, get, masonry, mirror, mix, pic, put, rect, rng } from '../paint';
 import type { Pic, Ramp } from '../paint';
 import type { SceneryTheme } from '../pieces';

@@ -1,6 +1,13 @@
-import { ENEMIES } from '../game/data';
-import type { ActKind, ClassId } from '../game/types';
-import { clip } from './anim';
+/**
+ * Every effect on the room's canvas: each skill's move (`moveFx`), what a first-tower
+ * enemy's attack does to the climber (`foeFx`), auras, status, elite embers, motes and
+ * floating numbers.
+ */
+
+import { ENEMIES, MAT_NAME, POTIONS, STONES, TOWER_MATS, TWINS, T_LOOT } from '../game/data';
+import type { PotionId } from '../game/data';
+import type { ActKind, ChestLoot, ClassId } from '../game/types';
+import { clip, play } from './anim';
 import { foeLook } from './looks';
 import type { FxNode } from './fx';
 import { at, bit, fx, GOO_BURST, HERO_X, HERO_Y, IMPACT, loop, POW, streak } from './fxKit';
@@ -33,10 +40,9 @@ const AT = {
   guard: [350, 520] as const,
   book: [319, 531] as const,
   head: [330, 482] as const,
-  /** The clown's throwing hand as the arm comes over, and where it holds the seltzer out. */
-  toss: [300, 470] as const,
-  squirt: [318, 512] as const,
-  clownHead: [270, 470] as const,
+  /** The Demon Hunter's crossbow, where the bolt leaves it, and the Cross in his other hand. */
+  bow: [337, 511] as const,
+  cross: [229, 493] as const,
 };
 
 /**
@@ -59,6 +65,12 @@ export interface MoveFxParams {
   drain: boolean;
   /** Less motion asked for: the storm's flash stays off. */
   still: boolean;
+  /**
+   * The enemy's name plate and the slot its newest number pops in, as the
+   * top and bottom of their span above and below its middle (authored, up is
+   * negative): the storm's bolt passes behind them, leaving them clear.
+   */
+  gap?: [number, number];
 }
 
 function knightSlash(p: MoveFxParams): FxNode {
@@ -87,39 +99,37 @@ function spellBolt(p: MoveFxParams): FxNode {
   ]);
 }
 
-function clownBonk(p: MoveFxParams): FxNode {
-  // a rubbery bonk: a pink pow and a few stars knocked loose
-  return onFoe(p.ey, [
-    { box: [-50, -50, 100, 100], paint: { sprite: 'impact', ink: '#ff6fb5' }, clip: fx(0.3, 'ease-out', p.alt ? IMPACT : POW, 0.13) },
-    {
-      box: [-3, -3, 6, 6],
-      paint: { squares: [[0, -40, '#ffd23f'], [34, -20, '#3fe0c5'], [-36, -14, '#ff6fb5'], [20, 30, '#ffd23f']] },
-      clip: fx(0.4, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.5 }]], 0.14),
-    },
+/** A bolt from the hunter's crossbow to the enemy's middle, in `dur` seconds after `delay`: the bolt and a streak behind it. */
+function quarrel(p: MoveFxParams, opts: { dur?: number; delay?: number; size?: number; glow?: [string, number]; lift?: number; drop?: number; tint?: string } = {}): FxNode {
+  const dur = opts.dur ?? 0.12;
+  const delay = opts.delay ?? 0;
+  const size = opts.size ?? 54;
+  const dx = AT.enemy(p.ey)[0] - AT.bow[0];
+  const dy = AT.enemy(p.ey)[1] - AT.bow[1] + (opts.drop ?? 0);
+  const rot = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return at(...AT.bow, [
+    at(0, 0, [
+      { box: [-size * 1.6, -3, size * 1.6, 6], paint: { fill: streak(opts.tint ?? '#fff3d6', '#ffffff', 0.2) }, rest: { o: 0.7 } },
+      bit('quarrel', size, { glow: opts.glow }),
+    ], { rest: { rot } }),
+  ], {
+    clip: fx(dur, 'linear', [[0, { x: 0, y: opts.lift ?? 0, o: 1 }], [0.9, { o: 1 }], [1, { x: dx, y: dy, o: 0 }]], delay),
+  });
+}
+
+/** The hunter's plain shot: the bolt, and a small knock where it lands. */
+function hunterShot(p: MoveFxParams): FxNode {
+  return at(0, 0, [
+    quarrel(p, { drop: p.alt ? -14 : 8 }),
+    onFoe(p.ey, [{ box: [-34, -34, 68, 68], paint: { sprite: 'impact', ink: '#dbe4f0' }, clip: fx(0.24, 'ease-out', POW, 0.1) }]),
   ]);
 }
 
-/** Confetti, falling over `w` pixels for `dur` seconds from `delay`. */
-const confetti = (w: number, dur: number, delay: number): FxNode => ({
-  box: [-3, -3, 6, 6],
-  paint: { squares: [[0, -60, '#ff6fb5'], [-w * 0.5, -80, '#ffd23f'], [w * 0.4, -90, '#3fe0c5'], [-w * 0.8, -40, '#3f5fbf'], [w * 0.7, -50, '#ff6fb5'], [-w * 0.2, -110, '#8be05c'], [w * 0.2, -70, '#ffd23f']] },
-  clip: fx(dur, 'ease-in', [[0, { o: 0, y: -30 }], [0.15, { o: 1 }], [1, { o: 0, y: 90 }]], delay),
-});
-
-/** Puffs of dust round the clown's feet as it jumps out of a blow's way (or a cushion lets rip under the blow). */
-function clownJump(): FxNode {
-  return at(
-    ...AT.feet,
-    [[-60, 0, -30], [50, 4, 30], [-10, 8, 0]].map(([x, y, drift], i) =>
-      at(x, y, [bit('puff', 60, { clip: fx(0.5, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.2, { o: 0.95, s: 1 }], [1, { o: 0, s: 1.4, x: drift, y: -14 }]], i * 0.04) })]),
-    ),
-  );
-}
-
-/** Moves a class shows its own way: the clown's block is a jump, not a shield. */
-const CLASS_MOVES: Partial<Record<ClassId, Partial<Record<ActKind, (p: MoveFxParams) => FxNode>>>> = {
-  clown: { block: clownJump },
-};
+/** Holy light breaking on the enemy: a cross of light and a gold ring. */
+const holyBurst = (delay: number, size = 120): FxNode[] => [
+  { box: [-size / 2, -size / 2, size, size], paint: { sprite: 'holy' }, glow: ['#ffe9a8', 10], clip: fx(0.45, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.2, { o: 1, s: 1.1 }], [1, { o: 0, s: 1.35 }]], delay) },
+  { box: [-size / 2, -size / 2, size, size], paint: { ring: 5, color: '#ffc94a' }, clip: fx(0.45, 'ease-out', [[0, { o: 0, rot: 45, s: 0.2 }], [0.15, { o: 0.9 }], [1, { o: 0, rot: 45, s: 1.3 }]], delay + 0.04) },
+];
 
 const ARC: Keys = [[0, { o: 0, sx: -0.7, sy: 0.7, rot: 70 }], [0.2, { o: 1 }], [0.55, { o: 1, sx: -1.15, sy: 1.15, rot: -10 }], [1, { o: 0, sx: -1.3, sy: 1.3, rot: -45 }]];
 const GASH = (m: number): Keys => [[0, { o: 0, sx: -0.5, sy: 0.5 * m, rot: 30 }], [0.3, { o: 1 }], [0.7, { o: 1, sx: -1, sy: m, rot: 0 }], [1, { o: 0, sx: -1.05, sy: 1.05 * m, rot: -6 }]];
@@ -190,6 +200,79 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
       })),
     ]),
 
+  /* ---- demon hunter ---- */
+  hallowed: (p) =>
+    at(0, 0, [
+      quarrel(p, { size: 64, glow: ['#ffe9a8', 8], tint: '#ffe9a8' }),
+      onFoe(p.ey, holyBurst(0.1)),
+    ]),
+  pin: (p) =>
+    at(0, 0, [
+      // aimed low, at the legs: the bolt goes in and holds
+      quarrel(p, { drop: 46 }),
+      onFoe(p.ey, [
+        at(0, 46, [bit('quarrel', 54, { rest: { rot: 24 }, clip: fx(0.9, 'ease-out', [[0, { o: 0 }], [0.05, { o: 1 }], [0.8, { o: 1 }], [1, { o: 0 }]], 0.12) })]),
+        { box: [-30, 16, 60, 60], paint: { sprite: 'impact', ink: '#dbe4f0' }, clip: fx(0.3, 'ease-out', POW, 0.12) },
+      ]),
+    ]),
+  flash: (p) =>
+    at(0, 0, [
+      // the Cross flares in his hand and the light rolls out over the enemy
+      at(...AT.cross, [{ box: [-70, -70, 140, 140], paint: { sprite: 'holy' }, glow: ['#ffffff', 14], clip: fx(0.4, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.25, { o: 1, s: 1.2 }], [1, { o: 0, s: 1.6 }]]) }]),
+      ...(p.still ? [] : [{ box: [-592, p.ey - 744, 900, 744] as [number, number, number, number], paint: { fill: '#fffbe8' }, clip: fx(0.32, 'ease-out', [[0, { o: 0 }], [0.2, { o: 0.12 }], [1, { o: 0 }]], 0.12) }]),
+      onFoe(p.ey, [
+        { box: [-70, -70, 140, 140], paint: { sprite: 'flash' }, glow: ['#ffe9a8', 10], clip: fx(0.45, 'ease-out', POW, 0.18) },
+        { box: [-60, -60, 120, 120], paint: { ring: 6, color: '#fffbe8' }, clip: fx(0.5, 'ease-out', [[0, { o: 0, s: 0.2 }], [0.15, { o: 0.9 }], [1, { o: 0, s: 1.7 }]], 0.2) },
+      ]),
+    ]),
+  ground: () =>
+    at(...AT.feet, [
+      // a gold rune burns into the floor under him, and light rises from it
+      at(0, 0, [{ box: [-115, -115, 230, 230], paint: { sprite: 'rune', ink: '#ffc94a' }, glow: ['#ffe9a8', 10], clip: fx(0.8, 'ease-out', [[0, { o: 0, s: 0.2, rot: -45 }], [0.25, { o: 1, s: 1.1, rot: 0 }], [0.7, { o: 1, s: 1, rot: 20 }], [1, { o: 0, s: 1.1, rot: 30 }]]) }], { rest: { sy: 0.3 } }),
+      ...[-60, -20, 24, 62].map((x, i) => ({
+        box: [x - 4, -150, 8, 150] as [number, number, number, number],
+        origin: [0.5, 1] as [number, number],
+        paint: { fill: { angle: 0, stops: [[0, 'rgba(255, 233, 168, 0)'], [0.5, 'rgba(255, 233, 168, 0.8)'], [1, 'rgba(255, 201, 74, 0)']] } as Grad },
+        clip: fx(0.6, 'ease-out', [[0, { o: 0, sy: 0.1 }], [0.3, { o: 1, sy: 1 }], [1, { o: 0, sy: 1.2, y: -20 }]], 0.12 + i * 0.06),
+      })),
+      bit('holy', 44, { box: [-22, -190, 44, 44], glow: ['#ffe9a8', 8], clip: fx(0.7, 'ease-out', [[0, { o: 0, y: 40, s: 0.5 }], [0.3, { o: 1, y: 0, s: 1 }], [1, { o: 0, y: -40 }]], 0.2) }),
+    ]),
+  volley: (p) =>
+    at(0, 0, [
+      ...[0, 0.16, 0.32, 0.48, 0.64].map((d, i) => quarrel(p, { delay: d, drop: [-30, 14, -8, 30, -18][i] })),
+      ...[0.1, 0.26, 0.42, 0.58, 0.74].map((d, i) =>
+        onFoe(p.ey, [at([-16, 10, -4, 18, -10][i], [-30, 14, -8, 30, -18][i], [{ box: [-24, -24, 48, 48], paint: { sprite: 'impact', ink: '#dbe4f0' }, clip: fx(0.22, 'ease-out', POW, d) }])]),
+      ),
+    ]),
+  heartseeker: (p) =>
+    at(0, 0, [
+      // a red glint as the string comes back, then the one bolt
+      at(...AT.bow, [{ box: [-14, -14, 28, 28], paint: { sprite: 'impact', ink: '#ff3446' }, clip: fx(0.45, 'ease-in', [[0, { o: 0, s: 0.3 }], [0.9, { o: 1, s: 1 }], [1, { o: 0, s: 1.2 }]]) }]),
+      quarrel(p, { delay: 0.45, dur: 0.1, size: 80, glow: ['#ff3446', 10], tint: '#ff8a7a' }),
+      onFoe(p.ey, [
+        { box: [-80, -80, 160, 160], paint: { sprite: 'impact', ink: '#ff3446' }, glow: ['#ff3446', 8], clip: fx(0.45, 'ease-out', POW, 0.55) },
+        {
+          box: [-3, -3, 6, 6],
+          paint: { squares: [[0, 0, '#ff5d6c'], [-60, -30, '#e5484d'], [54, -48, '#ff5d6c'], [-40, 40, '#e5484d'], [66, 24, '#ff5d6c']] },
+          clip: fx(0.5, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.4 }]], 0.58),
+        },
+      ]),
+    ]),
+  beads: () =>
+    at(...AT.feet, [
+      // the beads circle him once, and the green light comes up
+      ...[0, -0.12, -0.24, -0.36, -0.48].map((d) =>
+        at(0, -84, [{ box: [-10, -10, 20, 20], paint: { sprite: 'bead' }, clip: fx(0.9, 'ease-out', [[0, { o: 0, s: 0.5 }], [0.2, { o: 1, s: 1 }], [0.8, { o: 1 }], [1, { o: 0 }]]) }], {
+          clip: loop(0.6, 'linear', [[0, { x: -80, y: 0 }], [0.25, { x: 0, y: 24 }], [0.5, { x: 80, y: 0 }], [0.75, { x: 0, y: -24 }], [1, { x: -80, y: 0 }]], { delay: d, scaled: true }),
+        }),
+      ),
+      ...[[-60, -70, 0.2], [-10, -110, 0.3], [40, -70, 0.4]].map(([x, y, d]) => ({
+        box: [x, y, 36, 36] as [number, number, number, number],
+        paint: { sprite: 'secondwind' },
+        clip: fx(0.7, 'ease-out', [[0, { o: 0, y: 24, s: 0.5 }], [0.2, { o: 1 }], [1, { o: 0, y: -100, s: 1 }]], d),
+      })),
+    ]),
+
   /* ---- spellwright ---- */
   ember: () =>
     at(...AT.ground, [
@@ -245,7 +328,14 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
     onFoe(p.ey, [
       // wSeal, wSlab, wTombShard
       { box: [-100, -100, 200, 200], paint: { sprite: 'rune', ink: '#f4efe1' }, tone: 'iceseal', glow: ['#7fd4ff', 6], clip: fx(0.6, 'ease-out', [[0, { o: 0, sx: 0.2, sy: 0.06, rot: 0 }], [0.3, { o: 1 }], [1, { o: 0, sx: 1.1, sy: 0.3, rot: 90 }]], 0, { scaleFirst: true }) },
-      { box: [-70, -90, 140, 170], paint: { fill: 'rgba(230, 247, 255, 0.28)', inset: [4, '#e6f7ff'], shadow: [12, '#7fd4ff'] }, clip: fx(0.5, 'ease-out', [[0, { o: 0, sx: 1.6, sy: 0.2 }], [0.4, { o: 1, sx: 1, sy: 1.05 }], [0.7, { o: 0.9, s: 1 }], [1, { o: 0, s: 1.05 }]], 0.12) },
+      // the tomb: ice bursting up round it (pixel crystals, not a box)
+      ...([[-84, 6, 66], [-36, -34, 96], [26, 14, 62]] as const).map(([x, y, size]) => ({
+        box: [x, y, size, size] as [number, number, number, number],
+        origin: [0.5, 1] as [number, number],
+        paint: { sprite: 'icicle' },
+        glow: ['#7fd4ff', 4] as [string, number],
+        clip: fx(0.5, 'ease-out', [[0, { o: 0, sy: 0.2 }], [0.4, { o: 1, sy: 1.08 }], [0.7, { o: 0.9, sy: 1 }], [1, { o: 0, sy: 1 }]], 0.12),
+      })),
       ...[[-110, -100], [110, -90], [-90, 80], [100, 70]].map(([sx, sy]) => ({
         box: [-18, -18, 36, 36] as [number, number, number, number],
         paint: { sprite: 'shard' },
@@ -275,82 +365,30 @@ const MOVES: Record<Exclude<ActKind, 'attack'>, ((p: MoveFxParams) => FxNode) | 
         box: [-68, -480, 120, 480],
         glow: ['#7fd4ff', 6],
         clip: fx(0.36, 'steps', [[0, { o: 1 }], [0.3, { o: 0.25 }], [0.45, { o: 1 }], [0.68, { o: 0.3 }], [0.82, { o: 0.9 }], [1, { o: 0 }]], 0.1),
-        kids: [0, 1, 2, 3].map((i) => ({ box: [0, i * 120, 120, 120] as [number, number, number, number], paint: { sprite: 'lightning' } })),
+        kids: boltTiles(p.gap).map((y) => ({ box: [0, y + 480, 120, 120] as [number, number, number, number], paint: { sprite: 'lightning' } })),
       },
       { box: [-55, -55, 110, 110], paint: { sprite: 'impact', ink: '#ffe9a8' }, clip: fx(0.36, 'ease-out', POW, 0.1) },
     ]),
-
-  /* ---- clown ---- */
-  custard: (p) =>
-    at(0, 0, [
-      // the pie leaves the hand on the release and arcs over, then splats and drips
-      at(...AT.toss, [at(0, 0, [bit('pie', 56, { rest: { rot: -10 } })], { clip: fx(0.26, 'ease-out', [[0, { y: 0 }], [0.5, { y: -60 }], [1, { y: 0 }]], 0.2) })], {
-        clip: fx(0.26, 'linear', [[0, { x: 0, y: 0, o: 0 }], [0.05, { o: 1 }], [0.95, { o: 1 }], [1, { x: 592 - AT.toss[0], y: 744 - p.ey - AT.toss[1], o: 0 }]], 0.2),
-      }),
-      onFoe(p.ey, [
-        bit('splat', 120, { clip: fx(0.7, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.12, { o: 1, s: 1.15 }], [0.3, { s: 1 }], [0.7, { o: 1 }], [1, { o: 0, y: 16 }]], 0.44) }),
-        { box: [-3, 0, 6, 8], paint: { squares: [[0, 0, '#fff3d6'], [-30, 10, '#fff3d6'], [24, 6, '#ffffff']] }, clip: fx(0.6, 'ease-in', [[0, { o: 0, y: 0 }], [0.2, { o: 1 }], [1, { o: 0, y: 60 }]], 0.55) },
-      ]),
-    ]),
-  peel: (p) =>
-    at(0, 0, [
-      // bowled along the floor, spinning, and left under the enemy as it goes over
-      at(320, 588, [bit('peelFx', 48)], { clip: fx(0.3, 'ease-out', [[0, { x: 0, o: 0, rot: 0 }], [0.1, { o: 1 }], [1, { x: 272, rot: 540, o: 1 }]], 0.22) }),
-      at(592, 588, [bit('peelFx', 48, { clip: fx(0.6, 'ease-out', [[0, { o: 1 }], [0.7, { o: 1 }], [1, { o: 0 }]], 0.52) })]),
-      onFoe(p.ey, [{ box: [-55, -55, 110, 110], paint: { sprite: 'impact', ink: '#ffd23f' }, clip: fx(0.34, 'ease-out', POW, 0.52) }]),
-    ]),
-  seltzer: (p) =>
-    at(0, 0, [
-      // a stream of drops from the bottle, then the splash
-      ...[0, 0.06, 0.12, 0.18, 0.24, 0.3].map((d, i) =>
-        at(...AT.squirt, [bit('drop', 26)], {
-          clip: fx(0.18, 'linear', [[0, { x: 0, y: 0, o: 0 }], [0.1, { o: 1 }], [0.9, { o: 1 }], [1, { x: 592 - AT.squirt[0], y: 744 - p.ey - AT.squirt[1] + (i % 2 ? -14 : 10), o: 0 }]], 0.1 + d),
-        }),
-      ),
-      onFoe(p.ey, [
-        {
-          box: [-3, -3, 6, 6],
-          paint: { squares: [[0, 0, '#e6f7ff'], [-40, -20, '#7fd4ff'], [36, -30, '#e6f7ff'], [-30, 24, '#7fd4ff'], [44, 16, '#e6f7ff'], [0, -46, '#7fd4ff']] },
-          clip: fx(0.5, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.2, { o: 1 }], [1, { o: 0, s: 1.5 }]], 0.3),
-        },
-      ]),
-    ]),
-  bow: () =>
-    at(...AT.clownHead, [
-      // the crowd showers it in confetti, and it feels better for it
-      confetti(100, 0.9, 0.2),
-      ...[[-60, -20, 0.35], [0, -40, 0.45], [60, -20, 0.55]].map(([x, y, d]) => ({
-        box: [x - 18, y - 18, 36, 36] as [number, number, number, number],
-        paint: { sprite: 'secondwind' },
-        clip: fx(0.7, 'ease-out', [[0, { o: 0, y: 24, s: 0.5 }], [0.2, { o: 1 }], [1, { o: 0, y: -90, s: 1 }]], d),
-      })),
-    ]),
-  // laying it raises a little dust; the cushion itself lies there until stepped on (cushionProp)
-  cushion: () => at(382, 590, [bit('puff', 50, { clip: fx(0.4, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.3, { o: 0.9 }], [1, { o: 0, s: 1.3, y: -10 }]], 0.22) })]),
-  cannon: (p) =>
-    at(0, 0, [
-      // a cannon where the clown stood, a boom of smoke, and the landing. Impact at 0.33s.
-      at(272, 560, [bit('cannonFx', 110, { clip: fx(0.9, 'ease-out', [[0, { o: 0, s: 0.4 }], [0.1, { o: 1, s: 1.1 }], [0.18, { s: 1 }], [0.22, { sx: 1.15, sy: 0.85 }], [0.3, { s: 1 }], [0.75, { o: 1 }], [1, { o: 0 }]]) })]),
-      at(320, 500, [bit('puff', 90, { clip: fx(0.6, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.15, { o: 1, s: 1.1 }], [1, { o: 0, s: 1.6, x: 30, y: -30 }]], 0.17) })]),
-      onFoe(p.ey, [{ box: [-80, -80, 160, 160], paint: { sprite: 'impact', ink: '#ff6fb5' }, clip: fx(0.45, 'ease-out', POW, 0.3) }, confetti(120, 0.7, 0.32)]),
-    ]),
-  clowncar: () =>
-    at(0, 0, [
-      // a tiny car screeches in behind the clown, honks, lets it out and drives off
-      at(150, 560, [bit('car', 150)], {
-        clip: fx(0.9, 'ease-out', [[0, { x: -420 }], [0.4, { x: 0, sx: 1.1, sy: 0.9 }], [0.5, { x: 0, s: 1 }], [0.62, { x: 0, sx: 0.95, sy: 1.08 }], [0.72, { x: 0, s: 1, ease: 'ease-in' }], [1, { x: -520 }]]),
-      }),
-      at(
-        230,
-        520,
-        [0, 0.12, 0.24].map((d) => ({
-          box: [-24, -24, 48, 48] as [number, number, number, number],
-          paint: { ring: 6, color: '#ffd23f', chevron: true },
-          clip: fx(0.5, 'ease-out', [[0, { o: 0, x: 0, rot: 45, s: 0.4 }], [0.2, { o: 1 }], [1, { o: 0, x: 140, rot: 45, s: 1.4 }]], 0.4 + d),
-        })),
-      ),
-    ]),
 };
+
+/** Height of one piece of the storm's bolt (the lightning sprite), authored pixels. */
+const BOLT_TILE = 120;
+/** How far above the enemy's middle the bolt starts: the ceiling. */
+const BOLT_TOP = -480;
+
+/**
+ * The tops of the lightning pieces of the storm's bolt, above the enemy's
+ * middle: a column from the ceiling down to it, or, with a `gap` for the
+ * plate and its number, the bolt from the ceiling down to the gap and the
+ * strike from under the gap into the enemy, so it passes behind them.
+ */
+function boltTiles(gap?: [number, number]): number[] {
+  if (!gap || gap[1] <= gap[0] || gap[1] >= 0 || gap[0] <= BOLT_TOP) return [0, 1, 2, 3].map((i) => BOLT_TOP + i * BOLT_TILE);
+  const out: number[] = [];
+  for (let y = gap[0] - BOLT_TILE; y + BOLT_TILE > BOLT_TOP; y -= BOLT_TILE) out.push(y);
+  for (let y = gap[1]; y < 0; y += BOLT_TILE) out.push(y);
+  return out;
+}
 
 /** Siphon Verse: red motes drawn out of the enemy and back to the caster (wDrain, wDrainArc). */
 function siphon(p: MoveFxParams): FxNode {
@@ -365,12 +403,11 @@ function siphon(p: MoveFxParams): FxNode {
 }
 
 /** Each class's plain attack. */
-const ATTACKS: Record<ClassId, (p: MoveFxParams) => FxNode> = { knight: knightSlash, spellwright: spellBolt, clown: clownBonk };
+const ATTACKS: Record<ClassId, (p: MoveFxParams) => FxNode> = { knight: knightSlash, spellwright: spellBolt, hunter: hunterShot };
 
 /** The effect for one of the climber's moves, or null if it has none. */
 export function moveFx(classId: string, kind: string, p: MoveFxParams): FxNode | null {
-  const own = (CLASS_MOVES as Partial<Record<string, Partial<Record<string, (p: MoveFxParams) => FxNode>>>>)[classId]?.[kind];
-  const make = kind === 'attack' ? (ATTACKS as Partial<Record<string, (p: MoveFxParams) => FxNode>>)[classId] : (own ?? (MOVES as Partial<Record<string, ((p: MoveFxParams) => FxNode) | null>>)[kind]);
+  const make = kind === 'attack' ? (ATTACKS as Partial<Record<string, (p: MoveFxParams) => FxNode>>)[classId] : (MOVES as Partial<Record<string, ((p: MoveFxParams) => FxNode) | null>>)[kind];
   const body = make ? make(p) : null;
   if (!body) return null;
   return p.drain ? at(0, 0, [body, siphon(p)]) : body;
@@ -467,18 +504,6 @@ function makeBulwarkAura(still: boolean): FxNode {
   };
 }
 
-/** The Whoopee Cushion, lying in wait on the floor in front of the clown, in the climber's box: it drops in and puffs gently. */
-export function cushionProp(still: boolean): FxNode {
-  return once(`cushion|${still}`, () => ({
-    box: [150, 86, 64, 64],
-    origin: [0.5, 0.8] as [number, number],
-    paint: { sprite: 'cushionFx' },
-    clip: still
-      ? undefined
-      : [clip(0.3, [0.2, 0.8, 0.2, 1], [[0, { o: 0, y: -40, s: 0.6 }], [0.7, { o: 1, y: 0, sx: 1.2, sy: 0.8 }], [1, { o: 1, s: 1 }]], { scaled: false }), loop(1.8, 'ease-in-out', [[0, { s: 1 }], [0.5, { sx: 1.04, sy: 0.95 }], [1, { s: 1 }]], { delay: 0.3 })],
-  }));
-}
-
 /** Ward Page: a turning circle of script under the spellwright, and a veil of light (wardIn, wOrbit, wVeil). */
 export function wardAura(still: boolean): FxNode {
   return once(`ward|${still}`, () => makeWardAura(still));
@@ -487,11 +512,21 @@ export function wardAura(still: boolean): FxNode {
 function makeWardAura(still: boolean): FxNode {
   return at(72, 144, [
     { box: [-105, -99, 210, 210], rest: { sy: 0.3 }, glow: ['#3fe0c5', 8], kids: [{ box: [0, 0, 210, 210], paint: { sprite: 'rune', ink: '#3fe0c5' }, clip: still ? undefined : loop(7, 'linear', [[0, { rot: 0 }], [1, { rot: 360 }]]) }] },
+    // a pixel dome over the caster, breathing, not a box
     {
-      box: [-84, -176, 168, 176],
-      paint: { fill: { angle: 0, stops: [[0, 'rgba(63, 224, 197, 0.3)'], [1, 'rgba(63, 224, 197, 0)']] }, sides: [4, 'rgba(159, 247, 230, 0.3)'] },
-      clip: still ? undefined : loop(1.6, 'ease-in-out', [[0, { o: 1 }], [0.5, { o: 0.55 }], [1, { o: 1 }]]),
+      box: [-80, -160, 160, 160],
+      rest: { o: 0.5 },
+      paint: { sprite: 'wardDome', ink: '#3fe0c5' },
+      clip: still ? undefined : loop(1.6, 'ease-in-out', [[0, { o: 0.6 }], [0.5, { o: 0.35 }], [1, { o: 0.6 }]]),
     },
+    // runes rising off the ring
+    ...(still
+      ? []
+      : [-64, 8, 56].map((x, i) => ({
+          box: [x - 12, -24, 24, 24] as [number, number, number, number],
+          paint: { sprite: 'runeMote', ink: '#3fe0c5' },
+          clip: loop(1.8, 'ease-out', [[0, { o: 0, y: 0 }], [0.2, { o: 0.8 }], [1, { o: 0, y: -110 }]], { delay: -i * 0.6 }),
+        }))),
   ], { clip: still ? undefined : clip(0.4, [0.2, 0.8, 0.2, 1], [[0, { o: 0 }], [1, { o: 1 }]], { scaled: false }) });
 }
 
@@ -504,6 +539,10 @@ export interface FoeStatus {
   slowed: boolean;
   burning: boolean;
   wounded: boolean;
+  /** Winding up a charged blow (Anchor Throw, Stare): a red ring tightening round it. */
+  charging?: boolean;
+  /** Turned to stone (Petrify): drawn gray (`drawFoe`). */
+  stone?: boolean;
 }
 
 /**
@@ -512,17 +551,33 @@ export interface FoeStatus {
  * is 1.5 times the enemy's size (`w`).
  */
 export function foeStatusFx(s: FoeStatus, type: string, w: number, still: boolean): FxNode[] {
-  return once(`status|${s.stunned}${s.frozen}${s.slowed}${s.burning}${s.wounded}|${type}|${w}|${still}`, () => makeFoeStatusFx(s, type, w, still));
+  return once(`status|${s.stunned}${s.frozen}${s.slowed}${s.burning}${s.wounded}${!!s.charging}|${type}|${w}|${still}`, () => makeFoeStatusFx(s, type, w, still));
 }
 
 function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean): FxNode[] {
   const out: FxNode[] = [];
   if (s.frozen) {
-    // iceIn: held inside a block of ice
+    // held in ice: crystals grow from the floor at its feet and cling to its sides (the figure itself turns to frost, figure.ts)
+    const grow = (d: number) => clip(0.3, 'ease-out', [[0, { o: 0, sy: 0.2 }], [1, { o: 1, sy: 1 }]], { delay: d });
+    const ice = (x: number, size: number, d: number, flip = false) => ({
+      box: [x, w * 0.99 - size, size, size] as [number, number, number, number],
+      origin: [0.5, 1] as [number, number],
+      paint: { sprite: 'icicle' },
+      rest: flip ? { sx: -1 } : undefined,
+      clip: flip ? undefined : grow(d),
+    });
     out.push({
-      box: [w * 0.09, w * 0.08, w * 0.82, w * 0.92],
-      paint: { fill: { angle: 160, stops: [[0, 'rgba(230, 247, 255, 0.3)'], [0.4, 'rgba(127, 212, 255, 0.12)'], [1, 'rgba(59, 143, 196, 0.22)']] }, inset: [4, 'rgba(230, 247, 255, 0.55)'], shade: [6, 'rgba(255, 255, 255, 0.18)'], shadow: [10, 'rgba(127, 212, 255, 0.4)'] },
-      clip: clip(0.3, 'ease-out', [[0, { o: 0, s: 1.3 }], [1, { o: 1, s: 1 }]]),
+      box: [0, 0, w, w],
+      clip: clip(0.3, 'ease-out', [[0, { o: 0 }], [1, { o: 1 }]]),
+      kids: [
+        ice(w * 0.1, w * 0.2, 0),
+        ice(w * 0.34, w * 0.3, 0.05),
+        ice(w * 0.66, w * 0.22, 0.1, true),
+        // a few shards caught on its flanks
+        { box: [w * 0.16, w * 0.5, w * 0.08, w * 0.08], paint: { sprite: 'shard' }, rest: { rot: -20 } },
+        { box: [w * 0.78, w * 0.42, w * 0.07, w * 0.07], paint: { sprite: 'shard' }, rest: { rot: 25 } },
+        { box: [w * 0.7, w * 0.72, w * 0.06, w * 0.06], paint: { sprite: 'shard' }, rest: { rot: 10 } },
+      ],
     });
   }
   if (s.wounded) {
@@ -561,6 +616,11 @@ function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean):
         })),
       ),
     );
+  }
+  if (s.charging) {
+    // a moon move winding up: a red ring tightening round it, again and again, and red sparks drawn in
+    out.push({ box: [w * 0.1, w * 0.1, w * 0.8, w * 0.8], paint: { ring: 4, color: '#d6304a' }, clip: still ? undefined : loop(0.7, 'ease-in', [[0, { o: 0, s: 1.4, rot: 45 }], [0.3, { o: 0.9 }], [1, { o: 0, s: 0.5, rot: 45 }]]), rest: { o: 0.7, rot: 45 } });
+    if (!still) out.push({ box: [w * 0.5, w * 0.5, 6, 6], paint: { squares: [[0, 0, '#ff8a96'], [-60, -30, '#d6304a'], [56, -40, '#ff8a96'], [-48, 44, '#d6304a'], [52, 36, '#ff8a96']] }, clip: loop(0.7, 'ease-in', [[0, { o: 0, s: 1.3 }], [0.3, { o: 1 }], [1, { o: 0, s: 0.2 }]]) });
   }
   if (s.slowed && !still) {
     // chillDrift: flakes drifting off
@@ -618,6 +678,88 @@ export function motes(still: boolean): FxNode {
 }
 
 /* ================================================================== */
+/* The treasure room's chest                                            */
+/* ================================================================== */
+/** How high over the chest's mouth what it gave hangs before it is counted, design pixels. */
+const PRIZE_UP = 50;
+/** Coins thrown from the mouth: how far to the side each lands, how high it flies, and when it leaves (seconds). */
+const CHEST_COINS: [number, number, number][] = [[-44, 40, 0.02], [-22, 58, 0.08], [16, 62, 0.05], [38, 44, 0], [58, 30, 0.1]];
+
+/**
+ * What an opened chest does, in the room's own pixels with the chest's mouth at `x`, `y`: a flash in the mouth, a
+ * few coins thrown out, and the prize itself popping up to hang over the chest with a glint until it is counted
+ * (`chestGold`). At the game speed and as long as the loot itself (`T_LOOT`), which it does not lengthen. With
+ * motion reduced the prize only shows.
+ */
+export function chestFx(x: number, y: number, still: boolean): FxNode {
+  // The prize hangs until the loot pays, when its number takes its place (`chestGold`): `at` is seconds into the loot as a share of it.
+  const dur = Math.max(0.6, T_LOOT);
+  const at_ = (seconds: number) => Math.min(0.9, seconds / dur);
+  const prize = at(0, 0, [bit('chestCoin', 30)], {
+    clip: still
+      ? fx(dur, 'linear', [[0, { y: -PRIZE_UP, o: 1 }], [0.96, { y: -PRIZE_UP, o: 1 }], [1, { y: -PRIZE_UP, o: 0 }]])
+      : fx(dur, 'ease-out', [[0, { y: 0, s: 0.3, o: 0 }], [at_(0.08), { o: 1 }], [at_(0.26), { y: -PRIZE_UP - 8, s: 1.2, ease: 'ease-in-out' }], [at_(0.42), { y: -PRIZE_UP + 3, s: 0.96, ease: 'ease-in-out' }], [at_(0.57), { y: -PRIZE_UP, s: 1, o: 1 }], [0.96, { y: -PRIZE_UP, s: 1, o: 1 }], [1, { y: -PRIZE_UP - 4, s: 1, o: 0 }]]),
+  });
+  if (still) return at(x, y, [prize]);
+  const flash: FxNode = { box: [-30, -14, 60, 20], origin: [0.5, 1], paint: { fill: { angle: 0, stops: [[0, 'rgba(255, 233, 168, 0.85)'], [1, 'rgba(255, 201, 74, 0)']] } }, clip: fx(0.4, 'ease-out', [[0, { o: 0, sy: 0.3 }], [0.25, { o: 1, sy: 1.6 }], [1, { o: 0, sy: 2.4 }]]) };
+  const coins = CHEST_COINS.map(([dx, up, wait], i) =>
+    at(0, 0, [bit('coin', 12)], {
+      clip: fx(0.62, 'linear', [[0, { x: 0, y: 0, o: 0, s: 0.6, ease: 'ease-out' }], [0.1, { o: 1 }], [0.48, { x: dx * 0.62, y: -up, s: 1, rot: i % 2 ? 90 : -90, ease: 'ease-in' }], [0.85, { o: 1 }], [1, { x: dx, y: 8, s: 1, rot: i % 2 ? 200 : -200, o: 0 }]], wait),
+    }),
+  );
+  const glint = (gx: number, gy: number, wait: number): FxNode => at(gx, gy - PRIZE_UP, [bit('star', 10)], { clip: fx(0.36, 'ease-in-out', [[0, { o: 0, s: 0.2, rot: 0 }], [0.5, { o: 1, s: 1, rot: 45 }], [1, { o: 0, s: 0.2, rot: 90 }]], wait) });
+  return at(x, y, [flash, ...coins, prize, glint(-18, -10, 0.5), glint(17, 6, 0.72), glint(8, -16, 0.94)]);
+}
+
+/** The chest's gold, counted where the prize hung over the mouth at `x`, `y`: the number the kills' gold floats as. */
+export function chestGold(x: number, y: number, gold: number): FxNode {
+  const text = `+${gold}`;
+  // the float's coin stands 20 before its text: centre the pair on the mouth
+  return floatFx('gold', text, x - (floatWidth('gold', text) - 6) / 2 + 20, y - PRIZE_UP - 8);
+}
+
+/** How far apart the lines of what a chest held stand over its gold, design pixels. */
+const LOOT_LINE = 17;
+
+/**
+ * What the chest held beside its gold (chests.md, C11), each on a line of its own over the gold's number, the
+ * scarcest on top: its commons in words, what only chests hold with its picture, a stone, and a bonus in its own
+ * colour. The floats the kills' gold rises as, so they last no longer and read the same.
+ */
+export function chestLoot(x: number, y: number, loot: ChestLoot): FxNode[] {
+  const lines: { kind: string; text: string; sprite?: string }[] = [];
+  for (const [m, n] of Object.entries(loot.mats)) {
+    const kind = matKinds()[m];
+    const text = `+${n} ${MAT_NAME[m] ?? m}`;
+    if (kind === 'rare') lines.push({ kind: 'prize', text, sprite: 'star' });
+    else if (kind === 'chest') lines.push({ kind: 'find', text, sprite: PALE_ICON[m] });
+    else lines.unshift({ kind: 'loot', text });
+  }
+  if (loot.stone) lines.push({ kind: 'find', text: `+${STONES[loot.stone.kind].name}`, sprite: 'star' });
+  if (loot.potion) lines.push({ kind: 'prize', text: `+${POTIONS[loot.potion as PotionId]?.name ?? 'Potion'}`, sprite: `potion${loot.potion[0].toUpperCase()}${loot.potion.slice(1)}` });
+  if (loot.bonus === 'chisel') lines.push({ kind: 'prize', text: '+Moon Chisel', sprite: 'chisel' });
+  if (loot.bonus === 'jackpot') lines.push({ kind: 'prize', text: 'Jackpot!' });
+  return lines.map((line, i) => {
+    const icon = line.sprite ? 20 : 0;
+    const node = floatFx(line.kind, line.text, x - (floatWidth(line.kind, line.text) - 6) / 2 + icon / 2, y - PRIZE_UP - 8 - LOOT_LINE * (i + 1));
+    if (line.sprite) node.kids = [{ box: [-20, -1, 16, 16], paint: { sprite: line.sprite } }];
+    return node;
+  });
+}
+
+let MAT_KINDS: Record<string, string> | null = null;
+/** Every material's kind, a twin's too, and the picture of what only chests hold (a twin shows its pale one's: the canvas has no stain). */
+function matKinds(): Record<string, string> {
+  if (!MAT_KINDS) {
+    MAT_KINDS = {};
+    for (const mats of Object.values(TOWER_MATS)) for (const [kind, m] of Object.entries(mats)) MAT_KINDS[m] = kind;
+  }
+  return MAT_KINDS;
+}
+const CHEST_ICON: Record<string, string> = { wax: 'mat_seal', antivenom: 'mat_vial', whaleoil: 'mat_vial', myrrh: 'mat_seal', prism: 'mat_prism' };
+const PALE_ICON: Record<string, string> = { ...CHEST_ICON, ...Object.fromEntries(Object.entries(CHEST_ICON).map(([pale, icon]) => [TWINS[pale], icon])) };
+
+/* ================================================================== */
 /* Numbers that float up from a hit (`.float` in styles.css)            */
 /* ================================================================== */
 const FLOAT_STYLE: Record<string, { size: number; color: string; shadow?: [number, number, string] }> = {
@@ -629,6 +771,10 @@ const FLOAT_STYLE: Record<string, { size: number; color: string; shadow?: [numbe
   ward: { size: 12, color: '#9ff7e6' },
   crit: { size: 22, color: '#fff3c4', shadow: [2, 2, '#b3401f'] },
   gold: { size: 14, color: '#ffd166' },
+  // What a chest held (`chestLoot`): commons, what only chests hold and stones, and a bonus.
+  loot: { size: 12, color: '#d8d3f2' },
+  find: { size: 13, color: '#ffe9a8' },
+  prize: { size: 14, color: '#d9b8ff', shadow: [2, 2, '#3a1f6b'] },
   poison: { size: 12, color: '#a5ec7c' },
   burn: { size: 13, color: '#ff9a4a' },
   status: { size: 12, color: '#f4c4ff' },
@@ -636,8 +782,66 @@ const FLOAT_STYLE: Record<string, { size: number; color: string; shadow?: [numbe
 const RISE = clip(1.25, [0.2, 0.8, 0.2, 1], [[0, { y: 8, s: 0.5, o: 0 }], [0.14, { y: 0, s: 1.18, o: 1 }], [0.28, { y: -4, s: 1 }], [0.75, { o: 1 }], [1, { y: -48, s: 0.95, o: 0 }]], { hold: true, scaled: false });
 const CRIT_RISE = clip(1.3, [0.2, 0.8, 0.2, 1], [[0, { y: 8, s: 0.4, rot: -6, o: 0 }], [0.14, { y: 0, s: 1.35, rot: 3, o: 1 }], [0.3, { y: -6, s: 1, rot: 0 }], [0.78, { o: 1 }], [1, { y: -58, s: 0.95, o: 0 }]], { hold: true, scaled: false });
 
-/** A floating number at `left`, `top` in the room. */
-export function floatFx(kind: string, text: string, left: number, top: number): FxNode {
+/** The soft backing behind a floating number, so it reads over flames and lanterns. */
+const FLOAT_HALO = 'rgba(7, 6, 13, .55)';
+
+/** Seconds into its rise at which a floating number stands at its fullest (the pop). */
+export const FLOAT_POP = 0.14 * 1.25;
+
+/** A floating number at `left`, `top` in the room; `align` 0.5 centres it on `left`, 1 ends it there. */
+export function floatFx(kind: string, text: string, left: number, top: number, align = 0): FxNode {
   const st = FLOAT_STYLE[kind] ?? FLOAT_STYLE.dmg;
-  return { box: [left, top, 0, 0], clip: kind === 'crit' ? CRIT_RISE : RISE, paint: { text, font: `700 ${st.size}px Silkscreen, ui-monospace, monospace`, color: st.color, shadow: st.shadow ?? [2, 2, '#0b0a14'] } };
+  // it pops about the point it is aligned on, so one ending at `left` never grows past it
+  const node: FxNode = { box: [left, top, 0, 0], origin: [align, 0.5], clip: kind === 'crit' ? CRIT_RISE : RISE, paint: { text, font: `700 ${st.size}px Silkscreen, ui-monospace, monospace`, color: st.color, shadow: st.shadow ?? [2, 2, '#0b0a14'], align, halo: FLOAT_HALO } };
+  // gold comes with its coin, before it, so it is never read as a heal
+  if (kind === 'gold') node.kids = [{ box: [-20, -1, 16, 16], paint: { sprite: 'coin' } }];
+  return node;
+}
+
+/** The most a floating number grows in its pop (`CRIT_RISE`, `RISE`): it must still fit the room at that size. */
+export const FLOAT_PEAK = { crit: 1.35, other: 1.18 };
+
+/** Silkscreen's advance as a share of its size: about 0.865 for letters and digits (1 for M and W), half for the narrow marks. */
+const NARROW = new Set([...'.!·:, \'']);
+/**
+ * How wide a floating number or word of `kind` is, design pixels, its backing and (for gold) its coin included,
+ * without measuring text (the floats are laid out where there is no canvas, as in tests). Errs a little wide.
+ */
+export function floatWidth(kind: string, text: string): number {
+  let em = 0;
+  for (const ch of text) em += NARROW.has(ch) ? 0.5 : 0.87;
+  return em * floatSize(kind) + 6 + (kind === 'gold' ? 20 : 0);
+}
+
+/** The text size of a floating number of `kind`, design pixels. */
+export function floatSize(kind: string): number {
+  return (FLOAT_STYLE[kind] ?? FLOAT_STYLE.dmg).size;
+}
+
+/**
+ * How far under its anchor a floating number of `kind` reaches at most over its life, design pixels: its backing's
+ * bottom (the box is scaled about its middle) with the start's drop and the pop counted (round 4: a crit anchored
+ * by its top at a fixed height popped down over the enemy's name plate). Measured once a kind from its clip.
+ */
+export function floatReach(kind: string): number {
+  let r = reaches.get(kind);
+  if (r === undefined) {
+    const c = kind === 'crit' ? CRIT_RISE : RISE;
+    const h = floatSize(kind);
+    r = 0;
+    for (let t = 0; t <= c.dur; t += 0.01) {
+      const p = play(c, t, 1);
+      if (p) r = Math.max(r, p.y + h / 2 + p.sy * (h / 2 + FLOAT_BELOW));
+    }
+    reaches.set(kind, (r = Math.ceil(r)));
+  }
+  return r;
+}
+/** Design pixels a number's backing and ink reach under its text box (the halo's 5 and the glyph's drop shadow). */
+const FLOAT_BELOW = 6;
+const reaches = new Map<string, number>();
+
+/** How far a floating number of `kind` has risen `t` seconds after it started (design pixels, up is negative). */
+export function floatRise(kind: string, t: number): number {
+  return play(kind === 'crit' ? CRIT_RISE : RISE, t, 1)?.y ?? 0;
 }

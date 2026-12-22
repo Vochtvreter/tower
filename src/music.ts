@@ -1,3 +1,8 @@
+/**
+ * Plays the tunes in tunes.ts: schedules notes ahead of time on the music bus and
+ * fades between tunes.
+ */
+
 import { liveAudio, noiseBuffer, restAudio, wakeAudio } from './audio';
 import { TUNES, frequency, musicGain, stepSeconds, tuneSteps } from './tunes';
 import type { NoteEvent, Tune, TuneId } from './tunes';
@@ -71,14 +76,6 @@ function playStep(ac: BaseAudioContext, out: AudioNode, tune: Tune, events: Note
   }
 }
 
-/** Schedule `bars` bars of a tune from `t0` on any context: how the tunes are checked without a speaker. */
-export function renderTune(id: TuneId, ac: BaseAudioContext, out: AudioNode, t0: number, bars: number) {
-  const tune = TUNES[id];
-  const steps = tuneSteps(tune);
-  const step = stepSeconds(tune);
-  for (let i = 0; i < bars * 16; i++) playStep(ac, out, tune, steps[i % steps.length], t0 + i * step, step);
-}
-
 /* ------------------------------------------------------------------ */
 /* Live playback                                                       */
 /* ------------------------------------------------------------------ */
@@ -145,11 +142,6 @@ function tick() {
     playing.next = (playing.next + 1) % playing.steps.length;
     playing.at += step;
   }
-}
-
-/** The tune that is playing right now, if any. */
-export function nowPlaying(): TuneId | null {
-  return playing ? playing.id : null;
 }
 
 /** Say which tune should be playing, or null for none. Cheap to call every frame. */

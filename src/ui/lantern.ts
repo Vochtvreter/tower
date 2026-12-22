@@ -1,8 +1,16 @@
+/**
+ * The Lantern-lit figures: climbers and the first two towers' monsters as rows of
+ * palette keys, split into the parts their rigs move, and the climbers' parts in
+ * each look of their gear.
+ */
+
 import { fromRows, plainLayers, rimLight } from './pixel';
 import type { Grid, Layers, Rim } from './pixel';
 import { COLD, GLOW, GREEN, PALETTE, WARM } from './lanternKit';
+import { MOON_CASTS, castColour } from './moonCast';
 import type { Figure } from './lanternKit';
 import { TOWER_FIGURES } from './towers';
+import type { ClassId, Piece } from '../game/types';
 
 /**
  * Lantern-lit character art. Figures are drawn on a 32px grid (bosses on
@@ -13,7 +21,7 @@ import { TOWER_FIGURES } from './towers';
  *
  * Everything is split into loose parts so it can move on its own terms: the
  * climbers for their rigs in render/hero.ts, the monsters for theirs in
- * render/foes.ts (their parts are listed in FOE_PARTS in sprites.tsx).
+ * render/foes.ts (their parts are listed in FOE_PARTS in sprites.ts).
  */
 // The palette, the rims and the shape of a monster are shared with the
 // towers' own figure files (src/ui/towers/), so they live in lanternKit.ts.
@@ -43,20 +51,6 @@ const ROBE_RAMPS: Record<string, string> = {
   x: '#31226a',
   Q: '#170f38',
   F: '#561a3c',
-};
-
-/** The clown's colours: a pink suit, face paint, orange hair, yellow pompoms and the shoes' shine. */
-const CLOWN_RAMPS: Record<string, string> = {
-  a: '#ff6fb5',
-  i: '#c23f86',
-  v: '#7a1f56',
-  f: '#efe6d2',
-  F: '#b9ad9c',
-  g: '#ff8a3d',
-  x: '#b8501e',
-  Y: '#ffd23f',
-  E: '#141d4a',
-  s: '#ff9aa4',
 };
 
 const CLIMBER_PARTS: Record<string, Part> = {
@@ -262,117 +256,314 @@ const CLIMBER_PARTS: Record<string, Part> = {
       '..........................t',
     ],
   },
-  clownBody: {
-    rim: WARM,
-    palette: CLOWN_RAMPS,
-    rows: [
-      '',
-      '',
-      '',
-      '',
-      '...............ff',
-      '.........xgg.ffffff.gx',
-      '........xggggfffbffbgg',
-      '........gggggfffKffK.W',
-      '........gggggfffbffbzz',
-      '........xgggFfrfffffzz',
-      '.......xggggFffrrrrr',
-      '........gxg..fffRRR',
-      '...............ff',
-      '.........nNnNnNnNnNnNn',
-      '........NNnNnNnNnNnNnNN',
-      '........vv.viiiiiiaa',
-      '........vvvviiiYYiaaa',
-      '........vvvviiiiiiaaaa',
-      '........vvvviiiiiiaaaa',
-      '........vvvviiiYYiaaaa',
-      '........vvYYiiiiiiaaaa',
-      '........nvYYiiiiiiaaaa',
-      '.......NnnvviiiYYiaaa',
-      '..........BviiiiiiaaE',
-      '..........BbbbiiibbbE',
-      '..........BbbbE.BbbbE',
-      '..........BbbbE.BbbbE',
-      '..........BEEEE.BEEEE',
-      '.......rrrrrsr...rrrrrrssrr',
-      '......rrrrrrrrr.rrrrrrrrrrrr',
-      '......RRrrrrrrr.rrrrrrrrrrrr',
-      '.......RRRRRRR...RRRRRRRRRR',
-    ],
-  },
-  // The throwing arm, apart from the body so it can wind up from the shoulder (see hero.ts).
-  clownArm: {
+  // The grimoire, hung at her hip under the belt (its looks are TOME below).
+  spellwrightTome: {
     rim: null,
-    palette: CLOWN_RAMPS,
-    rows: [
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '...................iaa',
-      '...................aaa',
-      '...................aaaa',
-      '.....................iaa',
-      '.....................aaannW',
-      '........................nnn',
-      '........................Nnn',
-    ],
+    palette: ROBE_RAMPS,
+    rows: [...Array<string>(22).fill(''), ...tomeRows(2)],
   },
-  // The squeaky mallet, carried on the arm.
-  clownMallet: {
-    rim: null,
-    palette: CLOWN_RAMPS,
-    rows: [
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '.......................RYzzzzYR',
-      '.......................rYrrrrYr',
-      '.......................rYrrrrYr',
-      '.......................rYrrrrYr',
-      '.......................RYRRRRYR',
-      '.........................Uu',
-      '.........................Uu',
-      '.........................Uu',
-      '.........................Uu',
-      '.........................Uu',
-      '.........................Uu',
-      '.........................Uu',
-      '.........................Uu',
-      '.........................Uu',
-      '.........................Uu',
-      '.........................Uu',
-    ],
-  },
-  // A little hat that bobs on its own and pops off in a fright.
-  clownHat: {
+  // The Demon Hunter, as the owner's Blood Moon page drew him: a wide hat, a long coat with a red scarf, a hand
+  // crossbow in the front hand and a Holy Cross held up in the other.
+  hunterBody: {
     rim: WARM,
-    palette: CLOWN_RAMPS,
     rows: [
-      '.............dmkkkk',
-      '.............kmkkkktY',
-      '.............kkkkkkYt',
-      '.............aaaaaa',
-      '..........kkkkkkkkkkkk',
+      '',
+      '..............kddk',
+      '.............kdmmdk',
+      '.............kdmmddk',
+      '.............RRRRRRk',
+      '..........kdddmmmmdddk',
+      '...........kkkkkkkkkk',
+      '.............KKKKKKk',
+      '.............KKKyKKy',
+      '.............rrrrrrd',
+      '............rrrrrRRd',
+      '..........dmmdrrRRdmmd',
+      '.........dmmmdmrRdmmmmd',
+      '.........dmdmmmmRdmmmmd',
+      '.........dmdmmmmmdmmmd',
+      '..........ddmmmmmdmmmd',
+      '..........dUUUoUUUUUd',
+      '..........dmmmmmmdmmd',
+      '..........dmmmmmmdmmmd',
+      '.........dmmmmmmmdmmmd',
+      '.........dmmmmmmmdmmmmd',
+      '........dmmRmmmmmdmmRmd',
+      '........dmRR.kdk.kdkRRmd',
+      '.......dmRR..kdk.kdk.RRmd',
+      '.......dRR...kdk.kdk..RRd',
+      '........R....kdk.kdk...R',
+      '.............kdk.kdk',
+      '.............kdk.kdk',
+      '.............uUu.uUu',
+      '.............uUu.uUu',
+      '.............uUuu.uUuu',
+      '............kkkkk.kkkkk',
+    ],
+  },
+  // The front arm, reaching to the crossbow.
+  hunterArm: {
+    rim: WARM,
+    rows: ['', '', '', '', '', '', '', '', '', '', '', '', '....................dmm', '....................dm', '.....................dll'],
+  },
+  // The Holy Cross, held up in the back hand: the one cold, white-gold light in a red room.
+  hunterCross: {
+    rim: null,
+    rows: ['', '', '', '', '', '', '......o', '......y', '......y', '....oyWyo', '......y', '......y', '......y', '.....lyllmd', '......o'],
+  },
+  // The hand crossbow: its stock (U, u), its limbs (l, L) and the string (c).
+  hunterBow: {
+    rim: null,
+    rows: [
+      '', '', '', '', '', '', '', '', '',
+      '............................l',
+      '...........................cl',
+      '..........................c.L',
+      '.........................c..l',
+      '......................UUUUUUUuL',
+      '.........................c..l',
+      '..........................c.L',
+      '...........................cl',
+      '............................l',
     ],
   },
 };
+
+/* ------------------------------------------------------------------ */
+/* Climbers in their gear's looks                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One look of a climber's part, as the Upgrades design drew the piece (plain
+ * iron, then steel, gold, jewels and the last look's own colour), made from
+ * the part's rows: the room draws `<part>@<look>`.
+ */
+interface LookDef {
+  /** Colours for this look (they may also replace one the part already has). */
+  palette?: Record<string, string>;
+  /** A pixel's key in this look, from its key in the part's rows and where it is. */
+  recolor?: (key: string, x: number, y: number) => string;
+  /** Keys written over the rows after the recolour, from x along row y: '.' clears a pixel, ' ' leaves it. */
+  patch?: [x: number, y: number, keys: string][];
+  /** The glow the part's rig gives it, in this look's colour. */
+  glow?: string;
+}
+
+/** The plate's steel ramp: dull iron, then bright steel, then the sea-green of the last look. */
+const IRON = { v: '#8e8ba3', l: '#6d6a83', i: '#56536b', m: '#434058', d: '#2c2a3c' };
+const STEEL = { v: '#c9c6ea', l: '#9b97c9', i: '#7571ad', m: '#56528b', d: '#36325f' };
+const BRINE = { v: '#a6f2e0', l: '#56c7b0', i: '#329c8c', m: '#23716b', d: '#174b4b' };
+/** Gold on the plate: the pauldrons' edges and the knees, then a chin band and a jewel. */
+const PLATE_GOLD: [number, number, string][] = [[9, 12, 'UoU'], [19, 12, 'UoU'], [11, 25, 'U'], [17, 25, 'U']];
+const PLATE_JEWEL: [number, number, string][] = [...PLATE_GOLD, [13, 8, 'UUUUU'], [15, 12, 'z']];
+const plate = (palette: Record<string, string>, patch: [number, number, string][] = []): LookDef => ({ palette, patch });
+const PLATE: LookDef[] = [plate(IRON), plate(STEEL), plate(STEEL, PLATE_GOLD), plate(STEEL, PLATE_JEWEL), plate(BRINE, [...PLATE_JEWEL, [9, 10, 'r'], [21, 10, 'r']])];
+/** The sword arm is plate too, without the trim. */
+const ARM: LookDef[] = [IRON, STEEL, STEEL, STEEL, BRINE].map((palette) => ({ palette }));
+
+/** The blade is x 25 and 26 down to row 14, the guard row 15, the pommel row 19. */
+const blade = (map: Record<string, string>) => (k: string, _x: number, y: number) => (y <= 14 ? (map[k] ?? k) : k);
+const FULLER: [number, number, string][] = [[26, 6, 'o'], [26, 9, 'o']];
+const SWORD: LookDef[] = [
+  { palette: { 1: '#a3a0b8', 2: '#6d6a83', 3: '#4f4c64' }, recolor: blade({ L: '1', W: '1', v: '2', l: '2', i: '3' }), patch: [[22, 15, '.3211223.'], [25, 19, '23']] },
+  { recolor: blade({ W: 'L' }), patch: [[22, 15, 'dlvLLvld'], [25, 19, 'ld']] },
+  { patch: FULLER },
+  { patch: [...FULLER, [21, 15, 'UoyozzoyoU'], [25, 19, 'zR']] },
+  { recolor: blade({ L: 'T', v: 't', l: 't', i: 's' }), patch: [[21, 15, 'UoytTtyoU'], [25, 19, 'tS']] },
+];
+
+/** The shield's face is b, a, L, K and N, its shade B and E, its rim U; it runs from row 11. */
+const FACE = 'baLKN';
+const wood = (k: string, x: number) => (FACE.includes(k) ? (x % 3 === 0 ? '7' : '6') : 'BE'.includes(k) ? (x % 3 === 0 ? '7' : '8') : k === 'U' ? 'm' : k === 'u' ? 'd' : k);
+const WOOD = { 6: '#a8743a', 7: '#5a3a22', 8: '#7a5230' };
+const BAND: [number, number, string][] = [[3, 12, 'rrrrrrrrR']];
+const gilded = (k: string, _x: number, y: number) => (y === 11 ? 'U' : k);
+const SHIELD: LookDef[] = [
+  { palette: WOOD, recolor: wood },
+  { palette: WOOD, recolor: (k, x, y) => (y === 14 || y === 20 ? (k === '.' ? k : 'm') : wood(k, x)), patch: [[6, 16, 'vl'], [6, 17, 'li']] },
+  { patch: BAND },
+  { recolor: gilded, patch: [...BAND, [7, 11, 'z']] },
+  {
+    palette: { b: '#2b8f86', a: '#5fd0bb', B: '#1e615e', E: '#133f42' },
+    recolor: (k, x, y) => (k === 'L' ? 'T' : gilded(k, x, y)),
+    patch: [[3, 12, 'kkWkkkWkk'], [7, 11, 'z'], [4, 18, 'n'], [9, 15, 'n'], [5, 21, 'n']],
+  },
+];
+
+/** The robe is everything below row 14 but her hair (n, N), the stripe (t) and the belt (row 21). */
+const robe = (map: Record<string, string>, belt: Record<string, string> = {}, hem?: string) => (k: string, _x: number, y: number) => {
+  if (y < 15 || k === 'n' || k === 'N' || k === 't') return k;
+  if (y === 21 && 'oyUu'.includes(k)) return belt[k] ?? k;
+  if (hem && y === 30 && k !== '.') return hem;
+  return map[k] ?? k;
+};
+const STARS: [number, number, string][] = [[9, 18, 'W'], [15, 20, 'T'], [8, 25, 'W'], [17, 24, 'W'], [10, 28, 'T'], [15, 27, 'W']];
+const ROBE: LookDef[] = [
+  { palette: { 1: '#5c5178', 2: '#3e3658', 3: '#2a2440', 4: '#18142a' }, recolor: robe({ p: '1', g: '1', P: '2', w: '2', A: '3', x: '3', Q: '4' }, { o: 'U', y: 'U', U: 'u' }) },
+  { recolor: robe({}, { o: 'r', y: 'r', U: 'R', u: 'R' }, 'n') },
+  { recolor: robe({}, {}, 'U'), patch: [[9, 27, 'o'], [16, 26, 'o']] },
+  { recolor: robe({}, {}, 'o'), patch: [[10, 15, 'o'], [17, 15, 'o'], ...STARS] },
+  { palette: { 5: '#3c43a8', 6: '#252a78', 7: '#181b50', 8: '#0e1032' }, recolor: robe({ p: '5', g: '5', P: '6', w: '6', A: '7', x: '7', Q: '8' }, {}, 'o'), patch: STARS },
+];
+
+/** The open codex in her hand: pages c, glyphs t (rows 16 to 18), cover r, R, F; a clasp and a ribbon under it. */
+const pages = (glyph: string, cover: Record<string, string> = {}) => (k: string, _x: number, y: number) =>
+  k === 't' && y >= 16 && y <= 18 ? glyph : y >= 19 && y <= 21 ? (cover[k] ?? k) : k;
+const CORNERS: [number, number, string][] = [[23, 15, 'o'], [29, 15, 'o']];
+const CODEX: LookDef[] = [
+  { recolor: pages('C', { r: 'U', R: 'u', F: 'u', t: 'u' }), patch: [[26, 22, '.']] },
+  { recolor: pages('C', { t: 'o' }), patch: [[26, 22, 'r']] },
+  { recolor: pages('b', { t: 'o' }), patch: [[26, 22, 'r']] },
+  { recolor: pages('b', { t: 'o' }), patch: [[26, 22, 'r'], ...CORNERS] },
+  { recolor: pages('p', { r: 'P', R: 'A', F: 'A', t: 'o' }), patch: [[26, 22, 'p'], ...CORNERS] },
+];
+/** The spark over the codex takes the colour of its sigil. */
+const sparkIn = (t: string, T: string, glow: string): LookDef => ({ palette: { t, T }, glow });
+const SPARK: LookDef[] = [{}, {}, {}, sparkIn('#7f9bff', '#dfe6ff', '#7f9bff'), sparkIn('#b77bff', '#f1dcff', '#b77bff')];
+
+/** The grimoire at her hip, three pixels by four, from row 22 at x 8. */
+function tomeRows(look: number): string[] {
+  const books = [
+    ['uuu', 'uUu', 'uUu', 'uuu'],
+    ['uuu', 'ubu', 'uUu', 'uuu'],
+    ['UoU', 'uzu', 'uUu', 'UoU'],
+    ['ogo', 'gTg', 'gpg', 'ogo'],
+    ['obo', 'bWb', 'bjb', 'obo'],
+  ];
+  return books[look].map((row) => `........${row}`);
+}
+const TOME: LookDef[] = [0, 1, 2, 3, 4].map((look) => ({
+  patch: tomeRows(look).map((row, i): [number, number, string] => [0, 22 + i, row]),
+}));
+
+/** The hunter's coat (m, d) and scarf (r, R): worn leather, then waxed, studded, trimmed in gold, and the moon's own red. */
+const coat = (palette: Record<string, string>, patch: [number, number, string][] = []): LookDef => ({ palette, patch });
+const COAT_STUDS: [number, number, string][] = [[11, 12, 'L'], [11, 14, 'L'], [20, 12, 'L'], [20, 14, 'L'], [11, 19, 'L'], [20, 19, 'L']];
+const COAT_GOLD: [number, number, string][] = [...COAT_STUDS, [13, 5, 'oooooo'], [9, 21, 'o'], [21, 21, 'o']];
+const COAT: LookDef[] = [
+  coat({ m: '#5a4a3e', d: '#3a2e28', r: '#8a6a4a', R: '#5a4030' }),
+  coat({}),
+  coat({}, COAT_STUDS),
+  coat({ r: '#e8e2f4', R: '#a8a2c4' }, COAT_GOLD),
+  coat({ m: '#6a1a2a', d: '#3a0c16', r: '#ff3446', R: '#a01428' }, COAT_GOLD),
+];
+/** The coat's sleeve on the bow arm follows the coat. */
+const SLEEVE: LookDef[] = ([{ m: '#5a4a3e', d: '#3a2e28' }, {}, {}, {}, { m: '#6a1a2a', d: '#3a0c16' }] as Record<string, string>[]).map((palette) => ({ palette }));
+/** The crossbow's limbs are l and L, its stock U and u (row 13). */
+const limbs = (map: Record<string, string>) => (k: string) => map[k] ?? k;
+const BOW: LookDef[] = [
+  { recolor: limbs({ l: 'u', L: 'U', U: 'u', u: 'K' }) },
+  {},
+  { recolor: limbs({ l: 'L', L: 'W' }) },
+  { recolor: limbs({ l: 'o', L: 'y', U: 'o' }), patch: [[24, 13, 'y']] },
+  { recolor: limbs({ l: 'r', L: 'z', U: 'R' }), patch: [[24, 13, 'z']], glow: '#ff3446' },
+];
+/** The Cross: plain wood, gilt, haloed, a reliquary with a stone, and the sun's own white-gold. */
+const HALO: [number, number, string][] = [[5, 5, 'y.y'], [3, 7, 'y'], [9, 7, 'y'], [3, 11, 'y'], [9, 11, 'y']];
+const CROSS: LookDef[] = [
+  { recolor: (k) => ({ y: 'U', o: 'u', W: 'U' })[k] ?? k },
+  {},
+  { patch: HALO },
+  { patch: [...HALO, [6, 9, 'z']] },
+  { palette: { y: '#fffbe8', o: '#ffe9a8' }, patch: [...HALO, [6, 9, 'W'], [4, 6, 'o'], [8, 6, 'o']], glow: '#ffe9a8' },
+];
+
+/** Every part that wears a look: which piece's look it shows, and how each of the five looks it. */
+const PART_LOOKS: Record<string, { piece: Piece; looks: LookDef[] }> = {
+  knightBody: { piece: 'armor', looks: PLATE },
+  knightArm: { piece: 'armor', looks: ARM },
+  knightShield: { piece: 'offhand', looks: SHIELD },
+  knightSword: { piece: 'weapon', looks: SWORD },
+  spellwrightBody: { piece: 'armor', looks: ROBE },
+  spellwrightTome: { piece: 'weapon', looks: TOME },
+  spellwrightBook: { piece: 'offhand', looks: CODEX },
+  spellwrightSpark: { piece: 'offhand', looks: SPARK },
+  hunterBody: { piece: 'armor', looks: COAT },
+  hunterArm: { piece: 'armor', looks: SLEEVE },
+  hunterCross: { piece: 'offhand', looks: CROSS },
+  hunterBow: { piece: 'weapon', looks: BOW },
+};
+
+/** Each class's climber parts, back to front, as its rig draws them. */
+const CLIMBERS: Record<ClassId, string[]> = {
+  knight: ['knightBody', 'knightArm', 'knightShield', 'knightSword'],
+  spellwright: ['spellwrightBody', 'spellwrightTome', 'spellwrightBook', 'spellwrightSpark'],
+  hunter: ['hunterBody', 'hunterCross', 'hunterArm', 'hunterBow'],
+};
+
+/** Read-only part ordering for native actor authoring; the game still uses the original climber grids. */
+export const CLIMBER_ART_PARTS: Readonly<Record<ClassId, readonly string[]>> = CLIMBERS;
+
+/** How many looks a part has (the plain one and one for each of a piece's four). */
+export const LOOKS = 5;
+
+function lookRows(rows: string[], def: LookDef): string[] {
+  const out = Array.from({ length: CLIMBER_SIZE }, (_, y) => {
+    const row = (rows[y] ?? '').padEnd(CLIMBER_SIZE, '.');
+    return [...row].map((k, x) => (k === '.' || !def.recolor ? k : def.recolor(k, x, y)));
+  });
+  for (const [x0, y, keys] of def.patch ?? []) [...keys].forEach((k, i) => k !== ' ' && x0 + i < CLIMBER_SIZE && (out[y][x0 + i] = k));
+  return out.map((row) => row.join(''));
+}
+
+function lookGrid(name: string, look: number): Grid {
+  const src = CLIMBER_PARTS[name];
+  const def = PART_LOOKS[name].looks[look];
+  const palette = { ...PALETTE, ...src.palette, ...def.palette };
+  const g = fromRows(CLIMBER_SIZE, lookRows(src.rows, def), palette);
+  return src.rim ? rimLight(g, src.rim, GLOW) : g;
+}
+
+/** The resolved authored keys of one climber part, before its rim light and Moon cast. */
+export interface ClimberPartSource {
+  size: number;
+  rows: string[];
+  palette: Record<string, string>;
+  rim: Rim | null;
+  piece: Piece;
+}
+
+/** A fresh source view for actor materials; never mutates the canonical rows or palettes. */
+export function climberPartSource(name: string, look?: number): ClimberPartSource | undefined {
+  const src = CLIMBER_PARTS[name];
+  if (!src || (look !== undefined && (!Number.isInteger(look) || look < 0 || look >= LOOKS))) return undefined;
+  const def = look === undefined ? undefined : PART_LOOKS[name].looks[look];
+  return {
+    size: CLIMBER_SIZE,
+    rows: def ? lookRows(src.rows, def) : Array.from({ length: CLIMBER_SIZE }, (_, y) => (src.rows[y] ?? '').padEnd(CLIMBER_SIZE, '.')),
+    palette: { ...PALETTE, ...src.palette, ...def?.palette },
+    rim: src.rim,
+    piece: PART_LOOKS[name].piece,
+  };
+}
+
+/**
+ * The art name of a climber's part in what the piece it shows is worn at (`wornOf`: a look, and past the last look
+ * the moon's tiers), or the part's own name for one that shows none. A moon tier is the last look in its cast
+ * (`castColour`), drawn as `<part>@<look>m<tier>`.
+ */
+export function lookPart(part: string, worn: Record<Piece, number> | null): string {
+  const def = PART_LOOKS[part];
+  if (!def || !worn) return part;
+  const w = Math.max(0, worn[def.piece] ?? 0);
+  const look = Math.min(LOOKS - 1, w);
+  return w > look ? `${part}@${look}m${Math.min(MOON_TIER_MAX, w - look)}` : `${part}@${look}`;
+}
+
+/** The most moon tiers a part has past its last look (Moonlit to Moonsworn). */
+const MOON_TIER_MAX = MOON_CASTS.length;
+
+/** The glow a part's look gives it instead of the rig's own colour, if it has one (in the moon tier's cast). */
+export function lookGlow(art: string): string | undefined {
+  const m = /^(\w+)@(\d)(?:m(\d))?$/.exec(art);
+  const glow = m ? PART_LOOKS[m[1]]?.looks[+m[2]]?.glow : undefined;
+  return glow && m?.[3] ? castColour(glow, +m[3]) : glow;
+}
+
+/** The art name of a whole climber in what each piece is worn at (`wornOf`; for the portraits and scenes): see `lanternLook`. */
+export function climberLook(classId: ClassId, worn: Record<Piece, number>): string {
+  return `${classId}@${worn.weapon}${worn.offhand}${worn.armor}`;
+}
 
 /* ------------------------------------------------------------------ */
 /* Monsters: lit as a whole figure, then taken apart                   */
@@ -1346,10 +1537,54 @@ function silhouette(color: string, size: number, grids: Grid[]): LanternArt {
 /** The first two towers' monsters live here; every later tower's in its own file under src/ui/towers/. */
 const ALL_MONSTERS: Record<string, Figure> = { ...MONSTERS, ...TOWER_FIGURES };
 
-/** The loose parts of every monster, back to front, as its figure lists them (FOE_PARTS in sprites.tsx). */
+/** Original monster definitions for native material art; callers treat the figure and its rows as read-only. */
+export function monsterFigure(type: string): Figure | undefined {
+  return ALL_MONSTERS[type];
+}
+
+/** The loose parts of every monster, back to front, as its figure lists them (FOE_PARTS in sprites.ts). */
 export const MONSTER_PARTS: Record<string, string[]> = Object.fromEntries(
   Object.entries(ALL_MONSTERS).map(([type, fig]) => [type, fig.parts.map(([name]) => name)]),
 );
+
+/** What a moon-touched monster's part is called: its own name and this (`moonArt`). */
+const MOON_ART = '~moon';
+const SPINE = '#2a0a14';
+const SPINE_TIP = '#ff3446';
+
+/**
+ * The parts of a figure with the Blood Moon's crest of spines (the design page's `moonTouched`): along the middle
+ * three fifths of its top edge, every third column grows a dark spine one to three cells tall with a red tip, on
+ * whichever part is the figure's top there, so a head that bobs carries its own.
+ */
+function moonCrest(n: number, parts: Grid[]): Grid[] {
+  const out = parts.map((g) => g.map((row) => [...row]));
+  const top: number[] = [];
+  const owner: number[] = [];
+  for (let x = 0; x < n; x++) {
+    let y = 0;
+    while (y < n && !parts.some((g) => g[y][x] !== null)) y++;
+    top.push(y < n ? y : -1);
+    owner.push(y < n ? parts.reduce((last, g, i) => (g[y][x] !== null ? i : last), -1) : -1);
+  }
+  const xs = top.map((t, x) => (t >= 0 ? x : -1)).filter((x) => x >= 0);
+  if (!xs.length) return out;
+  const lo = xs[0];
+  const hi = xs[xs.length - 1];
+  const span = hi - lo;
+  for (let x = lo + Math.ceil(span * 0.2); x <= hi - Math.ceil(span * 0.2); x++) {
+    const t = top[x];
+    if (t < 2 || (x - lo) % 3 !== 1) continue;
+    const len = 1 + ((x * 7) % 3 === 0 ? 1 : 0) + (Math.abs(x - (lo + hi) / 2) < span * 0.2 ? 1 : 0);
+    for (let i = 1; i <= len && t - i >= 0; i++) out[owner[x]][t - i][x] = i === len ? SPINE_TIP : SPINE;
+  }
+  return out;
+}
+
+/** The art a part is drawn from when its monster is moon-touched: with its spines, or its own where it has none. */
+export function moonArt(name: string): string {
+  return LANTERN[`${name}${MOON_ART}`] ? `${name}${MOON_ART}` : name;
+}
 
 function build(): Record<string, LanternArt> {
   const art: Record<string, LanternArt> = {};
@@ -1359,15 +1594,20 @@ function build(): Record<string, LanternArt> {
     art[name] = toArt(CLIMBER_SIZE, ...grids);
     return grids;
   };
-  const knight = climber('knight', ['knightBody', 'knightArm', 'knightShield', 'knightSword']);
-  climber('spellwright', ['spellwrightBody', 'spellwrightBook', 'spellwrightSpark']);
-  climber('clown', ['clownBody', 'clownArm', 'clownMallet', 'clownHat']);
+  const knight = climber('knight', CLIMBERS.knight);
+  climber('spellwright', CLIMBERS.spellwright);
+  climber('hunter', CLIMBERS.hunter);
   art.ghost = silhouette('#c2bedb', CLIMBER_SIZE, knight);
+  for (const name of Object.keys(PART_LOOKS)) for (let look = 0; look < LOOKS; look++) art[`${name}@${look}`] = toArt(CLIMBER_SIZE, lookGrid(name, look));
 
   for (const [type, fig] of Object.entries(ALL_MONSTERS)) {
     const grids = monsterGrids(fig);
     const all = fig.parts.map(([name]) => grids[name]);
     fig.parts.forEach(([name], i) => (art[`${type}${name}`] = toArt(fig.size, all[i])));
+    // Under the Blood Moon the figure grows a crest of spines (the design page's bestiary): each part as it is, with
+    // the spines that stand on it.
+    const crest = moonCrest(fig.size, all);
+    fig.parts.forEach(([name], i) => (art[`${type}${name}${MOON_ART}`] = toArt(fig.size, crest[i])));
     art[type] = toArt(fig.size, ...all);
     // a boss does not fit a 32px slot: show its head and shoulders there
     if (fig.size > 32) art[`${type}Icon`] = crop(32, (fig.size - 32) / 2, fig.iconTop ?? 0, all);
@@ -1377,3 +1617,102 @@ function build(): Record<string, LanternArt> {
 
 /** Every Lantern-lit sprite by name: the loose parts, and each figure put together for icons. */
 export const LANTERN: Record<string, LanternArt> = build();
+
+/** A few material pixels on the Knight's existing equipment, on the same 32px grid. */
+function knightDetailGrid(part: 'knightSword' | 'knightShield', look?: number): Grid {
+  const grid = look === undefined ? climberGrid(part) : lookGrid(part, look);
+  const palette = { ...PALETTE, ...KNIGHT_RAMPS, ...(look === undefined ? {} : PART_LOOKS[part].looks[look].palette) };
+  // Only repaint occupied cells: every gear silhouette, hand position and rig pivot stays exact.
+  const pixel = (x: number, y: number, key: string) => {
+    if (grid[y][x] !== null) grid[y][x] = palette[key];
+  };
+  if (part === 'knightSword') {
+    const iron = look === 0;
+    const brine = look === 4;
+    // A short diagonal reflection and a darker lower facet make the two-pixel blade read as steel.
+    // Rows 6 and 9 retain the gold fuller's marks in the later equipment looks.
+    pixel(25, 3, iron ? 'L' : 'W');
+    pixel(26, 4, iron ? '1' : brine ? 'T' : 'L');
+    pixel(26, 5, iron ? '1' : brine ? 'T' : 'v');
+    for (const y of [7, 8, 10]) pixel(26, y, iron ? '3' : brine ? 's' : 'i');
+    for (const y of [11, 12, 13]) pixel(26, y, iron ? '3' : brine ? 's' : 'm');
+    pixel(26, 14, iron ? '3' : brine ? 'S' : 'd');
+  } else if (look === 0 || look === 1) {
+    // The early shields remain wood: small iron fasteners and dark grain, with no gold upgrade.
+    pixel(4, 13, 'l');
+    pixel(10, 13, 'm');
+    pixel(4, 18, '7');
+    pixel(8, 22, '7');
+  } else {
+    // The existing warm outline becomes a bevel. Keep the crest, red band and jewel untouched.
+    for (const x of [3, 5, 6, 8]) pixel(x, 11, 'o');
+    pixel(4, 11, 'y');
+    pixel(12, 12, 'o');
+    pixel(12, 13, 'U');
+    pixel(11, 14, 'E');
+    pixel(11, 15, 'E');
+    pixel(11, 16, 'E');
+    pixel(3, 15, 'a');
+    pixel(4, 18, 'a');
+    pixel(5, 21, 'B');
+    pixel(6, 22, 'B');
+    // A pair of restrained rivets ties the enamel face to its metal rim.
+    pixel(3, 13, 'o');
+    pixel(11, 13, 'U');
+  }
+  return grid;
+}
+
+const knightDetailCache = new Map<string, LanternArt>();
+
+/**
+ * Optional equipment polish for the graphics comparison. Original LANTERN art is never changed.
+ * The caller chooses this lookup in refined mode and keeps its rendering caches separate by mode.
+ */
+export function knightRefinement(name: string): LanternArt | undefined {
+  const cached = knightDetailCache.get(name);
+  if (cached) return cached;
+  let art: LanternArt | undefined;
+  const part = /^(knightSword|knightShield)(?:@(\d)(?:m(\d))?)?$/.exec(name);
+  if (part) {
+    const look = part[2] === undefined ? undefined : +part[2];
+    const moon = part[3] === undefined ? 0 : +part[3];
+    if ((look !== undefined && look >= LOOKS) || moon > MOON_TIER_MAX) return undefined;
+    let grid = knightDetailGrid(part[1] as 'knightSword' | 'knightShield', look);
+    if (moon) grid = grid.map((row) => row.map((cell) => (cell === null ? null : castColour(cell, moon))));
+    art = toArt(CLIMBER_SIZE, grid);
+  } else {
+    const worn = /^knight@(\d)(\d)(\d)$/.exec(name);
+    if (name !== 'knight' && !worn) return undefined;
+    const gear: Record<Piece, number> | null = worn ? { weapon: +worn[1], offhand: +worn[2], armor: +worn[3] } : null;
+    const parts = CLIMBERS.knight.map((p) => {
+      const key = lookPart(p, gear);
+      return knightRefinement(key) ?? lanternLook(key)!;
+    });
+    art = { size: CLIMBER_SIZE, layers: parts.flatMap((p) => p.layers) };
+  }
+  knightDetailCache.set(name, art);
+  return art;
+}
+
+/**
+ * A whole climber in its gear (`climberLook`), or one part in a moon tier (`lookPart`), put together the first time
+ * it is asked for.
+ */
+export function lanternLook(name: string): LanternArt | undefined {
+  if (LANTERN[name]) return LANTERN[name];
+  const part = /^(\w+)@(\d)m(\d)$/.exec(name);
+  if (part && PART_LOOKS[part[1]]) {
+    const n = +part[3];
+    const grid = lookGrid(part[1], +part[2]).map((row) => row.map((cell) => (cell === null ? null : castColour(cell, n))));
+    return (LANTERN[name] = toArt(CLIMBER_SIZE, grid));
+  }
+  const m = /^(\w+)@(\d)(\d)(\d)$/.exec(name);
+  if (!m || !(m[1] in CLIMBERS)) return undefined;
+  const worn: Record<Piece, number> = { weapon: +m[2], offhand: +m[3], armor: +m[4] };
+  const parts = CLIMBERS[m[1] as ClassId].map((p) => {
+    const art = lookPart(p, worn);
+    return LANTERN[art] ?? lanternLook(art)!;
+  });
+  return (LANTERN[name] = { size: CLIMBER_SIZE, layers: parts.flatMap((a) => a.layers) });
+}

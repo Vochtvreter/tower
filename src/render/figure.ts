@@ -1,8 +1,14 @@
+/**
+ * Enemies drawn on a canvas from loose parts: the `FoeRig` shape (the layers the CSS
+ * enemies had), playing a rig's clips and drawing it.
+ */
+
 import { playAll, REST } from './anim';
 import type { Clip, Pivot, Pose } from './anim';
-import { bitmap, cellFor, chilled, glowBitmap, gridOf, PAD } from './bitmaps';
-import type { Tone } from './bitmaps';
+import { artBox, bakedRegion, cellFor, chilled, edgeBitmap, glowBitmap, gridOf, PAD, trimmed } from './bitmaps';
+import type { ArtBox, BakedRegion, Tone } from './bitmaps';
 import type { FoeStatus } from './effects';
+import { moonArt } from '../ui/lantern';
 
 /**
  * A figure drawn on a canvas from loose parts, each moving about its own
@@ -31,7 +37,7 @@ export type { Pivot };
 export type Slot = Clip | Clip[];
 
 export interface RigPart {
-  /** Sprite name (see ART in ui/sprites.tsx). */
+  /** Sprite name (see ART in ui/sprites.ts). */
   art: string;
   pivot: Pivot;
   /** Colour of the part's glow, and how far it reaches when nothing animates it (a static drop-shadow). */
@@ -57,7 +63,7 @@ export interface Bits {
 }
 
 export interface FoeRig {
-  /** Back to front, as FOE_PARTS in ui/sprites.tsx. */
+  /** Back to front, as FOE_PARTS in ui/sprites.ts. */
   parts: RigPart[];
   /** Pivot of the whole-figure layers (all, idle), and of enter unless `enterPivot` is given. */
   pivot: Pivot;
@@ -96,6 +102,9 @@ export interface FoeLook {
   /** The last attack was the second form (`attack-b`). */
   actB: boolean;
   windupAt: number | null;
+  /** When its moon move began, and the pose it strikes for it (`moonPose`). Missing until it makes one. */
+  moonAt?: number | null;
+  moonClip?: Clip;
   /** The wind-up is for the second form (`.alt`). */
   alt: boolean;
   hurtAt: number | null;
@@ -103,8 +112,25 @@ export interface FoeLook {
   stunned: boolean;
   /** Elites have a red outline (`.foe.elite`). */
   elite: boolean;
+  /** The tainted are drawn dark and violet, with a violet outline. Missing on any other. */
+  tainted?: boolean;
+  /** Moon-touched, in a blood tower: drawn half red, with a dark red outline. Missing on any other. */
+  moon?: boolean;
+  /**
+   * One of a pack standing behind the one in front (Blood Moon): it holds still between its own blows and flinches,
+   * and at rest is drawn as one image baked with its outline (Blood Moon round 2, R12: a pack fight cost twice a pale
+   * one a frame).
+   */
+  behind?: boolean;
   /** Slowed by frost: drawn in the frost tone (`.chilled`). */
   chilled: boolean;
+  /**
+   * How far left of its box's left edge its art may reach as it attacks, as
+   * a share of the box (the climber's front): a lunge that would carry any
+   * part of it further, a swinging claw or leg included, stops there instead
+   * of landing on top of the climber (`attackShift`). Unset: as the clips say.
+   */
+  reach?: number;
   /** What is being done to it, for the effects drawn on it (ice, flames, stars...). */
   status: FoeStatus;
   /** When the ice formed round it. */
@@ -173,24 +199,30 @@ export function drawPart(g: CanvasRenderingContext2D, art: string, size: number,
   if (o <= 0) return;
   const glowColor = tint.glowColor ?? glow;
   const cell = cellFor(art, size * px);
-  const img = bitmap(art, cell, tone, ink);
-  // The image has a margin of PAD cells all round; the art's own grid fills `size`.
-  const m = (PAD * size) / gridOf(art);
-  const blit = (im: CanvasImageSource) => g.drawImage(im, -m, -m, size + 2 * m, size + 2 * m);
+  const img = trimmed(art, cell, tone, ink);
+  if (!img) return;
+  // Only the art's own box is painted (see trimmed): it lies at box.x, box.y on the grid, which fills `size`.
+  const k = size / gridOf(art);
+  const box = artBox(art);
+  const x = box.x * k;
+  const y = box.y * k;
+  const w = box.w * k;
+  const h = box.h * k;
+  const blit = (im: CanvasImageSource) => g.drawImage(im, x, y, w, h);
   g.globalAlpha = o;
   if (glowColor && tint.glow > 0.1) {
     // The glow is baked (see glowBitmap): a CSS drop-shadow of this radius in design pixels, measured
     // in the image's own pixels, so it scales with the sprite like the rest of it.
-    const perImagePx = size / (gridOf(art) * cell);
+    const perImagePx = k / cell;
     const sigma = Math.max(1, Math.round(tint.glow / perImagePx));
     const glowImg = glowBitmap(art, cell, tone, ink ?? '#ffffff', glowColor, sigma);
     const e = glowImg.margin * perImagePx;
-    g.drawImage(glowImg.img, -m - e, -m - e, size + 2 * (m + e), size + 2 * (m + e));
+    g.drawImage(glowImg.img, x - e, y - e, w + 2 * e, h + 2 * e);
   }
   blit(img);
   if (tint.gray > 0.01 && tone !== 'gray' && tone !== 'chill-gray' && !tone.startsWith('#') && !tone.startsWith('rgb')) {
     g.globalAlpha = o * Math.min(1, tint.gray);
-    blit(bitmap(art, cell, tone === 'chill' ? 'chill-gray' : 'gray', ink));
+    blit(trimmed(art, cell, tone === 'chill' ? 'chill-gray' : 'gray', ink)!);
   }
   let extra = tint.b - 1;
   if (extra > 0.01) {
@@ -203,9 +235,71 @@ export function drawPart(g: CanvasRenderingContext2D, art: string, size: number,
     g.globalCompositeOperation = 'source-over';
   } else if (extra < -0.01) {
     g.globalAlpha = o * Math.min(1, -extra);
-    blit(bitmap(art, cell, '#000000', ink));
+    blit(trimmed(art, cell, '#000000', ink)!);
   }
   g.globalAlpha = 1;
+}
+
+/**
+ * Draw a part's outline: its silhouette in `color` at every one of
+ * EDGE_OFFSETS (design pixels at the figure's own scale), each at `alpha`,
+ * baked into one image (edgeBitmap), so an outlined figure costs one more
+ * pass and not one an offset. `base` is the figure's own scale on the
+ * canvas (`edgeBase`, taken before any part's pose): a part its pose
+ * scales keeps an outline of the figure's width, as the offsets drawn under
+ * the whole figure gave. A part's turn turns its outline with it, which a
+ * few degrees of sway cannot show.
+ */
+export function drawEdge(g: CanvasRenderingContext2D, art: string, size: number, px: number, o: number, color: string, alpha: number, base: EdgeBase, rim?: string) {
+  o = Math.min(1, o);
+  if (o <= 0) return;
+  const cell = cellFor(art, size * px);
+  const t = g.getTransform();
+  const imagePx = (cell * gridOf(art)) / size;
+  const ix = (imagePx * base[0]) / (Math.hypot(t.a, t.b) || 1);
+  const iy = (imagePx * base[1]) / (Math.hypot(t.c, t.d) || 1);
+  const edge = edgeBitmap(art, cell, color, edgeOffsets(ix, iy), alpha, rim ? { color: rim, offsets: rimOffsets(ix, iy) } : undefined);
+  if (!edge) return;
+  const k = size / gridOf(art);
+  g.globalAlpha = o;
+  g.drawImage(edge.img, edge.x * k, edge.y * k, (edge.img.width / cell) * k, (edge.img.height / cell) * k);
+  g.globalAlpha = 1;
+}
+
+/** The scale of `g` across and down, where a figure's outline is measured from (see drawEdge). */
+export type EdgeBase = [number, number];
+export function edgeBase(g: CanvasRenderingContext2D): EdgeBase {
+  const t = g.getTransform();
+  return [Math.hypot(t.a, t.b), Math.hypot(t.c, t.d)];
+}
+
+const offsetsAt = new Map<string, [number, number][]>();
+const rimsAt = new Map<string, [number, number][]>();
+
+/** RIM_REACH design pixels each way, in whole image pixels (at least one). */
+function rimOffsets(ix: number, iy: number): [number, number][] {
+  const x = Math.max(1, Math.round(RIM_REACH * ix));
+  const y = Math.max(1, Math.round(RIM_REACH * iy));
+  const key = `${x},${y}`;
+  let o = rimsAt.get(key);
+  if (!o) {
+    o = [[-x, 0], [0, -y], [-x, -y]];
+    rimsAt.set(key, o);
+  }
+  return o;
+}
+
+/** EDGE_OFFSETS in whole image pixels, at `ix` and `iy` image pixels a design pixel across and down. */
+function edgeOffsets(ix: number, iy: number): [number, number][] {
+  // rounded away from zero both ways, so left and right stay the same width
+  const whole = (v: number, k: number) => Math.sign(v) * Math.round(Math.abs(v * k));
+  const key = `${whole(EDGE_REACH, ix)},${whole(EDGE_REACH, iy)}`;
+  let o = offsetsAt.get(key);
+  if (!o) {
+    o = EDGE_OFFSETS.map(([dx, dy]) => [whole(dx, ix), whole(dy, iy)]);
+    offsetsAt.set(key, o);
+  }
+  return o;
 }
 
 /** Paint little squares (CSS box-shadow copies of one box) around a point, under one pose: the drops off a slime, sparks off steel. */
@@ -225,9 +319,25 @@ export function drawBits(g: CanvasRenderingContext2D, bits: Bits, pose: Pose, si
   g.restore();
 }
 
-/** The elite outline: what were three chained red CSS drop-shadows, drawn as offset silhouettes. */
+/** The elite outline: what were three chained red CSS drop-shadows, drawn as offset silhouettes baked into one image a part (drawEdge). */
 const ELITE_EDGE = 'rgba(255, 93, 108, 1)';
 const ELITE_ALPHA = 0.75;
+/** The tainted's outline, in place of an elite's red. */
+const TAINT_EDGE = 'rgba(176, 84, 255, 1)';
+/** The moon-touched's outline (an elite's red stays brighter). */
+const MOON_EDGE = 'rgba(160, 22, 44, 1)';
+/**
+ * Inside it, a thin rim of moonlight on the side of the figure that faces the shaft (up and to the left, where
+ * `.moonlight` falls from): the design page's "the red on its body is light, not paint". Baked into the outline's
+ * image, so it costs no draw. It ran pale all the way round while the monsters were painted red (round 2, O2).
+ */
+const MOON_RIM = 'rgba(255, 96, 112, 1)';
+/** How far the moon rim reaches past the figure's own edge, design pixels. */
+const RIM_REACH = 1;
+/** Frozen: a rim of frost round the silhouette, over any other outline. */
+const ICE_EDGE = 'rgba(214, 242, 255, 1)';
+/** How far the outline reaches, design pixels: every offset is this, nothing or minus this. */
+const EDGE_REACH = 3;
 /** Each chained drop-shadow (3px right, left and up) also shadows the ones before it, so the corners fill in too. */
 export const EDGE_OFFSETS: [number, number][] = [
   [3, -3],
@@ -240,30 +350,48 @@ export const EDGE_OFFSETS: [number, number][] = [
 /**
  * Paint the figure's parts with every layer below the flinch applied: the
  * entrance or death, the attack or wind-up, the idle loop, and each part's
- * own moves. `tone` recolours the parts (see bitmaps.ts); a silhouette has
- * no glow and no light.
+ * own moves. `tone` recolours the parts (see bitmaps.ts); given an `edge`
+ * colour, each part's outline is drawn instead (drawEdge), with no glow and
+ * no light.
  */
-function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, still: boolean, tone: Tone, rootTint: Tint, silhouette: boolean) {
+function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, still: boolean, tone: Tone, rootTint: Tint, edge: string | null, mode: 'live' | 'parts' | 'held' = 'live'): boolean {
   const { rig, size, speed } = l;
   const dying = l.dyingAt !== null;
   const tint: Tint = { ...rootTint };
   const idleAt = idleClock(l, now);
   const windup = l.windupAt !== null;
   const windupOf = (x: { windup?: Clip; windupB?: Clip }) => (l.alt && x.windupB ? x.windupB : x.windup);
+  const base = edgeBase(g);
   const attackOf = (x: { attack?: Clip; attackB?: Clip }) => (l.actB && x.attackB ? x.attackB : x.attack);
   g.save();
 
   // enter: the death wins over the entrance; a stunned enemy leans over once neither plays
   const enterPivot = rig.enterPivot ?? rig.pivot;
-  const enter = dying ? run(rig.die, since(l.dyingAt, now), speed) : run(rig.enter, since(l.enterAt, now), speed);
+  const enter = mode === 'parts' ? null : dying ? run(rig.die, since(l.dyingAt, now), speed) : run(rig.enter, since(l.enterAt, now), speed);
   if (enter) apply(g, enter, enterPivot, size, tint);
-  else if (l.stunned) apply(g, { ...REST, rot: STUN_TILT }, enterPivot, size, tint);
+  else if (l.stunned && mode !== 'parts') apply(g, { ...REST, rot: STUN_TILT }, enterPivot, size, tint);
 
   // all: the wind-up wins over the last attack
-  apply(g, windup ? run(windupOf(rig), since(l.windupAt, now), speed) : run(attackOf(rig), since(l.actAt, now), speed), rig.pivot, size, tint);
+  let all = mode === 'parts' ? null : windup ? run(windupOf(rig), since(l.windupAt, now), speed) : run(attackOf(rig), since(l.actAt, now), speed);
+  if (mode !== 'parts' && !windup && l.reach !== undefined && l.actAt !== null) {
+    const x = attackShift(rig, l.actB, (since(l.actAt, now) ?? 0) * speed, all?.x ?? 0, l.reach);
+    if (x !== (all?.x ?? 0)) all = { ...(all ?? REST), x };
+  }
+  apply(g, all, rig.pivot, size, tint);
+  // its moon move's pose, over whatever else it is doing
+  if (mode !== 'parts' && !dying && l.moonClip && l.moonAt != null) apply(g, run(l.moonClip, since(l.moonAt, now), speed), rig.pivot, size, tint);
 
   // idle: stops while dying, for reduced motion, and holds still (paused) while stunned
   if (!dying && !still) apply(g, run(rig.idle, idleAt, 1), rig.pivot, size, tint);
+
+  // held, with its parts at rest and nothing lighting it: the parts, outline and all, as one image under the moves of
+  // the whole figure (its flinch, entrance, attack and wind-up are transforms of it)
+  if (mode === 'held') {
+    const plain = tint.b >= 1 && tint.glow === 0 && tint.gray === 0;
+    if (plain) drawHeld(g, l, now, px, tone, edge, tint);
+    g.restore();
+    return plain;
+  }
 
   for (const part of rig.parts) {
     g.save();
@@ -276,11 +404,217 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     apply(g, act, part.pivot, size, t);
     // a static glow shows when no move of the part's own animates it
     if (!act && part.glow?.radius) t.glow = Math.max(t.glow, part.glow.radius);
-    if (silhouette) drawPart(g, part.art, size, px, { o: t.o, b: 1, glow: 0, gray: 0 }, tone, null);
-    else drawPart(g, part.art, size, px, t, tone, part.glow ? (l.chilled ? chilled(part.glow.color) : part.glow.color) : null);
+    // a moon-touched monster's parts carry its crest of spines
+    const art = l.moon ? moonArt(part.art) : part.art;
+    if (edge) drawEdge(g, art, size, px, t.o, edge, ELITE_ALPHA, base, edge === MOON_EDGE ? MOON_RIM : undefined);
+    else drawPart(g, art, size, px, t, tone, part.glow ? (l.chilled ? chilled(part.glow.color) : part.glow.color) : null);
     g.restore();
   }
   g.restore();
+  return true;
+}
+
+/* ------------------------------------------------------------------ */
+/* How far an attack reaches                                            */
+/* ------------------------------------------------------------------ */
+/** A 2D transform worked out as the canvas does it, for measuring a pose without drawing it. */
+class Affine {
+  a = 1;
+  b = 0;
+  c = 0;
+  d = 1;
+  e = 0;
+  f = 0;
+  translate(x: number, y: number) {
+    this.e += this.a * x + this.c * y;
+    this.f += this.b * x + this.d * y;
+  }
+  scale(x: number, y: number) {
+    this.a *= x;
+    this.b *= x;
+    this.c *= y;
+    this.d *= y;
+  }
+  rotate(r: number) {
+    const [cos, sin, a, b, c, d] = [Math.cos(r), Math.sin(r), this.a, this.b, this.c, this.d];
+    this.a = a * cos + c * sin;
+    this.b = b * cos + d * sin;
+    this.c = c * cos - a * sin;
+    this.d = d * cos - b * sin;
+  }
+  transform(a2: number, b2: number, c2: number, d2: number, e2: number, f2: number) {
+    const { a, b, c, d, e, f } = this;
+    this.a = a * a2 + c * b2;
+    this.b = b * a2 + d * b2;
+    this.c = a * c2 + c * d2;
+    this.d = b * c2 + d * d2;
+    this.e = a * e2 + c * f2 + e;
+    this.f = b * e2 + d * f2 + f;
+  }
+}
+
+/** Steps a second at which an attack's reach is measured. */
+const REACH_STEPS = 120;
+const reachTables = new WeakMap<FoeRig, [number[], number[]]>();
+
+/**
+ * The leftmost point of a figure's art, as a share of its box, `t` seconds
+ * (at speed 1) into its attack (`b`: the second form), with its body's own
+ * lunge left out: each part's art box, turned and moved by the attack's pose
+ * of the whole figure (less its x) and its own attack pose.
+ */
+export function attackLeftmost(rig: FoeRig, b: boolean, t: number): number {
+  const pick = (x: { attack?: Clip; attackB?: Clip }) => (b && x.attackB ? x.attackB : x.attack);
+  const tint: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
+  const allPose = run(pick(rig), t, 1);
+  let left = Infinity;
+  for (const part of rig.parts) {
+    const m = new Affine();
+    const g = m as unknown as CanvasRenderingContext2D;
+    if (allPose) apply(g, { ...allPose, x: 0 }, rig.pivot, 1, tint);
+    apply(g, run(pick(part), t, 1), part.pivot, 1, tint);
+    const box = artBox(part.art);
+    if (box.w === 0) continue;
+    const grid = gridOf(part.art);
+    // the art itself, without the image's empty margin
+    const [x0, y0, x1, y1] = [(box.x + PAD) / grid, (box.y + PAD) / grid, (box.x + box.w - PAD) / grid, (box.y + box.h - PAD) / grid];
+    for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) left = Math.min(left, m.a * x + m.c * y + m.e);
+  }
+  return left;
+}
+
+/** The longest any of an attack's clips runs, seconds at speed 1. */
+function attackLength(rig: FoeRig, b: boolean): number {
+  const pick = (x: { attack?: Clip; attackB?: Clip }) => (b && x.attackB ? x.attackB : x.attack);
+  const len = (c?: Clip) => (c ? (c.delay ?? 0) + c.dur : 0);
+  return Math.max(len(pick(rig)), ...rig.parts.map((p) => len(pick(p))));
+}
+
+/** attackLeftmost measured once a step through each form of a rig's attack. */
+function reachTable(rig: FoeRig, b: boolean): number[] {
+  let t = reachTables.get(rig);
+  if (!t) {
+    const table = (form: boolean) => Array.from({ length: Math.ceil(attackLength(rig, form) * REACH_STEPS) + 1 }, (_, i) => attackLeftmost(rig, form, i / REACH_STEPS));
+    t = [table(false), table(true)];
+    reachTables.set(rig, t);
+  }
+  return t[b ? 1 : 0];
+}
+
+/**
+ * The x of an attacking figure's whole-body pose (`x`, a share of its box)
+ * that keeps every part of its art right of `reach` (see FoeLook.reach),
+ * `t` seconds into its attack at speed 1: its lunge as written, or short of
+ * it when a part would otherwise land past the climber's front.
+ */
+export function attackShift(rig: FoeRig, b: boolean, t: number, x: number, reach: number): number {
+  const table = reachTable(rig, b);
+  // over once its last clip ends
+  if (t * REACH_STEPS > table.length) return x;
+  // the nearest steps either side, the one reaching further
+  const i = Math.max(0, Math.min(table.length - 1, Math.floor(t * REACH_STEPS)));
+  const j = Math.min(table.length - 1, i + 1);
+  const left = Math.min(table[i], table[j]);
+  return Math.max(x, reach - left);
+}
+
+/** Whether a clip (or any of a slot's) is still playing `t` seconds after it started. */
+function playing(c: Slot | undefined, t: number | null, speed: number): boolean {
+  if (!c || t === null) return false;
+  return (Array.isArray(c) ? c : [c]).some((x) => x.loop || t * (x.scaled ? speed : 1) < x.delay + x.dur);
+}
+
+/** A figure whose parts have no move of their own playing (flinch, attack, wind-up), alive: it can be drawn baked. */
+function partsAtRest(l: FoeLook, now: number): boolean {
+  if (l.dyingAt !== null) return false;
+  const { rig, speed } = l;
+  const act = since(l.actAt, now);
+  const hurt = since(l.hurtAt, now);
+  const wind = since(l.windupAt, now);
+  const attack = (x: { attack?: Clip; attackB?: Clip }) => (l.actB && x.attackB ? x.attackB : x.attack);
+  const windupOf = (x: { windup?: Clip; windupB?: Clip }) => (l.alt && x.windupB ? x.windupB : x.windup);
+  return !rig.parts.some((p) => playing(p.hurt, hurt, speed) || (l.windupAt !== null ? playing(windupOf(p), wind, speed) : playing(attack(p), act, speed)));
+}
+
+/** Room round a held figure's box in its baked image, as a share of its size: its outline, glows and parts past the box. */
+const HELD_MARGIN = 0.3;
+
+/**
+ * The rest pose's actual painted rectangle, inside the old padded square.
+ * Parts have no local transforms in this pose, so their trimmed images and
+ * cached glow/outline extents give exact conservative bounds without reading
+ * pixels back from the GPU. Keep the old image's subpixel phase when cropping.
+ */
+function heldBox(l: FoeLook, px: number, tone: Tone, edge: string | null): ArtBox {
+  const m = l.size * HELD_MARGIN;
+  const side = Math.ceil((l.size + 2 * m) * px);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const include = (x: number, y: number, w: number, h: number) => {
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h);
+  };
+  for (const part of l.rig.parts) {
+    const art = l.moon ? moonArt(part.art) : part.art;
+    const box = artBox(art);
+    if (!box.w) continue;
+    const grid = gridOf(art);
+    const k = l.size / grid;
+    const cell = cellFor(art, l.size * px);
+    if (edge) {
+      const imagePx = cell * grid / l.size;
+      const offsets = edgeOffsets(imagePx, imagePx);
+      const outline = edgeBitmap(art, cell, edge, offsets, ELITE_ALPHA, edge === MOON_EDGE ? { color: MOON_RIM, offsets: rimOffsets(imagePx, imagePx) } : undefined);
+      if (outline) include(outline.x * k, outline.y * k, outline.img.width / cell * k, outline.img.height / cell * k);
+    } else {
+      const x = box.x * k, y = box.y * k, w = box.w * k, h = box.h * k;
+      include(x, y, w, h);
+      const radius = part.glow?.radius ?? 0;
+      if (part.glow && radius > 0.1) {
+        const perImagePx = k / cell;
+        const sigma = Math.max(1, Math.round(radius / perImagePx));
+        const color = l.chilled ? chilled(part.glow.color) : part.glow.color;
+        const margin = glowBitmap(art, cell, tone, '#ffffff', color, sigma).margin * perImagePx;
+        include(x - margin, y - margin, w + 2 * margin, h + 2 * margin);
+      }
+    }
+  }
+  if (!Number.isFinite(x0)) return { x: 0, y: 0, w: 1, h: 1 };
+  const x = Math.max(0, Math.floor((x0 + m) * px));
+  const y = Math.max(0, Math.floor((y0 + m) * px));
+  const right = Math.min(side, Math.ceil((x1 + m) * px));
+  const bottom = Math.min(side, Math.ceil((y1 + m) * px));
+  return { x, y, w: Math.max(1, right - x), h: Math.max(1, bottom - y) };
+}
+
+/** A figure held still with its parts at rest, drawn from an image of its outline and one of its body, each painted once a size, look and sharpness. */
+function drawHeld(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, tone: Tone, edge: string | null, tint: Tint) {
+  const alpha = Math.min(1, tint.o);
+  if (alpha <= 0) return;
+  const m = l.size * HELD_MARGIN;
+  const key = `held:${l.type}${l.moon ? ':moon' : ''}:${l.size}:${px.toFixed(3)}`;
+  const rest: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
+  // its parts at rest, without the moves of the whole figure (drawn as transforms of the images)
+  const still: FoeLook = { ...l, actAt: null, hurtAt: null, windupAt: null, dyingAt: null };
+  const paint = (paintEdge: string | null, paintTone: Tone) => (b: CanvasRenderingContext2D, box: ArtBox) => {
+    b.setTransform(px, 0, 0, px, m * px - box.x, m * px - box.y);
+    drawBody(b, still, now, px, true, paintTone, rest, paintEdge, 'parts');
+  };
+  const at = ({ img, x, y }: BakedRegion) => g.drawImage(img, -m + x / px, -m + y / px, img.width / px, img.height / px);
+  g.globalAlpha = alpha;
+  if (edge) at(bakedRegion(`${key}:edge:${edge}`, () => heldBox(l, px, 'plain', edge), paint(edge, 'plain')));
+  const body = bakedRegion(`${key}:${tone}`, () => heldBox(l, px, tone, null), paint(null, tone));
+  at(body);
+  // a flash brightens the body as drawPart does, by adding it again
+  let extra = tint.b - 1;
+  if (extra > 0.01) {
+    g.globalCompositeOperation = 'lighter';
+    for (; extra > 0.01; extra -= 1) {
+      g.globalAlpha = alpha * Math.min(1, extra);
+      at(body);
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  g.globalAlpha = 1;
 }
 
 /**
@@ -291,25 +625,32 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
  */
 export function drawFoe(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: number, still: boolean, alpha = 1) {
   const { rig, size, speed } = l;
-  const tint: Tint = { o: alpha, b: 1, glow: 0, gray: 0 };
+  // turned to stone (Petrify): drawn gray
+  const tint: Tint = { o: alpha, b: 1, glow: 0, gray: l.status.stone && l.dyingAt === null ? 0.9 : 0 };
 
   g.save();
   // root: the flinch
   apply(g, run(rig.hurt, since(l.hurtAt, now), speed), rig.hurtPivot, size, tint);
 
-  if (l.elite) {
-    const edge = l.chilled ? chilled(ELITE_EDGE) : ELITE_EDGE;
-    for (const [dx, dy] of EDGE_OFFSETS) {
-      g.save();
-      g.translate(dx, dy);
-      drawBody(g, l, now, px, still, edge, { ...tint, o: tint.o * ELITE_ALPHA }, true);
-      g.restore();
-    }
+  // frozen: held still in the frost tone, with a rim of frost; one of a pack behind the front holds still too
+  const frozen = l.status.frozen && l.dyingAt === null;
+  const held = still || frozen || !!l.behind;
+  const chill = l.chilled || frozen;
+  // A moon-touched one keeps its dark red outline when frozen (the frost tone and the crystals say frozen), and its
+  // red half when only slowed (Blood Moon round 1, Ada: a frozen moon monster was a white silhouette).
+  const moonOnly = l.moon && !l.elite && !l.tainted;
+  const own = l.elite || l.tainted || l.moon || frozen ? (frozen && !moonOnly ? ICE_EDGE : l.tainted ? TAINT_EDGE : l.elite ? ELITE_EDGE : MOON_EDGE) : null;
+  const edge = own && chill && !frozen ? chilled(own) : own;
+  const tone = frozen || (chill && !moonOnly) ? 'chill' : l.tainted ? 'taint' : l.moon ? 'moon' : 'plain';
+  // behind the front, its parts at rest: the whole figure, outline and all, as one image
+  const baked = !!l.behind && partsAtRest(l, now) && drawBody(g, l, now, px, true, tone, tint, edge, 'held');
+  if (!baked) {
+    if (edge) drawBody(g, l, now, px, held, 'plain', tint, edge);
+    drawBody(g, l, now, px, held, tone, tint, null);
   }
-  drawBody(g, l, now, px, still, l.chilled ? 'chill' : 'plain', tint, false);
 
   // the drops thrown off a hit move with the flinch, not with the rest of the figure
   const bitsPose = rig.bits ? run(rig.bits.clip, since(l.hurtAt, now), speed) : null;
-  if (rig.bits && bitsPose) drawBits(g, rig.bits, bitsPose, size, tint.o, l.chilled ? 'chill' : 'plain');
+  if (rig.bits && bitsPose) drawBits(g, rig.bits, bitsPose, size, tint.o, chill ? 'chill' : 'plain');
   g.restore();
 }

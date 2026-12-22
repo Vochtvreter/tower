@@ -1,13 +1,21 @@
+/**
+ * The progress chart: the last climbs of this class in a tower, plotted and listed,
+ * against the forecast.
+ */
+
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { T_GATE, TOWERS, TOWER_ORDER } from '../game/data';
+import { TOWERS, TOWER_ORDER } from '../game/data';
 import type { Forecast } from '../game/forecast';
-import { climbsOf, floorsBeaten, hero } from '../game/sim';
+import { climbsOf, floorsBeaten, hero, isAttempt } from '../game/sim';
 import type { ClimbRecord } from '../game/types';
 import { forecastForBuild, forecastsAvailable } from '../forecasting';
-import { act, changeCount, game, saveShown, tipProps, ui } from '../store';
+import { changeCount, game, look, saveShown, tipProps, ui } from '../store';
 import type { ProgressMetric } from '../store';
 import { Keep } from './Hold';
+import { brokenPath, perMinute, rollingAverages } from './averages';
 import { clock, fmt } from './common';
+import { reachText } from './ForecastView';
+import { FinalCard } from './TowerSelect';
 
 /*
  * The panel's account of how the climbs are going: the last climbs of this
@@ -41,20 +49,19 @@ function floorText(towerId: string, pos: number): string {
   return pos >= count ? 'Clear' : `F${(Math.floor((pos + 1) * 10) / 10).toFixed(1)}`;
 }
 
-/** Gold or XP per real minute at the current game speed, counting the wait at the gate, as forecasts do. */
-function perMinute(amount: number, time: number): number {
-  return (amount / ((time + T_GATE) / 60)) * game.save.speed;
-}
-
+/**
+ * Gold or XP a minute of game time (a minute at 1x), counting the wait at the gate, as forecasts and meditation do
+ * (R2-B9: one clock). A climb made during a warp is not counted four times richer, nor one made at 1x poorer.
+ */
 function valueOf(metric: ProgressMetric, r: ClimbRecord): number {
-  if (metric === 'gold') return perMinute(r.gold, r.time);
-  if (metric === 'xp') return perMinute(r.xp, r.time);
+  if (metric === 'gold') return perMinute(r.gold, r);
+  if (metric === 'xp') return perMinute(r.xp, r);
   return floorPos(r.towerId, r.depth);
 }
 
 function forecastValue(metric: ProgressMetric, f: Forecast): number {
-  if (metric === 'gold') return f.goldPerMinute * game.save.speed;
-  if (metric === 'xp') return f.xpPerMinute * game.save.speed;
+  if (metric === 'gold') return f.goldPerMinute;
+  if (metric === 'xp') return f.xpPerMinute;
   return floorPos(f.towerId, f.depth);
 }
 
@@ -62,20 +69,28 @@ function mean(xs: number[]): number {
   return xs.reduce((a, b) => a + b, 0) / xs.length;
 }
 
+/** Whether a climb counts in the averages: not one the game closed under. */
+const counted = (r: ClimbRecord) => r.ended !== 'closed';
+
 /** What a climb did, in a sentence, for its tip and the list. */
 function climbText(r: ClimbRecord): string {
+  const the = /^The /.test(r.roomName) ? '' : 'the ';
+  if (r.ended === 'away') return `${r.outcome === 'cleared' ? 'Cleared the tower' : `Fell on floor ${r.floor} in ${the}${r.roomName}`} while you were away, with the game closed: one of the climbs that time was paid from. ${clock(r.time)}, ${fmt(r.gold)} gold, ${fmt(r.xp)} XP.`;
   const end =
-    r.outcome === 'cleared'
-      ? 'Cleared the tower.'
-      : r.outcome === 'retreated'
-        ? `Walked back from floor ${r.floor}, ${r.roomName}.`
-        : `Fell on floor ${r.floor} in ${/^The /.test(r.roomName) ? '' : 'the '}${r.roomName}${r.foe ? ` to ${r.foe}` : ''}.`;
+    r.ended === 'closed'
+      ? `The game closed on floor ${r.floor}, in ${the}${r.roomName}: the climb ended there and kept what it earned. Left out of the averages.`
+      : r.outcome === 'cleared'
+        ? 'Cleared the tower.'
+        : r.outcome === 'retreated'
+          ? `Walked back from floor ${r.floor}, ${r.roomName}.`
+          : `Fell on floor ${r.floor} in ${the}${r.roomName}${r.foe ? ` to ${r.foe}` : ''}.`;
   return `${end} ${clock(r.time)}, ${fmt(r.gold)} gold, ${fmt(r.xp)} XP, ${r.kills} ${r.kills === 1 ? 'kill' : 'kills'}.`;
 }
 
 /** The tower whose climbs are shown: the one picked, else where the climber stands. */
 function shownTower(): string {
-  const here = game.run?.towerId ?? game.save.towerId;
+  // An attempt on the final boss is not a climb and has no floors to chart: the tower the climber came from stays shown.
+  const here = (isAttempt(game.run) ? game.run?.backTo : undefined) ?? game.run?.towerId ?? hero(game).towerId;
   return ui.progressTower && TOWERS[ui.progressTower] ? ui.progressTower : here;
 }
 
@@ -93,8 +108,11 @@ function change(now: number, then: number, text: (d: number) => string, close: n
   return { text: `${d > 0 ? '▲' : '▼'}${text(Math.abs(d))}`, tone: d > 0 ? 'up' : 'down' };
 }
 
-function tilesFor(towerId: string, shown: ClimbRecord[], before: ClimbRecord[], windowText: string): Tile[] {
+function tilesFor(towerId: string, all: ClimbRecord[], allBefore: ClimbRecord[], windowText: string): Tile[] {
   const tower = TOWERS[towerId];
+  // A climb the game closed under says nothing of how far climbs get (R2 ux T2).
+  const shown = all.filter(counted);
+  const before = allBefore.filter(counted);
   const avg = (metric: ProgressMetric, list: ClimbRecord[]) => mean(list.map((r) => valueOf(metric, r)));
   // Compared only with enough climbs before to stand for them: a few early ones would make any window look like a leap.
   const comparable = before.length >= Math.min(shown.length, 5) && shown.length > 0;
@@ -102,7 +120,9 @@ function tilesFor(towerId: string, shown: ClimbRecord[], before: ClimbRecord[], 
   const compared = before.length >= Math.min(shown.length, 5) && shown.length > 0 ? ` The arrow compares them with the ${before.length} climbs before.` : '';
   const beaten = floorsBeaten(game, towerId);
   const none = shown.length === 0;
-  return [
+  // With no climbs, a tip says so rather than "how far the last 0 climbs got" (round 4, Ada).
+  const tiles = (list: Tile[]) => (none ? list.map((t) => (t.label === 'Best' ? t : { ...t, tip: [t.tip[0], 'No climbs here yet: it fills in as you climb.'] as [string, string] })) : list);
+  return tiles([
     {
       metric: 'floor',
       value: none ? '–' : floorText(towerId, avg('floor', shown)),
@@ -112,25 +132,25 @@ function tilesFor(towerId: string, shown: ClimbRecord[], before: ClimbRecord[], 
     },
     {
       metric: 'floor',
-      value: `${beaten}/${tower.floors.length}`,
+      value: `${beaten >= tower.floors.length ? beaten : hero(game).towers[towerId]?.best ?? 0}/${tower.floors.length}`,
       label: 'Best',
-      tip: ['Personal best', `Floors beaten by your best climb in ${tower.name}: the dashed line on the chart, and the "Best" line on the tower.`],
+      tip: ['Personal best', `The highest floor reached in ${tower.name}, as the Towers screen counts it. On the chart it is the dashed line and the amber floor.`],
     },
     {
       metric: 'gold',
       value: none ? '–' : fmt(avg('gold', shown)),
       label: 'Gold/min',
       diff: diff('gold', (d) => fmt(d), 0.5),
-      tip: ['Gold per minute', `Gold the ${windowText} earned per minute at the current game speed, with the climb reward and the wait at the gate counted in.${compared}`],
+      tip: ['Gold per minute', `Gold the ${windowText} earned per minute of game time (as at 1x, whatever the speed), with the climb reward and the wait at the gate counted in.${compared}`],
     },
     {
       metric: 'xp',
       value: none ? '–' : fmt(avg('xp', shown)),
       label: 'XP/min',
       diff: diff('xp', (d) => fmt(d), 0.5),
-      tip: ['XP per minute', `Experience the ${windowText} earned per minute at the current game speed, with the wait at the gate counted in.${compared}`],
+      tip: ['XP per minute', `Experience the ${windowText} earned per minute of game time (as at 1x, whatever the speed), with the wait at the gate counted in.${compared}`],
     },
-  ];
+  ]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -200,16 +220,24 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
   const dot = Math.max(3, Math.min(8, Math.floor(colW * 0.7)));
   const parts: preact.JSX.Element[] = [];
 
+  // The best floor reached, its row's label in amber (the dashed line below runs through it); none once cleared.
+  const bestRow = floorsBeaten(game, towerId) < floors ? (hero(game).towers[towerId]?.best ?? 0) : 0;
   // Background: the tower's floors, or value lines.
   if (metric === 'floor') {
     const rowH = ph / floors;
     const every = Math.max(1, Math.ceil(13 / rowH));
+    // The boss's row and the best floor's are labelled first, then every `every`th, skipping one that would touch a
+    // label already placed (playtest round 3, Ada: F12 over F11 in a chart squeezed by the welcome card).
+    const labelled: number[] = [];
+    for (const f of [floors - 1, bestRow - 1, ...Array.from({ length: floors }, (_, i) => i).filter((i) => i % every === 0)]) {
+      if (f >= 0 && labelled.every((k) => Math.abs(k - f) * rowH >= 12)) labelled.push(f);
+    }
     for (let f = 0; f < floors; f++) {
       const boss = f === floors - 1;
       parts.push(<rect key={`r${f}`} x={L} y={y(f + 1)} width={pw} height={rowH + 0.5} fill={boss ? COLOR.boss : f % 2 ? COLOR.rowAlt : COLOR.row} />);
-      if (f % every === 0 || boss)
+      if (labelled.includes(f))
         parts.push(
-          <text key={`l${f}`} x={L - 5} y={y(f + 0.5) + 4} text-anchor="end" class="pc-axis" fill={boss ? COLOR.bossLabel : COLOR.label}>
+          <text key={`l${f}`} x={L - 5} y={y(f + 0.5) + 4} text-anchor="end" class="pc-axis" fill={f + 1 === bestRow ? COLOR.amber : boss ? COLOR.bossLabel : COLOR.label}>
             F{f + 1}
           </text>,
         );
@@ -249,31 +277,33 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
     }
   });
 
-  // The personal best: floors beaten, as the tower marks it.
+  // The personal best: the floor reached, as the header and the Best tile count it, through the middle of its row
+  // with its label in the floor column, where no climb's square can sit on it (playtest round 3: a floor low).
   if (metric === 'floor') {
-    const beaten = floorsBeaten(game, towerId);
-    if (beaten > 0 && beaten < floors) {
-      parts.push(<line key="best" x1={L} x2={L + pw} y1={y(beaten)} y2={y(beaten)} stroke={COLOR.amber} stroke-width={2} stroke-dasharray="5 4" opacity={0.85} />);
-      parts.push(
-        <text key="bestl" x={L + pw - 2} y={y(beaten) - 4} text-anchor="end" class="pc-axis" fill={COLOR.amber}>
-          BEST
-        </text>,
-      );
-    }
+    const best = hero(game).towers[towerId]?.best ?? 0;
+    if (best > 0 && floorsBeaten(game, towerId) < floors)
+      parts.push(<line key="best" x1={L} x2={L + pw} y1={Math.round(y(best - 0.5))} y2={Math.round(y(best - 0.5))} stroke={COLOR.amber} stroke-width={2} stroke-dasharray="5 4" opacity={0.6} />);
   }
 
-  // The rolling average, over earlier climbs too, so its first points are not a guess.
-  const avg = shown.map((_, i) => mean(values.slice(Math.max(0, start + i - AVERAGE_OF + 1), start + i + 1)));
-  if (shown.length > 1) parts.push(<polyline key="avg" points={avg.map((a, i) => `${x(i)},${y(a)}`).join(' ')} fill="none" stroke={COLOR.amber} stroke-width={3} stroke-linejoin="round" shape-rendering="auto" />);
-  if (next !== null && shown.length > 0)
-    parts.push(<line key="toNext" x1={x(shown.length - 1)} y1={y(avg[avg.length - 1])} x2={x(cols - 1)} y2={y(next)} stroke={COLOR.amber} stroke-width={2} stroke-dasharray="3 3" shape-rendering="auto" />);
+  // The rolling average, over earlier climbs too, so its first points are not a guess. A closed climb is left out
+  // (R2 ux T2); where none counts yet there is no average, and the line starts later (round 3: it drew NaN).
+  const avg = rollingAverages(values, all.map(counted), shown.length, AVERAGE_OF);
+  const lastAvg = avg[avg.length - 1] ?? null;
+  if (shown.length > 1) parts.push(<path key="avg" d={brokenPath(avg.map((a, i) => [x(i), a === null ? null : y(a)] as const))} fill="none" stroke={COLOR.amber} stroke-width={3} stroke-linejoin="round" shape-rendering="auto" />);
+  if (next !== null && shown.length > 0 && lastAvg !== null)
+    parts.push(<line key="toNext" x1={x(shown.length - 1)} y1={y(lastAvg)} x2={x(cols - 1)} y2={y(next)} stroke={COLOR.amber} stroke-width={2} stroke-dasharray="3 3" shape-rendering="auto" />);
 
   // One square a climb.
   shown.forEach((r, i) => {
     const fill = r.outcome === 'cleared' ? COLOR.clear : r.newBest ? COLOR.best : COLOR.climb;
-    parts.push(<rect key={`d${i}`} x={Math.round(x(i) - dot / 2)} y={Math.round(y(values[start + i]) - dot / 2)} width={dot} height={dot} fill={fill} stroke={COLOR.edge} stroke-width={1} />);
+    // A closed climb is hollow, a climb made while away dimmer: neither is a climb watched to its end.
+    const closed = r.ended === 'closed';
+    parts.push(<rect key={`d${i}`} x={Math.round(x(i) - dot / 2)} y={Math.round(y(values[start + i]) - dot / 2)} width={dot} height={dot} fill={closed ? 'none' : fill} stroke={closed ? COLOR.climb : COLOR.edge} stroke-width={1} opacity={r.ended === 'away' ? 0.55 : 1} />);
   });
-  if (next !== null) {
+  // A tower that most simulated climbs clear has no floor to mark: its square sat on the chart's top edge (docs/ui-audit.md, E12).
+  // Nor on an empty chart, where it sat on the caption (ux T14e).
+  const marked = next !== null && shown.length > 0 && !(metric === 'floor' && forecast && forecast.clears * 2 >= forecast.climbs);
+  if (marked && next !== null) {
     const s = Math.max(dot, 8);
     parts.push(<rect key="next" x={Math.round(x(cols - 1) - s / 2)} y={Math.round(y(next) - s / 2)} width={s} height={s} fill={COLOR.row} stroke={COLOR.amber} stroke-width={2} />);
   }
@@ -288,7 +318,7 @@ function Chart({ towerId, metric, all, count, forecast, width, height }: ChartPr
     parts.push(<rect key="hn" class="pc-hit" x={x(cols - 1) - colW / 2} y={T} width={colW} height={ph} {...tipProps('Next climb, forecast', `${unit(next)}: the average of ${forecast.climbs} simulated climbs with the build you have now.`)} />);
 
   return (
-    <svg class="pc-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`} shape-rendering="crispEdges" role="img" aria-label={`Chart of your last ${shown.length} climbs`}>
+    <svg class="pc-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`} shape-rendering="crispEdges" role="img" aria-label={shown.length === 0 ? 'Chart of your climbs, none yet' : shown.length === 1 ? 'Chart of your last climb' : `Chart of your last ${shown.length} climbs`}>
       {parts}
     </svg>
   );
@@ -315,7 +345,25 @@ function ChartBox(props: Omit<ChartProps, 'width' | 'height'> & { empty: boolean
   return (
     <div class="pc-box" ref={box}>
       {size && size.h > 40 && <Chart {...props} width={size.w} height={size.h} />}
-      {props.empty && <div class="pc-empty">Your climbs show up here as you make them.</div>}
+      {props.empty && <EmptyNote towerId={props.towerId} forecast={props.forecast} />}
+    </div>
+  );
+}
+
+/**
+ * A tower with no climbs yet (round 4 ux T8: an empty chart at every new tower): where the next climb should end,
+ * and how the tower before went, over the empty plot.
+ */
+function EmptyNote({ towerId, forecast }: { towerId: string; forecast: Forecast | null }) {
+  const c = hero(game);
+  const before = TOWER_ORDER[TOWER_ORDER.indexOf(towerId) - 1];
+  const past = before ? climbsOf(game.save, c.classId, before) : [];
+  const first = past.find((r) => r.outcome === 'cleared');
+  return (
+    <div class="pc-empty">
+      {forecast && <div class="pc-empty-next">Next climb: {reachText(forecast)}</div>}
+      {first && <div>{TOWERS[before].name} fell on climb {first.n}.</div>}
+      <div>Your climbs show up here as you make them.</div>
     </div>
   );
 }
@@ -337,7 +385,7 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
   const metric = ui.progressMetric;
   // Towers this class has climbs in, to look back at; only shown once there is more than one.
   const towers = TOWER_ORDER.filter((id) => id === towerId || game.save.climbs.some((r) => r.classId === c.classId && r.towerId === id));
-  const here = game.run?.towerId ?? game.save.towerId;
+  const here = game.run?.towerId ?? hero(game).towerId;
   return (
     <section class="block progress">
       <div class="row-between">
@@ -346,7 +394,7 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
           {towers.length > 1 && (
             <div class="seg pc-seg" role="group" aria-label="Tower">
               {towers.map((id) => (
-                <button key={id} type="button" class={id === towerId ? 'on' : ''} aria-pressed={id === towerId} onClick={() => act(() => { ui.progressTower = id === here ? null : id; })} {...tipProps(TOWERS[id].name, `Show your climbs in ${TOWERS[id].name}.`)}>
+                <button key={id} type="button" class={id === towerId ? 'on' : ''} aria-pressed={id === towerId} onClick={() => look(() => { ui.progressTower = id === here ? null : id; })} {...tipProps(TOWERS[id].name, `Show your climbs in ${TOWERS[id].name}.`)}>
                   {TOWERS[id].numeral}
                 </button>
               ))}
@@ -354,7 +402,7 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
           )}
           <div class="seg pc-seg" role="group" aria-label="How many climbs to show">
             {WINDOWS.map((n) => (
-              <button key={n} type="button" class={size === n ? 'on' : ''} aria-pressed={size === n} onClick={() => act(() => { ui.progressWindow = n; })}>
+              <button key={n} type="button" class={size === n ? 'on' : ''} aria-pressed={size === n} onClick={() => look(() => { ui.progressWindow = n; })}>
                 {n === 0 ? 'All' : n}
               </button>
             ))}
@@ -363,25 +411,30 @@ function ProgressBody({ forecast }: { forecast: Forecast | null }) {
       </div>
       <div class="pc-tiles">
         {tiles.map((t) => (
-          <button key={t.label} type="button" class={`pc-tile ${t.metric === metric && t.label !== 'Best' ? 'on' : ''}`} onClick={() => t.metric && act(() => { ui.progressMetric = t.metric!; })} {...tipProps(t.tip[0], t.tip[1])}>
+          // The tile charted says so (playtest round 3: a stray click switched the chart to XP/min, with no word why).
+          <button key={t.label} type="button" class={`pc-tile ${t.metric === metric && t.label !== 'Best' ? 'on' : ''}`} onClick={() => t.metric && look(() => { ui.progressMetric = t.metric!; })} {...tipProps(t.tip[0], `${t.tip[1]}${t.label === 'Best' ? '' : t.metric === metric ? ' The chart shows it.' : ' Click to chart it.'}`)}>
             <b class={t.label === 'Best' ? 'amber' : ''}>{t.value}</b>
             <span>
               {t.label}
+              {t.metric === metric && t.label !== 'Best' && <i class="pc-charted"> ▾</i>}
               {t.diff && <i class={`pc-diff ${t.diff.tone}`}>{t.diff.text}</i>}
             </span>
           </button>
         ))}
       </div>
-      <ChartBox towerId={towerId} metric={metric} all={all} count={count} forecast={towerId === here ? forecast : null} empty={all.length === 0} />
-      <div class="pc-legend" aria-hidden="true">
+      <ChartBox towerId={towerId} metric={metric} all={all} count={count} forecast={forecast && forecast.towerId === towerId ? forecast : null} empty={all.length === 0} />
+      {/* The key waits for something to explain: an empty chart needs none (docs/ui-audit.md, B6). */}
+      {all.length > 0 && <div class="pc-legend" aria-hidden="true">
         <span><i class="climb" />A climb</span>
+        {/* A climb the game closed under is a hollow square too: named, so it is not read as the forecast (playtest Blood Moon round 2). */}
+        {all.some((r) => r.ended === 'closed') && <span><i class="closed" />Game closed</span>}
         <span><i class="best" />New best</span>
-        <span><i class="avg" />Average of {AVERAGE_OF}</span>
+        <span><i class="avg" />Average of {Math.min(AVERAGE_OF, all.length)}</span>
         {metric === 'floor' && <span><i class="line" />Best</span>}
         <span><i class="next" />Forecast</span>
         <span><i class="lv" />Level up</span>
         <span><i class="build" />New build</span>
-      </div>
+      </div>}
     </section>
   );
 }
@@ -406,13 +459,14 @@ function LastClimbs() {
       {newest.map((r, i) => {
         const prev = all[all.length - 1 - i - 1];
         const tag = r.outcome === 'cleared' ? ['cleared', 'Cleared'] : r.newBest ? ['best', 'New best'] : prev && r.build !== prev.build ? ['build', 'New build'] : prev && r.level > prev.level ? ['level', `Level ${r.level}`] : null;
-        const where = r.outcome === 'cleared' ? 'The top' : `${r.roomName}${r.foe ? ` · ${r.foe}` : r.outcome === 'retreated' ? ' · walked back' : ''}`;
+        const where = r.ended === 'closed' ? `${r.roomName} · game closed` : r.outcome === 'cleared' ? 'The top' : `${r.roomName}${r.foe ? ` · ${r.foe}` : r.outcome === 'retreated' ? ' · walked back' : ''}`;
         return (
-          <div key={r.n} class="lc-row" {...tipProps(`Climb ${r.n} · level ${r.level}`, climbText(r))}>
+          <div key={r.n} class={`lc-row ${r.ended ?? ''}`} {...tipProps(`Climb ${r.n} · level ${r.level}`, climbText(r))}>
             <span class="lc-n">#{r.n}</span>
             <b class={`lc-f ${r.newBest || r.outcome === 'cleared' ? 'amber' : ''}`}>F{r.floor}</b>
             <span class="lc-where clip">
               {where}
+              {r.ended === 'away' && <i class="lc-tag away"> · while away</i>}
               {tag && <i class={`lc-tag ${tag[0]}`}> · {tag[1]}</i>}
             </span>
             <span class="lc-gold">
@@ -430,8 +484,16 @@ export function ProgressView() {
   const available = forecastsAvailable();
   const forecast = available ? forecastForBuild().value ?? null : null;
   return (
-    <Keep deps={[changeCount(), saveShown(), forecast, game.save.speed, ui.layout.extra, ui.layout.panel]}>
-      <ProgressBody forecast={forecast} />
+    <Keep deps={[changeCount(), saveShown(), forecast, ui.layout.extra, ui.layout.panel, isAttempt(game.run)]}>
+      {/* During an attempt the panel shows the summit, not the chart of the tower the climber goes back to (round 4 ux T8, Leo). */}
+      {isAttempt(game.run) ? (
+        <section class="block progress">
+          <h2>The summit</h2>
+          <FinalCard inPanel summit={game.run!.towerId} />
+        </section>
+      ) : (
+        <ProgressBody forecast={forecast} />
+      )}
       <LastClimbs />
     </Keep>
   );

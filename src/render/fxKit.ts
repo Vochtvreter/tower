@@ -1,3 +1,8 @@
+/**
+ * Building blocks for writing effects (effects.ts and the later towers' enemy attacks
+ * in render/towers/).
+ */
+
 import { clip } from './anim';
 import type { Ease, Key } from './anim';
 import type { FxNode, Grad } from './fx';

@@ -1,7 +1,13 @@
-import { T_GATE, TOWERS, TOWER_ORDER } from './data';
-import { beginClimb, enterTower, hero, runDepth, statsAt, step, totalRooms, xpEarned } from './sim';
+/**
+ * Forecasts: plays the next climb ahead of time on a plain-data copy of the save
+ * (`simulate`), tallies where the climbs end and sums them up. Runs in a web worker.
+ */
+
+import { CLASS_SKILLS, GEAR_LINES, POTION_IDS, isSummit, T_GATE, TOWERS, TOWER_ORDER } from './data';
+import { moonRisen, potionCover, potionPowers, towerPay, beginClimb, enterTower, hero, imagine, pactPowers, runDepth, statsAt, step, stonePowers, totalRooms, xpEarned } from './sim';
+import type { Upgrade } from './sim';
 import type { Build, Character, Game, Save } from './types';
-import { SLOTS, STAT_IDS } from './types';
+import { PIECES, POINT_IDS } from './types';
 
 /**
  * Forecasts: play the next climb ahead of time on a copy of the save, to show
@@ -28,7 +34,30 @@ export interface Tally {
   elapsed: number;
   /** How many climbs ended in each room, in climbing order, with clears counted in one extra slot at the end. */
   ends: number[];
+  /** Kills in all the climbs (time away counts them among the climber's deeds). Missing in a tally made up by a test. */
+  kills?: number;
+  /** Chest openings during these climbs, including those without a bonus. */
+  chests?: number;
+  /** Materials dropped in all the climbs, by material. */
+  mats: Record<string, number>;
+  /** Trophies of the Hunt taken in all the climbs, by monster kind (none when no climb was a hunt). */
+  trophies?: Record<string, number>;
+  /** For each monster kind with a rare: kills in all the climbs, and the sum of the rare's chance at each (`Run.odds`). */
+  odds?: Record<string, [kills: number, chance: number]>;
+  /** What the climbs' ordinary kills, not their bosses, were worth to the Pentagram: stones (the sum of each kill's chance) and soul power (`Run.stoneChance`, `Run.soul`). */
+  stones?: number;
+  soul?: number;
+  /** The sum of the chances of a bonus the climbs' chests had (`Run.bonusChance`): what time away draws its chests' bonuses from. */
+  bonus?: number;
+  /**
+   * Each climb's own figures, by the number of the dice it was played on, so two
+   * builds can be set side by side climb by climb (`gainOver` in optimize.ts).
+   */
+  each?: ClimbFigures[];
 }
+
+/** One climb: the number of its dice (`climbSeed`), depth, experience, gold, and seconds with the wait at the gate. */
+export type ClimbFigures = [n: number, depth: number, xp: number, gold: number, seconds: number];
 
 export interface Forecast {
   towerId: string;
@@ -56,11 +85,19 @@ export interface Forecast {
   secondsError: number;
   goldError: number;
   xpError: number;
+  /** Each material dropped per minute of game time, counting the wait at the gate. */
+  matsPerMinute: Record<string, number>;
+  /** Each trophy of the Hunt taken per minute of game time, by monster kind. */
+  trophiesPerMinute: Record<string, number>;
+  /** Each climb's own figures (the tally's, not a copy), so two forecasts can be set side by side on the same dice (`compareOver`). */
+  each?: ClimbFigures[];
 }
 
 export interface SimulateOptions {
-  /** Forecast as if the climber had these points, skills and items instead of their own. */
+  /** Forecast as if the climber had these points instead of their own. */
   build?: Build | null;
+  /** Forecast as if this upgrade were bought first (`imagine`; its price is not paid). */
+  upgrade?: Upgrade | null;
   towerId?: string;
   /** Index of the first climb to play. Each index has its own fixed dice. */
   from?: number;
@@ -71,8 +108,6 @@ export interface SimulateOptions {
 export const FORECAST_BATCH = 10;
 /** Climbs the always-visible forecast is refined up to. */
 export const FORECAST_CLIMBS = 50;
-/** How many runs the planner can be asked to simulate. */
-export const RUN_CHOICES = [100, 500, 1000];
 
 const DT = 0.05;
 /** A climb that runs this long (game seconds) is cut off where it stands. */
@@ -83,24 +118,27 @@ function climbSeed(n: number): number {
   return Math.imul(n + 1, 0x9e3779b1) >>> 0;
 }
 
-/**
- * Identifies everything about a climber that changes a forecast. Experience
- * is left out on purpose so the forecast does not need redoing after every kill.
- */
+/** Key the effects of the build, excluding banked XP and stones still in the pouch. */
 export function buildKey(c: Character, towerId: string, build?: Build | null): string {
   const b = build ?? c;
-  // Points and items are listed in a fixed order so the same build always gives the same key.
-  return JSON.stringify([towerId, c.classId, c.level, STAT_IDS.map((s) => b.points[s]), b.skills, wornBy(c, b)]);
+  const hunt = !!c.hunt?.[towerId];
+  const perks = hunt || isSummit(towerId) || TOWERS[towerId]?.moon ? c.perks : null;
+  const moon = moonRisen(c) ? c.moonFrom ?? 0 : null;
+  // Refresh near expiry without restarting a worker job on every frame.
+  const a = c.alchemy;
+  const coverage = POTION_IDS.filter(id => (a?.active[id] ?? 0) > 0).map(id => [id, Math.ceil(potionCover(c, id) / 30)]);
+  const effects = [towerPay(c, towerId), hunt, perks, moon, potionPowers(c), coverage, a?.boons];
+  return JSON.stringify([towerId, c.classId, c.level, POINT_IDS.map((s) => b.points[s]), c.skills, CLASS_SKILLS[c.classId].map((id) => c.skillRanks?.[id] ?? 1), PIECES.map((p) => c.tiers[p]), GEAR_LINES[c.classId].map((l) => c.ranks[l.id] ?? 0), ...pentaKey(c), ...effects]);
 }
 
-/** The climber's equipment with a build's items put on over it, slot by slot in a fixed order. */
-function wornBy(c: Character, build: Build): Character['equipment'] {
-  const out: Character['equipment'] = {};
-  for (const slot of SLOTS) {
-    const item = build.equipment[slot] ?? c.equipment[slot];
-    if (item) out[slot] = item;
-  }
-  return out;
+/** What the climber's board and bound pact do in a fight, or nothing before the Pentagram. */
+function pentaKey(c: Character): unknown[] {
+  if (!c.penta) return [];
+  return [Object.values(stonePowers(c)).map(round6), Object.values(pactPowers(c)).map((v) => (Array.isArray(v) ? v.map(round6) : round6(v)))];
+}
+
+function round6(v: number): number {
+  return Math.round(v * 1e6) / 1e6;
 }
 
 /** The room a depth falls in, and how much of that room is done. */
@@ -125,30 +163,27 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
   const climbs = Math.max(1, options.climbs ?? FORECAST_BATCH);
   const rooms = totalRooms(towerId);
   const frozen = JSON.stringify(save);
-  const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], xp: [0, 0], elapsed: 0, ends: new Array<number>(rooms + 1).fill(0) };
+  const tally: Tally = { towerId, climbs, clears: 0, depth: [0, 0], seconds: [0, 0], gold: [0, 0], xp: [0, 0], elapsed: 0, ends: new Array<number>(rooms + 1).fill(0), mats: {}, each: [] };
 
   for (let n = from; n < from + climbs; n++) {
     const g: Game = { save: JSON.parse(frozen) as Save, run: null };
     g.save.seed = climbSeed(n);
-    g.save.autoClimb = false;
+    if (options.upgrade) imagine(g.save, options.upgrade);
     const c = hero(g);
     if (options.build) {
-      c.equipment = wornBy(c, options.build);
       c.points = { ...options.build.points };
-      c.skills = [...options.build.skills];
     }
-    // What is worn is the collection's one of its kind, so a find must beat it to take its place.
-    for (const item of Object.values(c.equipment)) {
-      const at = g.save.collection.findIndex((i) => i.base === item.base);
-      if (at >= 0) g.save.collection[at] = item;
-      else g.save.collection.push(item);
-    }
-    const goldBefore = g.save.gold;
+    const chestsBefore = c.deeds?.chests ?? 0;
+    const goldBefore = hero(g).gold;
     const xpBefore = xpEarned(c.level, c.xp);
+    const matsBefore = { ...c.mats };
+    const trophiesBefore = { ...c.trophies };
 
     // The UI only asks about the tower the climber stands at; anything else is a mistake to report plainly.
     if (!enterTower(g, towerId)) throw new Error(`Cannot forecast ${towerId}: no class chosen, or the tower is not open yet.`);
     beginClimb(g);
+    // The climb's own run: it is replaced as the climber comes back to the gate.
+    const climb = g.run!;
     let t = 0;
     // The run is wiped once the climber is back at the gate, so note how it ended as it happens.
     let ended: { depth: number; seconds: number } | null = null;
@@ -168,9 +203,24 @@ export function simulate(save: Save, options: SimulateOptions = {}): Tally {
     tally.ends[Math.min(rooms, Math.floor(depth))]++;
     add(tally.depth, depth);
     add(tally.seconds, ended ? ended.seconds : g.run!.time);
-    add(tally.gold, g.save.gold - goldBefore);
-    add(tally.xp, xpEarned(hero(g).level, hero(g).xp) - xpBefore);
+    const gold = hero(g).gold - goldBefore;
+    const xp = xpEarned(hero(g).level, hero(g).xp) - xpBefore;
+    add(tally.gold, gold);
+    add(tally.xp, xp);
+    for (const [m, n] of Object.entries(hero(g).mats)) if (n > (matsBefore[m] ?? 0)) tally.mats[m] = (tally.mats[m] ?? 0) + n - (matsBefore[m] ?? 0);
+    for (const [m, n] of Object.entries(hero(g).trophies ?? {})) if (n > (trophiesBefore[m] ?? 0)) (tally.trophies ??= {})[m] = (tally.trophies[m] ?? 0) + n - (trophiesBefore[m] ?? 0);
+    for (const [type, [k, p]] of Object.entries(climb.odds ?? {})) {
+      const o = ((tally.odds ??= {})[type] ??= [0, 0]);
+      o[0] += k;
+      o[1] += p;
+    }
+    if (climb.stoneChance) tally.stones = (tally.stones ?? 0) + climb.stoneChance;
+    if (climb.soul) tally.soul = (tally.soul ?? 0) + climb.soul;
+    if (climb.bonusChance) tally.bonus = (tally.bonus ?? 0) + climb.bonusChance;
+    tally.kills = (tally.kills ?? 0) + climb.kills;
+    tally.chests = (tally.chests ?? 0) + ((c.deeds?.chests ?? 0) - chestsBefore);
     tally.elapsed += t + T_GATE;
+    tally.each!.push([n, depth, xp, gold, t + T_GATE]);
   }
   return tally;
 }
@@ -188,6 +238,15 @@ export function merge(a: Tally, b: Tally): Tally {
     xp: sum(a.xp, b.xp),
     elapsed: a.elapsed + b.elapsed,
     ends: a.ends.map((n, i) => n + b.ends[i]),
+    mats: Object.fromEntries([...new Set([...Object.keys(a.mats), ...Object.keys(b.mats)])].map((m) => [m, (a.mats[m] ?? 0) + (b.mats[m] ?? 0)])),
+    ...(a.trophies || b.trophies ? { trophies: Object.fromEntries([...new Set([...Object.keys(a.trophies ?? {}), ...Object.keys(b.trophies ?? {})])].map((m) => [m, (a.trophies?.[m] ?? 0) + (b.trophies?.[m] ?? 0)])) } : {}),
+    ...(a.chests !== undefined || b.chests !== undefined ? { chests: (a.chests ?? 0) + (b.chests ?? 0) } : {}),
+    ...(a.kills !== undefined || b.kills !== undefined ? { kills: (a.kills ?? 0) + (b.kills ?? 0) } : {}),
+    ...(a.stones || b.stones ? { stones: (a.stones ?? 0) + (b.stones ?? 0) } : {}),
+    ...(a.soul || b.soul ? { soul: (a.soul ?? 0) + (b.soul ?? 0) } : {}),
+    ...(a.bonus || b.bonus ? { bonus: (a.bonus ?? 0) + (b.bonus ?? 0) } : {}),
+    ...(a.each && b.each ? { each: [...a.each, ...b.each] } : {}),
+    ...(a.odds || b.odds ? { odds: Object.fromEntries([...new Set([...Object.keys(a.odds ?? {}), ...Object.keys(b.odds ?? {})])].map((m): [string, [number, number]] => [m, [(a.odds?.[m]?.[0] ?? 0) + (b.odds?.[m]?.[0] ?? 0), (a.odds?.[m]?.[1] ?? 0) + (b.odds?.[m]?.[1] ?? 0)]])) } : {}),
   };
 }
 
@@ -214,12 +273,83 @@ export function summarize(t: Tally): Forecast {
     secondsError: errorOf(t.seconds, t.climbs),
     goldError: errorOf(t.gold, t.climbs) / minutesEach,
     xpError: errorOf(t.xp, t.climbs) / minutesEach,
+    matsPerMinute: Object.fromEntries(Object.entries(t.mats).map(([m, n]) => [m, n / t.climbs / minutesEach])),
+    trophiesPerMinute: Object.fromEntries(Object.entries(t.trophies ?? {}).map(([m, n]) => [m, n / t.climbs / minutesEach])),
+    ...(t.each ? { each: t.each } : {}),
   };
 }
 
 /** Simulate one batch of climbs and summarise it. */
 export function forecast(save: Save, options: SimulateOptions = {}): Forecast {
   return summarize(simulate(save, options));
+}
+
+/** A change from one forecast to another over the same climbs: the mean difference and how far luck could move it. */
+export interface Change {
+  gain: number;
+  error: number;
+}
+
+/** Two forecasts set side by side over the climbs both played, on the same dice (balance B4). */
+export interface Compared {
+  /** How many climbs both played. */
+  climbs: number;
+  /** Rooms deeper on average. */
+  depth: Change;
+  /** The share of climbs that clear, 0 to 1, and each side's share over these climbs. */
+  clears: Change & { now: number; before: number };
+  /** Seconds a climb. */
+  seconds: Change;
+  /** Gold and experience a minute of game time. */
+  gold: Change;
+  xp: Change;
+}
+
+/**
+ * Compare a forecast with an earlier one over the climbs both have played, climb by climb on the
+ * same dice (as `gainOver` in optimize.ts does for meditation), so a change is judged on its own
+ * and not on the luck of two different sets of climbs. Null when they share fewer than two climbs.
+ */
+export function compareOver(now: Forecast, before: Forecast): Compared | null {
+  if (!now.each || !before.each || now.towerId !== before.towerId) return null;
+  const theirs = new Map(before.each.map((c) => [c[0], c]));
+  const pairs = now.each.flatMap((c) => (theirs.has(c[0]) ? [[c, theirs.get(c[0])!] as const] : []));
+  const n = pairs.length;
+  if (n < 2) return null;
+  const change = (diffs: number[], gain = diffs.reduce((x, y) => x + y, 0) / n): Change => {
+    const m = diffs.reduce((x, y) => x + y, 0) / n;
+    const variance = diffs.reduce((x, d) => x + (d - m) ** 2, 0) / (n - 1);
+    return { gain, error: Math.sqrt(variance / n) };
+  };
+  const rooms = now.totalRooms;
+  const cleared = (c: ClimbFigures) => (c[1] >= rooms ? 1 : 0);
+  // A minute's worth: what was earned over the seconds it took, each climb's part in it (a ratio's error, as `gainOver`).
+  const rate = (at: 2 | 3): Change => {
+    const side = (i: 0 | 1) => {
+      const seconds = pairs.reduce((x, p) => x + p[i][4], 0);
+      return { r: pairs.reduce((x, p) => x + p[i][at], 0) / seconds, mean: seconds / n };
+    };
+    const a = side(0);
+    const b = side(1);
+    return change(
+      pairs.map(([x, y]) => (60 * (x[at] - a.r * x[4])) / a.mean - (60 * (y[at] - b.r * y[4])) / b.mean),
+      60 * (a.r - b.r),
+    );
+  };
+  const clears = change(pairs.map(([x, y]) => cleared(x) - cleared(y)));
+  return {
+    climbs: n,
+    depth: change(pairs.map(([x, y]) => x[1] - y[1])),
+    clears: { ...clears, now: pairs.reduce((x, p) => x + cleared(p[0]), 0) / n, before: pairs.reduce((x, p) => x + cleared(p[1]), 0) / n },
+    seconds: change(pairs.map(([x, y]) => x[4] - y[4])),
+    gold: rate(3),
+    xp: rate(2),
+  };
+}
+
+/** True when a change over the same climbs is more than luck alone would explain (about two standard errors). */
+export function changed(c: Change): boolean {
+  return Math.abs(c.gain) > 2 * c.error;
 }
 
 /** True when two averages differ by more than luck alone would explain (about two standard errors). */

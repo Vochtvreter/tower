@@ -1,3 +1,5 @@
+/** The Twin Fangs' own scenery pieces. */
+
 import { edgeOf, fromRows, get, line, masonry, mirror, mix, paintEach, pic, put, rect, rng } from '../paint';
 import type { Pic, Ramp } from '../paint';
 import { nightAt } from '../pieces';

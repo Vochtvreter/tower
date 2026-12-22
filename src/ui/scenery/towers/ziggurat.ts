@@ -1,3 +1,5 @@
+/** The Hanging Ziggurat's own scenery pieces. */
+
 import { alpha, fromRows, get, mirror, mix, pic, put, rect, rng } from '../paint';
 import type { Pic, Ramp } from '../paint';
 import type { SceneryTheme } from '../pieces';

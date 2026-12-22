@@ -1,12 +1,13 @@
-import { SAVE_VERSION, migrateSave } from './game/sim';
-import type { Save } from './game/types';
-
 /**
- * Reading the save, and keeping it safe. Nothing here throws away progress:
- * a save that cannot be read is copied to a backup key before anything else
- * may be written over it, and a save from a newer version of the game is
- * left alone (see `store.ts` for how the game then stops saving).
+ * Reading the save from storage, and keeping it safe. Nothing here throws away
+ * progress: a save that cannot be read, or is from a game that is gone, is
+ * copied to a backup key before anything else may be written over it, and one
+ * from a newer version of the game is left alone (see `store/state.ts` for how
+ * the game then stops saving).
  */
+
+import { SAVE_VERSION, isRetired, migrateSave } from './game/sim';
+import type { Save } from './game/types';
 
 export const SAVE_KEY = 'tower-save-v1';
 /** Backups are kept under this prefix followed by the time they were made. */
@@ -20,9 +21,12 @@ export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | '
 /** What reading a save turned up. */
 export type ReadResult =
   | { kind: 'none' }
-  | { kind: 'ok'; save: Save }
+  /** `from` is the version the save was written in, before it was brought up to date. */
+  | { kind: 'ok'; save: Save; from: number }
   /** A save this game knows how to read only once it is updated. Never write over it. */
   | { kind: 'newer'; version: number; raw: string }
+  /** A save from before `OLDEST_SAVE`: its game is gone. Back it up, then start over. */
+  | { kind: 'retired'; raw: string }
   /** Text that is no save this game can use. */
   | { kind: 'broken'; raw: string };
 
@@ -36,9 +40,10 @@ export function parseSave(raw: string): ReadResult {
   }
   const version = (data as { version?: unknown } | null)?.version;
   if (typeof version === 'number' && version > SAVE_VERSION) return { kind: 'newer', version, raw };
+  if (isRetired(data)) return { kind: 'retired', raw };
   try {
     const save = migrateSave(data);
-    return save ? { kind: 'ok', save } : { kind: 'broken', raw };
+    return save ? { kind: 'ok', save, from: typeof version === 'number' ? version : 0 } : { kind: 'broken', raw };
   } catch {
     return { kind: 'broken', raw };
   }
@@ -69,12 +74,16 @@ export function backupKeys(store: SaveStorage): string[] {
 /**
  * Copy a save's text to a new backup key and let the oldest backups go.
  * Returns the key, or null if it could not be written (the caller must then
- * not write over the original).
+ * not write over the original). A text already backed up keeps its key: a
+ * save that cannot be read is met again at every reload, and a copy each time
+ * would push out the older, different backups.
  */
 export function backUp(store: SaveStorage | null, raw: string, now: number): string | null {
   if (!store) return null;
   let key = `${BACKUP_PREFIX}${now}`;
   try {
+    const had = backupKeys(store).find((k) => store.getItem(k) === raw);
+    if (had) return had;
     // Never replace an older backup, even one made the same millisecond.
     while (store.getItem(key) !== null) key = `${BACKUP_PREFIX}${++now}`;
     store.setItem(key, raw);

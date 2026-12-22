@@ -1,3 +1,8 @@
+/**
+ * A climber outside the room (the class select pedestals), drawn from its rig on a
+ * small canvas of its own.
+ */
+
 import { useEffect, useRef } from 'preact/hooks';
 import type { ClassId } from '../game/types';
 import { ui } from '../store';

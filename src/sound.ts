@@ -1,3 +1,8 @@
+/**
+ * Sound effects synthesized with Web Audio: a recipe of tones and noise for every
+ * `Sfx`.
+ */
+
 import { liveAudio, noiseBuffer, restAudio, wakeAudio } from './audio';
 import type { Sfx } from './soundEvents';
 
@@ -53,6 +58,53 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
   cast: (v) => {
     v.tone({ wave: 'square', f: 980, to: 420, dur: 0.1, vol: 0.09 });
     v.tone({ wave: 'sine', f: 1960, to: 840, dur: 0.1, vol: 0.06 });
+  },
+  shoot: (v) => {
+    // The crossbow: a dry snap of the string and the bolt's short hiss.
+    v.noise({ type: 'highpass', f: 2600, dur: 0.03, vol: 0.2 });
+    v.tone({ wave: 'triangle', f: 520, to: 260, dur: 0.06, vol: 0.09 });
+    v.noise({ type: 'bandpass', f: 3200, to: 1800, q: 2, dur: 0.1, vol: 0.08, at: 0.02 });
+  },
+  hallowed: (v) => {
+    // The shot, and a bright bell as the blessing breaks on the enemy.
+    v.noise({ type: 'highpass', f: 2600, dur: 0.03, vol: 0.2 });
+    v.tone({ wave: 'triangle', f: 520, to: 260, dur: 0.06, vol: 0.09 });
+    notes(v, [1319, 1976], 0.05, { wave: 'sine', dur: 0.35, vol: 0.07 }, 0.1);
+  },
+  pin: (v) => {
+    // A heavier snap and a thunk into the floor.
+    v.noise({ type: 'highpass', f: 2200, dur: 0.04, vol: 0.22 });
+    v.tone({ wave: 'square', f: 180, to: 70, dur: 0.1, vol: 0.12, at: 0.12 });
+    v.noise({ type: 'lowpass', f: 900, to: 200, dur: 0.1, vol: 0.18, at: 0.12 });
+  },
+  flash: (v) => {
+    // A rising shimmer and a burst of light.
+    v.tone({ wave: 'sine', f: 660, to: 1760, dur: 0.18, vol: 0.08 });
+    v.noise({ type: 'highpass', f: 5000, dur: 0.25, vol: 0.12, at: 0.15 });
+    notes(v, [1760, 2217, 2637], 0.04, { wave: 'triangle', dur: 0.3, vol: 0.05 }, 0.18);
+  },
+  ground: (v) => {
+    // A low hum rising into a chord.
+    v.tone({ wave: 'sine', f: 196, to: 262, dur: 0.6, vol: 0.12, attack: 0.1 });
+    notes(v, [523, 659, 784], 0.08, { wave: 'sine', dur: 0.5, vol: 0.06 }, 0.15);
+  },
+  volley: (v) => {
+    // Five snaps in a row.
+    for (const at of [0, 0.13, 0.26, 0.38, 0.51]) {
+      v.noise({ type: 'highpass', f: 2600, dur: 0.03, vol: 0.16, at });
+      v.tone({ wave: 'triangle', f: 560, to: 280, dur: 0.05, vol: 0.06, at });
+    }
+  },
+  heartseeker: (v) => {
+    // The string creaking back, then one hard crack.
+    v.tone({ wave: 'sawtooth', f: 110, to: 180, dur: 0.4, vol: 0.04, attack: 0.1 });
+    v.noise({ type: 'highpass', f: 1800, dur: 0.05, vol: 0.3, at: 0.42 });
+    v.tone({ wave: 'square', f: 300, to: 80, dur: 0.18, vol: 0.12, at: 0.42 });
+  },
+  beads: (v) => {
+    // Beads clicking, and a soft rising prayer.
+    for (const at of [0, 0.06, 0.12, 0.18]) v.noise({ type: 'bandpass', f: 3500, q: 4, dur: 0.02, vol: 0.08, at });
+    notes(v, [392, 494, 587], 0.12, { wave: 'sine', dur: 0.35, vol: 0.08 }, 0.2);
   },
   cleave: (v) => {
     v.noise({ type: 'bandpass', f: 2400, to: 300, q: 1, dur: 0.26, vol: 0.3 });
@@ -123,58 +175,6 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
     for (const at of [0, 0.05, 0.09, 0.14, 0.2]) v.noise({ type: 'highpass', f: 5000, dur: 0.025, vol: 0.14, at });
     v.tone({ wave: 'triangle', f: 160, to: 70, dur: 0.22, vol: 0.16, at: 0.22 });
     notes(v, [1568, 2093], 0.08, { wave: 'sine', dur: 0.5, vol: 0.05 }, 0.24);
-  },
-  /* ---- the clown's ---- */
-  bonk: (v) => {
-    // a rubber mallet: a soft thud with a squeak on top
-    v.tone({ wave: 'triangle', f: 180, to: 90, dur: 0.08, vol: 0.14 });
-    v.tone({ wave: 'square', f: 1200, to: 1800, dur: 0.06, vol: 0.05, at: 0.02 });
-    v.tone({ wave: 'square', f: 1800, to: 1300, dur: 0.06, vol: 0.04, at: 0.08 });
-  },
-  boing: (v) => {
-    // a spring: a wobbling slide up
-    for (let i = 0; i < 4; i++) v.tone({ wave: 'triangle', f: 220 + i * 60, to: 330 + i * 80, dur: 0.07, vol: 0.09, at: i * 0.06 });
-  },
-  custard: (v) => {
-    // a whoosh, then a wet splat
-    v.noise({ type: 'bandpass', f: 600, to: 1600, q: 1, dur: 0.18, vol: 0.12 });
-    v.noise({ type: 'lowpass', f: 1400, to: 200, dur: 0.2, vol: 0.4, at: 0.26 });
-    v.tone({ wave: 'sine', f: 260, to: 70, dur: 0.16, vol: 0.18, at: 0.26 });
-  },
-  peel: (v) => {
-    // a slide whistle down, and a bump
-    v.tone({ wave: 'sine', f: 1500, to: 300, dur: 0.4, vol: 0.09, at: 0.2 });
-    v.tone({ wave: 'triangle', f: 120, to: 50, dur: 0.15, vol: 0.2, at: 0.55 });
-  },
-  seltzer: (v) => {
-    // a fizzing squirt
-    v.noise({ type: 'highpass', f: 2500, to: 4000, dur: 0.45, vol: 0.18, attack: 0.03 });
-    v.noise({ type: 'bandpass', f: 900, q: 2, dur: 0.3, vol: 0.08, at: 0.05 });
-  },
-  bow: (v) => {
-    // applause, and a little ta-da
-    for (let i = 0; i < 9; i++) v.noise({ type: 'bandpass', f: 1800 + (i % 3) * 500, q: 3, dur: 0.03, vol: 0.12, at: 0.05 + i * 0.07 + (i % 2) * 0.02 });
-    notes(v, [523, 784], 0.12, { wave: 'square', dur: 0.2, vol: 0.06 }, 0.3);
-  },
-  cushion: (v) => {
-    // the cushion slapped down, and a hopeful little squeak
-    v.tone({ wave: 'triangle', f: 160, to: 110, dur: 0.08, vol: 0.12, at: 0.2 });
-    v.tone({ wave: 'square', f: 900, to: 1200, dur: 0.05, vol: 0.03, at: 0.28 });
-  },
-  cannon: (v) => {
-    // the fuse, the boom, and a whistle across the room
-    v.noise({ type: 'highpass', f: 5000, dur: 0.12, vol: 0.06 });
-    v.tone({ wave: 'sine', f: 90, to: 30, dur: 0.5, vol: 0.3, at: 0.14 });
-    v.noise({ type: 'lowpass', f: 1600, to: 100, dur: 0.5, vol: 0.4, at: 0.14 });
-    v.tone({ wave: 'sine', f: 900, to: 1800, dur: 0.16, vol: 0.06, at: 0.17 });
-  },
-  clowncar: (v) => {
-    // a sputtering engine and two honks
-    for (let i = 0; i < 6; i++) v.noise({ type: 'lowpass', f: 300, dur: 0.04, vol: 0.12, at: i * 0.06 });
-    for (const at of [0.38, 0.56]) {
-      v.tone({ wave: 'square', f: 440, to: 420, dur: 0.14, vol: 0.08, at });
-      v.tone({ wave: 'square', f: 554, to: 530, dur: 0.14, vol: 0.06, at });
-    }
   },
   laststand: (v) => {
     v.tone({ wave: 'square', f: 98, to: 196, dur: 0.3, vol: 0.12 });
@@ -248,6 +248,75 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
     v.tone({ wave: 'sine', f: 667, to: 1000, dur: 0.3, vol: 0.07, attack: 0.04 });
     v.noise({ type: 'bandpass', f: 1800, to: 3600, q: 2, dur: 0.3, vol: 0.1, attack: 0.05 });
   },
+  moon: (v) => {
+    // A low, falling howl under a red ring: a moon move.
+    v.tone({ wave: 'sawtooth', f: 220, to: 110, dur: 0.45, vol: 0.06, attack: 0.03 });
+    v.tone({ wave: 'sine', f: 330, to: 311, dur: 0.6, vol: 0.07, attack: 0.05 });
+    v.noise({ type: 'bandpass', f: 900, to: 400, q: 3, dur: 0.35, vol: 0.06, at: 0.05 });
+  },
+  moonCall: (v) => {
+    // A summons: a low horn swelling upward, and a flutter of something answering.
+    v.tone({ wave: 'sawtooth', f: 98, to: 147, dur: 0.5, vol: 0.07, attack: 0.08 });
+    v.tone({ wave: 'triangle', f: 196, to: 294, dur: 0.5, vol: 0.06, attack: 0.08 });
+    for (const at of [0.3, 0.36, 0.42, 0.48]) v.noise({ type: 'bandpass', f: 1400 + at * 2000, q: 4, dur: 0.04, vol: 0.07, at });
+  },
+  moonMend: (v) => {
+    // A mending: a wet draw and two soft notes rising.
+    v.noise({ type: 'bandpass', f: 500, to: 1100, q: 2, dur: 0.3, vol: 0.08, attack: 0.05 });
+    v.tone({ wave: 'sine', f: 311, dur: 0.18, vol: 0.08, attack: 0.02, at: 0.08 });
+    v.tone({ wave: 'sine', f: 415, dur: 0.3, vol: 0.08, attack: 0.02, at: 0.22 });
+  },
+  moonHex: (v) => {
+    // A curse: two notes a half step apart sliding down, with breath over them.
+    v.tone({ wave: 'sine', f: 622, to: 466, dur: 0.5, vol: 0.06, attack: 0.04 });
+    v.tone({ wave: 'sine', f: 659, to: 494, dur: 0.5, vol: 0.06, attack: 0.04 });
+    v.noise({ type: 'highpass', f: 2400, dur: 0.4, vol: 0.04, attack: 0.1 });
+  },
+  moonSnare: (v) => {
+    // A snare: something whips out, pulls tight and creaks.
+    v.noise({ type: 'bandpass', f: 800, to: 3800, q: 3, dur: 0.12, vol: 0.14 });
+    v.tone({ wave: 'triangle', f: 180, to: 320, dur: 0.1, vol: 0.1, at: 0.12 });
+    v.tone({ wave: 'square', f: 90, to: 82, dur: 0.22, vol: 0.04, at: 0.2 });
+  },
+  moonStone: (v) => {
+    // Stone: a grind, then it sets with a dull knock.
+    v.noise({ type: 'lowpass', f: 420, to: 180, dur: 0.35, vol: 0.2, attack: 0.04 });
+    v.tone({ wave: 'sine', f: 110, to: 60, dur: 0.16, vol: 0.2, at: 0.32 });
+    v.noise({ type: 'bandpass', f: 1200, q: 2, dur: 0.04, vol: 0.1, at: 0.32 });
+  },
+  moonKnit: (v) => {
+    // Bones knitting: dry clicks climbing, quicker and quicker.
+    [0, 0.1, 0.18, 0.24, 0.29, 0.33].forEach((at, i) => {
+      v.noise({ type: 'highpass', f: 2200, dur: 0.02, vol: 0.14, at });
+      v.tone({ wave: 'triangle', f: 300 + i * 70, dur: 0.04, vol: 0.07, at });
+    });
+  },
+  moonBurst: (v) => {
+    // A burst: a wet pop and what it throws pattering down.
+    v.noise({ type: 'bandpass', f: 1500, to: 300, q: 1.2, dur: 0.16, vol: 0.3 });
+    v.tone({ wave: 'sine', f: 240, to: 70, dur: 0.14, vol: 0.14 });
+    for (const at of [0.18, 0.24, 0.31]) v.noise({ type: 'bandpass', f: 900, q: 5, dur: 0.03, vol: 0.08, at });
+  },
+  moonBeam: (v) => {
+    // A beam: a thin note searing upward, a little out of tune with itself.
+    v.tone({ wave: 'sawtooth', f: 440, to: 880, dur: 0.4, vol: 0.05, attack: 0.03 });
+    v.tone({ wave: 'sine', f: 447, to: 905, dur: 0.4, vol: 0.07, attack: 0.03 });
+    v.noise({ type: 'bandpass', f: 2600, to: 5200, q: 3, dur: 0.4, vol: 0.06, attack: 0.05 });
+  },
+  moonHeavy: (v) => {
+    // A charged blow lands: a rush of air, then iron and a boom under it.
+    v.noise({ type: 'bandpass', f: 600, to: 2400, q: 1.5, dur: 0.14, vol: 0.16 });
+    v.tone({ wave: 'sine', f: 120, to: 40, dur: 0.4, vol: 0.3, at: 0.12 });
+    v.noise({ type: 'lowpass', f: 1200, to: 200, dur: 0.3, vol: 0.24, at: 0.12 });
+    v.tone({ wave: 'square', f: 740, to: 700, dur: 0.25, vol: 0.04, at: 0.12 });
+  },
+  moonfall: (v) => {
+    // The red moon falls: a howl dropping into a deep boom, and the room ringing after it.
+    v.tone({ wave: 'sawtooth', f: 440, to: 90, dur: 0.4, vol: 0.07, attack: 0.02 });
+    v.tone({ wave: 'sine', f: 90, to: 32, dur: 0.7, vol: 0.32, at: 0.36 });
+    v.noise({ type: 'lowpass', f: 900, to: 120, dur: 0.6, vol: 0.3, at: 0.36 });
+    v.tone({ wave: 'triangle', f: 311, to: 294, dur: 0.9, vol: 0.05, attack: 0.1, at: 0.45 });
+  },
   shatter: (v) => {
     v.noise({ type: 'highpass', f: 5000, dur: 0.18, vol: 0.18 });
     for (const [f, at] of [[2637, 0], [3136, 0.04], [2349, 0.08]]) v.tone({ wave: 'triangle', f, dur: 0.12, vol: 0.05, at });
@@ -295,6 +364,11 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
     v.tone({ wave: 'sawtooth', f: 77.8, dur: 0.9, vol: 0.09, attack: 0.1 });
     v.tone({ wave: 'sine', f: 146, to: 138, dur: 0.8, vol: 0.1, at: 0.2 });
   },
+  // Three rising brass stabs: a tower's boss stands between the climber and its first clear.
+  bossRoom: (v) => {
+    notes(v, [196, 262, 392], 0.16, { wave: 'square', dur: 0.14, vol: 0.06 }, 0);
+    v.tone({ wave: 'sawtooth', f: 392, to: 415, dur: 0.6, vol: 0.05, at: 0.48, attack: 0.02 });
+  },
   chest: (v) => {
     v.noise({ type: 'bandpass', f: 600, to: 1200, q: 4, dur: 0.18, vol: 0.12 });
     notes(v, [1047, 1319, 1568, 2093], 0.06, { wave: 'sine', dur: 0.15, vol: 0.07 }, 0.15);
@@ -330,14 +404,6 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
   bad: (v) => {
     v.tone({ wave: 'square', f: 180, dur: 0.09, vol: 0.07 });
     v.tone({ wave: 'square', f: 150, dur: 0.12, vol: 0.07, at: 0.09 });
-  },
-  honk: (v) => {
-    // a bicycle horn squeezed twice, then a little circus flourish
-    for (const at of [0, 0.22]) {
-      v.tone({ wave: 'square', f: 392, to: 370, dur: 0.16, vol: 0.09, at });
-      v.tone({ wave: 'sawtooth', f: 494, to: 466, dur: 0.16, vol: 0.05, at });
-    }
-    notes(v, [523, 659, 784, 1047], 0.07, { wave: 'triangle', dur: 0.18, vol: 0.07 }, 0.5);
   },
 };
 
@@ -402,6 +468,15 @@ export function render(name: Sfx, ac: BaseAudioContext, out: AudioNode, t0: numb
 
 /** The same effect is not started again within this many milliseconds. */
 const MIN_GAP = 45;
+/**
+ * At 4x, each sound at most once in FAST_GAP ms and no more than FAST_VOICES started in VOICE_MS: hits there come
+ * too thick to hear apart, and building a fresh synth voice for each cost about 25 ms of every second on a throttled
+ * laptop (playtest round 3's profile).
+ */
+const FAST_GAP = 80;
+const FAST_VOICES = 8;
+const VOICE_MS = 250;
+const recent: number[] = [];
 
 let enabled = true;
 const lastPlayed = new Map<Sfx, number>();
@@ -431,7 +506,12 @@ export function play(name: Sfx, speed = 1) {
   const live = enabled && !document.hidden ? liveAudio() : null;
   if (!live) return;
   const now = performance.now();
-  if (now - (lastPlayed.get(name) ?? -1e9) < MIN_GAP) return;
+  if (now - (lastPlayed.get(name) ?? -1e9) < (speed >= 4 ? FAST_GAP : MIN_GAP)) return;
+  if (speed >= 4) {
+    while (recent.length && now - recent[0] > VOICE_MS) recent.shift();
+    if (recent.length >= FAST_VOICES) return;
+    recent.push(now);
+  }
   lastPlayed.set(name, now);
   const { ctx, sfx } = live;
   if (speed <= 1) render(name, ctx, sfx, ctx.currentTime + 0.005);

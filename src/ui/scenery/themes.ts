@@ -1,3 +1,8 @@
+/**
+ * Each tower's scenery materials (`SCENERY`): colour ramps, how its walls are laid,
+ * its touch on the stones and its own pictures.
+ */
+
 import { mix, put } from './paint';
 import type { Masonry } from './paint';
 import { spirePics } from './pieces';

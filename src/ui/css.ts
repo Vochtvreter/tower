@@ -1,3 +1,5 @@
+/** `css()`: inline style objects with `px` added to numbers (Preact 11 does not). */
+
 import type { CSSProperties } from 'preact';
 
 const UNITLESS = new Set(['opacity', 'zIndex', 'flex', 'flexGrow', 'flexShrink', 'fontWeight', 'lineHeight', 'order']);

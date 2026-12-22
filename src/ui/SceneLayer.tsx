@@ -1,3 +1,5 @@
+/** Holds the room's scene for the canvas to paint; enemies (FoeFigure) join it. */
+
 import { createContext } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASS_IDS, ECHO_DELAY, MEND_RATE, TOWERS, TOWER_ORDER, VENOM_STACKS, WEIGH } from './data';
+import { CLASS_IDS, ECHO_DELAY, LEVEL_CAP, MEND_RATE, TOWERS, SET_ONE_ORDER, VENOM_STACKS, WEIGH } from './data';
 import { forecast, placeAt } from './forecast';
 import { beginClimb, chooseClass, enterTower, hero, heroStats, newGame, statsAt, step, weighedStats } from './sim';
 import type { Act, ClassId, Game } from './types';
@@ -8,7 +8,7 @@ import type { Act, ClassId, Game } from './types';
 function at(towerId: string, classId: ClassId = 'knight', seed = 42): Game {
   const g = newGame(seed);
   chooseClass(g, classId);
-  for (const id of TOWER_ORDER) if (id !== towerId) g.save.towers[id].cleared = true;
+  for (const id of SET_ONE_ORDER) if (id !== towerId) hero(g).towers[id].cleared = true;
   enterTower(g, towerId);
   return g;
 }
@@ -20,8 +20,8 @@ function runUntil(g: Game, done: (g: Game) => boolean, maxSeconds = 600) {
 /** Into the first fight, with the enemy made too tough to fall and the climber too tough to fall either. */
 function standoff(g: Game) {
   const c = hero(g);
-  c.level = 60;
-  c.points = { health: 59, armor: 0, power: 0, speed: 0 };
+  c.level = LEVEL_CAP;
+  c.points = { health: LEVEL_CAP - 1, armor: 0, power: 0, speed: 0, wisdom: 0, luck: 0 };
   beginClimb(g);
   runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.enemy !== null);
   const e = g.run!.enemy!;
@@ -33,7 +33,7 @@ function standoff(g: Game) {
 describe('the first tower', () => {
   it('has no rule, and every later tower has one of its own', () => {
     expect(TOWERS.crooked.rule).toBeUndefined();
-    const rules = TOWER_ORDER.slice(1).map((id) => TOWERS[id].rule);
+    const rules = SET_ONE_ORDER.slice(1).map((id) => TOWERS[id].rule);
     expect(rules.every(Boolean)).toBe(true);
     expect(new Set(rules).size).toBe(rules.length);
   });
@@ -86,6 +86,19 @@ describe('the sea mends (the Drowned Beacon)', () => {
     }
   });
 
+  it('cannot be stood off by a climber who turns every blow aside: past the enrage the blows land', () => {
+    const g = at('beacon');
+    const e = standoff(g);
+    e.hp = e.maxHp / 2;
+    // Bulwark up before every blow, and the enemy mending faster than the climber hurts it.
+    for (let t = 0; t < 600 && g.run!.phase === 'fight'; t += 0.05) {
+      g.run!.bulwark = true;
+      step(g, 0.05);
+    }
+    expect(g.run!.phase).toBe('dead');
+    expect(e.rage ?? 0).toBeGreaterThan(0);
+  });
+
   it('does not mend anything in other towers', () => {
     const g = at('fangs');
     const e = standoff(g);
@@ -116,7 +129,7 @@ describe('the Weighing (the Hanging Ziggurat)', () => {
     const g = at('ziggurat');
     const c = hero(g);
     c.level = 7;
-    c.points = { health: 3, armor: 1, power: 2, speed: 0 };
+    c.points = { health: 3, armor: 1, power: 2, speed: 0, wisdom: 0, luck: 0 };
     const plain = heroStats(c);
     const weighed = heroStats(c, 'weighing');
     expect(weighed.maxHp).toBe(Math.round(plain.maxHp * (1 + WEIGH)));
@@ -125,7 +138,7 @@ describe('the Weighing (the Hanging Ziggurat)', () => {
     expect(weighed.power).toBe(plain.power);
     expect(statsAt(g)).toEqual(weighed);
     // An even split is weighed as it is.
-    c.points = { health: 1, armor: 1, power: 1, speed: 1 };
+    c.points = { health: 1, armor: 1, power: 1, speed: 1, wisdom: 0, luck: 0 };
     expect(heroStats(c, 'weighing')).toEqual(heroStats(c));
   });
 });
@@ -168,15 +181,14 @@ describe('echoes (the Starless Needle)', () => {
 
 describe('the forecast', () => {
   it('plays every tower rule exactly as a real climb does', () => {
-    for (const id of TOWER_ORDER.slice(1)) {
+    for (const id of SET_ONE_ORDER.slice(1)) {
       for (const classId of CLASS_IDS) {
         const g = at(id, classId, 7);
         const c = hero(g);
         c.level = 30;
-        c.points = classId === 'knight' ? { health: 12, armor: 9, power: 6, speed: 2 } : { health: 8, armor: 3, power: 13, speed: 5 };
+        c.points = classId === 'knight' ? { health: 12, armor: 9, power: 6, speed: 2, wisdom: 0, luck: 0 } : { health: 8, armor: 3, power: 13, speed: 5, wisdom: 0, luck: 0 };
         const one = forecast(g.save, { climbs: 1, towerId: id });
         g.save.seed = Math.imul(1, 0x9e3779b1) >>> 0;
-        g.save.autoClimb = false;
         enterTower(g, id);
         beginClimb(g);
         while (g.run!.phase !== 'gate') step(g, 0.05);
@@ -189,12 +201,12 @@ describe('the forecast', () => {
   });
 
   it('counts each rule: taking a rule away changes the forecast for the same build', () => {
-    for (const id of TOWER_ORDER.slice(1)) {
+    for (const id of SET_ONE_ORDER.slice(1)) {
       // Strong enough to get some way in with no gear at all, so the rule has time to matter.
       const g = at(id, 'spellwright', 7);
       const c = hero(g);
-      c.level = 120;
-      c.points = { health: 50, armor: 20, power: 39, speed: 10 };
+      c.level = 22;
+      c.points = { health: 8, armor: 3, power: 7, speed: 3, wisdom: 0, luck: 0 };
       const tower = TOWERS[id];
       const rule = tower.rule;
       const withRule = forecast(g.save, { climbs: 10, towerId: id });

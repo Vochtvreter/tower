@@ -1,5 +1,6 @@
 // Loads a deployed copy of the game in a real browser and plays the first steps.
-// Fails on any failed request, console error or missing screen.
+// Fails on any failed request, console error or missing screen. `notrack` keeps
+// the check out of the usage data (docs/usage-tracking.md).
 //
 //   node scripts/check-live.cjs https://vochtvreter.github.io/tower/
 //
@@ -27,7 +28,7 @@ const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
     }
   };
 
-  await step('page loads', () => page.goto(`${url}${url.includes('?') ? '&' : '?'}check=${Date.now()}`, { waitUntil: 'networkidle' }));
+  await step('page loads', () => page.goto(`${url}${url.includes('?') ? '&' : '?'}check=${Date.now()}&notrack`, { waitUntil: 'networkidle' }));
   await step('class select is shown', () => page.getByRole('button', { name: /Climb as Knight/ }).waitFor({ timeout: 10000 }));
   await step('picking a class opens the gate', async () => {
     await page.getByRole('button', { name: /Climb as Knight/ }).click();
@@ -37,13 +38,29 @@ const url = process.argv[2] || 'https://vochtvreter.github.io/tower/';
     // Needs the background worker to load and answer, which only a real browser on the real path shows.
     await page.locator('.build-bar .bb-reach').waitFor({ timeout: 15000 });
   });
-  await step('the build planner opens, compares a forecast and lists items', async () => {
-    await page.getByRole('button', { name: /^Plan( build)?\s*\d*$/ }).click();
-    await page.getByRole('dialog', { name: /Build planner/ }).waitFor({ timeout: 5000 });
-    await page.locator('.planner .plan-table:not(.stats) .diff').first().waitFor({ timeout: 15000 });
-    await page.locator('.planner .plan-slots').waitFor({ timeout: 5000 });
+  await step('the dock leads to every place and back to the climb', async () => {
+    const dock = page.getByRole('navigation', { name: 'Places' });
+    await dock.locator('[data-track="dock-camp"]').click();
+    await page.getByRole('dialog', { name: 'Upgrades' }).locator('.upg-navbtn.on').waitFor({ timeout: 5000 });
+    await dock.locator('[data-track="dock-towers"]').click();
+    await page.locator('.screen.towers').waitFor({ timeout: 5000 });
+    await dock.locator('[data-track="dock-codex"]').click();
+    await page.getByRole('dialog', { name: 'Codex' }).waitFor({ timeout: 5000 });
+    await dock.locator('[data-track="dock-climb"]').click();
+    await page.getByRole('dialog', { name: 'Codex' }).waitFor({ state: 'detached', timeout: 5000 });
+  });
+  await step('the Climber tab opens the Upgrades window, which shows every page', async () => {
+    await page.locator('[data-track="dock-climber"]').click();
+    const dialog = page.getByRole('dialog', { name: 'Upgrades' });
+    await dialog.getByRole('button', { name: /Level up/ }).waitFor({ timeout: 5000 });
+    await dialog.locator('.upg-navbtn').nth(1).click();
+    await dialog.getByRole('button', { name: 'Train' }).waitFor({ timeout: 5000 });
+    await dialog.locator('.upg-navbtn').nth(2).click();
+    await dialog.getByRole('tablist', { name: 'Gear' }).waitFor({ timeout: 5000 });
+    await dialog.getByRole('tab', { name: /Material bag/ }).click();
+    await dialog.getByRole('table', { name: 'Materials' }).waitFor({ timeout: 5000 });
     await page.keyboard.press('Escape');
-    await page.locator('.planner').waitFor({ state: 'detached', timeout: 5000 });
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
   });
   await step('the settings window opens with sound, music and default view', async () => {
     await page.getByRole('button', { name: 'Settings' }).click();

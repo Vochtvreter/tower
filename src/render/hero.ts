@@ -1,7 +1,13 @@
+/**
+ * The climbers' rigs (`HERO_RIGS`): stance loops, a clip for every move, walking and
+ * falling, and drawing a climber.
+ */
+
 import { clip, still } from './anim';
 import type { Clip, Ease, Key, Pivot } from './anim';
-import type { ClassId } from '../game/types';
-import { apply, drawBits, drawPart, EDGE_OFFSETS, run, since } from './figure';
+import type { ClassId, Piece } from '../game/types';
+import { lookGlow, lookPart } from '../ui/lantern';
+import { apply, drawBits, drawEdge, drawPart, edgeBase, run, since } from './figure';
 import type { Bits, Slot, Tint } from './figure';
 
 /**
@@ -68,6 +74,8 @@ const loop = (dur: number, keys: [number, Key][], opts: { scaled?: boolean; ease
   clip(dur, opts.ease ?? 'ease-in-out', keys, { loop: true, scaled: opts.scaled ?? false, delay: opts.delay, pivot: opts.pivot });
 const move = (dur: number, ease: Ease, keys: [number, Key][], glowColor?: string, pivot?: Pivot) => clip(dur, ease, keys, { glowColor, pivot });
 const once = (dur: number, ease: Ease, keys: [number, Key][]) => clip(dur, ease, keys, { hold: true, scaled: false });
+/** Coming into a room: at the game speed, since the fight starts as the climber arrives and must not be fought by a streak of light at 4x. */
+const arrive = (dur: number, ease: Ease, keys: [number, Key][]) => clip(dur, ease, keys, { hold: true });
 /** The walk off and the climb: stretched to the phase (see HeroRig.wrap). */
 const timed = (ease: Ease, keys: [number, Key][]) => clip(1, ease, keys, { hold: true });
 
@@ -328,8 +336,8 @@ const knight: HeroRig = {
     'walk-out': WALK_OUT,
     'climb-up': CLIMB_UP,
     // strides in and plants his feet: the last step lands with weight
-    'arrive-a': once(0.55, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.5, { x: px(12), y: 0, sx: 1.06, sy: 0.92, o: 1 }], [0.72, { x: px(4), sx: 0.98, sy: 1.03 }], [1, { x: 0, o: 1 }]]),
-    'arrive-b': once(0.55, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.5, { x: px(12), y: 0, sx: 1.06, sy: 0.92, o: 1 }], [0.72, { x: px(4), sx: 0.98, sy: 1.03 }], [1, { x: 0, o: 1 }]]),
+    'arrive-a': arrive(0.55, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.5, { x: px(12), y: 0, sx: 1.06, sy: 0.92, o: 1 }], [0.72, { x: px(4), sx: 0.98, sy: 1.03 }], [1, { x: 0, o: 1 }]]),
+    'arrive-b': arrive(0.55, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.5, { x: px(12), y: 0, sx: 1.06, sy: 0.92, o: 1 }], [0.72, { x: px(4), sx: 0.98, sy: 1.03 }], [1, { x: 0, o: 1 }]]),
     // over backwards in a clatter, with one bounce
     fallen: once(0.8, FALL, [
       [0, { x: 0, b: 2.5 }],
@@ -347,7 +355,8 @@ const knight: HeroRig = {
 const SPARK_ACT: Pivot = [0.828, 0.266];
 const SPARK_UP = (dur: number) => clip(dur, 'ease-out', [[0, { y: 0, s: 1.7, o: 1 }], [0.3, { y: -2.8, s: 0.6, o: 0 }], [0.7, { y: 0, s: 0, o: 0 }], [1, { y: 0, s: 1, o: 1 }]], { pivot: SPARK_ACT });
 const FIRE = clip(0.38, 'ease-out', [[0, { x: 0, s: 2, o: 1 }], [0.22, { x: 0.45, s: 0.7, o: 0 }], [0.55, { x: 0, s: 0, o: 0 }], [0.8, { x: 0, s: 1.25, o: 1 }], [1, { x: 0, s: 1, o: 1 }]], { pivot: SPARK_ACT });
-const BLINK = once(0.5, 'ease-out', [[0, { sx: 0.06, sy: 1.8, o: 0, b: 4 }], [0.3, { sx: 0.06, sy: 1.8, o: 1, b: 4 }], [0.6, { sx: 1.16, sy: 0.88, b: 1.8 }], [0.8, { sx: 0.97, sy: 1.04, b: 1.2 }], [1, { s: 1, o: 1, b: 1 }]]);
+/** She blinks in: a bright sliver that is already her shape, widening into her (never a bare streak of light, which read as no climber at all). */
+const BLINK = arrive(0.5, 'ease-out', [[0, { sx: 0.3, sy: 1.45, o: 0.6, b: 3.5 }], [0.15, { sx: 0.3, sy: 1.45, o: 1, b: 3.5 }], [0.5, { sx: 1.14, sy: 0.9, b: 1.8 }], [0.75, { sx: 0.97, sy: 1.04, b: 1.2 }], [1, { s: 1, o: 1, b: 1 }]]);
 /** The book snaps open at once (the bolt leaves with it), overshoots and settles back. */
 const flip = (y: number, rot: number, x: number) =>
   move(0.38, 'ease-out', [[0, { x: x * 0.4, s: 1.1, b: 2.6 }], [0.26, { x, y, rot, s: 1.24, b: 1.5, ease: SETTLE }], [0.62, { x: -x * 0.3, y: -y * 0.2, rot: -rot * 0.25, s: 0.96 }], [1, { s: 1 }]]);
@@ -371,6 +380,8 @@ const cast = (dur: number, draw: Key, release: Key, color: string, at = [0.22, 0
 const spellwright: HeroRig = {
   parts: [
     { art: 'spellwrightBody', pivot: [0.5, 0.5], stance: {} },
+    // the grimoire hangs at her hip and goes where she goes
+    { art: 'spellwrightTome', pivot: [0.5, 0.5], stance: {} },
     {
       art: 'spellwrightBook',
       pivot: [0.828, 0.5625],
@@ -385,12 +396,14 @@ const spellwright: HeroRig = {
       acts: {
         attack: flip(-0.12, -16, 0.03),
         'attack-b': flip(0.05, 15, 0.04),
+        // Her book is lifted no higher than about 0.3 of her box on any move: higher, it rose over her plate's health
+        // number, as the canvas draws over the plate (Blood Moon round 1, Ada).
         // drawn up and back, then thrust out low; the rune is already turning
         ember: cast(0.6, { x: -0.07, y: -0.22, rot: -30, s: 1.12, b: 1.2, glow: 4 }, { x: 0.14, y: 0.12, rot: 32, s: 1.38, b: 1.7, glow: 12 }, '#ff7a3c'),
-        // lifted high, the shards called down from it. Lands at 0.26s.
-        frost: cast(0.6, { x: -0.21, y: -0.48, rot: -44, s: 1.28, b: 1.5, glow: 10 }, { x: 0.16, y: -0.03, rot: 24, s: 1.28, b: 1.6, glow: 10 }, '#7fd4ff', [0.3, 0.44]),
-        // raised right over her head, then brought down with the stone. Impact at 0.32s.
-        meteor: cast(0.7, { x: -0.1, y: -0.64, rot: -32, s: 1.32, b: 1.9, glow: 12 }, { x: 0.19, y: -0.05, rot: 36, s: 1.32, b: 1.7, glow: 10 }, '#ff7a3c', [0.3, 0.46]),
+        // lifted, the shards called down from it. Lands at 0.26s.
+        frost: cast(0.6, { x: -0.21, y: -0.3, rot: -44, s: 1.28, b: 1.5, glow: 10 }, { x: 0.16, y: -0.03, rot: 24, s: 1.28, b: 1.6, glow: 10 }, '#7fd4ff', [0.3, 0.44]),
+        // raised, then brought down with the stone. Impact at 0.32s.
+        meteor: cast(0.7, { x: -0.1, y: -0.3, rot: -32, s: 1.32, b: 1.9, glow: 12 }, { x: 0.19, y: -0.05, rot: 36, s: 1.32, b: 1.7, glow: 10 }, '#ff7a3c', [0.3, 0.46]),
         tomb: move(
           0.7,
           'ease-out',
@@ -400,13 +413,13 @@ const spellwright: HeroRig = {
         ward: move(
           0.7,
           'ease-out',
-          [[0, { s: 1 }], [0.2, { x: -0.08, y: -0.42, s: 1.34, b: 1.6, glow: 10 }], [0.3, { x: -0.08, y: -0.4, s: 1.28, b: 1.5, glow: 10 }], [0.8, { x: -0.08, y: -0.4, s: 1.3, b: 1.5, glow: 10, ease: SETTLE }], [1, { s: 1 }]],
+          [[0, { s: 1 }], [0.2, { x: -0.08, y: -0.3, s: 1.34, b: 1.6, glow: 10 }], [0.3, { x: -0.08, y: -0.28, s: 1.28, b: 1.5, glow: 10 }], [0.8, { x: -0.08, y: -0.28, s: 1.3, b: 1.5, glow: 10, ease: SETTLE }], [1, { s: 1 }]],
           '#3fe0c5',
         ),
         storm: move(
           0.5,
           'ease-out',
-          [[0, { s: 1, ease: COIL }], [0.2, { x: -0.04, y: -0.56, rot: -24, s: 1.34, b: 2.2, glow: 12 }], [0.3, { x: -0.04, y: -0.5, rot: -20, s: 1.28, b: 1.8, glow: 10 }], [0.7, { x: -0.04, y: -0.52, rot: -22, s: 1.3, b: 2, glow: 10, ease: SETTLE }], [1, { s: 1 }]],
+          [[0, { s: 1, ease: COIL }], [0.2, { x: -0.04, y: -0.3, rot: -24, s: 1.34, b: 2.2, glow: 12 }], [0.3, { x: -0.04, y: -0.27, rot: -20, s: 1.28, b: 1.8, glow: 10 }], [0.7, { x: -0.04, y: -0.28, rot: -22, s: 1.3, b: 2, glow: 10, ease: SETTLE }], [1, { s: 1 }]],
           '#ffe9a8',
         ),
       },
@@ -492,177 +505,134 @@ const spellwright: HeroRig = {
 };
 
 /* ================================================================== */
-/* Clown: rubbery, bouncy, never quite in control of the props         */
+/* Demon Hunter: light on his feet, the crossbow kicks, the Cross burns */
 /* ================================================================== */
-/** The clown's throwing shoulder, in its box. */
-const CLOWN_SHOULDER: Pivot = [0.625, 0.484];
-const clownArm = (dur: number, keys: [number, Key][]) => move(dur, 'ease-out', keys, undefined, CLOWN_SHOULDER);
-/** The throwing arm, swung from the shoulder; the mallet rides on it. Negative raises it. */
-const CLOWN_SWING: Partial<Record<string, Clip>> = {
-  // a big overhead bonk
-  attack: clownArm(0.42, [[0, { rot: 0, ease: COIL }], [0.22, { rot: -120, ease: SNAP }], [0.36, { rot: 10 }], [0.5, { rot: 4, ease: SETTLE }], [1, { rot: 0 }]]),
-  // a sideways golf swing, low to high
-  'attack-b': clownArm(0.42, [[0, { rot: 0, ease: COIL }], [0.22, { rot: 40, ease: SNAP }], [0.36, { rot: -84 }], [0.5, { rot: -80, ease: SETTLE }], [1, { rot: 0 }]]),
-  // wound right back behind the head, then flung forward and down: the pie leaves at 0.22s
-  custard: clownArm(0.55, [[0, { rot: 0, ease: COIL }], [0.3, { rot: -150, ease: SNAP }], [0.42, { rot: -40 }], [0.56, { rot: -30, ease: SETTLE }], [1, { rot: 0 }]]),
-  // an underarm toss, bowling the peel along the floor
-  peel: clownArm(0.5, [[0, { rot: 0, ease: COIL }], [0.3, { rot: 60, ease: SNAP }], [0.46, { rot: -50 }], [0.6, { rot: -44, ease: SETTLE }], [1, { rot: 0 }]]),
-  // pointed straight at the enemy, shaking with the squirt
-  seltzer: clownArm(0.7, [[0, { rot: 0, ease: COIL }], [0.18, { rot: -70 }], [0.3, { rot: -64 }], [0.42, { rot: -72 }], [0.54, { rot: -65 }], [0.7, { rot: -70 }], [1, { rot: 0 }]]),
-  // swept out wide with the bow
-  bow: clownArm(0.9, [[0, { rot: 0 }], [0.3, { rot: -110 }], [0.6, { rot: 40 }], [0.8, { rot: 30 }], [1, { rot: 0 }]]),
-  cushion: clownArm(0.5, [[0, { rot: 0, ease: COIL }], [0.25, { rot: -60 }], [0.45, { rot: 50 }], [0.7, { rot: 40, ease: SETTLE }], [1, { rot: 0 }]]),
-  block: clownArm(0.5, [[0, { rot: 0 }], [0.2, { rot: -150 }], [0.6, { rot: -140 }], [1, { rot: 0 }]]),
-  cannon: clownArm(0.9, [[0, { rot: 0 }], [0.15, { rot: -170 }], [0.5, { rot: -170 }], [0.7, { rot: -40 }], [1, { rot: 0 }]]),
-};
-/** The bonk: a hop forward on the wind-up, landing squashed on the hit. Impact at 0.15s. */
-const BONK = move(0.42, 'ease-out', [
-  [0, { x: 0, ease: COIL }],
-  [0.22, { x: 0.02, y: -0.08, rot: -6, sx: 0.92, sy: 1.1, ease: SNAP }],
-  [0.36, { x: 0.32, y: 0, rot: 8, sx: 1.16, sy: 0.86 }],
-  [0.5, { x: 0.3, rot: 6, sx: 0.96, sy: 1.05, ease: SETTLE }],
-  [0.82, { x: -0.01, rot: -1 }],
-  [1, { x: 0 }],
+/** The crossbow's kick as a bolt leaves (`up` raises the aim): snapped back, and settled. Bolt away at 0.03s. */
+const kick = (up: number, dur = 0.36) =>
+  move(dur, 'ease-out', [[0, { x: -0.06, rot: -10 + up, b: 1.8 }], [0.3, { x: 0.01, rot: up * 0.3, b: 1.1, ease: SETTLE }], [1, { x: 0, rot: 0, b: 1 }]]);
+/** Five bolts in quick succession, each a kick. */
+const VOLLEY_KICKS = move(0.8, 'ease-out', [
+  [0, { x: -0.05, rot: -8, b: 1.8 }],
+  [0.12, { x: 0, rot: -2 }],
+  [0.2, { x: -0.05, rot: -10, b: 1.8 }],
+  [0.32, { x: 0, rot: -2 }],
+  [0.4, { x: -0.05, rot: -6, b: 1.8 }],
+  [0.52, { x: 0, rot: 0 }],
+  [0.6, { x: -0.05, rot: -12, b: 1.8 }],
+  [0.72, { x: 0, rot: -2 }],
+  [0.8, { x: -0.05, rot: -8, b: 1.8 }],
+  [1, { x: 0, rot: 0, b: 1, ease: SETTLE }],
 ]);
-/** The mallet as it lands: squashed flat on the hit and springing back, as rubber does. */
-const SQUEAK = (dur: number, hit: number, rot: number) =>
-  move(dur, 'ease-out', [[0, { rot: 0 }], [hit * 0.6, { rot: rot * 0.3 }], [hit, { rot, sx: 1.35, sy: 0.65, b: 1.4 }], [hit + 0.1, { rot, sx: 0.85, sy: 1.2 }], [hit + 0.22, { rot: rot * 0.8, s: 1, ease: SETTLE }], [1, { rot: 0 }]]);
-/** The hat: hops off the head with a fright and drops back on. */
-const HAT_HOP = (dur: number, lift: number, at = 0.2) =>
-  move(dur, 'ease-out', [[0, { y: 0 }], [at, { y: -lift, rot: -18 }], [at + 0.25, { y: -lift * 0.6, rot: 12 }], [Math.min(0.95, at + 0.5), { y: 0.01, rot: -4, sx: 1.1, sy: 0.9 }], [1, { y: 0, rot: 0 }]]);
-/** Props that leave the hand during a move (the mallet, while a pie or a peel is in it). */
-const PUT_AWAY = (dur: number) => move(dur, 'linear', [[0, { o: 1 }], [0.06, { o: 0 }], [0.86, { o: 0 }], [1, { o: 1 }]]);
-const clown: HeroRig = {
+/** The bow held steady while the string is drawn right back, then the one bolt and a hard kick. Bolt away at 0.5s. */
+const HEARTSEEK = move(
+  0.9,
+  'ease-out',
+  [[0, { x: 0, ease: COIL }], [0.5, { x: -0.08, rot: -2, b: 1.6, glow: 8, ease: SNAP }], [0.56, { x: -0.16, rot: -18, b: 2.4, glow: 12 }], [0.75, { x: -0.04, rot: -4, b: 1.2, glow: 4, ease: SETTLE }], [1, { x: 0, rot: 0 }]],
+  '#ff3446',
+);
+/** The Cross, held up and burning white-gold. */
+const crossUp = (dur: number, peak: Key, color = '#ffe9a8') =>
+  move(dur, 'ease-out', [[0, { s: 1, ease: COIL }], [0.25, { ...peak, ease: SNAP }], [0.7, { ...peak, ease: SETTLE }], [1, { s: 1 }]], color);
+const hunter: HeroRig = {
   parts: [
-    { art: 'clownBody', pivot: [0.5, 0.5], stance: {} },
+    { art: 'hunterBody', pivot: [0.5, 0.5], stance: {} },
     {
-      art: 'clownHat',
-      pivot: [0.484, 0.14],
+      art: 'hunterCross',
+      pivot: [0.25, 0.42],
+      glow: { color: '#ffe9a8', radius: 3 },
       stance: {
-        // bobbing a beat behind the bounce, as if on a spring
-        idle: loop(1.6, [[0, { y: 0, rot: -3 }], [0.5, { y: -0.03, rot: 4 }], [1, { y: 0, rot: -3 }]], { delay: -0.3 }),
-        moving: loop(0.5, [[0, { y: 0, rot: -8 }], [0.25, { y: -0.07, rot: 4 }], [0.5, { y: 0, rot: 8 }], [0.75, { y: -0.07, rot: -4 }], [1, { y: 0, rot: -8 }]], { scaled: true }),
-        // doffed and waved
-        cheer: loop(0.6, [[0, { x: 0.1, y: -0.22, rot: -24 }], [0.5, { x: 0.14, y: -0.3, rot: 16 }], [1, { x: 0.1, y: -0.22, rot: -24 }]]),
+        // held up before him, swaying a little with his breath
+        idle: loop(2.6, [[0, { y: 0, rot: -2 }], [0.5, { y: -0.02, rot: 3 }], [1, { y: 0, rot: -2 }]], { delay: -0.5 }),
+        moving: loop(0.42, [[0, { y: 0.02, rot: 4 }], [0.5, { y: -0.02, rot: -3 }], [1, { y: 0.02, rot: 4 }]], { scaled: true }),
+        cheer: loop(0.5, [[0, { y: -0.18, rot: -6, s: 1.1 }], [0.5, { y: -0.26, rot: 6, s: 1.15 }], [1, { y: -0.18, rot: -6, s: 1.1 }]]),
       },
-      // knocked off, it rolls away on its brim
-      fallen: once(0.9, 'ease-out', [[0, { x: 0 }], [0.35, { x: -0.2, y: -0.5, rot: -200 }], [0.7, { x: -0.5, y: 0.7, rot: -340 }], [0.85, { x: -0.56, y: 0.62, rot: -350 }], [1, { x: -0.6, y: 0.7, rot: -360 }]]),
+      // knocked out of his hand, end over end
+      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.45, { x: -0.14, y: -0.5, rot: -200 }], [0.85, { x: -0.3, y: 0.3, rot: -330 }], [1, { x: -0.32, y: 0.34, rot: -350 }]]),
       acts: {
-        attack: HAT_HOP(0.42, 0.06, 0.36),
-        'attack-b': HAT_HOP(0.42, 0.06, 0.36),
-        custard: HAT_HOP(0.55, 0.08, 0.42),
-        // lifted off and swept low with the bow, then popped back on
-        bow: move(0.9, 'ease-in-out', [[0, { x: 0, y: 0 }], [0.3, { x: 0.18, y: -0.2, rot: -30 }], [0.6, { x: 0.36, y: 0.28, rot: 60 }], [0.82, { x: 0.3, y: 0.2, rot: 50 }], [1, { x: 0, y: 0, rot: 0 }]]),
-        // flies straight up with the fright and lands a moment after the clown does
-        block: HAT_HOP(0.5, 0.42, 0.25),
-        cannon: move(0.9, 'ease-out', [[0, { y: 0 }], [0.15, { y: 0.02 }], [0.32, { y: -0.6, rot: -90 }], [0.6, { y: -0.3, rot: -260 }], [0.86, { y: 0.01, rot: -360, sx: 1.1, sy: 0.9 }], [1, { y: 0, rot: -360 }]]),
-        clowncar: HAT_HOP(0.9, 0.35, 0.6),
+        // the blessed bolt: the Cross flares as the bolt leaves
+        hallowed: move(0.5, 'ease-out', [[0, { s: 1.2, b: 2.6, glow: 12 }], [0.4, { s: 1.05, b: 1.4, glow: 6, ease: SETTLE }], [1, { s: 1, b: 1 }]], '#ffe9a8'),
+        // thrust out at the enemy in a blinding flash. Flash at 0.2s.
+        flash: move(0.6, 'ease-out', [[0, { x: 0, ease: COIL }], [0.3, { x: 0.5, y: -0.06, s: 1.5, b: 3, glow: 16, ease: SNAP }], [0.6, { x: 0.45, s: 1.4, b: 1.8, glow: 10, ease: SETTLE }], [1, { x: 0, s: 1 }]], '#ffffff'),
+        // raised high over his head as the ground is hallowed
+        ground: crossUp(0.8, { x: 0.12, y: -0.36, s: 1.35, b: 2.2, glow: 14 }),
+        // pressed to his chest in prayer
+        beads: crossUp(0.9, { x: 0.18, y: 0.06, s: 1.15, b: 1.8, glow: 10 }, '#8be05c'),
       },
+      front: { acts: ['flash', 'beads'], bulwark: false },
     },
-    // the throwing arm swings from the shoulder; the mallet rides on it (`swing`)
-    { art: 'clownArm', pivot: CLOWN_SHOULDER, stance: {}, swing: CLOWN_SWING },
     {
-      art: 'clownMallet',
-      pivot: [0.797, 0.64],
+      art: 'hunterArm',
+      pivot: [0.64, 0.39],
+      stance: {},
+      acts: { attack: kick(0), 'attack-b': kick(-6), hallowed: kick(0, 0.5), pin: kick(4, 0.5), volley: VOLLEY_KICKS, heartseeker: HEARTSEEK },
+    },
+    {
+      art: 'hunterBow',
+      pivot: [0.69, 0.42],
       stance: {
-        idle: loop(1.6, [[0, { rot: -4 }], [0.5, { rot: 5 }], [1, { rot: -4 }]], { delay: -0.6 }),
-        // shouldered for the walk
-        moving: loop(0.5, [[0, { rot: -40 }], [0.25, { rot: -48 }], [0.5, { rot: -40 }], [0.75, { rot: -48 }], [1, { rot: -40 }]], { scaled: true }),
-        cheer: loop(0.6, [[0, { y: -0.12, rot: -20 }], [0.5, { y: -0.26, rot: 20 }], [1, { y: -0.12, rot: -20 }]]),
+        idle: loop(2.6, [[0, { rot: 0 }], [0.5, { rot: -3, y: -0.006 }], [1, { rot: 0 }]], { delay: -1 }),
+        moving: loop(0.42, [[0, { rot: -14 }], [0.5, { rot: -20 }], [1, { rot: -14 }]], { scaled: true }),
+        cheer: loop(0.5, [[0, { y: -0.1, rot: -30 }], [0.5, { y: -0.2, rot: -40 }], [1, { y: -0.1, rot: -30 }]]),
       },
-      // flung away, it bounces with a squeak
-      fallen: once(0.9, 'ease-out', [[0, { x: 0 }], [0.4, { x: 0.2, y: -0.6, rot: 240 }], [0.7, { x: 0.36, y: 0.32, rot: 420, sx: 1.3, sy: 0.7 }], [0.82, { x: 0.38, y: 0.2, rot: 440 }], [1, { x: 0.4, y: 0.3, rot: 450 }]]),
+      // flung away, and it skids
+      fallen: once(0.8, 'ease-out', [[0, { x: 0 }], [0.5, { x: 0.12, y: -0.4, rot: 160 }], [0.85, { x: 0.3, y: 0.32, rot: 260 }], [1, { x: 0.32, y: 0.34, rot: 270 }]]),
       acts: {
-        attack: SQUEAK(0.42, 0.36, 30),
-        'attack-b': SQUEAK(0.42, 0.36, -20),
-        custard: PUT_AWAY(0.55),
-        peel: PUT_AWAY(0.5),
-        seltzer: PUT_AWAY(0.7),
-        cushion: PUT_AWAY(0.5),
-        cannon: PUT_AWAY(0.9),
-        bow: move(0.9, 'ease-in-out', [[0, { rot: 0 }], [0.5, { rot: 30 }], [1, { rot: 0 }]]),
+        attack: kick(0),
+        'attack-b': kick(-6),
+        hallowed: move(0.5, 'ease-out', [[0, { x: -0.06, rot: -10, b: 2.4, glow: 10 }], [0.3, { x: 0.01, b: 1.3, glow: 4, ease: SETTLE }], [1, { x: 0, rot: 0, b: 1 }]], '#ffe9a8'),
+        // aimed low, at the legs, and loosed
+        pin: move(0.5, 'ease-out', [[0, { rot: 0, ease: COIL }], [0.2, { rot: 14, ease: SNAP }], [0.28, { x: -0.06, rot: 6, b: 1.8 }], [0.6, { x: 0, rot: 4, ease: SETTLE }], [1, { rot: 0 }]]),
+        volley: VOLLEY_KICKS,
+        heartseeker: HEARTSEEK,
       },
-      swing: CLOWN_SWING,
-      front: { acts: ['attack', 'attack-b'], bulwark: false },
     },
   ],
   pivot: [0.5, 1],
   stance: {
-    // rocking on its heels, never still
-    idle: loop(1.6, [[0, { s: 1, rot: 0 }], [0.25, { sx: 1.04, sy: 0.95, rot: -2 }], [0.5, { y: -0.02, sx: 0.97, sy: 1.05, rot: 0 }], [0.75, { sx: 1.04, sy: 0.95, rot: 2 }], [1, { s: 1, rot: 0 }]]),
-    // a waddle on enormous shoes, a hop on every step
-    moving: loop(
-      0.5,
-      [[0, { y: 0, rot: -8, sx: 1.06, sy: 0.94 }], [0.25, { y: -0.09, rot: 0, sx: 0.96, sy: 1.05 }], [0.5, { y: 0, rot: 8, sx: 1.06, sy: 0.94 }], [0.75, { y: -0.09, rot: 0, sx: 0.96, sy: 1.05 }], [1, { y: 0, rot: -8, sx: 1.06, sy: 0.94 }]],
-      { scaled: true, ease: 'ease-out' },
-    ),
-    // jumping for joy, clicking its heels
-    cheer: loop(0.6, [[0, { y: 0, sx: 1.1, sy: 0.88 }], [0.4, { y: -0.2, sx: 0.94, sy: 1.08, rot: -6 }], [0.6, { y: -0.2, sx: 0.94, sy: 1.08, rot: 6 }], [1, { y: 0, sx: 1.1, sy: 0.88 }]]),
+    // a light, ready breath, the coat stirring
+    idle: loop(2.6, [[0, { s: 1, skew: 0.6 }], [0.5, { sx: 1.01, sy: 1.025, skew: -0.6 }], [1, { s: 1, skew: 0.6 }]]),
+    // a quick, light stride
+    moving: loop(0.42, [[0, { y: 0, rot: -2, skew: 2 }], [0.25, { y: -0.05, rot: 0, skew: 1 }], [0.5, { y: 0, rot: 2, skew: 2 }], [0.75, { y: -0.05, rot: 0, skew: 1 }], [1, { y: 0, rot: -2, skew: 2 }]], { scaled: true, ease: 'ease-out' }),
+    cheer: loop(0.5, [[0, { y: 0, sx: 1.03, sy: 0.96 }], [0.5, { y: -0.12, sx: 0.98, sy: 1.04 }], [1, { y: 0, sx: 1.03, sy: 0.96 }]]),
   },
   acts: {
-    attack: BONK,
-    'attack-b': BONK,
-    // leans right back for the wind-up, and over onto its toes as the pie goes. Release at 0.22s.
-    custard: move(0.55, 'ease-out', [
-      [0, { x: 0, ease: COIL }],
-      [0.3, { x: -0.08, rot: -12, sx: 0.95, sy: 1.06, ease: SNAP }],
-      [0.42, { x: 0.12, rot: 10, sx: 1.08, sy: 0.93 }],
-      [0.6, { x: 0.09, rot: 6, ease: SETTLE }],
-      [1, { x: 0 }],
-    ]),
-    // bends low for the toss, like a bowler
-    peel: move(0.5, 'ease-out', [[0, { s: 1, ease: COIL }], [0.3, { x: -0.04, rot: 14, sx: 1.08, sy: 0.88 }], [0.46, { x: 0.08, rot: 18, sx: 1.06, sy: 0.9 }], [0.75, { x: 0.04, rot: 6, ease: SETTLE }], [1, { s: 1 }]]),
-    // braced against the bottle's kick, shaking with it
-    seltzer: move(0.7, 'ease-out', [[0, { x: 0 }], [0.18, { x: -0.04, rot: -4 }], [0.3, { x: -0.07, rot: -6, sx: 1.03, sy: 0.97 }], [0.42, { x: -0.05, rot: -3 }], [0.54, { x: -0.08, rot: -6 }], [0.7, { x: -0.06, rot: -4 }], [1, { x: 0 }]]),
-    // a deep, slow bow from the waist, and up again
-    bow: move(0.9, 'ease-in-out', [[0, { rot: 0 }], [0.3, { rot: 4, y: -0.02 }], [0.6, { rot: 34, y: 0.02, sx: 1.04, sy: 0.94 }], [0.82, { rot: 30 }], [1, { rot: 0 }]]),
-    // squats and slaps the cushion down in front
-    cushion: move(0.5, 'ease-out', [[0, { s: 1, ease: COIL }], [0.25, { y: -0.04, sx: 0.95, sy: 1.06 }], [0.45, { x: 0.08, rot: 12, sx: 1.12, sy: 0.84 }], [0.7, { x: 0.05, rot: 8, ease: SETTLE }], [1, { s: 1 }]]),
-    // the jump of fright: straight up, legs out, and a wobbly landing
-    block: move(0.5, 'ease-out', [[0, { s: 1 }], [0.12, { sx: 1.12, sy: 0.85 }], [0.35, { y: -0.42, sx: 0.88, sy: 1.16, rot: -8 }], [0.62, { y: 0, sx: 1.16, sy: 0.84 }], [0.8, { sx: 0.96, sy: 1.04, rot: 3 }], [1, { s: 1 }]]),
-    // squashed into the cannon, fired across the room spinning, and walks back dizzy. Impact at 0.33s.
-    cannon: move(0.9, 'ease-out', [
-      [0, { s: 1, ease: COIL }],
-      [0.15, { y: 0.02, sx: 1.2, sy: 0.7 }],
-      [0.2, { x: 0.3, y: -0.3, sx: 0.8, sy: 1.25, rot: 90, ease: 'linear' }],
-      [0.36, { x: 2.5, y: -0.22, s: 1, rot: 400 }],
-      [0.42, { x: 2.3, y: 0, sx: 1.25, sy: 0.75, rot: 360 }],
-      [0.6, { x: 1.4, y: -0.1, rot: 360 }],
-      [0.78, { x: 0.4, y: 0, rot: 365 }],
-      [1, { x: 0, rot: 360 }],
-    ]),
-    // tumbles out of the tiny car's door, stretched, and finds its feet
-    clowncar: move(0.9, 'ease-out', [[0, { o: 0, s: 0.3 }], [0.45, { o: 0, x: -0.2, s: 0.3 }], [0.55, { o: 1, x: -0.1, y: -0.35, sx: 0.8, sy: 1.3, rot: 20 }], [0.75, { x: 0, y: 0, sx: 1.18, sy: 0.82 }], [0.88, { sx: 0.96, sy: 1.04 }], [1, { s: 1 }]]),
+    // the shot rocks him back on his heels
+    attack: move(0.36, 'ease-out', [[0, { x: -0.04, rot: -2, skew: 1.5 }], [0.3, { x: 0.005, rot: 0.5, ease: SETTLE }], [1, { x: 0 }]]),
+    'attack-b': move(0.36, 'ease-out', [[0, { x: -0.04, rot: -3, skew: 1.5 }], [0.3, { x: 0.005, ease: SETTLE }], [1, { x: 0 }]]),
+    hallowed: move(0.5, 'ease-out', [[0, { x: -0.06, rot: -3, skew: 2, b: 1.3 }], [0.35, { x: 0.01, b: 1, ease: SETTLE }], [1, { x: 0 }]]),
+    // a step in, crouched to aim low
+    pin: move(0.5, 'ease-out', [[0, { s: 1, ease: COIL }], [0.2, { x: 0.08, y: 0.02, sx: 1.04, sy: 0.93, ease: SNAP }], [0.3, { x: 0.04, sx: 1.03, sy: 0.95 }], [0.7, { x: 0.02, s: 1, ease: SETTLE }], [1, { x: 0 }]]),
+    // leaning in behind the Cross
+    flash: move(0.6, 'ease-out', [[0, { x: 0, ease: COIL }], [0.3, { x: 0.1, rot: 4, skew: -2, b: 1.4 }], [0.6, { x: 0.06, rot: 2, ease: SETTLE }], [1, { x: 0 }]], '#ffffff'),
+    // he sinks to one knee, and the light rises round him
+    ground: move(0.8, 'ease-out', [[0, { s: 1, ease: COIL }], [0.25, { y: 0.02, sx: 1.06, sy: 0.9 }], [0.7, { y: 0.02, sx: 1.05, sy: 0.92, b: 1.4, glow: 10, ease: SETTLE }], [1, { s: 1 }]], '#ffe9a8'),
+    volley: move(0.8, 'ease-out', [[0, { x: -0.03, rot: -1, skew: 1 }], [0.2, { x: -0.05, rot: -2 }], [0.4, { x: -0.06, rot: -2 }], [0.6, { x: -0.07, rot: -3 }], [0.8, { x: -0.08, rot: -3 }], [1, { x: 0, rot: 0, ease: SETTLE }]]),
+    // braced and still for the long draw, then thrown back by the shot
+    heartseeker: move(0.9, 'ease-out', [[0, { s: 1, ease: COIL }], [0.5, { y: 0.01, sx: 1.04, sy: 0.95, ease: SNAP }], [0.56, { x: -0.12, rot: -5, skew: 3, b: 1.3 }], [0.8, { x: -0.03, rot: -1, ease: SETTLE }], [1, { x: 0 }]]),
+    // head bowed in prayer, and the green light comes
+    beads: move(0.9, 'ease-out', [[0, { s: 1, ease: COIL }], [0.25, { y: 0.015, sx: 1.04, sy: 0.94 }], [0.55, { y: -0.04, sx: 0.98, sy: 1.04, b: 1.5, glow: 12 }], [1, { s: 1 }]], '#8be05c'),
   },
-  // rubber: squashed flat, then jiggling back into shape, and confetti flies
-  hurt: move(0.48, 'ease-out', [[0, { b: 2.6, x: -0.08, sx: 1.25, sy: 0.75 }], [0.2, { x: -0.04, sx: 0.85, sy: 1.18 }], [0.4, { sx: 1.08, sy: 0.94 }], [0.6, { sx: 0.97, sy: 1.03, b: 1 }], [1, { s: 1, x: 0 }]]),
+  // jolted back, the coat snapping, and a few red drops
+  hurt: move(0.36, 'ease-out', [[0, { b: 2.6, x: -0.08, rot: -5, skew: 3, sx: 0.97, sy: 1.03 }], [0.25, { x: 0.02, rot: 1, skew: -1 }], [0.55, { b: 1.1, x: -0.01 }], [1, { x: 0 }]]),
   hurtBits: {
-    at: [0.5, 0.45],
+    at: [0.5, 0.42],
     size: 6,
-    squares: [[0, 0, '#ff6fb5'], [-20, -16, '#ffd23f'], [18, -22, '#3fe0c5'], [-26, 10, '#3f5fbf'], [22, 14, '#ff6fb5'], [4, -30, '#ffd23f']],
-    clip: clip(0.5, 'ease-out', [[0, { o: 1, s: 0.4, rot: 0 }], [1, { o: 0, s: 2.2, rot: 40, y: 20 }]], { hold: true }),
+    squares: [[0, 0, '#ff3446'], [-18, -12, '#a01428'], [16, -20, '#ff3446'], [-22, 14, '#a01428'], [20, 12, '#ff6a5a']],
+    clip: clip(0.32, 'ease-out', [[0, { o: 1, s: 0.4 }], [1, { o: 0, s: 2, y: 14 }]], { hold: true }),
   },
   wrap: {
     'walk-out': WALK_OUT,
     'climb-up': CLIMB_UP,
-    // cartwheels in
-    'arrive-a': once(0.6, EASE_OUT, [[0, { x: px(-180), rot: -360, o: 0 }], [0.2, { o: 1 }], [0.7, { x: px(10), rot: 0, sx: 1.12, sy: 0.88 }], [0.85, { x: px(2), sx: 0.96, sy: 1.04 }], [1, { x: 0, o: 1 }]]),
-    // three hops in
-    'arrive-b': once(0.6, EASE_OUT, [[0, { x: px(-180), o: 0 }], [0.18, { x: px(-120), y: px(-30), o: 1 }], [0.33, { x: px(-70), y: 0 }], [0.5, { x: px(-30), y: px(-24) }], [0.66, { x: 0, y: 0, sx: 1.1, sy: 0.9 }], [0.85, { sx: 0.97, sy: 1.03 }], [1, { x: 0, o: 1 }]]),
-    // slips on its own peel: feet fly up, flat on its back, one bounce
-    fallen: once(0.9, FALL, [
-      [0, { x: 0, b: 2.5 }],
-      [0.25, { x: px(6), y: px(-40), rot: -40, b: 1.2 }],
-      [0.6, { x: px(-30), y: px(30), rot: -90, gray: 1, b: 0.6 }],
-      [0.72, { x: px(-32), y: px(16), rot: -84 }],
-      [0.84, { x: px(-34), y: px(30), rot: -92 }],
-      [1, { x: px(-34), y: px(30), rot: -90, gray: 1, b: 0.6 }],
-    ]),
+    // he darts in low and comes up ready
+    'arrive-a': arrive(0.5, EASE_OUT, [[0, { x: px(-180), y: px(6), o: 0 }], [0.45, { x: px(10), y: px(4), sx: 1.05, sy: 0.92, o: 1 }], [0.7, { x: px(2), sx: 0.98, sy: 1.03 }], [1, { x: 0, y: 0, o: 1 }]]),
+    'arrive-b': arrive(0.5, EASE_OUT, [[0, { x: px(-180), y: px(6), o: 0 }], [0.45, { x: px(10), y: px(4), sx: 1.05, sy: 0.92, o: 1 }], [0.7, { x: px(2), sx: 0.98, sy: 1.03 }], [1, { x: 0, y: 0, o: 1 }]]),
+    // spun round by the blow, and down on his face
+    fallen: once(0.8, FALL, [[0, { x: 0, b: 2.5 }], [0.3, { x: px(-12), y: px(-18), rot: 14, b: 1 }], [0.78, { x: px(-30), y: px(26), rot: 90, gray: 1, b: 0.6 }], [0.88, { x: px(-31), y: px(21), rot: 86 }], [1, { x: px(-32), y: px(26), rot: 90, gray: 1, b: 0.6 }]]),
   },
 };
 
 /** Every class's climber. A new class missing here does not compile. */
-export const HERO_RIGS: Record<ClassId, HeroRig> = { knight, spellwright, clown };
+export const HERO_RIGS: Record<ClassId, HeroRig> = { knight, spellwright, hunter };
 
 /** The bulwark shield's guard, held still when the player asks for less motion. */
 const GUARD_STILL = still({ x: 0.3, y: -0.06, s: 1.3 });
@@ -687,16 +657,24 @@ export interface HeroLook {
   bulwark: boolean;
   ironwill: boolean;
   poisoned: boolean;
+  /** Standing in a blood tower's moonlight: a red rim (blood-moon.md, B18). */
+  moonlit: boolean;
+  /** The rim's colour when moonlit: the moon's red, or its gear's moon tier's own (`moonRim` in gearArt.ts, Blood Moon round 2, R4). */
+  moonRim?: string;
   /** When the current stance's loops began (they restart when the stance changes, as CSS animations do). */
   stanceAt: number;
+  /** The look each piece of gear is at (`lookOf`): its parts are drawn in it. Null draws the parts as the class shows itself. */
+  looks: Record<Piece, number> | null;
 }
 
 export function newHeroLook(rig: HeroRig, now: number): HeroLook {
-  return { rig, speed: 1, move: '', moveAt: now, moveFor: 1, act: null, actId: 0, actAt: null, hurtSeq: 0, hurtAt: null, stance: 'idle', bulwark: false, ironwill: false, poisoned: false, stanceAt: now };
+  return { rig, speed: 1, move: '', moveAt: now, moveFor: 1, act: null, actId: 0, actAt: null, hurtSeq: 0, hurtAt: null, stance: 'idle', bulwark: false, ironwill: false, poisoned: false, moonlit: false, stanceAt: now, looks: null };
 }
 
 const POISON = 'rgba(139, 224, 92, 0.9)';
 const STEEL = '#dbe4f0';
+/** The moonlight's rim on the climber, softer than a moon-touched monster's outline. */
+const MOON_RIM = 'rgba(214, 48, 70, 0.75)';
 
 function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: number, still: boolean, rootTint: Tint, edge: string | null) {
   const { rig, speed } = l;
@@ -704,6 +682,7 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
   const fallen = l.move === 'fallen';
   const tint: Tint = { ...rootTint };
   const stanceT = (now - l.stanceAt) / 1000;
+  const base = edgeBase(g);
   g.save();
   apply(g, run(l.act ? rig.acts[l.act] : undefined, since(l.actAt, now), speed), rig.pivot, size, tint);
   if (!fallen && !still) {
@@ -727,16 +706,39 @@ function drawBody(g: CanvasRenderingContext2D, l: HeroLook, now: number, px: num
     const actClip = l.act ? part.acts?.[l.act] : undefined;
     const act = run(actClip, since(l.actAt, now), speed);
     apply(g, act, part.pivot, size, t);
+    const art = lookPart(part.art, l.looks);
     // a part's own glow shows unless its move sets one of its own
     if (part.glow && !(act && actClip!.tracks.f.length > 0) && t.glow < part.glow.radius) {
       t.glow = part.glow.radius;
-      t.glowColor = part.glow.color;
+      t.glowColor = lookGlow(art) ?? part.glow.color;
     }
-    if (edge) drawPart(g, part.art, size, px, { o: t.o, b: 1, glow: 0, gray: 0 }, edge, null);
-    else drawPart(g, part.art, size, px, t, 'plain', null);
+    if (edge) drawEdge(g, art, size, px, t.o, edge, 1, base);
+    else drawPart(g, art, size, px, t, 'plain', null);
     g.restore();
   }
   g.restore();
+}
+
+/** Move `g` to the climber's box and through its walk, climb, arrival or fall, dimming `tint` as the move does. */
+function placeHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, tint: Tint) {
+  g.translate(HERO_BOX.x, HERO_BOX.y);
+  // wrap: the walk and climb stretch to the phase; the arrivals run at the game speed, the fall as written
+  if (l.move) {
+    const c = l.rig.wrap[l.move];
+    const timedMove = l.move === 'walk-out' || l.move === 'climb-up';
+    apply(g, run(c, since(l.moveAt, now), timedMove ? 1 / l.moveFor : l.speed), [0.5, 0.5], HERO_BOX.size, tint);
+  }
+}
+
+/**
+ * Move `g` to where the climber stands now (its box, carried by its walk,
+ * climb or fall) and return how opaque it is there, so what is drawn around
+ * it (the ward and Bulwark auras) leaves the room with it.
+ */
+export function heroPlace(g: CanvasRenderingContext2D, l: HeroLook, now: number): number {
+  const tint: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
+  placeHero(g, l, now, tint);
+  return tint.o;
 }
 
 /**
@@ -749,13 +751,7 @@ export function drawHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, 
   const size = HERO_BOX.size;
   const tint: Tint = { o: 1, b: 1, glow: 0, gray: 0 };
   g.save();
-  g.translate(HERO_BOX.x, HERO_BOX.y);
-  // wrap: the walk and climb stretch to the phase; the rest play as written
-  if (l.move) {
-    const c = rig.wrap[l.move];
-    const timedMove = l.move === 'walk-out' || l.move === 'climb-up';
-    apply(g, run(c, since(l.moveAt, now), timedMove ? 1 / l.moveFor : 1), [0.5, 0.5], size, tint);
-  }
+  placeHero(g, l, now, tint);
   // root: the flinch
   apply(g, run(rig.hurt, since(l.hurtAt, now), speed), [0.5, 0.5], size, tint);
   if (l.poisoned && !l.ironwill) {
@@ -763,12 +759,9 @@ export function drawHero(g: CanvasRenderingContext2D, l: HeroLook, now: number, 
     tint.glowColor = tint.glowColor ?? POISON;
   }
   if (l.ironwill) {
-    for (const [dx, dy] of EDGE_OFFSETS) {
-      g.save();
-      g.translate(dx, dy);
-      drawBody(g, l, now, px, still, tint, STEEL);
-      g.restore();
-    }
+    drawBody(g, l, now, px, still, tint, STEEL);
+  } else if (l.moonlit) {
+    drawBody(g, l, now, px, still, tint, l.moonRim ?? MOON_RIM);
   }
   drawBody(g, l, now, px, still, tint, null);
   const hurtPose = rig.hurtBits ? run(rig.hurtBits.clip, since(l.hurtAt, now), speed) : null;

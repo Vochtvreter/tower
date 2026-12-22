@@ -1,16 +1,26 @@
+/**
+ * The main screen: the stage with its two camera layers (the tower map and the room),
+ * the top bar, the management panel, tooltip and toast.
+ */
+
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { TOWERS } from '../game/data';
-import { climbing } from '../game/sim';
-import { changeCount, doRetreat, setSpeed, game, go, setCamera, tipProps, toggleAuto, ui } from '../store';
+import { climbing, hero, isAttempt } from '../game/sim';
+import { changeCount, doRetreat, game, setCamera, tipProps, ui } from '../store';
 import type { Camera } from '../store';
-import { Coin, Toast, Tooltip, fmt } from './common';
+import { meditationInvites, openMeditation } from '../meditating';
+import { chores } from './chores';
+import { Coin, compact, fmt } from './common';
+import { goldTipProps } from './goldTip';
 import { Hold, Keep } from './Hold';
 import { css } from './css';
 import { Panel } from './Panel';
-import { Planner } from './Planner';
+import { Upgrades } from './Upgrades';
+import { Codex } from './Codex';
 import { RoomView } from './RoomView';
 import { SettingsButton } from './Settings';
-import { Sprite } from './sprites';
+import { SpeedControl } from './SpeedControl';
+import { Sprite } from './Sprite';
 import { TowerView, roomCenter } from './TowerView';
 
 function Hud() {
@@ -24,41 +34,36 @@ function Hud() {
         <span>TOWER</span>
       </div>
       <div class="hud-title">
-        Tower {tower.numeral} · {tower.name}
-        <span class="hud-run">{game.save.runCount > 0 ? `Run ${game.save.runCount}` : 'First climb'}</span>
+        {tower.numeral ? `Tower ${tower.numeral} · ${tower.name}` : tower.name}
       </div>
       <div class="hud-right">
-        <div class="hud-gold" {...tipProps('Gold', 'Earned from enemies, chests and the reward at the end of every climb. Spend it in the build planner (Plan) on the point search and on resetting the skill tree.')}>
+        <div class="hud-gold" {...goldTipProps('Earned from enemies, chests and the reward at the end of every climb. Spend it in Upgrades: on raising your gear and on training.')}>
           <Coin size={18} />
-          <span key={game.save.gold} class="gold-pop">
-            {fmt(game.save.gold)}
+          <span key={hero(game).gold} class="gold-pop">
+            {/* Short on a phone, where the top bar has no room for millions (round 5: Pia's Settings went off its edge). */}
+            {ui.layout.portrait ? compact(hero(game).gold) : fmt(hero(game).gold)}
           </span>
         </div>
-        {out && run.phase !== 'dead' && run.phase !== 'victory' && (
-          <button type="button" class="btn small" onClick={doRetreat} {...tipProps('Retreat', 'Walk back to the gate now. You still get the gold reward for the floor you reached.')}>
+        {/* Climbs loop by themselves, so the one way to stop them is to meditate; an attempt on the final boss is walked away from. */}
+        {out && isAttempt(run) && run.phase !== 'dead' && run.phase !== 'victory' ? (
+          <button type="button" class="btn small hud-retreat" onClick={doRetreat} {...tipProps('Retreat', 'Walk away from the fight now.')}>
             Retreat
           </button>
-        )}
-        <button
-          type="button"
-          class={`btn small toggle ${game.save.autoClimb ? 'on' : ''}`}
-          aria-pressed={game.save.autoClimb}
-          onClick={toggleAuto}
-          {...tipProps('Auto-climb', 'When on, the next climb starts by itself after a short wait at the gate.')}
-        >
-          <i />
-          Auto-climb {game.save.autoClimb ? 'on' : 'off'}
-        </button>
-        <div class="seg" role="group" aria-label="Game speed" {...tipProps('Game speed', 'How fast the climb plays out.')}>
-          {[1, 2, 4].map((n) => (
-            <button type="button" key={n} class={game.save.speed === n ? 'on' : ''} aria-pressed={game.save.speed === n} aria-label={`Speed ${n}x`} onClick={() => setSpeed(n)}>
-              {n}x
+        ) : (
+          (run.result || out || game.save.runCount > 0) && (
+            <button
+              type="button"
+              // A ring while it is worth pointing at (ux T10): emphasis, not words.
+              class={`btn small hud-retreat meditate-btn ${meditationInvites(chores().length) ? 'todo' : ''}`}
+              data-track="hud-meditate"
+              onClick={openMeditation}
+              {...tipProps('Meditate', `${hero(game).name} sits down on top of the tower and plays the climb over in the mind’s eye, thousands of times, and weighs every upgrade (points, levels, gear, tiers and skills) for the goal you pick. Free. ${out ? 'This climb ends where it stands, as a retreat (its floor reward is paid), and the' : 'The'} next climb sets off when ${hero(game).name} rises.`)}
+            >
+              Meditate
             </button>
-          ))}
-        </div>
-        <button type="button" class="btn small" onClick={() => go('towers')}>
-          Towers
-        </button>
+          )
+        )}
+        <SpeedControl />
         <SettingsButton />
       </div>
     </header>
@@ -101,38 +106,44 @@ export function MainScreen() {
   };
   const tower = layer('tower');
   const room = layer('room');
+  // The Upgrades window covers the whole screen. What is under it is not redrawn and not painted
+  // (`.covered`), and the room's canvas stops; the camera's own classes still follow the climb, so
+  // a zoom that comes due meanwhile has finished out of sight, not when the window closes.
+  // The Codex covers it too.
+  const covered = !!ui.upgrades || !!ui.codex;
   return (
-    <div class="screen main">
+    <div class={`screen main ${covered ? 'covered' : ''}`}>
       {/* The top bar shows the gold and the run's settings: it only redraws when one of them changes. */}
-      <Keep deps={[game.save.gold, game.save.speed, game.save.autoClimb, game.save.runCount, run.towerId, run.phase, climbing(run), changeCount()]}>
+      <Keep deps={[hero(game).gold, game.save.speed, game.save.classId, game.save.classId && game.save.chars[game.save.classId].rift.warps, game.save.runCount, run.towerId, run.phase, climbing(run), changeCount()]}>
         <Hud />
       </Keep>
       <div class="main-body">
         <main class={`stage cam-${cam}`}>
           <div class={`layer layer-tower ${tower.asleep ? 'asleep' : ''} ${tower.warm ? 'warm' : ''}`} style={css({ transformOrigin: `${center.x}px ${center.y}px` })} aria-hidden={cam !== 'tower'}>
-            <Hold hold={tower.held}>
+            <Hold hold={tower.held || covered}>
               <TowerView />
             </Hold>
           </div>
           <div class={`layer layer-room ${room.asleep ? 'asleep' : ''} ${room.warm ? 'warm' : ''}`} aria-hidden={cam !== 'room'}>
-            <Hold hold={room.held}>
+            <Hold hold={room.held || covered}>
               <RoomView />
             </Hold>
           </div>
           <nav class="camera" aria-label="Camera">
             <button type="button" class={cam === 'tower' ? 'on' : ''} aria-pressed={cam === 'tower'} onClick={() => setCamera('tower')}>
-              Tower
+              Map
             </button>
             <button type="button" class={cam === 'room' ? 'on' : ''} aria-pressed={cam === 'room'} onClick={() => setCamera('room')}>
               Room
             </button>
           </nav>
         </main>
-        <Panel />
+        <Hold hold={covered}>
+          <Panel />
+        </Hold>
       </div>
-      <Planner />
-      <Tooltip />
-      <Toast />
+      <Upgrades />
+      <Codex />
     </div>
   );
 }
