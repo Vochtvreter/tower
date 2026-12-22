@@ -142,7 +142,38 @@ const pinLuck = () => {
   Date.now = () => 1_700_000_000_000 + (realNow() - start);
 };
 
+/** Where the game keeps its save (`SAVE_KEY` in src/persist.ts). */
+const SAVE_KEY = 'tower-save-v1';
+
+/** The save of a new game with a class picked, as the built game at `url` stores it; `view` is the browser context's options. */
+async function freshSave(browser, url, climber, view = {}) {
+  const ctx = await browser.newContext(view);
+  const page = await ctx.newPage();
+  await page.addInitScript(pinLuck);
+  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: new RegExp(`Climb as ${climber}`, 'i') }).click();
+  await page.getByRole('button', { name: /Start the climb/ }).waitFor();
+  await page.waitForFunction((key) => localStorage.getItem(key), SAVE_KEY);
+  const raw = await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY);
+  await ctx.close();
+  return raw;
+}
+
+/**
+ * A save (JSON) at 4x, with a warp running for every climber that outlasts any measured stretch: speed is earned from
+ * the rift, so without one the game plays at 1x and its Speed 4x button is off or not there.
+ */
+const warped = (json) => {
+  const save = JSON.parse(json);
+  for (const c of Object.values(save.chars)) if (c && c.rift) c.rift.running = 1e7;
+  save.speed = 4;
+  return JSON.stringify(save);
+};
+
+/** Load a page with a save in place, unless it holds one already (a reload keeps its own). */
+const withSave = (page, json) => page.addInitScript(([key, save]) => localStorage.getItem(key) || localStorage.setItem(key, save), [SAVE_KEY, json]);
+
 /** A path from the repository's root. */
 const fromRoot = (...parts) => path.join(__dirname, '..', ...parts);
 
-module.exports = { opt, flag, readJson, tuningSet, WORKERS, load, run, workerScript, startPool, playAll, median, table, pinLuck, fromRoot };
+module.exports = { opt, flag, readJson, tuningSet, WORKERS, load, run, workerScript, startPool, playAll, median, table, pinLuck, freshSave, warped, withSave, fromRoot };

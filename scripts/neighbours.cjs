@@ -29,7 +29,7 @@
 // CPU fills its pixels, so it is far slower than a GPU at that; what it shows
 // is what the page asks of that thread, which every other tab waits behind.
 const { chromium } = require('playwright');
-const { opt, pinLuck } = require('./lib.cjs');
+const { opt, pinLuck, freshSave, warped, withSave } = require('./lib.cjs');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -57,19 +57,20 @@ window.__vf=0;const v=document.getElementById('v');const vf=()=>{__vf++;v.reques
 window.__vf=0;const g=document.getElementById('c').getContext('2d');const d=(n)=>{__vf++;g.fillStyle='hsl('+(n/20%360)+',60%,40%)';g.fillRect(0,0,1280,720);g.fillStyle='#fff';g.fillRect((n/3)%1280,300,80,80);requestAnimationFrame(d)};requestAnimationFrame(d);</script>`;
 }
 
+/** A new Knight's save, made once: played as it is at the gate and at 1x, with a warp running at 4x. */
+let saveJson = null;
+
 async function openGame(browser, state) {
+  saveJson ??= await freshSave(browser, url, 'knight', { viewport: { width: winW, height: winH }, deviceScaleFactor: dpr });
   const ctx = await browser.newContext({ viewport: { width: winW, height: winH }, deviceScaleFactor: dpr });
   const page = await ctx.newPage();
   await page.addInitScript(pinLuck);
   if (initJs) await page.addInitScript(initJs);
+  await withSave(page, state === 'gate' || state.includes('1x') ? saveJson : warped(saveJson));
   await page.goto(url, { waitUntil: 'networkidle' });
   if (extraCss) await page.addStyleTag({ content: extraCss });
-  await page.getByRole('button', { name: /Climb as knight/i }).click();
   await page.getByRole('button', { name: /Start the climb/ }).waitFor();
   if (state === 'gate') return ctx;
-  if (!state.includes('1x')) await page.getByRole('button', { name: 'Speed 4x' }).click();
-  const auto = page.getByRole('checkbox', { name: /Climb again automatically/ });
-  if ((await auto.count()) && !(await auto.isChecked())) await auto.check();
   await page.getByRole('button', { name: /Start the climb/ }).click();
   await page.locator('.enemy-wrap').first().waitFor({ timeout: 30000 });
   await page.getByRole('button', { name: state.startsWith('tower') ? 'Map' : 'Room', exact: true }).click();

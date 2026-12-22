@@ -6,6 +6,48 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## Opening the game after a night away holds the page for seconds (code audit, 2026-12-22)
+
+`settleClosed` (`store/away.ts`) plays the absence's climbs (8 to 32, `payAbsence`) on the page's own thread, just
+after the first frame. Nine hours away in the built game: 0.7 to 1.1 s on a cloud CPU, and 3.1 s (a Knight in the
+Hunt) to 4.9 s (a Spellwright at the Blood Needle) at a 4x throttle, about a phone: the game is drawn and answers
+nothing. A farming plan plays the climbs up to twice a step (`payPlanned`). Fix: play them in the forecast worker
+(`simulate` is the same code there) or a climb a frame, the game held until they are in.
+
+## A long climb history makes every save large, and Chrome then writes it late (code audit, 2026-12-22)
+
+One climb in the history takes about 235 characters, and `CLIMBS_KEPT` (200) are kept for each class in each tower:
+up to 470,000 characters for one climber through ten towers and 1.4 million for three. All of it is written again
+with every save, every few seconds. Chrome writes a page's storage to disk at a limited rate: with a save of
+470,000 characters a browser killed after nine minutes of play came back a minute behind (the same with 1.4
+million), with a small one 5 seconds behind. Closing the tab or the browser loses nothing; a crash or a power cut
+does. (The usage log had the same effect ten times over, and is small and seldom written since this audit.) Fix:
+keep the history under a key of its own, written when a climb ends, or fewer climbs of the towers left behind.
+
+## Small things the code audit saw and left (2026-12-22)
+
+- A tab frozen (or a computer asleep) mid-climb, with a farming plan whose first step is in another tower, comes
+  back with that climb gone from the history: `payPlanned` goes to the step's tower without ending it. The time is
+  paid right.
+- The enemy in the room leads to its Bestiary entry (`role="button"` in `room/Foe.tsx`), but the keyboard cannot
+  reach it: a stop that comes and goes with every fight would be worse. The Codex has the same page.
+- The sound's audio context runs on, silent, while the tab is hidden, and the music's volume is set again about
+  twelve times a second (`tick` in `music.ts`). Suspending it as the tab hides would let a phone's sound rest; not
+  measured, and coming back must be tried on a real iPhone.
+- `paceShare` (`FxLayer.tsx`) cannot tell a browser that caps every page at 30 frames a second (a battery saver)
+  from one that is too slow, so the room goes to half sharpness there. Read in the code, not seen.
+- `index.html` forbids zooming by pinch (`maximum-scale=1`): Android follows it (iPhones do not), and the small text
+  on a phone cannot be made larger there.
+- The Check workflow runs twice for every push to a branch with an open pull request.
+- `scripts/` is not type checked: the actor art scripts had been broken unseen. `tsc` over them finds nothing else
+  today (the frozen copies in `scripts/baselines/` apart).
+- The page's script is one file of 940 kB (344 kB gzipped). What few players open at once (the Codex, meditation,
+  the Pentagram's painter, the end screen) could load when first opened.
+- `stepUpCost`, `graftStepUps`, `junkSpare` and `afterSet` in `pentagram.ts` are used by tests alone since the
+  page's rework, as `transmute` is (below).
+- Many entries in this file are from before the retune and name things that are gone (`skillLean`, `bulwarkArmor`,
+  `UP_PAY`, `FIRST_RANK_PRICE`): worth a pass that measures each again or drops it.
+
 ## Set two is off the pacing function (2026-12-20)
 
 `npm run pacing` holds the game against the pacing function (`docs/specs/pacing-function.md`). On main 5372d10
@@ -63,9 +105,8 @@ every step that is ready (`docs/specs/meditation-path.md`, "Buying"). Not built 
   worth buying" while a point move of +11% stood in the rows: the path does not start on a point move alone.
 - A tablet held upright shows the path and only the head of the rows under it; the rows need a scroll.
 - Checked in a cloud browser only (1420x800, 1920x1080, iPhone 13 both ways, 360x780, an iPad upright), on
-  two bot saves (a Spellwright in the Ziggurat, a Knight in the Fangs). Not checked: the boss goal, perks,
-  pacts and stones bought from a row (only the test buys them), a real phone, `scripts/frame-steps.cjs`
-  and the bench.
+  two bot saves (a Spellwright in the Ziggurat, a Knight in the Fangs). Not checked: perks bought from a row (only
+  the test buys them), a real phone, `scripts/frame-steps.cjs` and the bench.
 
 ## Experience has nothing to buy for the last third of the game (idle audit, 2026-12-16)
 
@@ -1416,13 +1457,6 @@ test at a tower's top. Round 4 did give the header the corner's words
 ("now Clears 80% of climbs"), a time from this browser's last meditation,
 and a level's point in the live label.
 
-## The climber's wounds float where it fought (playtest round 4, ux T4.3)
-
-Max (008): a wound's number stays where the climber stood when it walks on.
-Round 4 kept the climber's words clear of its plate, but its floats do not
-follow `heroPlace` as it walks, nor fade when the walk starts; one of the
-two wants doing in `src/ui/floats.ts` (anchor or `fadeFloats` on a walk).
-
 ## The first wisdom and luck point is worth nearly the cap early on (playtest round 5, Max)
 
 Not a display bug: the figures are `boonAt` as written. A boon point is a
@@ -1468,22 +1502,6 @@ weighing is off. Not checked in this pass: replay her save
 (/tmp/pt/r5/saves/spellwright-s7919-door3-beacon.json after her buys) with
 `gainOver` for those two upgrades, and if real, say why on the row.
 
-## Meditation's Pentagram rows: what is left (Blood Moon round 2, systems 2.6)
-
-Meditation weighs binding each offered pact and every graft that is surely a
-step up (`upgradesOf`, kind 'penta'). Left:
-- A climb's forecast counts no dust or soul power, so a row short of either
-  is out of reach ("Needs 40 dust") rather than given a wait. Soul piles up
-  (12 to 15 thousand against binds of 25 to 200), so pacts are almost always
-  "now"; a graft short of dust says so. Counting both in `simulate` (the
-  run's `soul` and stones are there) would give them waits.
-- Pacts are weighed one by one against the climber now, as every row is:
-  a pact that only pays with another stone set (Covenant with large stones
-  high) is weighed with the board as it stands.
-- The answer's kind filters wrap onto a second line at 1420x800 and
-  1920x1080 once Pentagram (and the Hunt's Perks) are among them: "Pentagram
-  8" sits alone under the row. A shorter word or a row that scrolls would do.
-
 ## A word about a pack member behind floats over the one in front
 
 The room's floats know an enemy's words only as `run.fx` entries aimed at "the
@@ -1505,15 +1523,6 @@ the `Fx` would let the floats stand it over its own plate.
 - The wide Upgrades window's left column holds three or four rows, the forecast and Meditate beside the
   dock's rail: two columns of navigation (an open question in the spec).
 - A phone on its side with the dock: the panel is 64 design pixels narrower; not polished (the owner's call).
-
-## `scripts/bench.cjs --save` stops at a save with no warp running
-
-Found 2026-12-13 (Blood Moon audit thread). `node scripts/bench.cjs <url> --save <a save at the Blood Spire>`
-times out waiting for the "Speed 4x" button: with no warp running the save shows no speed buttons, and the
-script only gives a warp to the save it makes itself. So a drawing change in a blood tower cannot be benched
-with it as CLAUDE.md asks; the Blood Spire's rooms were measured with a one-off script instead (frames and
-Chrome's task time over 20 s under a 4x throttle). `frame-steps.cjs` and `neighbours.cjs` look for the same
-button. Fix: give a loaded save a running warp too, or bench at 1x when there is none.
 
 ## The Pentagram page: what is left (2026-12-16)
 
