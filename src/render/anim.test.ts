@@ -247,7 +247,7 @@ describe('what the clown does to an enemy', () => {
     const front = stand('bones', 1);
     const behind = stand('bones', 0.9);
     const off = scene.add(front);
-    scene.add(behind);
+    const offBehind = scene.add(behind);
     expect(scene.stoodAt('bones', 1)).toBe(front.look);
     // the page may have taken it off before the falling one asks
     off();
@@ -255,7 +255,11 @@ describe('what the clown does to an enemy', () => {
     expect(scene.stoodAt('bones', 0.9)).toBe(behind.look);
     expect(scene.stoodAt('slime', 1)).toBeNull();
     // one falling already is nobody's stand
-    front.look.dyingAt = 5;
+    behind.look.dyingAt = 5;
+    expect(scene.stoodAt('bones', 0.9)).toBeNull();
+    // nor is one that left before the last frame was drawn: the next of its kind may be felled before a frame shows it
+    offBehind();
+    scene.paint(null as unknown as CanvasRenderingContext2D, 0, 1, false);
     expect(scene.stoodAt('bones', 1)).toBeNull();
   });
 });

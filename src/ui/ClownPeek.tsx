@@ -15,15 +15,14 @@ import type { Layout } from './stage';
 /** His box in design pixels: a whole multiple of his 32px grid, large enough that his head alone is more than a thumb's size. */
 const SIZE = 128;
 const BUBBLE_W = 310;
-/** Kept clear at the game's edges, and at the right of the wide stage's foot, where the map key's button is. */
+/** Kept clear at the game's edges, and at the right of the stage's foot, where the map key's button is (a short phone held upright has that foot at the game's own). */
 const EDGE = 16;
 const KEY_W = 150;
 
 /** Where along the foot of the game he may come up: the least and the most his box's left edge may be. */
-function room({ portrait, side, width, stageW }: Layout): [number, number] {
+function room({ side, width, stageW }: Layout): [number, number] {
   // On its side a phone has the start button along the stage's foot: he comes up under the panel beside it.
   if (side) return [stageW + EDGE, width - SIZE - EDGE];
-  if (portrait) return [EDGE, width - SIZE - EDGE];
   return [EDGE, stageW - SIZE - KEY_W];
 }
 

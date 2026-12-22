@@ -149,10 +149,13 @@ export function aimAt(e: { type: string; boss?: boolean; elite?: boolean }): num
   return 150 + (enemySizeOf(e) * AUTHORED) / 2 + (foeLook(e.type).lift ?? 0) * AUTHORED;
 }
 
+/** Whether an enemy lies on its back, off a slip. (Once it is up, `down` rests a little under zero, as every clock of a fight does.) */
+export const isDown = (e: { down?: number }): boolean => (e.down ?? 0) > 0;
+
 /** Where an enemy's face is now, from the middle of its box in the authored space, standing or lying where it slipped: what is thrown at it goes there. */
 export function faceOf(e: { type: string; boss?: boolean; elite?: boolean; down?: number }): [number, number] {
   const size = enemySizeOf(e);
-  const rig = (e.down ?? 0) > 0 ? FOE_RIGS[e.type] : undefined;
+  const rig = isDown(e) ? FOE_RIGS[e.type] : undefined;
   const [x, y] = rig ? lying(rig, e.type, size).face : foeFace(e.type).at;
   return [(x - 0.5) * size * AUTHORED, (y - 0.5) * size * AUTHORED];
 }
@@ -164,7 +167,7 @@ export function faceOf(e: { type: string; boss?: boolean; elite?: boolean; down?
  * share a row (`statusRowsOnPhone`), which holds about fifteen characters.
  */
 export function foeStatusWords(run: Run, e: Enemy): string[] {
-  return [e.charging ? 'Charging' : '', (e.stone ?? 0) > 0 ? 'Stone' : '', e.frozen > 0 ? 'Frozen' : e.stun > 0 ? ((e.down ?? 0) > 0 ? 'Down' : 'Stunned') : '', e.blind ? 'Pied' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
+  return [e.charging ? 'Charging' : '', (e.stone ?? 0) > 0 ? 'Stone' : '', e.frozen > 0 ? 'Frozen' : e.stun > 0 ? (isDown(e) ? 'Down' : 'Stunned') : '', e.blind ? 'Pied' : '', e.slow > 0 ? 'Slowed' : '', e.open > 0 ? 'Wounded' : '', e.weak > 0 ? 'Cowed' : '', e.burn ? 'Burning' : '', seaMends(ruleOf(run), e) ? 'Mending' : ''].filter(Boolean);
 }
 export const PLATE_WORDS: ReadonlySet<string> = new Set(['Charging', 'Stone', 'Frozen', 'Stunned', 'Down', 'Pied', 'Slowed', 'Wounded', 'Cowed', 'Burning', 'Mending']);
 /** What the Blood Moon's monsters have left on the climber (blood-moon.md, B8), for its plate: Hex Flame's mark, Web, Coil and the Red Beam. */

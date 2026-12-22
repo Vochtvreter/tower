@@ -158,3 +158,10 @@ game's modules have no such names, so there the roll stays the only way, C2.)
   smaller points above. `main` merged twice more, the other three climbers checked
   against it each time (C10). What is left of his balance, and what was not tried,
   is in `ISSUES.md`.
+- 2026-12-22: four new reviewers over the first review's mends, the tuning and the
+  fit with today's `main`, each checked by another; all they found was small and is
+  mended (the drawing of a miss, a cushion used up out of view, a slip on the way in,
+  the custard on one that falls, the map key under him on a short phone). `main`
+  merged four times more, up to its room that plays nothing old when it comes back in
+  view: forecasts, journeys and stepped climbs of the other three unchanged, and their
+  room drawn the same pixel for pixel (C10).

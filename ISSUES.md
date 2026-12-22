@@ -264,6 +264,9 @@ than the swing rate takes from it, and the Power shown falls by up to 0.4
 (the Hunter's Trigger at the win: 581 to 580.7; 17 of the 57 idle-audit
 saves have one such line, in both sets, and one a level, by 0.04), and by more for a
 new climber: a level 2 Knight's first rank of Balance takes it from 24.5 to 23.4. Damage a second rises every time.
+A level can take more in a build whose gear is many bands ahead of it: a Knight of level 2 with power at rank 8 loses 5%
+of it, a level 1 secret climber with power at rank 5 and no speed 3.6%. In the bot's journeys through set one (three
+seeds a class, 92 to 97 levels each) no level lowered it for any of the four (measured 2026-12-22).
 It was there before the Blood Moon's slowing, which makes it smaller. The
 owner's rule is that numbers never go down: the fix is a table whose slope
 stays over the swing rate's (about 0.16 late), and a refit of both sets

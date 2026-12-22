@@ -469,7 +469,7 @@ The canvas renderer: keyframe clips, rigs, effects and the frame loop. No Preact
 - **rigKit.ts** (30 lines): Building blocks for writing enemy rigs (the later towers' rigs in render/towers/).
   - Exports: `loop`, `entrance`, `move`, `held`, `FLINCH`
   - Types: `Keys`
-- **scene.ts** (91 lines): The room's scene: the enemies one canvas draws, each with where its box sits.
+- **scene.ts** (94 lines): The room's scene: the enemies one canvas draws, each with where its box sits.
   - Exports: `Scene`
   - Types: `SceneFigure`
 - **timewarp.ts** (69 lines): The Timewarp scene: the black hole, the hourglass on its aetherial altar, in the rift's four states, painted by scripts/rift-art/timewarp.py into src/ui/timewarp/ and stepped here on one small canvas, frame by frame.
@@ -516,7 +516,7 @@ Preact components and the pixel art of figures and icons.
   - Exports: `ownProgress`, `ClassSelect`
 - **ClimberArt.tsx** (39 lines): The Upgrades window's big climber in what it wears (`wornOf`), each piece in its own moon tier's cast and the whole figure in the rim of its highest (`figureLayers`, `moonRimFilter`), as the room and the panel draw it.
   - Exports: `ClimberArt`
-- **ClownPeek.tsx** (71 lines): The peek (store/peek.ts, docs/specs/clown.md): the secret climber looking up over the foot of the main screen, with his gloves on its edge. Clicked, he leaps out whole and takes a bow, and a bubble says who he is.
+- **ClownPeek.tsx** (70 lines): The peek (store/peek.ts, docs/specs/clown.md): the secret climber looking up over the foot of the main screen, with his gloves on its edge. Clicked, he leaps out whole and takes a bow, and a bubble says who he is.
   - Exports: `ClownPeek`
 - **Codex.tsx** (574 lines): The Codex (docs/specs/menu.md): a window of things to read, filled from the game's own tables (`src/codex.ts`).
   - Exports: `Codex`
@@ -603,8 +603,8 @@ Preact components and the pixel art of figures and icons.
 - **chores.ts** (54 lines): What is worth doing in the Upgrades window before the next climb (points, skill points, gear upgrades, and levels and training that can be paid for), for the gate card and the build bar.
   - Exports: `choreCount`, `chores`
   - Types: `Chore`
-- **climbView.ts** (176 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.
-  - Exports: `HERO_X`, `HERO_FRONT`, `ENEMY_X`, `ENEMY_MID`, `AUTHORED`, `SKILL_POSE`, `WINDUP`, `enemySizeOf`, `PACK_GAP`, `PACK_RIGHT`, `packGap`, `enemyLeftOf`, `sceneKeyOf`, `foesOf`, `lineupOf`, `enemiesDown`, `heroView`, `foePlace`, `aimAt`, `faceOf`, `foeStatusWords`, `PLATE_WORDS`, `heroMoonWords`, `HERO_PLATE_WORDS`
+- **climbView.ts** (179 lines): What the climber shows and where things stand in the room, worked out from the run for the canvas and the DOM alike.
+  - Exports: `HERO_X`, `HERO_FRONT`, `ENEMY_X`, `ENEMY_MID`, `AUTHORED`, `SKILL_POSE`, `WINDUP`, `enemySizeOf`, `PACK_GAP`, `PACK_RIGHT`, `packGap`, `enemyLeftOf`, `sceneKeyOf`, `foesOf`, `lineupOf`, `enemiesDown`, `heroView`, `foePlace`, `aimAt`, `isDown`, `faceOf`, `foeStatusWords`, `PLATE_WORDS`, `heroMoonWords`, `HERO_PLATE_WORDS`
   - Types: `HeroView`
 - **climberOrnaments.ts** (127 lines): Class-specific plate edges, heraldry, rune stitching and hunting-tool hardware inside the original climber parts.
   - Exports: `climberOrnaments`
@@ -667,7 +667,7 @@ Tests:
 - **ForecastView.test.ts**: the forecast headline
 - **actorRefinement.test.ts**: approved Forged actor materials
 - **averages.test.ts**: the chart rolling average
-- **climbView.test.ts**: sceneKeyOf
+- **climbView.test.ts**: sceneKeyOf; isDown
 - **floats.test.ts**: floating numbers; a pack in the room
 - **gate.test.ts**: the gate after time away; the gate under the Blood Moon (playtest Blood Moon round 1)
 - **gearArt.test.ts**: sheet styles; the sheets are as gearArt.ts says
