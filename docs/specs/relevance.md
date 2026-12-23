@@ -1,7 +1,7 @@
 # Every system keeps a use
 
-Status: Draft (2026-12-22). The owner has not picked anything yet, and nothing here is built but M2 and M3, which main
-mended on its own the same day. The same ideas as pictures, drawn into the game's own screens:
+Status: Draft (2026-12-22). The owner has not picked anything yet, and nothing here is built but M1, M2 and M3, which
+main mended on its own the same day. The same ideas as pictures, drawn into the game's own screens:
 [Keeping every system alive](https://claude.ai/artifact/RKcS8KPNNmXdG286eFQBVF).
 
 ## Why
@@ -59,21 +59,19 @@ So the game goes quiet twice: in the Hunt, and after tower X. Five things cause 
 
 ## 1. Repair what stops by itself
 
-Small. Set one's pace holds: its pacing run misses the same single figure with the Auto-drink change as without it (the
-Spellwright's Beacon jump, `ISSUES.md`). The blood towers get a little shorter, as the bot's shelves fill from chests
-and it keeps every recipe up. The same climbs played again on the same dice (48 pairs a class) take 1.7 hours less of
-87 for the five towers together (90%: 4.2 less to 0.8 more), and 16 fresh games a class with it and without 4.2 less
-(9.4 less to 0.9 more): about 2 hours in all, well inside the band.
+Small, and what is left of it (M4 to M7) moves no pace. M1 went into the game on 2026-12-22 for players; the bot leaves
+a recipe be once its shelf has run dry, so the pacing run plays as before and does not see it. What it does to a player
+who keeps every recipe up was measured with a bot that does: set one's run misses the same single figure with it as
+without it (the Spellwright's Beacon jump, `ISSUES.md`), and the blood towers get a little shorter. The same climbs played
+again on the same dice (48 pairs a class) take 1.7 hours less of 87 for the five towers together (90%: 4.2 less to 0.8
+more), and 16 fresh games a class with it and without 4.2 less (9.4 less to 0.9 more): about 2 hours in all, well inside
+the band. The Knight's Blood Beacon gets about 2 hours longer (24 without it, wanted 15) and the Hunter's five towers
+about 3 hours shorter (67 without it, wanted 84): worth counting at the next retune of the blood towers.
 
-Two figures that miss the curve already move a little further off it: the Knight's Blood Beacon gets about 2 hours
-longer (24 today, wanted 15) and the Hunter's five towers about 3 hours shorter (67 today, wanted 84). So M1 goes in
-with the next retune of the blood towers, which they need anyway (`ISSUES.md`), unless the owner takes those two as
-they come.
-
-- M1 (must) A recipe kept up opens the next bottle whenever one stands on the shelf and none is at work, also when it
-  was brewed after the last one ran out, and in time away as in an open tab (`effectIntervals` in `absence.ts` returns
-  at once when nothing works). Today `tickPotions` (`alchemy.ts`) looks only at recipes already in `a.active`, so an
-  empty shelf stops Auto-drink until the player drinks one or turns the switch off and on. It says On all the while.
+- M1 (built on main) A recipe kept up opens the next bottle whenever one stands on the shelf and none is at work, also
+  when it was brewed after the last one ran out, and in time away as in an open tab (`keepUp` in `alchemy.ts`). Until
+  then an empty shelf stopped Auto-drink until the player drank one or turned the switch off and on, and the switch said
+  On all the while.
 - M2 (built on main) The climb goes on while the Towers screen is open, and with it the brews, the merchant, the rift's
   rest and a running warp: until then a closed game was paid for minutes that an open one lost.
 - M3 (built on main) A climber sent back by hand stays: travelling to a cleared tower, to farm or to hunt, turns the
@@ -93,10 +91,10 @@ they come.
   times in a game. The card after a lost attempt on the Reborn also says that a pact is rolled low or that bottles stand
   undrunk. Meditation weighs the Hunt's missing perks in the blood towers too (`WEIGH_HUNT`).
 
-Measured: all six climbers of the bot stood at tower X's clear with 12 to 34 bottles on the shelf, Auto-drink on for six
-recipes, and no potion at work. At the end one Knight had made 147 attempts on the Reborn with Judgement rolled near the
-bottom of its range (0.11 and 0.05 of it) and 206,524 souls unspent, where a new roll costs 200. The merchant's
-clear-out, for climbers that had never traded:
+Measured, before M1: all six climbers of the bot stood at tower X's clear with 12 to 34 bottles on the shelf, Auto-drink
+on for six recipes, and no potion at work. At the end one Knight had made 147 attempts on the Reborn with Judgement
+rolled near the bottom of its range (0.11 and 0.05 of it) and 206,524 souls unspent, where a new roll costs 200. The
+merchant's clear-out, for climbers that had never traded:
 
 | One press pays, in gold | V's clear | VII's | IX's | X's |
 | --- | --- | --- | --- | --- |
@@ -416,9 +414,9 @@ two again from those saves with one thing changed. One Knight never beat the Reb
 is said of the time after it rests on five.
 
 The bot uses no merchant, Timewarp, plan, additions, moon form or find, so what is said of those was read from the code.
-It also ran into the Auto-drink fault itself: from the Hunt on no potion worked in any of the six saves, so these are
-climbers without potions. What real players do is in the PostHog project (`docs/usage-tracking.md`), which could not be
-reached from here: look there, before 2 and 3 are built, which pages players stop opening, and when.
+It also ran into the Auto-drink fault (M1, mended since) itself: from the Hunt on no potion worked in any of the six
+saves, so these are climbers without potions. What real players do is in the PostHog project (`docs/usage-tracking.md`),
+which could not be reached from here: look there, before 2 and 3 are built, which pages players stop opening, and when.
 
 Five other plans were drawn up without seeing this one, and three judges (one for the owner's taste, one for the economy,
 one for the code) weighed all six. All three put 1 first and 2 before 3, and none would build 9 now, though one would try
@@ -443,8 +441,7 @@ The requirements name the functions. In short:
 
 ## Checks
 
-- `npm run pacing`, whole, after 1, 4, S9 and the mend of question F: no new miss (M1 alone moves two known ones, see
-  there).
+- `npm run pacing`, whole, after 1, 4, S9 and the mend of question F: no new miss.
 - `node scripts/golden.cjs` before and after 2, 3, 5, 7 and 8: none of them may change how the bot's games play.
 - `node scripts/hunt.cjs` after 4, and `node scripts/bloodfinal.cjs` after 6 and S9.
 - `node scripts/calendar.cjs` after S8: the biggest return stays as small as it is.
@@ -454,10 +451,9 @@ The requirements name the functions. In short:
 
 Each with a recommendation. The letters are the page's; a letter with a number behind it is always a requirement.
 
-- **A. Which ideas, in what order?** 1, 2 and 3 first: they reach the most systems and move the pace least (only M1
-  does, by about 2% of the blood towers: it waits for their retune). Before 2 and 3 are built, look in PostHog which
-  pages players stop opening. Then 4 to 8 in any order; 7 and 8 are small and touch nothing, so they can also go in
-  earlier. 9 after a spec of its own.
+- **A. Which ideas, in what order?** What is left of 1, then 2 and 3: they reach the most systems and move no pace.
+  Before 2 and 3 are built, look in PostHog which pages players stop opening. Then 4 to 8 in any order; 7 and 8 are
+  small and touch nothing, so they can also go in earlier. 9 after a spec of its own.
 - **B. May the gate change the setup by itself (S3)?** Yes. It says which is worn, and every setup starts as a copy.
 - **C. May a night away wear Farming (S8)?** Yes, by S3's rule and still at half pay. For a player who
   pushes on no day changes, and it helps a climber left in an old tower: on the Hunt, on a Fetch and after tower X. Not in
@@ -465,7 +461,8 @@ Each with a recommendation. The letters are the page's; a letter with a number b
 - **D. May the last gear ranks ask for other towers' things (T1)?** Yes. On 2026-12-19 the owner ended other towers'
   materials paying for a rank unseen; here the price names them.
 - **E. Is "What a new set brings" the rule from now on (R1)?** Yes. It says yes to 4, 7 and a part of 9 for every new
-  set as well, and the Hunt's row goes back on the owner's call of 2026-12-13.
+  set as well. The Hunt's row goes back on the owner's call of 2026-12-13, or follows the pick in
+  [perks-rethought.md](perks-rethought.md).
 - **F. What to do about the Blood Moon's mark?** The first time the Unsealed falls, the points and potions worn in that
   second set how hard the climber hits for the rest of the game, if that is above its class's own mark (`moonFrom`,
   `MOON_FROM`). A build made for it (two thirds in power, a third in speed) keeps 15 to 31% more for good, 34 to 54%
@@ -491,5 +488,7 @@ The merchant could come with tower II's clear instead, for new climbers only. Wo
   faults found on the way are in `ISSUES.md`. Nothing is built.
 - 2026-12-22, later: the Auto-drink change (M1) played through the Hunt and the blood towers, replayed and in fresh
   games: about 2% shorter there, two known misses a little worse (idea 1).
+- 2026-12-22, evening: main mended the Auto-drink fault itself (M1), for players and not for the bot, so the pacing run
+  does not move.
 - 2026-12-22, evening: the owner asked for the perks to be rethought. That has a spec of its own,
   [perks-rethought.md](perks-rethought.md); the Hunt's lines here point to it.

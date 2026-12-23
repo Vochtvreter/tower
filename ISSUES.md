@@ -13,15 +13,6 @@ systems that go quiet is in `docs/specs/relevance.md` (a draft for the owner). S
 (the clear-out, the vision, the plan slot's price) are rules that do what was written and turn out badly, so ask the
 owner before mending those. Each was checked in the code and, where a figure stands, played:
 
-- **Auto-drink never starts again by itself.** `tickPotions` (`alchemy.ts`) walks only the potions at work, so a recipe
-  kept up whose shelf was empty as its bottle ran out does not start again, however many are brewed later, until the
-  player drinks one or turns its switch off and on. The switch says On all the while. In time away `effectIntervals`
-  (`absence.ts`) returns at once when nothing works. All six of the bot's games stood at tower X with 12 to 34 bottles
-  on the shelf and no potion at work, so its later hours are of climbers without potions. Tried: opening one from the
-  shelf again leaves set one's pacing run with the same single miss as without (the Spellwright's Beacon jump, logged
-  below, not in `known.json`). It makes the five blood towers about 2% shorter in all, and two of their known misses a
-  little worse: the Knight's Blood Beacon about 2 hours longer, the Hunter's set about 3 hours shorter
-  (`docs/specs/relevance.md`, 1). So mend it with the next retune of set two.
 - **The merchant's clear-out goes around his own rule** (`merchant.ts`): it takes all that is held of the three old
   commons worth most, the whole heap at one price, where every lot of ten sold to him lowers the price by 8%. To climbers
   that had never traded it paid 510,000 to 1,520,000 gold in one press at the Blood Ziggurat's clear and 316,000 to
@@ -158,7 +149,10 @@ Left, as each is a choice, rare, or not certain:
   measured, and coming back must be tried on a real iPhone.
 - An addition that ends with its bottle counts in the forecast for up to one climb longer.
 - The bot leaves a recipe be once its shelf has run dry, where a player's climber drinks again as soon as a bottle
-  stands there (`keepUp`), so the pacing counts fewer potions than a player with Auto-drink on drinks.
+  stands there (`keepUp`), so the pacing counts fewer potions than a player with Auto-drink on drinks. All six of the
+  systems audit's games stood at tower X with 12 to 34 bottles on the shelf and none at work. Tried: a bot that drinks
+  again finds set one as it was and the five blood towers about 2% shorter in all, the Knight's Blood Beacon about 2
+  hours longer and the Hunter's five about 3 hours shorter (`docs/specs/relevance.md`, idea 1).
 
 **Code and tools**
 
