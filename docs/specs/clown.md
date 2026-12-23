@@ -42,7 +42,11 @@ If you play the game and would rather find him yourself, stop reading.
   (`Math.random`), never the simulation's.
 - **C3 (Must)** Found is for good: `save.found` outlives "Reset all progress"
   and a save loaded in this one's place, and a damaged save never locks the
-  player out of a clown who has climbed.
+  player out of a clown who has climbed. The save's version went up with him
+  (25): a page from before him, still open or kept by the browser, leaves such a
+  save alone instead of dropping him from it. So he is never taken away by
+  putting an older build back (every player would stand before a save it does not
+  read), but by a `PEEK_CHANCE` of 0.
 - **C4 (Must)** Found, he is a class like any other: his card is on the class
   select (which welcomes him the first time it opens), he starts at the first
   tower at level 1 with progress of his own, and he climbs all ten towers and
@@ -176,5 +180,9 @@ were answered by the owner on 2026-12-23: see C2 and the log.)
 - 2026-12-23: four reviewers over that merge, each checked by another. What they found
   of his is mended: his welcome waits for the class select when the Blood Moon's rising
   comes in its place. Four rules of the page that no test noticed have one now, and
-  what is `main`'s own is in `ISSUES.md`. `main` merged a last time (the plates beside
-  a boss), and he went to `main` on the owner's word.
+  what is `main`'s own is in `ISSUES.md`.
+- 2026-12-23: `main` merged twice more (the plates beside a boss; every monster falls
+  to the end, one that lies on his peel too), three reviewers over the first of them,
+  each checked by another. From it: the save's version is raised for him (C3), and the
+  stars over a boss that lies on his peel keep off the plate beside it. He went to
+  `main` on the owner's word.

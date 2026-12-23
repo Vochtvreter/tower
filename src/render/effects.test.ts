@@ -6,6 +6,7 @@ import { HERO_RIGS } from './hero';
 import { ART, FOE_PARTS } from '../ui/sprites';
 import { CLASS_IDS, ENEMIES, T_DEAD, T_LOOT, TOWERS, classMoves } from '../game/data';
 import { FOE_RIGS } from './foes';
+import { foeLook } from './looks';
 
 /** Every class's moves that show an effect: all but the second attack form and the raising of the shield. */
 const MOVES = Object.fromEntries(CLASS_IDS.map((c) => [c, classMoves(c).filter((m) => m !== 'attack-b' && m !== 'bulwark')]));
@@ -86,6 +87,9 @@ describe('canvas effects', () => {
         expect(sprites(lies), type).toEqual(sprites(stands));
         expect(lies.box![1], `${type} ${w}`).toBeGreaterThanOrEqual(stands.box![1]);
         expect(lies.box![1], `${type} ${w}`).toBeLessThan(w * 1.5);
+        // beside a boss that others join their plates begin at its shoulder: no star goes past it (46 out, and half a star)
+        const { right } = foeLook(type).shoulders ?? {};
+        if (right && w === 360) expect(lies.box![0] + 59, type).toBeLessThanOrEqual(w / 2 + right * 1.5);
       }
     }
     expect(foeStatusFx({ ...none, creamed: true }, 'slime', 192, false).length).toBeGreaterThan(0);

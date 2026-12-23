@@ -16,6 +16,9 @@ import type { SceneFigure } from '../render/scene';
 import { SceneContext } from './SceneLayer';
 import { css } from './css';
 
+/** A frame that comes no later than this after the last one, ms, still shows what stood in the room then. */
+const LATE_MS = 1000;
+
 interface FoeFigureProps {
   /** Enemy type id (a key of FOE_RIGS). */
   type: string;
@@ -73,8 +76,9 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
     if (act && !stands) look.actAt = now;
     if (hurtId > 0 && !stands) look.hurtAt = now;
     // One that falls goes on from how it stood: lying where it slipped, and with the custard on its face. (How one that
-    // fell out of sight stood, nobody saw: what left the room last may be another, from before.)
-    const was = dying && !back ? scene?.stoodAt(type, 1 - slot / 10) : null;
+    // fell out of sight stood, nobody saw: what left the room last may be another, from before. A frame that only came
+    // late looks like a return as well, but there it is this one.)
+    const was = dying && (!back || now - scene!.drawnAt < LATE_MS) ? scene?.stoodAt(type, 1 - slot / 10) : null;
     look.slipAt = was?.slipAt ?? null;
     look.upAt = was?.upAt ?? null;
     seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId, moonId, creamAt: was?.status.creamed ? 0 : null, slipped: false, startledAt: null };

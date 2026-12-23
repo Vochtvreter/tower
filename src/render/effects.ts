@@ -864,9 +864,11 @@ function makeFoeStatusFx(s: FoeStatus, type: string, w: number, still: boolean):
     const over = stars !== undefined ? w * stars : -4;
     // (never higher than they are when it stands, clear of its plate)
     const top = lies ? Math.max(over, w * lies.top - 14) : over;
+    // (nor past a boss's shoulder, where the next one's plate stands: they circle 59 to either side)
+    const far = Math.min(w * 0.8, w * 0.5 + (foeLook(type).shoulders?.right ?? w) * 1.5 - 59);
     out.push(
       at(
-        lies ? w * Math.min(0.8, Math.max(0.2, lies.face[0])) : w * 0.5,
+        lies ? Math.min(far, w * Math.max(0.2, lies.face[0])) : w * 0.5,
         top,
         [0, -0.33, -0.66].map((d) => ({
           box: [-15, -15, 30, 30] as [number, number, number, number],

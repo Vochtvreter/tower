@@ -14,11 +14,11 @@ vi.mock('preact/hooks', async (original) => ({
   useLayoutEffect: (run: () => void) => void run(),
 }));
 
-/** A slime in a room, drawn with these state words at these times (ms), the room last seen a frame before unless it was `unseen`. */
+/** A slime in a room, drawn with these state words at these times (ms), the room last seen a frame before unless it was `unseen` or the frame came `late` (ms). */
 function slime(scene: Scene) {
   const refs: { current: unknown }[] = [];
-  return (now: number, state: string, more: { unseen?: boolean; actId?: number; hurtId?: number; stands?: boolean; fellAt?: number } = {}): FoeLook => {
-    scene.drawnAt = more.unseen ? -Infinity : now - 16;
+  return (now: number, state: string, more: { unseen?: boolean; late?: number; actId?: number; hurtId?: number; stands?: boolean; fellAt?: number } = {}): FoeLook => {
+    scene.drawnAt = more.unseen ? -Infinity : now - (more.late ?? 16);
     Object.assign(hooks, { refs, next: 0, scene });
     vi.spyOn(performance, 'now').mockReturnValue(now);
     FoeFigure({ type: 'slime', size: 128, state, act: more.actId ? 'attack' : null, actId: more.actId ?? 0, hurtId: more.hurtId, stands: more.stands, fellAt: more.fellAt });
@@ -83,16 +83,17 @@ describe('an enemy laid on its back with custard on its face', () => {
   });
 
   it('goes out as it stood when last seen, and on its feet when it fell out of view: the one last seen may be another', () => {
-    for (const unseen of [false, true]) {
+    // (a frame that only came late looks like a return, but shows what stood there a moment ago)
+    for (const [unseen, late, lies] of [[false, 16, true], [false, 700, true], [false, 4_000, false], [true, 0, false]] as const) {
       const scene = new Scene();
       const live = slime(scene);
       live(9_000, '');
       const lay = live(10_000, 'stunned slipped creamed');
       live(11_000, 'stunned slipped creamed');
-      const look = slime(scene)(12_000, 'dying', { unseen });
+      const look = slime(scene)(12_000, 'dying', { unseen, late });
       expect(look).not.toBe(lay);
-      expect(look.status.creamed).toBe(!unseen);
-      expect(wholePose(look, 12_000).flat).toBe(!unseen);
+      expect(look.status.creamed).toBe(lies);
+      expect(wholePose(look, 12_000).flat).toBe(lies);
     }
   });
 });

@@ -145,6 +145,14 @@ Left, as each is a choice, rare, or not certain:
   frames in the Blood Spire at 4x (a third of the letters as a rule) and in 9% at 2x. Lifting it to where a new number
   would stand, before `merge` in `addFloats` (`ui/floats.ts`), brings that to 8% and 3% (tried, before the plates beside
   a boss had places of their own).
+- The status words of a shard in front of the Eclipse run under its corona at 1420x800 where they are longer than the
+  plate: "Stunned · Wounded · Cowed" reads "Stunned · Wounded" (a phone wraps them). Letting the line wrap there needs its
+  second row counted in `plateHeight` (`ui/floats.ts`) too, or the numbers land on the name (tried together: all is read).
+- Meditation's answer for experience or gold loses the ends of its row of towers, the best one first: at 1420x800 and
+  smaller with ten towers open (1920x1080 has the room), on a phone held upright from six, and from eight the best is out
+  of view there (the words over the row name it). Letting the bars shrink (`flex: 0 1 150px; min-width: 0` on
+  `.med-towers > span`, the row stretched and centred) and showing five at most upright, the best being first, closes it
+  (tried on the page as it is served).
 - The page's very first frame shows the room without its wall for about a tenth of a second, while its pictures decode;
   meditation's first opening shows the climber on black for one frame; switching from Classic to Enhanced and opening the
   Towers screen at once can show the plain shapes for a moment.

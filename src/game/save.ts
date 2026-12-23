@@ -38,8 +38,9 @@ import { repairAlchemy } from './alchemy';
  * 21: climbs loop by themselves, and the save's `autoClimb` switch is gone.
  * 22: chests hold more than gold, and a piece's tier takes what only its tower's chests hold (`CHEST_SINCE`).
  * 23: experience is counted smaller (`SMALL_XP_SINCE`). 24: so is gold (`SMALL_GOLD_SINCE`).
+ * 25: it may hold a climber who had to be found (`found`), whom a page from before him would drop: such a page leaves it alone now. Nothing to migrate.
  */
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 /**
  * The version from which a piece's tier takes a few of what only its tower's chests hold (docs/specs/chests.md,
  * C6). An older save's climber is given what the tiers of every tower it has cleared still take, so no piece that
@@ -105,7 +106,7 @@ export function longBandRank(old: number): number {
  * The oldest save this code reads. Version 12 (one piece of each kind, raised
  * with materials, skills trained with skill points, levels bought) changed the
  * game so much that older progress starts over; those saves are kept as a backup.
- * Raise it past 24 only with `found` carried over from the retired save: who the
+ * Raise it past 25 only with `found` carried over from the retired save: who the
  * player has found is theirs for good (docs/specs/clown.md, C3).
  */
 export const OLDEST_SAVE = 12;
