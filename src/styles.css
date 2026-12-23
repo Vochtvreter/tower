@@ -2389,6 +2389,8 @@ button.pl-free:hover { border-color: var(--amber); }
 .portrait .enemy-wrap.behind > .plate > .plate-text { display: none; }
 /* The front plate drawn larger is wider than a pack's gap: the raised one's health stands over all of it. */
 .portrait .enemy-wrap.raised > .plate { margin-bottom: 66px; }
+/* Up there beside a boss is the boss's own plate, wider still: there the raised one keeps to the usual row, under it. */
+.portrait .enemy-wrap.boss:not(.dying) ~ .enemy-wrap.raised > .plate { margin-bottom: 34px; }
 .portrait .hero-wrap > .plate { transform: translateX(-50%) scale(2.2); }
 /* The Unsealed Reborn stands a little further off here, or its claw lies over the last digits of the climber's larger plate. */
 .portrait .enemy-wrap.reborn { left: 391px; }
