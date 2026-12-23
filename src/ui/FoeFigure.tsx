@@ -111,7 +111,8 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   const windup = words.includes('windup');
   if (windup && look.windupAt === null) look.windupAt = now;
   if (!windup) look.windupAt = null;
-  if (dying && look.dyingAt === null) look.dyingAt = back ? now - fell * 1000 : now;
+  // a frame that came late looks like a return: no more of the fall is over than the time nobody saw
+  if (dying && look.dyingAt === null) look.dyingAt = back ? now - Math.min(fell * 1000, now - scene!.drawnAt) : now;
   s.fig.depth = dying ? 0 : depth;
   // stunned by its own blow (it came down on a whoopee cushion), it is back from it before it sees its stars
   const lunge = (act === 'attack-b' && rig.attackB ? rig.attackB : rig.attack)?.dur ?? 0;

@@ -9,10 +9,12 @@ import type { Enemy, Run } from '../../game/types';
 import { CROWD } from '../../render/flags';
 import { FOE_RIGS } from '../../render/foes';
 import { foeLook } from '../../render/looks';
-import { game, tipProps, toMonster, useFrame } from '../../store';
+import { STOOD_MS } from '../../render/scene';
+import { game, tipProps, toMonster, ui, useFrame } from '../../store';
 import { moonTip } from '../moonWords';
 import { WINDUP, enemyLeftOf, enemySizeOf, fightBegun, foeStatusWords, foesOf, isDown } from '../climbView';
 import { Bar } from '../common';
+import { packPlate } from '../floats';
 import { dmgText, hpText } from '../lens';
 import { css } from '../css';
 import { FoeFigure } from '../FoeFigure';
@@ -92,13 +94,14 @@ export function FoeSpot({ uid }: { uid?: number }) {
   met.current = true;
   const entering = coming && !stands.current;
   const size = enemySizeOf(e);
+  const plate = packPlate(foes, slot, ui.layout.portrait);
   // What is being done to the enemy, for the line under its health.
   const status = foeStatusWords(run, e);
   return (
     // The tip is on the whole enemy, its figure and plate both (Blood Moon round 2, Ada hovered the body): what it is,
     // and a moon-touched monster's move (QA systems 2.6).
     <div ref={box} {...(e.final ? {} : foeTip(e))} {...(e.final ? {} : { role: 'button', 'data-track': 'room-enemy', onClick: () => toMonster(e.type, run.towerId) })} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''} ${stands.current ? 'stands' : ''} ${slot ? 'behind' : ''} ${slot % 2 ? 'raised' : ''} ${foes.length > 1 ? 'in-pack' : ''}`} style={liftStyle(e.type, e, slot, foes.length)}>
-      <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
+      <div class="plate" style={css({ width: e.boss ? 176 : plate.width, marginLeft: e.boss ? 0 : plate.aside, ...plateStyle(e.type) })}>
         {/* The final boss's name, its health and what is being done to it are the plate over the room (`BossPlate`). */}
         {!e.final && (
           <>
@@ -135,9 +138,11 @@ function foeTip(e: Enemy) {
 
 /** The enemy that just fell, playing its death. Nothing about it changes once it starts. */
 export function DyingFoe({ foe }: { foe: NonNullable<Run['dying']> }) {
-  const fell = game.run ? (game.run.time - foe.at) / game.save.speed : 0;
+  const run = game.run!;
+  // How long ago, in seconds. The climb's clock stands still once the climber has won or fallen: its fall is over then.
+  const fell = run.phase === 'victory' || run.phase === 'dead' ? STOOD_MS / 1000 : (run.time - foe.at) / game.save.speed;
   return (
-    <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type, foe, foe.slot, game.run ? foesOf(game.run).length + 1 : 1)}>
+    <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type, foe, foe.slot, foesOf(run).length + 1)}>
       <FoeFigure type={foe.type} size={enemySizeOf(foe)} state={`dying ${foe.elite ? 'elite' : ''}`} slot={foe.slot} fell={fell} />
     </div>
   );

@@ -871,7 +871,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   two towers share most of their pieces). These are static
   backgrounds: nothing in them may animate.
 - Looks: how an enemy stands in the room (flying height, plate and stun-star
-  positions, where its feet are, whose attack effect it borrows) and what each move does to the
+  positions, where its feet are, whose attack effect it borrows, and for a boss others may join how far its art
+  reaches to the sides, `shoulders`, which their plates make way for, `packPlate` in `floats.ts`) and what each move does to the
   room (whether Siphon Verse draws through it, whether it gets the climber out
   of a blow's way) are
   records in `src/render/looks.ts`, read by the canvas, `RoomView`,

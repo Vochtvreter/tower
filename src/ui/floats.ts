@@ -13,7 +13,7 @@ import { lifeOf, playFx, startFx } from '../render/fx';
 import type { FxRun } from '../render/fx';
 import { clip } from '../render/anim';
 import { foeLook } from '../render/looks';
-import { ENEMY_MID, enemyLeftOf, enemySizeOf, HERO_PLATE_WORDS, HERO_X, PLATE_WORDS } from './climbView';
+import { ENEMY_MID, enemyLeftOf, enemySizeOf, HERO_PLATE_WORDS, HERO_X, packGap, PLATE_WORDS } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 
 /**
@@ -47,6 +47,8 @@ export interface FloatPlace {
   count?: number;
   /** What the status line of the one in front says (`foeStatusWords`): on a phone it wraps, and the plate grows. */
   status?: readonly string[];
+  /** Where the front one's plate stands in its pack (`packPlate`): its numbers go with it, and a narrower one wraps its status sooner. */
+  plate?: PackPlate;
   /** Height of what stands under the climber's health on its plate (`heroRowsH`), which grows up by it. */
   heroRows?: number;
 }
@@ -124,6 +126,9 @@ const PUSH_S = 0.025;
 const PLATE_H = 32;
 /** The room's title plate ends here: a float that would rise over it fades. */
 const TITLE_BOTTOM = 68;
+/** How wide a name plate is over any enemy but a boss, and the room kept between it and what stands beside it, room pixels. */
+export const FOE_PLATE_W = 124;
+const PLATE_GAP = 4;
 /** Room pixels a float needs over its start to rise and stack in: less over the plate, and the numbers go beside the enemy. */
 const BAND_ROOM = 76;
 /** On a phone a second row of status words may take a little of it, or the numbers would change sides as those words come and go. */
@@ -219,7 +224,8 @@ function familyOf(kind: string): string {
  * The span of the room, top to bottom, that an enemy's name plate and the
  * column of its numbers over it take up (FOE_FLOATS of the usual size): what
  * a bolt striking it passes behind (`gap` in MoveFxParams). Only the plate
- * when its numbers stand beside it.
+ * when its numbers stand beside it, and nothing where the plate stands aside
+ * of its middle, beside a boss.
  */
 export function plateBand(e: Enemy | Dying, place: FloatPlace = {}): [number, number] {
   const size = enemySizeOf(e);
@@ -227,6 +233,8 @@ export function plateBand(e: Enemy | Dying, place: FloatPlace = {}): [number, nu
   const feet = ROOM_H - 60 - (look.lift ?? 0);
   const [share, gap] = look.plate ?? [1, 10];
   const bottom = feet - size * share - gap;
+  const { aside, width } = place.plate ?? { aside: 0, width: FOE_PLATE_W };
+  if (Math.abs(aside) > (width * (place.portrait ? PORTRAIT_FOE_PLATE : 1)) / 2) return [bottom, bottom];
   const plateH = plateHeight(place);
   const top = bottom - plateH - PLATE_CLEAR - floatReach('crit');
   if (!columnOver(top, place)) return [bottom - plateH - 4, bottom + 4];
@@ -234,6 +242,35 @@ export function plateBand(e: Enemy | Dying, place: FloatPlace = {}): [number, nu
   // as far as a float rises, and never above where a float fades (FADE_TOP, less the little it rises fading).
   const column = top + COLUMN_RISE - (FOE_FLOATS - 1) * gapOf('crit', 'crit');
   return [Math.max(FADE_TOP - FADE_RISE, column), bottom + 4];
+}
+
+/** Where the name plate of one of a pack stands: how far right of its middle (under zero, left), and its width before a phone's scale. */
+export interface PackPlate {
+  aside: number;
+  width: number;
+}
+
+/**
+ * Where the name plate of a pack's member goes: over its middle, unless a boss is among them. A boss's art is drawn over
+ * the plates (`shoulders` in looks.ts), so the others' stand side by side in the room it leaves, between the climber's
+ * plate and it or between it and the room's edge, as wide as that room lets them.
+ */
+export function packPlate(pack: readonly { type: string }[], slot: number, portrait?: boolean): PackPlate {
+  const gap = packGap(pack.length);
+  const at = pack.findIndex((e) => foeLook(e.type).shoulders);
+  const reach = foeLook(pack[at]?.type ?? '').shoulders;
+  // every other one stands a row higher (`.raised` in styles.css), so only those two places apart share a row
+  if (!reach || slot === at) return { aside: 0, width: pack.length > 2 ? Math.min(FOE_PLATE_W, 2 * gap - PLATE_GAP) : FOE_PLATE_W };
+  const boss = ENEMY_MID + at * gap;
+  const mid = ENEMY_MID + slot * gap;
+  const [lo, hi] = slot > at ? [boss + reach.right, ROOM_W - PLATE_GAP] : [heroPlateRight(portrait) + PLATE_GAP, boss - (reach.left ?? 0)];
+  // how many share that room, and which of them this is
+  const [count, i] = slot > at ? [pack.length - 1 - at, slot - at - 1] : [at, slot];
+  const scale = portrait && !slot ? PORTRAIT_FOE_PLATE : 1;
+  const width = Math.min(FOE_PLATE_W, ((hi - lo + PLATE_GAP) / count - PLATE_GAP) / scale);
+  const [half, step] = [(width * scale) / 2, width * scale + PLATE_GAP];
+  const x = Math.max(lo + half + i * step, Math.min(hi - half - (count - 1 - i) * step, mid));
+  return { aside: x - mid, width };
 }
 
 /** How far a float can rise over its life (the crit rises most), design pixels, up is negative. */
@@ -250,22 +287,24 @@ const PLATE_CLEAR = 4;
 function plateHeight(place: FloatPlace): number {
   // on a phone the status line wraps, and the plate grows up by a row each time (playtest round 3, Pia: crits over
   // the Bone Guard's name with "Stunned · Wounded · Cowed" on two rows)
-  return place.portrait ? (PLATE_H + STATUS_ROW * statusRowsOnPhone(place.status ?? [])) * PORTRAIT_FOE_PLATE : PLATE_H;
+  return place.portrait ? (PLATE_H + STATUS_ROW * statusRowsOnPhone(place.status ?? [], place.plate?.width)) * PORTRAIT_FOE_PLATE : PLATE_H;
 }
 
 /** A status row's height on an enemy's plate, room pixels before the phone's scale. */
 const STATUS_ROW = 12;
-/** The letters and dots of a status line that one row of the plate holds. */
-const STATUS_LETTERS = 15;
+/** How wide a letter of a status line is, and its backing's sides together, room pixels before the phone's scale. */
+const STATUS_LETTER = 7.7;
+const STATUS_SIDES = 8;
 /**
  * The rows beyond the first that an enemy's status line takes on a phone, where it wraps as a browser does: "Wounded ·
  * Cowed" has a row to itself, "Stunned · Wounded" takes two (counted as two words a row, every number stood on the
  * monster's name while it was so).
  */
-export function statusRowsOnPhone(words: readonly string[]): number {
+export function statusRowsOnPhone(words: readonly string[], plateW = FOE_PLATE_W): number {
+  const letters = Math.floor((plateW - STATUS_SIDES) / STATUS_LETTER);
   let [rows, filled] = [0, 0];
   for (const part of words.join(' · ').split(' ')) {
-    if (filled && filled + 1 + part.length > STATUS_LETTERS) [rows, filled] = [rows + 1, part.length];
+    if (filled && filled + 1 + part.length > letters) [rows, filled] = [rows + 1, part.length];
     else filled += (filled ? 1 : 0) + part.length;
   }
   return rows;
@@ -315,7 +354,7 @@ function anchor(group: Group, e: Enemy | Dying | null, kind = 'dmg', place: Floa
   if (!columnOver(plateTop - PLATE_CLEAR - floatReach('crit'), place))
     return place.pack ? [ENEMY_MID - size / 2 - 16, feet - size * 0.55, 1, false, heroPlateRight(place.portrait) + 8] : [ENEMY_MID + size / 2 + 16, feet - size * 0.55, 0];
   const top = plateTop - PLATE_CLEAR - floatReach(kind);
-  return place.pack ? [PACK_EDGE, top, 1, true] : [ENEMY_MID, top, 0.5, true];
+  return place.pack ? [PACK_EDGE + (place.plate?.aside ?? 0), top, 1, true] : [ENEMY_MID, top, 0.5, true];
 }
 
 /** The highest a float of a group may rise before it fades: words on an enemy's body stop under its plate. */
