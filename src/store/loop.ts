@@ -18,7 +18,7 @@ import { claimTab } from '../tabLock';
 import { initSound, play } from '../sound';
 import { soundSnap, soundsSince } from '../soundEvents';
 import { musicGain, tuneFor } from '../tunes';
-import { backAtGate, endingDue, markClimbStart, playEnding, settleUnderway, warpSpent } from './actions';
+import { backAtGate, endingDue, markClimbStart, playBloodMoon, playEnding, settleUnderway, warpSpent } from './actions';
 import { moveCamera, stepCamera } from './camera';
 import { notify, notifySoon, redrawFrame, redrawMissed } from './redraw';
 import { crash, saveNow } from './saving';
@@ -75,6 +75,9 @@ const CATCH_UP_DT = 0.05;
 const CATCH_UP_BUDGET_MS = 8;
 
 let last = performance.now();
+let behind = false;
+/** Whether the climb is still catching up on time the page did not play as this frame ends: the room it shows meanwhile is not one the player has watched. */
+export const catchingUp = (): boolean => behind;
 
 /** Run a step of the loop; an error stops the game with a notice instead of freezing the page. */
 function guarded(fn: () => void) {
@@ -109,6 +112,7 @@ function advance() {
   // Time away is made up for by playing it only up to a point (store/away.ts pays for the rest).
   const elapsed = Math.min((now - last) / 1000, MAX_AWAY);
   last = now;
+  behind = false;
   setTune(live() ? tuneFor(ui.screen, game.run, !!ui.meditation) : null);
   // The tab's title names a first clear's boss while it is fought, inside the game's frame like every other change: asked
   // before the frames that end early, or it stood on after the fight (meditating, or another tab playing on).
@@ -128,7 +132,9 @@ function advance() {
   watchFinds(paid || !live());
   // The act's ending plays once the player is there to see the last blood tower's first clear (blood-moon.md, B22).
   const away = game.away ?? 0;
-  if (live() && (away < PRESENT_SECONDS || (away < WATCHING_SECONDS && watching())) && endingDue()) playEnding();
+  if (live() && !document.hidden && (away < PRESENT_SECONDS || (away < WATCHING_SECONDS && watching())) && endingDue()) playEnding();
+  // So does the Blood Moon's rising after a win in a tab in the background (`backAtGate`).
+  if (ui.moonDue && live() && !document.hidden && !ui.settingsOpen && !ui.meditation && !ui.faceoff && !ui.ending && !ui.counting) playBloodMoon();
   // While the climbs of time away are counted the game stands as it is, and the seconds that takes are climbed after
   // (at the gate the rest's line runs on meanwhile, `GateRest`).
   if (ui.counting) {
@@ -160,7 +166,7 @@ function advance() {
   acc = gap ? 0 : Math.min(acc + elapsed * game.save.speed, MAX_AWAY * game.save.speed);
   // A long way behind (back from another tab or a sleep), the climb catches up in bigger
   // steps and, while the page is on screen, a few milliseconds per frame, so it never freezes.
-  const catchingUp = acc > CATCH_UP_AFTER;
+  const catchUp = acc > CATCH_UP_AFTER;
   const budgeted = !document.hidden;
   const from = performance.now();
   let steps = 0;
@@ -216,6 +222,7 @@ function advance() {
       }
     }
   }
+  behind = acc > CATCH_UP_AFTER;
   if (game.save.classId && alchemyMade(hero(game)) !== made) notifySoon();
   // A step of the farming plan done: say so, and what comes next.
   const plan = game.save.classId ? hero(game).plan : undefined;
@@ -232,7 +239,7 @@ function advance() {
   // Sounds for what just happened, unless the tab was away and this was a long catch-up.
   const sounds = soundsSince(heard, game);
   heard = soundSnap(game);
-  if (settings.sound && !document.hidden && elapsed < 0.5 && !catchingUp) for (const name of sounds) play(name, game.save.speed);
+  if (settings.sound && !document.hidden && elapsed < 0.5 && !catchUp) for (const name of sounds) play(name, game.save.speed);
   redrawFrame(changed, cameraStepped);
 }
 

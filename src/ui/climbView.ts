@@ -89,6 +89,11 @@ export function enemiesDown(run: Run): number {
   return run.roomTotal - lineupOf(run).length;
 }
 
+/** Whether the room's fight has begun (a blow has landed or a monster is down), or is over: the climber has long come in, and a pack with it. */
+export function fightBegun(run: Run): boolean {
+  return run.phase !== 'fight' || run.enemyHurtSeq > 0 || run.enemyAttackSeq > 0 || enemiesDown(run) > 0;
+}
+
 export interface HeroView {
   /** The class on `.hero-wrap`: walking off, climbing, arriving or fallen. */
   move: Move;

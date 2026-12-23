@@ -10,6 +10,7 @@ import type { FoeLook } from '../render/figure';
 import { FOE_RIGS } from '../render/foes';
 import { moonPose } from '../render/moonPose';
 import { ENEMY_MID, HERO_FRONT } from './climbView';
+import { STOOD_MS } from '../render/scene';
 import type { SceneFigure } from '../render/scene';
 import { SceneContext } from './SceneLayer';
 import { css } from './css';
@@ -34,6 +35,10 @@ interface FoeFigureProps {
   moonId?: number;
   /** That move was a charged blow landing. */
   moonLanded?: boolean;
+  /** It came in while the room was out of sight, and has fought since: it stands there, with no entrance and no old blow. */
+  stands?: boolean;
+  /** Dying: how long ago it fell, in seconds as they pass for the player. A death that began out of sight goes on from there. */
+  fell?: number;
 }
 
 /**
@@ -47,7 +52,7 @@ interface FoeFigureProps {
  * A move starts when its counter changes, so the same move can play twice in
  * a row.
  */
-export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, count = 1, moonId = 0, moonLanded = false }: FoeFigureProps) {
+export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, count = 1, moonId = 0, moonLanded = false, stands = false, fell = 0 }: FoeFigureProps) {
   const rig = FOE_RIGS[type];
   const scene = useContext(SceneContext);
   const box = useRef<HTMLDivElement>(null);
@@ -57,9 +62,9 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
 
   if (!seen.current) {
     // On arrival, a move already under way plays from the start.
-    const look = newLook(rig, size, now, type);
-    if (act) look.actAt = now;
-    if (hurtId > 0) look.hurtAt = now;
+    const look = newLook(rig, size, stands ? now - STOOD_MS : now, type);
+    if (act && !stands) look.actAt = now;
+    if (hurtId > 0 && !stands) look.hurtAt = now;
     seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId, moonId };
   }
   const s = seen.current;
@@ -69,27 +74,29 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   look.speed = game.save.speed;
   // a lunge stops where the art (a swinging claw or leg included) meets the climber's front
   look.reach = (HERO_FRONT - (ENEMY_MID - size / 2)) / size;
+  // what it did while the room was out of sight is history: noted, not played
+  const back = !!scene?.wasAway(now);
   if (actId !== s.actId) {
     s.actId = actId;
-    look.actAt = act ? now : null;
+    look.actAt = act && !back ? now : null;
   }
   // its moon move: the pose starts when the move's number changes to one of its own
   if (moonId !== s.moonId) {
     s.moonId = moonId;
     look.moonClip = moonPose(type, moonLanded);
-    look.moonAt = moonId > 0 ? now : null;
+    look.moonAt = moonId > 0 && !back ? now : null;
   }
   look.actB = act === 'attack-b';
   look.alt = words.includes('alt');
   if (hurtId !== s.hurtId) {
     s.hurtId = hurtId;
-    look.hurtAt = hurtId > 0 ? now : null;
+    look.hurtAt = hurtId > 0 && !back ? now : null;
   }
   const windup = words.includes('windup');
   if (windup && look.windupAt === null) look.windupAt = now;
   if (!windup) look.windupAt = null;
   const dying = words.includes('dying');
-  if (dying && look.dyingAt === null) look.dyingAt = now;
+  if (dying && look.dyingAt === null) look.dyingAt = back ? now - fell * 1000 : now;
   s.fig.depth = dying ? 0 : 1 - slot / 10;
   const stunned = words.includes('stunned');
   if (stunned && !look.stunned) look.pausedSince = now;

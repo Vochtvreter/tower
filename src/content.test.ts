@@ -338,6 +338,23 @@ describe('gear', () => {
   });
 });
 
+describe('the room\'s motion in the stylesheet', () => {
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+  // Of two animations that move the same thing the last one listed is the one seen: with the sway after it, the bell
+  // never answered the Bell Warden (audit, 2026-12-22).
+  it('lets the bell answer over the sway that goes on under it', () => {
+    const animation = rules.match(/\.tolls\[data-toll\] \.hung-bell \{ animation: ([^;]+);/)?.[1];
+    expect(animation?.split(/,(?![^(]*\))/).map((a) => a.trim().split(' ')[0])).toEqual(['sway', 'bellAnswer']);
+  });
+
+  it('shows the plate and shadow of a monster met in the middle of a fight at once, over the rules of an entrance', () => {
+    const at = (rule: string) => rules.indexOf(rule);
+    expect(at('.enemy-wrap.stands > .plate, .enemy-wrap.stands > .shadow { animation: none; }')).toBeGreaterThan(at('.enemy-wrap.entering > .plate'));
+    expect(at('.enemy-wrap.entering > .plate')).toBeGreaterThan(at('.enemy-wrap > .plate, .enemy-wrap > .shadow { animation: foePlateIn'));
+  });
+});
+
 describe('every enemy', () => {
   it('has a name for many that reads as English (round 4: "Chained Mummys")', () => {
     for (const def of Object.values(ENEMIES)) expect(pluralName(def), def.id).not.toMatch(/[^aeiou]ys$/);

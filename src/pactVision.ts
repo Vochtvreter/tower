@@ -4,7 +4,6 @@
  * workers, and keeps which took it deepest (`keepPactVision`, paid when it lands, as the board's vision is).
  */
 
-import ForecastWorker from './forecast.worker?worker';
 import type { ForecastJob, ForecastReply } from './forecast.worker';
 import { FORECAST_BATCH, merge } from './game/forecast';
 import type { Tally } from './game/forecast';
@@ -12,6 +11,7 @@ import { gainOver } from './game/optimize';
 import { isSummit } from './game/data';
 import { charOf, hero, imaginePact, keepPactVision, pactChoices, pactVisionProblem } from './game/sim';
 import type { PactChoice, PactWeighed, Penta, Save } from './game/types';
+import { startWorker } from './startWorker';
 import { game, notifySoon, saveNow, toast, waitsForCount } from './store';
 
 /** Climbs each pact (and no pact) is played on: enough to tell a room apart in most towers, quick enough to watch. */
@@ -72,12 +72,12 @@ export function seekPactVision() {
   const fail = () => {
     if (weighing !== w) return;
     stop();
-    toast('This browser cannot run the vision.');
+    toast('The vision stopped. Reload the page and try again.');
     notifySoon();
   };
   try {
     for (let i = 0; i < Math.max(1, Math.min(4, cores - 1)); i++) {
-      const worker = new ForecastWorker();
+      const worker = startWorker();
       worker.onerror = fail;
       worker.onmessage = (e: MessageEvent<ForecastReply>) => {
         if (weighing !== w) return;

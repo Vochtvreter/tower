@@ -4,18 +4,19 @@
  * moves; the enemy that just fell, and the `?crowd=N` stand-ins, beside it.
  */
 
-import { useRef } from 'preact/hooks';
+import { useContext, useRef } from 'preact/hooks';
 import type { Enemy, Run } from '../../game/types';
 import { CROWD } from '../../render/flags';
 import { FOE_RIGS } from '../../render/foes';
 import { foeLook } from '../../render/looks';
 import { game, tipProps, toMonster, useFrame } from '../../store';
 import { moonTip } from '../moonWords';
-import { WINDUP, enemyLeftOf, enemySizeOf, foeStatusWords, foesOf } from '../climbView';
+import { WINDUP, enemyLeftOf, enemySizeOf, fightBegun, foeStatusWords, foesOf } from '../climbView';
 import { Bar } from '../common';
 import { dmgText, hpText } from '../lens';
 import { css } from '../css';
 import { FoeFigure } from '../FoeFigure';
+import { SceneContext } from '../SceneLayer';
 import { FOE_PARTS } from '../sprites';
 
 /** An enemy's health bar colour, as its plate shows it: the Upgrades window's live strip uses the same (ux T14g). */
@@ -66,26 +67,37 @@ function foeMoves(run: Run, e: Enemy) {
  */
 export function FoeSpot({ uid }: { uid?: number }) {
   const box = useRef<HTMLDivElement>(null);
+  const scene = useContext(SceneContext);
   // Its parent keys it by enemy, so this is when this one arrived, as its figure's entrance counts it.
   const born = useRef(performance.now());
+  // It fought here before the room came into view: it makes no entrance now, and its plate is up.
+  const stands = useRef(false);
+  // Drawn before: an entrance it has begun goes on, whatever was over the room for a moment.
+  const met = useRef(false);
   useFrame(box);
   const run = game.run!;
   const foes = foesOf(run);
   const slot = uid === undefined ? 0 : foes.findIndex((x) => x.uid === uid);
   const e = slot < 0 ? null : foes[slot];
   if (!e) return null;
+  const moves = foeMoves(run, e);
+  const now = performance.now();
   // The plate waits for the figure to land (playtest round 3: a slime still on the ceiling with its plate and stars
   // on the floor); entrances run in real time.
   const enter = FOE_RIGS[e.type]?.enter;
-  const entering = !!enter && performance.now() - born.current < (enter.dur + enter.delay) * 1000;
+  const coming = !!enter && now - born.current < (enter.dur + enter.delay) * 1000;
+  const fought = uid === undefined ? moves.hurtId > 0 || moves.actId > 0 : fightBegun(run);
+  const away = !!scene?.wasAway(now);
+  if (fought && !(met.current && coming) && away) stands.current = true;
+  met.current = true;
+  const entering = coming && !stands.current;
   const size = enemySizeOf(e);
   // What is being done to the enemy, for the line under its health.
   const status = foeStatusWords(run, e);
-  const moves = foeMoves(run, e);
   return (
     // The tip is on the whole enemy, its figure and plate both (Blood Moon round 2, Ada hovered the body): what it is,
     // and a moon-touched monster's move (QA systems 2.6).
-    <div ref={box} {...(e.final ? {} : foeTip(e))} {...(e.final ? {} : { role: 'button', 'data-track': 'room-enemy', onClick: () => toMonster(e.type, run.towerId) })} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''} ${slot ? 'behind' : ''} ${slot % 2 ? 'raised' : ''} ${foes.length > 1 ? 'in-pack' : ''}`} style={liftStyle(e.type, e, slot, foes.length)}>
+    <div ref={box} {...(e.final ? {} : foeTip(e))} {...(e.final ? {} : { role: 'button', 'data-track': 'room-enemy', onClick: () => toMonster(e.type, run.towerId) })} class={`enemy-wrap ${e.type} ${e.elite ? 'elite' : ''} ${e.boss ? 'boss' : ''} ${entering ? 'entering' : ''} ${stands.current ? 'stands' : ''} ${slot ? 'behind' : ''} ${slot % 2 ? 'raised' : ''} ${foes.length > 1 ? 'in-pack' : ''}`} style={liftStyle(e.type, e, slot, foes.length)}>
       <div class="plate" style={css({ width: e.boss ? 176 : 124, ...plateStyle(e.type) })}>
         {/* The final boss's name, its health and what is being done to it are the plate over the room (`BossPlate`). */}
         {!e.final && (
@@ -97,18 +109,18 @@ export function FoeSpot({ uid }: { uid?: number }) {
             {/* In a pack the health figure stands in the bar, so the name has the whole row (Blood Moon round 2, Ada: "CHAINED M…"). */}
             {foes.length > 1 ? (
               <div class="plate-hp">
-                <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
+                <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost back={away} />
                 <span class="plate-text">{dmgText(Math.max(0, e.hp))}</span>
               </div>
             ) : (
-              <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
+              <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost back={away} />
             )}
           </>
         )}
         {!e.final && status.length > 0 && <div class="plate-text shadowed status-tag">{status.join(' · ')}</div>}
       </div>
       <div class="shadow" style={css({ width: size * 0.8, ...shadowStyle(e.type) })} />
-      <FoeFigure type={e.type} size={size} label={e.name} slot={slot} count={foes.length} {...moves} />
+      <FoeFigure type={e.type} size={size} label={e.name} slot={slot} count={foes.length} stands={stands.current} {...moves} />
     </div>
   );
 }
@@ -123,9 +135,10 @@ function foeTip(e: Enemy) {
 
 /** The enemy that just fell, playing its death. Nothing about it changes once it starts. */
 export function DyingFoe({ foe }: { foe: NonNullable<Run['dying']> }) {
+  const fell = game.run ? (game.run.time - foe.at) / game.save.speed : 0;
   return (
     <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type, foe, foe.slot, game.run ? foesOf(game.run).length + 1 : 1)}>
-      <FoeFigure type={foe.type} size={enemySizeOf(foe)} state={`dying ${foe.elite ? 'elite' : ''}`} slot={foe.slot} />
+      <FoeFigure type={foe.type} size={enemySizeOf(foe)} state={`dying ${foe.elite ? 'elite' : ''}`} slot={foe.slot} fell={fell} />
     </div>
   );
 }

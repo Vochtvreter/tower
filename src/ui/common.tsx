@@ -82,11 +82,15 @@ export function clock(seconds: number): string {
  * frame in between, docs/graphics-performance.md): the fill slides to a new
  * value in `FILL_S` seconds, easing out; the pale ghost behind it waits
  * `GHOST_WAIT` seconds, then drains in `GHOST_S`, easing in. A new value
- * starts from wherever each one is.
+ * starts from wherever each one is, but one under `SLIVER` of the bar away only
+ * moves where a ghost on its way is going: health that mends a little in every
+ * frame started the wait again in each, and what a blow had taken stood pale
+ * behind a Knight's health for the whole fight.
  */
 const FILL_S = 0.16;
 const GHOST_WAIT = 0.22;
 const GHOST_S = 0.55;
+const SLIVER = 0.01;
 
 interface Slide {
   from: number;
@@ -116,19 +120,22 @@ function retarget(s: Slide, to: number, now: number, wait: number, secs: number,
  * A bar. The fill is scaled rather than resized: a transform needs no layout.
  * With `ghost` (bars redrawn every frame of a climb, in `useFrame` parts), the
  * fill slides to each new value and the lost portion lingers briefly in a pale
- * colour, so changes read clearly; any other bar shows its value at once.
+ * colour, so changes read clearly; any other bar shows its value at once, and
+ * so does one just `back` in view: what it lost out of sight is history.
  */
-export function Bar({ value, max, color, class: cls, ghost, box }: { value: number; max: number; color: string; class?: string; ghost?: boolean; box?: Ref<HTMLDivElement> }) {
+export function Bar({ value, max, color, class: cls, ghost, back, box }: { value: number; max: number; color: string; class?: string; ghost?: boolean; back?: boolean; box?: Ref<HTMLDivElement> }) {
   const share = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   const slides = useRef<{ fill: Slide; ghost: Slide } | null>(null);
   let fill = share;
   let pale = share;
   if (ghost) {
     const now = performance.now();
-    if (!slides.current) slides.current = { fill: { from: share, to: share, at: now }, ghost: { from: share, to: share, at: now } };
+    if (!slides.current || back) slides.current = { fill: { from: share, to: share, at: now }, ghost: { from: share, to: share, at: now } };
     const s = slides.current;
     retarget(s.fill, share, now, 0, FILL_S, easeOut);
-    retarget(s.ghost, share, now, GHOST_WAIT, GHOST_S, easeIn);
+    const going = now - s.ghost.at < (GHOST_WAIT + GHOST_S) * 1000;
+    if (going && Math.abs(share - s.ghost.to) < SLIVER) s.ghost.to = share;
+    else retarget(s.ghost, share, now, GHOST_WAIT, GHOST_S, easeIn);
     fill = slideAt(s.fill, now, 0, FILL_S, easeOut);
     pale = slideAt(s.ghost, now, GHOST_WAIT, GHOST_S, easeIn);
   }

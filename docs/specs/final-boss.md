@@ -198,7 +198,9 @@ Its name is the owner's (Q3). This spec calls it **the thing beneath**.
   scene follows the fall down the Needle's flank and fades to black
   before the climber lands (built 2026-12-13, `falling` in
   `render/faceoff.ts`); the Towers screen's card of the beaten boss plays
-  it again ("Replay", `playBloodMoon`). Until the
+  it again ("Replay", `playBloodMoon`). A win in a tab in the background
+  plays it once the player is back, and the climbs go on until then
+  (`moonDue`, 2026-12-23). Until the
   Blood Moon spec is built, the win plays that cutscene (or, before it is
   built, a line on the gate card) and records the win; nothing else
   changes.

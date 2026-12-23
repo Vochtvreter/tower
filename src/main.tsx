@@ -9,6 +9,7 @@ import './graphics-refinement.css';
 import { applyGraphicsMode, graphicsModeOf, loadBloodTowers, loadTowerSelectionGraphics, onGraphicsChange } from './graphics';
 import { App } from './ui/App';
 import { bloodMoon } from './game/sim';
+import { keepWorker } from './startWorker';
 import { game, notify, settings, startLoop } from './store';
 import { hideParts } from './render/flags';
 import { forgetText } from './render/fx';
@@ -28,4 +29,5 @@ startLoop();
 setTimeout(() => {
   loadTowerSelectionGraphics();
   if (game.save.classId && bloodMoon(game)) loadBloodTowers();
+  void keepWorker();
 }, 3000);
