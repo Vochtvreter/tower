@@ -800,6 +800,16 @@ export function tickPotions(c: Character, dt: number) {
   }
 }
 
+/**
+ * A recipe kept up with none at work drinks again once a bottle stands on the shelf that had run dry. Asked in the game
+ * itself (`step` with `g.away` set) and for time away, never in a forecast or for the bot, whose climbs stay as they were.
+ */
+export function keepUp(c: Character) {
+  const a = c.alchemy;
+  if (!a) return;
+  for (const id in a.keep) if (!((a.active[id] ?? 0) > 0) && !waiting(a, id)) drink(c, id as PotionId);
+}
+
 /** Whether a pale recipe's potion waits because its moon form works. */
 function waiting(a: Alchemy, id: string): boolean {
   return !POTIONS[id as PotionId]?.pale && (a.active[moonOf(id as PaleId)] ?? 0) > 0;

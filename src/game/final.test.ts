@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FINAL_BOSS, FINAL_ECHO, FINAL_ENRAGE, FINAL_PHASES, FINAL_TIMEOUT, PERKS, PERK_IDS, SUMMIT, TOLL_SHOCK, SET_ONE_ORDER } from './data';
 import { simulate, summarize } from './forecast';
 import { farmClimbs, gainOver, goalFigure, goalScore, incomeOf, meditationTowers } from './optimize';
-import { attemptFinal, bloodMoon, seaMends, beginClimb, chooseClass, costOf, enterTower, finalOpen, hero, heroStats, holdings, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step, waitAcross } from './sim';
+import { attemptFinal, bloodMoon, seaMends, beginClimb, chooseClass, costOf, enterTower, finalOpen, hero, heroStats, holdings, idleAtGate, isAttempt, newGame, ruleHere, statsAt, step, touchGate, waitAcross } from './sim';
 import type { ClassId, Enemy, Game } from './types';
 
 /** A climber at the Needle's gate with every tower cleared. */
@@ -85,6 +85,25 @@ describe('reaching the final boss', () => {
     expect(hero(g).towers[SUMMIT.id].share).toBe(run.result?.final?.share);
     // Back at a tower, the climbs go on as before.
     expect(idleAtGate(g)).toBe(false);
+  });
+
+  it("an attempt's result is shown as long again to a climber rising from meditation", () => {
+    const g = after();
+    attemptFinal(g);
+    runUntil(g, (x) => x.run!.phase === 'fight' && x.run!.enemy !== null);
+    g.run!.enemy!.power = 1e9;
+    runUntil(g, (x) => x.run!.phase === 'gate');
+    const rest = g.run!.timer;
+    expect(rest).toBeGreaterThan(30);
+    step(g, 20);
+    touchGate(g);
+    expect(g.run!.timer).toBeCloseTo(rest, 0);
+    // An ordinary gate rests as briefly as ever.
+    enterTower(g, 'needle');
+    const usual = g.run!.timer;
+    step(g, usual / 2);
+    touchGate(g);
+    expect(g.run!.timer).toBe(usual);
   });
 
   it('the gate never starts an attempt by itself', () => {

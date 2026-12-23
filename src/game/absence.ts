@@ -15,7 +15,7 @@ import type { Character, Game, Save } from './types';
 import { climbedBefore, enterTower } from './run';
 import { countPlan, heldOf, planStep } from './plan';
 import { merge, placeAt, simulate } from './forecast';
-import { bonusesAway, deedsOf, dropsOf, potionPowers, stills, alchemyBusy, tickAlchemy, tickFinds, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, tickMerchant, totalRooms, towerOpen } from './sim';
+import { bonusesAway, deedsOf, dropsOf, potionPowers, stills, alchemyBusy, keepUp, tickAlchemy, tickFinds, tickPotions, earningSeconds, floorsBeaten, hero, matInfo, noteReached, rand, rareDraws, restRift, stonesAway, tickMerchant, totalRooms, towerOpen } from './sim';
 
 /** Climbs played to see what the climber earns in a second, and how far its climbs reach. */
 const SAMPLE_CLIMBS = 8;
@@ -373,7 +373,9 @@ interface Interval {
 function effectIntervals(g: Game, from: number, to: number): Interval[] | null {
   const c = hero(g);
   const a = c.alchemy;
-  if (!a || !Object.keys(a.active).length) {
+  // What is kept up with none at work is drunk as the climbs go on, and a brew of it as it is done (`keepUp`).
+  keepUp(c);
+  if (!a || (!Object.keys(a.active).length && !a.still.some((b) => a.keep[b.id]))) {
     if (alchemyBusy(c)) tickAlchemy(c, to - from);
     return null;
   }
@@ -397,6 +399,7 @@ function effectIntervals(g: Game, from: number, to: number): Interval[] | null {
     // A brew finishing exactly at expiry can supply the next bottle.
     if (alchemyBusy(c)) tickAlchemy(c, dt);
     tickPotions(c, dt);
+    keepUp(c);
     elapsed += dt;
   }
   return [...intervals.values()];

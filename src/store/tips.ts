@@ -205,7 +205,8 @@ export function watchTouches() {
       if (onTip) {
         onTip = false;
         e.preventDefault();
-        e.stopPropagation();
+        // Nor is it a click on the button under it for the usage record, which listens here too, after this.
+        e.stopImmediatePropagation();
         return;
       }
       // A button that cannot act keeps the tip its tap opened.
