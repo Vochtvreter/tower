@@ -148,6 +148,10 @@ Left, as each is a choice, rare, or not certain:
 - The status words of a shard in front of the Eclipse run under its corona at 1420x800 where they are longer than the
   plate: "Stunned · Wounded · Cowed" reads "Stunned · Wounded" (a phone wraps them). Letting the line wrap there needs its
   second row counted in `plateHeight` (`ui/floats.ts`) too, or the numbers land on the name (tried together: all is read).
+- A Glass Shard whose Mirror fells the climber on the very blow that breaks it stays standing there with nothing left on
+  its plate, and falls in the same place as well: `enemyDies` (`game/combat.ts`) returns for a climber who is down before
+  it takes the fallen out of the room. Taking it out there does for a shard alone (tried); in a pack the next one has to
+  step up first, as after any other kill. Seen in the Blood Needle, on both sides of the secret climber's merge.
 - Meditation's answer for experience or gold loses the ends of its row of towers, the best one first: at 1420x800 and
   smaller with ten towers open (1920x1080 has the room), on a phone held upright from six, and from eight the best is out
   of view there (the words over the row name it). Letting the bars shrink (`flex: 0 1 150px; min-width: 0` on

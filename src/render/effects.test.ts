@@ -87,6 +87,7 @@ describe('canvas effects', () => {
         expect(sprites(lies), type).toEqual(sprites(stands));
         expect(lies.box![1], `${type} ${w}`).toBeGreaterThanOrEqual(stands.box![1]);
         expect(lies.box![1], `${type} ${w}`).toBeLessThan(w * 1.5);
+        expect(lies.box![0], `${type} ${w}`).toBeLessThanOrEqual(w * 0.8);
         // beside a boss that others join their plates begin at its shoulder: no star goes past it (46 out, and half a star)
         const { right } = foeLook(type).shoulders ?? {};
         if (right && w === 360) expect(lies.box![0] + 59, type).toBeLessThanOrEqual(w / 2 + right * 1.5);

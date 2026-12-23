@@ -183,6 +183,6 @@ were answered by the owner on 2026-12-23: see C2 and the log.)
   what is `main`'s own is in `ISSUES.md`.
 - 2026-12-23: `main` merged twice more (the plates beside a boss; every monster falls
   to the end, one that lies on his peel too), three reviewers over the first of them,
-  each checked by another. From it: the save's version is raised for him (C3), and the
-  stars over a boss that lies on his peel keep off the plate beside it. He went to
-  `main` on the owner's word.
+  each checked by another, and two over the second. From it: the save's version is
+  raised for him (C3), and the stars over a boss that lies on his peel keep off the
+  plate beside it. He went to `main` on the owner's word.
