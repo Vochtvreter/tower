@@ -60,12 +60,13 @@ describe('coming back into view', () => {
     expect(fightBegun(run)).toBe(true);
   });
 
-  it('is told by when the canvas last drew the room: never yet (the Towers screen took it down), a frame ago, or before a window', () => {
+  it('is told by when the canvas last drew the room: not yet (another screen or a window over it), a frame ago, or before the tab was left', () => {
     const scene = new Scene();
     expect(scene.wasAway(1000)).toBe(true);
     scene.drawnAt = 1000;
     expect(scene.wasAway(1034)).toBe(false);
-    expect(scene.wasAway(1150)).toBe(false);
+    // one slow frame is no absence
+    expect(scene.wasAway(1400)).toBe(false);
     expect(scene.wasAway(3000)).toBe(true);
   });
 });

@@ -24,8 +24,12 @@ export function HeroSpot() {
   const c = hero(game);
   const stats = heroStatsNow();
   const view = heroView(run, c, stats);
-  // An arrival that went by out of sight is over: the plate and shadow stand with the figure, as FxLayer draws it.
-  if (view.move !== came.current.move) came.current = { move: view.move, unseen: view.move.startsWith('arrive') && fightBegun(run) && !!scene?.wasAway(performance.now()) };
+  // An arrival that went by out of sight is over: the plate and shadow stand there, and the figure with them (FxLayer).
+  const away = !!scene?.wasAway(performance.now());
+  if (view.move !== came.current.move) {
+    came.current = { move: view.move, unseen: away && view.move.startsWith('arrive') && fightBegun(run) };
+    if (scene) scene.heroStood = came.current.unseen;
+  }
   const move = came.current.unseen ? '' : view.move === 'walk-out' && view.alt ? 'walk-out alt' : view.move;
   const stacks = run.poison ? (run.poison.stacks?.length ?? 1) : 0;
   const moon = heroMoonWords(run);
@@ -37,7 +41,7 @@ export function HeroSpot() {
           {/* from six figures on, to three, or its plate grows past the words beside it (Blood Moon round 1, Nico) */}
           <span>{hpText(run.hp)}</span>
         </div>
-        <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" ghost />
+        <Bar value={run.hp} max={stats.maxHp} color="#e5484d" class="hp" ghost back={away} />
         {run.ward > 0 && <Bar value={run.ward} max={Math.max(wardTop(c, stats), run.ward)} color="#3fe0c5" class="ward" />}
         {run.poison && <div class="plate-text shadowed poison-tag">Poisoned{stacks > 1 ? ` x${stacks}` : ''}</div>}
         {moon.length > 0 && <div class="plate-text shadowed poison-tag moon-tag">{moon.join(' · ')}</div>}

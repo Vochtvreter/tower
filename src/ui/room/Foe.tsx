@@ -72,6 +72,8 @@ export function FoeSpot({ uid }: { uid?: number }) {
   const born = useRef(performance.now());
   // It fought here before the room came into view: it makes no entrance now, and its plate is up.
   const stands = useRef(false);
+  // Drawn before: an entrance it has begun goes on, whatever was over the room for a moment.
+  const met = useRef(false);
   useFrame(box);
   const run = game.run!;
   const foes = foesOf(run);
@@ -80,11 +82,15 @@ export function FoeSpot({ uid }: { uid?: number }) {
   if (!e) return null;
   const moves = foeMoves(run, e);
   const now = performance.now();
-  if (scene?.wasAway(now) && (uid === undefined ? moves.hurtId > 0 || moves.actId > 0 : fightBegun(run))) stands.current = true;
   // The plate waits for the figure to land (playtest round 3: a slime still on the ceiling with its plate and stars
   // on the floor); entrances run in real time.
   const enter = FOE_RIGS[e.type]?.enter;
-  const entering = !!enter && !stands.current && now - born.current < (enter.dur + enter.delay) * 1000;
+  const coming = !!enter && now - born.current < (enter.dur + enter.delay) * 1000;
+  const fought = uid === undefined ? moves.hurtId > 0 || moves.actId > 0 : fightBegun(run);
+  const away = !!scene?.wasAway(now);
+  if (fought && !(met.current && coming) && away) stands.current = true;
+  met.current = true;
+  const entering = coming && !stands.current;
   const size = enemySizeOf(e);
   // What is being done to the enemy, for the line under its health.
   const status = foeStatusWords(run, e);
@@ -103,11 +109,11 @@ export function FoeSpot({ uid }: { uid?: number }) {
             {/* In a pack the health figure stands in the bar, so the name has the whole row (Blood Moon round 2, Ada: "CHAINED M…"). */}
             {foes.length > 1 ? (
               <div class="plate-hp">
-                <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
+                <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost back={away} />
                 <span class="plate-text">{dmgText(Math.max(0, e.hp))}</span>
               </div>
             ) : (
-              <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost />
+              <Bar value={e.hp} max={e.maxHp} color={foeBarColor(e)} class="hp" ghost back={away} />
             )}
           </>
         )}
@@ -129,9 +135,10 @@ function foeTip(e: Enemy) {
 
 /** The enemy that just fell, playing its death. Nothing about it changes once it starts. */
 export function DyingFoe({ foe }: { foe: NonNullable<Run['dying']> }) {
+  const fell = game.run ? (game.run.time - foe.at) / game.save.speed : 0;
   return (
     <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type, foe, foe.slot, game.run ? foesOf(game.run).length + 1 : 1)}>
-      <FoeFigure type={foe.type} size={enemySizeOf(foe)} state={`dying ${foe.elite ? 'elite' : ''}`} slot={foe.slot} />
+      <FoeFigure type={foe.type} size={enemySizeOf(foe)} state={`dying ${foe.elite ? 'elite' : ''}`} slot={foe.slot} fell={fell} />
     </div>
   );
 }

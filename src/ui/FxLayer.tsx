@@ -7,7 +7,7 @@ import { useContext, useEffect, useRef } from 'preact/hooks';
 import { currentRoom, hero, moonTiers, uses, wornOf } from '../game/sim';
 import type { Enemy, Run } from '../game/types';
 import { MOON_MOVES, TOWERS } from '../game/data';
-import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
+import { OUT_OF_SIGHT, catchingUp, game, heroStatsNow, settings, ui } from '../store';
 import { MOTION_FPS } from '../frameRate';
 import { bulwarkAura, chestFx, chestGold, chestLoot, foeFx, motes, moveFx, wardAura } from '../render/effects';
 import { heroMoonFx, moonMoveFx } from '../render/moonFx';
@@ -28,7 +28,7 @@ import { clip, play } from '../render/anim';
 import { SceneContext } from './SceneLayer';
 import { STOOD_MS } from '../render/scene';
 import type { Scene } from '../render/scene';
-import { aimAt, AUTHORED, enemySizeOf, fightBegun, foePlace, foeStatusWords, foesOf, heroMoonWords, heroView, sceneKeyOf } from './climbView';
+import { aimAt, AUTHORED, enemySizeOf, foePlace, foeStatusWords, foesOf, heroMoonWords, heroView, sceneKeyOf } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
 import { css } from './css';
 import { CHEST_BOX, CHEST_MOUTH } from './chestArt';
@@ -146,8 +146,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (moveKey !== s.moveKey) {
     s.moveKey = moveKey;
     l.move = v.move;
-    // an arrival that went by out of sight is over: the climber stands in the fight (its plate too, HeroSpot)
-    l.moveAt = !spawn && v.move.startsWith('arrive') && fightBegun(run) ? now - STOOD_MS : now;
+    // an arrival that went by out of sight is over: the climber stands in the fight, as its plate does (HeroSpot)
+    l.moveAt = v.move.startsWith('arrive') && scene?.heroStood ? now - STOOD_MS : now;
     // the climber leaves the room (or falls): what floated over the fight goes with it
     if (v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen') fadeFloats(s.floats, now);
     // and an enemy still falling fades rather than be walked through
@@ -349,6 +349,7 @@ export function FxLayer() {
       // the climber is meditating): no painting and no bookkeeping. On waking, the first frame
       // catches up with the run without starting effects for moves already made.
       if (el.closest(OUT_OF_SIGHT)) {
+        if (scene) scene.drawnAt = -Infinity;
         if (started.current) {
           started.current = false;
           s.moves = [];
@@ -361,7 +362,9 @@ export function FxLayer() {
       const still = reducedMotion();
       follow(s, run, now, still, started.current, scene);
       started.current = true;
-      if (scene) scene.drawnAt = now;
+      // (the time now, not the frame's: after a frame that took long, the next is not one after an absence; and a climb
+      // still catching up is as unseen in every frame that takes as in the first)
+      if (scene && !catchingUp()) scene.drawnAt = performance.now();
       // Canvas pixels per design pixel: the game's scale, the room's zoom and the screen, within the budget.
       const px = Math.min((ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1), maxScale()) * paceShare(pace, now, run.towerId, 1000 / MOTION_FPS[settings.motion]);
       const w = Math.round(ROOM_W * px);
