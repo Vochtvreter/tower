@@ -37,8 +37,8 @@ interface FoeFigureProps {
   moonLanded?: boolean;
   /** It came in while the room was out of sight, and has fought since: it stands there, with no entrance and no old blow. */
   stands?: boolean;
-  /** Dying: how long ago it fell, in seconds as they pass for the player. A death that began out of sight goes on from there. */
-  fell?: number;
+  /** Dying: when it fell, performance.now() ms (`Falls`). */
+  fellAt?: number;
 }
 
 /**
@@ -52,7 +52,7 @@ interface FoeFigureProps {
  * A move starts when its counter changes, so the same move can play twice in
  * a row.
  */
-export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, count = 1, moonId = 0, moonLanded = false, stands = false, fell = 0 }: FoeFigureProps) {
+export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, count = 1, moonId = 0, moonLanded = false, stands = false, fellAt }: FoeFigureProps) {
   const rig = FOE_RIGS[type];
   const scene = useContext(SceneContext);
   const box = useRef<HTMLDivElement>(null);
@@ -96,9 +96,9 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   if (windup && look.windupAt === null) look.windupAt = now;
   if (!windup) look.windupAt = null;
   const dying = words.includes('dying');
-  // a frame that came late looks like a return: no more of the fall is over than the time nobody saw
-  if (dying && look.dyingAt === null) look.dyingAt = back ? now - Math.min(fell * 1000, now - scene!.drawnAt) : now;
-  s.fig.depth = dying ? 0 : 1 - slot / 10;
+  if (dying && look.dyingAt === null) look.dyingAt = fellAt ?? now;
+  // the fallen lie behind those who stand, and of a pack each behind the one before it
+  s.fig.depth = (dying ? 0 : 1) - slot / 10;
   const stunned = words.includes('stunned');
   if (stunned && !look.stunned) look.pausedSince = now;
   if (!stunned && look.stunned && look.pausedSince !== null) {

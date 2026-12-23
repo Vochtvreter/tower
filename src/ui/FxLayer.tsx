@@ -151,7 +151,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
     // the climber leaves the room (or falls): what floated over the fight goes with it
     if (v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen') fadeFloats(s.floats, now);
     // and an enemy still falling fades rather than be walked through
-    if (scene) scene.walkFrom = v.move === 'walk-out' ? now : null;
+    if (scene) scene.walkFrom = v.move === 'walk-out' || v.move === 'climb-up' ? now : null;
   }
   if (v.timed) l.moveFor = Math.max(0.05, run.phaseDuration / speed);
   if (v.actId !== l.actId || (v.pose === null) !== (l.act === null)) {
