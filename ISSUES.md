@@ -66,11 +66,17 @@ custard are) is a line, but takes those moments from every climber's last fight,
 
 "Play here" in a second tab asks the first to save and let go, and takes the game by force when it hears nothing for
 `TAKE_WAIT_MS` (`src/tabLock.ts`), as from a tab that the browser or the phone has put to sleep. When that one wakes, it
-hears the old request first, and saves before it steps back (`channel.onmessage`): what was done in the second tab since
-is gone if that is closed by then, and else until its next save. Shown with a first tab held still for 15 seconds, not
-with one really asleep: a level bought in the second was gone. A page from before a deploy does the same, over a save of
-a newer version too, which it only looks at as it loads. Tried and no help: no save where the stamp beside it is not the
-page's own (a page that has just woken still reads its old copy of the storage).
+hears the old request first, and saves before it steps back (`channel.onmessage`); or its loop saves on its first turn,
+before any word reaches it. What was done in the second tab since is gone if that is closed by then, and else until its
+next save. Shown with the first tab's process stopped (a level bought in the second was gone, three times in three); a
+tab that Chrome itself froze lost nothing, and a real phone was not at hand. A page from before a deploy does the same,
+over a save of a newer version too, which it only looks at as it loads: no mend reaches that one.
+
+Tried, and it held in six of six: the request says when it was sent, and one heard later than `TAKE_WAIT_MS` saves
+nothing; and the loop's first turn after so long a gap asks `navigator.locks.query()` whether the lock is still this
+page's before it does anything. A query that fails must not leave the game standing, and a tab hidden for over five
+minutes, whose timers Chrome slows, is still to be tried. No help: no save where the stamp beside it is not the page's
+own (a page that has just woken still reads its old copy of the storage).
 
 ## A long climb history makes every save large, and Chrome then writes it late (code audit, 2026-12-22)
 
@@ -159,9 +165,10 @@ Left, as each is a choice, rare, or not certain:
   plate: "Stunned · Wounded · Cowed" reads "Stunned · Wounded" (a phone wraps them). Letting the line wrap there needs its
   second row counted in `plateHeight` (`ui/floats.ts`) too, or the numbers land on the name (tried together: all is read).
 - A Glass Shard whose Mirror fells the climber on the very blow that breaks it stays standing there with nothing left on
-  its plate, and falls in the same place as well: `enemyDies` (`game/combat.ts`) returns for a climber who is down before
-  it takes the fallen out of the room. Taking it out there does for a shard alone (tried); in a pack the next one has to
-  step up first, as after any other kill. Seen in the Blood Needle, on both sides of the secret climber's merge.
+  its plate, and falls in the same place as well: `enemyDies` (`game/combat.ts`) leaves it in the climb of a climber who
+  is down. Rare: of 1,800 climbs simulated from the Blood Needle's door the Mirror ended 75, none of them on that blow.
+  Mend it where it is drawn (tried, alone and in a pack): `foesOf` (`ui/climbView.ts`) leaves out who has no health once
+  `run.phase` is `dead`. Taken out of the climb itself, the climb would count as less deep (`runDepth`).
 - Meditation's answer for experience or gold loses the ends of its row of towers, the best one first: at 1420x800 and
   smaller with ten towers open (1920x1080 has the room), on a phone held upright from six, and from eight the best is out
   of view there (the words over the row name it). Letting the bars shrink (`flex: 0 1 150px; min-width: 0` on
