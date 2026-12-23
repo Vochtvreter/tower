@@ -1669,10 +1669,11 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 
 /* the room's own bell answers the Bell Warden's toll (the room itself stands still: its shake and the
    warden's quake were dropped, as each one gave the whole room a layer and had it rasterised again). The answer
-   is last in the list, over the sway that goes on under it: first, the running sway covered it whole */
+   is last in the list, over the sway that goes on under it: first, the running sway covered it whole. It has no first
+   or last key, so it swings out of wherever the sway is and back into it */
 .tolls { position: absolute; inset: 0; }
 .tolls[data-toll] .hung-bell { animation: sway 3s ease-in-out infinite, bellAnswer calc(.9s / var(--gs)) ease-out; }
-@keyframes bellAnswer { 0% { transform: rotate(-3deg); } 15% { transform: rotate(16deg); } 35% { transform: rotate(-13deg); } 55% { transform: rotate(9deg); } 75% { transform: rotate(-6deg); } 100% { transform: rotate(-3deg); } }
+@keyframes bellAnswer { 15% { transform: rotate(16deg); } 35% { transform: rotate(-13deg); } 55% { transform: rotate(9deg); } 75% { transform: rotate(-6deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-wrap.spellwright > .shadow, .tolls[data-toll] .hung-bell { animation: none; }
@@ -2613,6 +2614,8 @@ button.pl-free:hover { border-color: var(--amber); }
 .portrait .pg-artbox { width: 46px; height: 46px; }
 .portrait .pg-verdict { font-size: 19px; padding: 0; }
 .portrait:not(.side) .pg-verdict:not(.dim) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* what a stone in its place does is a sentence, not a change: it has the whole row */
+.portrait .pg-verdict > span:not(.good):not(.bad) { grid-column: 1 / -1; }
 .portrait:not(.side) .pg-cardwrap.open:not(.pact) .pg-card > .pg-acts { position: sticky; bottom: -8px; margin: auto -10px 0; padding: 8px 10px; background: #12080d; }
 .portrait:not(.side) .pg-cardwrap.open:not(.pact) .pg-card > .pg-acts:last-child { margin-bottom: -8px; }
 .portrait .pg .upg-btn.pg-go { min-height: 54px; padding: 0 22px; }

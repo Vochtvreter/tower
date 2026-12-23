@@ -138,9 +138,11 @@ function foeTip(e: Enemy) {
 
 /** The enemy that just fell, playing its death. Nothing about it changes once it starts. */
 export function DyingFoe({ foe }: { foe: NonNullable<Run['dying']> }) {
-  const fell = game.run ? (game.run.time - foe.at) / game.save.speed : 0;
+  const run = game.run!;
+  // How long ago, in seconds. The climb's clock stands still once the climber has won or fallen: its fall is over then.
+  const fell = run.phase === 'victory' || run.phase === 'dead' ? STOOD_MS / 1000 : (run.time - foe.at) / game.save.speed;
   return (
-    <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type, foe, foe.slot, game.run ? foesOf(game.run).length + 1 : 1)}>
+    <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type, foe, foe.slot, foesOf(run).length + 1)}>
       <FoeFigure type={foe.type} size={enemySizeOf(foe)} state={`dying ${foe.elite ? 'elite' : ''}`} slot={foe.slot} fell={fell} />
     </div>
   );

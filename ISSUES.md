@@ -69,9 +69,11 @@ Left, as each is a choice, rare, or not certain:
 - The strip "Progress is not saving" covers the words of meditation's buttons for as long as the browser refuses to save.
 - Near-square windows under 500 high take the phone-on-its-side layout with a panel too narrow for it (575x499: 141
   pixels); from 700 wide it is fine. On a phone on its side the longest names in meditation's "Weighed" list end in dots.
-- With four of a pack standing the Eclipse's corona lies over the first letters of the last one's name; a pack's status
-  words end in "2 m..." on phones; a claw or the hammer crosses the last digit of the climber's health for one to three
-  frames; at 1420x800 a star peeks out behind the "F12" of the map.
+- A pack's status words end in "2 m..." on phones; a claw or the hammer crosses the last digit of the climber's health for
+  one to three frames, and so do the Unsealed's flames; a flying jelly's or a Bone Guard's head covers a letter or two of
+  the status words under its plate; at 1420x800 a star peeks out behind the "F12" of the map.
+- Back in the room in the middle of a walk or a climb up, that walk starts over; and one of a pack that steps up stands in
+  its new place at once, its lunge cut off.
 - The page's very first frame shows the room without its wall for about a tenth of a second, while its pictures decode;
   meditation's first opening shows the climber on black for one frame; switching from Classic to Enhanced and opening the
   Towers screen at once can show the plain shapes for a moment.
@@ -104,6 +106,9 @@ Left, as each is a choice, rare, or not certain:
   reach it: a stop that comes and goes with every fight would be worse. The Codex has the same page.
 - `index.html` forbids zooming by pinch (`maximum-scale=1`): Android follows it (iPhones do not), and the small text
   on a phone cannot be made larger there.
+- A page the browser brings back over a new version starts its forecasts from the script it kept (`src/startWorker.ts`),
+  which leans on the browser calling such a page `back_forward` and holding it in its cache: tried in Chromium only. The
+  sure way is to build the worker into the page (`./forecast.worker?worker&inline`), for 50 kB more gzipped at every start.
 - The Check workflow runs twice for every push to a branch with an open pull request.
 - `scripts/` is not type checked: the actor art scripts had been broken unseen. `tsc` over them finds nothing else
   today (the frozen copies in `scripts/baselines/` apart).
@@ -112,7 +117,8 @@ Left, as each is a choice, rare, or not certain:
 - Many entries in this file are from before the retune and name things that are gone (`skillLean`, `bulwarkArmor`,
   `UP_PAY`, `FIRST_RANK_PRICE`): worth a pass that measures each again or drops it.
 
-Not tried in either: a real phone or tablet, Safari and Firefox, a machine with a graphics card, and a session of hours.
+Not tried in either: a real phone or tablet, Safari and Firefox, and a machine with a graphics card. Nine and ten hours
+of play through the real page, on a fast clock and with every window opened each ten minutes, left its memory flat.
 
 ## Set two is off the pacing function (2026-12-20)
 
