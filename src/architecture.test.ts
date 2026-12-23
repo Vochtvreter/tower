@@ -143,6 +143,12 @@ describe('architecture', () => {
     expect(breaches((from, imp) => !inGame(from) && !!imp.file && inGame(imp.file) && !GAME_PUBLIC.includes(moduleOf(imp.file)))).toEqual([]);
   });
 
+  it('leaves which classes there are to show to `classesShown`: outside the simulation only the dials page, which leaves the secret one out, lists them all', () => {
+    const lists = FILES.filter((f) => /\bCLASS_IDS\b|Object\.(keys|values|entries)\((CLASSES|CLASS_SKILLS)\)/.test(SOURCES[f]));
+    expect(lists.filter((f) => !inGame(f) && !f.startsWith('src/dials/'))).toEqual([]);
+    expect(SOURCES['src/ui/ClassSelect.tsx']).toContain('classesShown(game.save)');
+  });
+
   it('keeps Preact out of the canvas renderer (src/render/), however far its imports reach', () => {
     const render = 'src/render/';
     const preactly = (imp: Import) => imp.spec.startsWith('preact') || !!imp.file?.endsWith('.tsx');

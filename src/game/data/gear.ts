@@ -232,6 +232,16 @@ export const GEAR_LINES: Record<ClassId, LineDef[]> = {
     { id: 'leather', name: 'Leather', piece: 'armor', role: 'defense', stats: { health: 72 }, price: 1 },
     { id: 'studs', name: 'Studs', piece: 'armor', role: 'defense', stats: { armor: 13 }, price: 1 },
   ],
+  // The Clown's are the Demon Hunter's in kind, sized between his and the Knight's: his gags are in the horn.
+  clown: [
+    { id: 'bonk', name: 'Bonk', piece: 'weapon', role: 'offense', stats: { power: 22 }, price: 1 },
+    { id: 'bounce', name: 'Bounce', piece: 'weapon', role: 'swift', stats: { speed: 0.12 * SPEED_WORTH }, price: SOFT_PRICE },
+    { id: 'punchline', name: 'Punchline', piece: 'weapon', role: 'offense', stats: { crit: 6 }, price: SOFT_PRICE },
+    { id: 'honk', name: 'Honk', piece: 'offhand', role: 'arcane', fx: { id: 'spellPower', value: 0.06 * SWIFT_WORTH }, price: SOFT_PRICE },
+    { id: 'timing', name: 'Timing', piece: 'offhand', role: 'arcane', fx: { id: 'haste', value: 0.025 * SWIFT_WORTH }, price: SOFT_PRICE },
+    { id: 'stuffing', name: 'Stuffing', piece: 'armor', role: 'defense', stats: { health: 74 }, price: 1 },
+    { id: 'patches', name: 'Patches', piece: 'armor', role: 'defense', stats: { armor: 13 }, price: 1 },
+  ],
 };
 
 /**
@@ -282,6 +292,10 @@ export const BAND_SIZE: Record<ClassId, number[]> = {
   knight: [2.73, 3.5, 2.66, 2.5, 2.85, 3.0, 3.0, 3.0, 3.0, 3.0],
   spellwright: [2.5, 2.65, 3.7, 2.88, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6],
   hunter: [2.6, 3.4, 3.2, 2.7, 2.85, 3.0, 3.0, 3.0, 3.0, 3.0],
+  // The Clown starts frail, so his first bands are big, and his Needle's is small: every one of his timed gags echoes
+  // there. His blood bands (VI to X) grow from that small one, so they are bigger than the Knight's and the Demon
+  // Hunter's (what is still off in his second act is in ISSUES.md).
+  clown: [3.6, 4.4, 3.75, 2.84, 2.16, 3.5, 3.6, 3.7, 4.0, 3.3],
 };
 /**
  * Gold all the ranks of a tower's band cost together, per class: sized from
@@ -308,6 +322,7 @@ export const BAND_GOLD: Record<ClassId, number[]> = {
   knight: [16e3, 51.5e3, 44.6e3, 159e3, 307e3, 670e3, 1.11e6, 1.76e6, 1.8e6, 3.3e6],
   spellwright: [18.4e3, 47.2e3, 58.4e3, 244e3, 350e3, 670e3, 1.11e6, 1.76e6, 1.95e6, 3.6e6],
   hunter: [17.2e3, 49.3e3, 51.5e3, 201e3, 359e3, 670e3, 1.11e6, 1.76e6, 1.87e6, 3.45e6],
+  clown: [16.6e3, 50.4e3, 48e3, 150e3, 333e3, 670e3, 1.11e6, 1.76e6, 1.84e6, 3.38e6],
 };
 /**
  * What each class gathers of every common on the way up through its tower
@@ -331,6 +346,14 @@ export const MAT_YIELD: Record<ClassId, Record<string, number>> = {
   hunter: {
     iron: 143, hide: 141, gel: 64, wick: 85, fang: 186, sinew: 188, granite: 151, pearl: 61,
     shell: 68, stormgel: 45, scarab: 195, linen: 188, sunstone: 176, glass: 280, voidsilk: 226, stariron: 279,
+  },
+  // Fitted with the bot, not measured from what he gathers: between the Knight's and the Demon Hunter's, with Iron and
+  // Hide a tenth under that (the Spire's boss farm waited on them), Storm Gel 15% under it (at the middle his
+  // Beacon ran long) and the Needle's 30% over it (all his timed gags echo there, and at the middle its climb ran a
+  // quarter quick).
+  clown: {
+    iron: 125, hide: 126, gel: 63, wick: 82, fang: 188, sinew: 198, granite: 159, pearl: 49,
+    shell: 65, stormgel: 36, scarab: 168, linen: 166, sunstone: 147, glass: 330, voidsilk: 275, stariron: 325,
   },
 };
 /** A first guess for the twins until the bot measures the blood towers: a third more than the pale material (each blood tower is longer). */

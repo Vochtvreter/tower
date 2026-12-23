@@ -10,6 +10,7 @@ import { bloodMoon } from '../game/sim';
 import { installTower } from './scenery/install';
 import { game, hideTip, ui, useGame } from '../store';
 import { ClassSelect } from './ClassSelect';
+import { ClownPeek } from './ClownPeek';
 import { Dock } from './Dock';
 import { Toast, Tooltip } from './common';
 import { css } from './css';
@@ -142,6 +143,7 @@ export function App() {
                 </Hold>
               </div>
             )}
+            {screen === 'main' && !covered && <ClownPeek />}
             {screen === 'main' && ui.meditation && <MeditationScreen />}
             {screen === 'main' && ui.faceoff && <FaceOff />}
             {screen === 'main' && ui.bloodMoon && <BloodMoon />}

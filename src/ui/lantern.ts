@@ -34,6 +34,8 @@ interface Part {
   rows: string[];
   /** Extra palette keys for this part (they may also replace a shared key's colour). */
   palette?: Record<string, string>;
+  /** The part this one was cut apart from: the light falls on the two as on one, so no seam shows where they meet. */
+  half?: string;
 }
 
 /** Colours the climbers add to the shared palette: a fuller ramp for steel, the red cloth, the shield and the robe. */
@@ -51,6 +53,27 @@ const ROBE_RAMPS: Record<string, string> = {
   x: '#31226a',
   Q: '#170f38',
   F: '#561a3c',
+};
+
+/** The clown's colours: the suit from light to dark (a, i, v, x, Q), greasepaint (f, F), the hair (O, g, X, H), rosy cheeks (D), the shoes' shine and soles (w, I), yellow pompoms and brass (Y, J) and the trousers' shade (E). */
+const CLOWN_RAMPS: Record<string, string> = {
+  a: '#ff8fc6',
+  i: '#e2559e',
+  v: '#b0387b',
+  x: '#741e54',
+  Q: '#451037',
+  f: '#f3e2cc',
+  F: '#d2bca2',
+  O: '#ffb066',
+  g: '#f07c2c',
+  X: '#b04c1c',
+  H: '#6a2a10',
+  D: '#ff9aa4',
+  w: '#ff9d94',
+  I: '#4a0f1c',
+  Y: '#ffd23f',
+  J: '#b97a18',
+  E: '#141d4a',
 };
 
 const CLIMBER_PARTS: Record<string, Part> = {
@@ -327,6 +350,178 @@ const CLIMBER_PARTS: Record<string, Part> = {
       '............................l',
     ],
   },
+  // The Clown (docs/specs/clown.md): a pot belly in a baggy suit, and shoes like boats. The bent arm behind him holds the
+  // horn up. His neck, and the ruff behind it, only show when his head is not where it should be.
+  clownBody: {
+    rim: WARM,
+    half: 'clownHead',
+    palette: CLOWN_RAMPS,
+    rows: [
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '...........nNffffffffNn',
+      '......aivWnNnfffffffFnNnW',
+      '.....aiiWNnWnNnWnNnWnNnWnN',
+      '.....aiiWnNWnNWnNWnNWnNWnN',
+      '.....aiivNiinNiinNvvnNvvN',
+      '......ivxaiiiiiYYYivvvxQ',
+      '......aaaaiiiiYYYJivvvxQ',
+      '......aaaiiiiiiYJJvvvvxxQ',
+      '......aaiiiiiiiiivvvvxxxQ',
+      '......aiiiiiiYYYvvvvxxxQQ',
+      '.......iiiiivYYYJvvxxxQQ',
+      '........vvivvvYJJvxxxQQ',
+      '........jbbbbbB.bbbbBBE',
+      '........jbbbbbB.bbbbbBE',
+      '....wrr....Wn.....Wn....rrr',
+      '...wwrrrrr.nN.....nNrrrwwrrR',
+      '..wrrrrrrrYrrR.rrYrrrrrrrrrrRR',
+      '..rrrrrrrrrrRR.rrrrrrrrrrrrrRR',
+      '..IIIIIIIIIIII.IIIIIIIIIIIIIII',
+    ],
+  },
+  // His head, too big for him: one eye twice the other, a nose like a tomato and a gap in his grin. It is a part of its own
+  // so that it can turn on his neck, and it shows no gear, so no look and no moon tier ever changes his face.
+  clownHead: {
+    rim: WARM,
+    half: 'clownBody',
+    palette: CLOWN_RAMPS,
+    rows: [
+      '...............g',
+      '........g.....g',
+      '.......OgX....gg',
+      '......OggX...cccc......g',
+      '.......ggXjbbcccccf...ggX',
+      '......OggjWWWbfffffffFggXgg',
+      '.....OgXOWWWWWbffffbbbOggXggX',
+      '.....ggggWWKKWbzzrfWKWgggXgXH.gX',
+      '......gXOWWKKWzWzrrWWWgXgggXXgXX',
+      '.....OgXgjWWWbzzrrRffFFgggXgXXXH',
+      '.....gggrcjbbfrrrRRfDDfrggXggXH',
+      '.....OgXrrDDDffRRRfDDDrrgXggXXH',
+      '......gXfrrWWWWWWWWWWrrFXggXXgXX',
+      '.......XffrrWWWWKKWWrrFFXXgXXXXH',
+      '.........ffrrrWWKKWrrrFHHXXXXH',
+      '..........fffrrrrrRFFF....XHXH',
+      '............................XH',
+    ],
+  },
+  // His hat, far too small and slipping over the small eye, with its flower on a spring; apart from the head so it can hop
+  // off it (there is one curl under it).
+  clownHat: {
+    rim: WARM,
+    palette: CLOWN_RAMPS,
+    rows: [
+      '.............llmmd...W',
+      '.............lmmmd..WYW',
+      '............lmmmdd.LNW',
+      '..........l.aaiivvLN',
+      '..........mmmmmmddd',
+      '................Kddkk',
+    ],
+  },
+  // The bicycle horn in his back hand: its bell and its loop (Y, J, u), the glove, and the bulb he squeezes (r, R).
+  clownHorn: {
+    rim: null,
+    palette: CLOWN_RAMPS,
+    rows: [
+      '.YYYY',
+      'YuuuuY',
+      'YYJJYJ',
+      '.yYYJ',
+      '..YJ',
+      '..YJ',
+      '..YJ',
+      'YYYJ',
+      'Y..J',
+      'Y..J',
+      'YYJJ',
+      '...YJ',
+      '...YJ',
+      '...WWn',
+      '..WnnnN',
+      '...nnnN',
+      '..zrrR',
+      '.rWzrrR',
+      '.rrrrRR',
+      '..rRRR',
+    ],
+  },
+  // The arm he bonks and throws with, swung from the shoulder.
+  clownArm: {
+    rim: null,
+    palette: CLOWN_RAMPS,
+    rows: [
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '...................aiv',
+      '..................aaivvx',
+      '..................aaivvxx',
+      '...................aaivvxY',
+      '.....................aivYWW',
+      '.......................JWnnnN',
+      '........................WnnnN',
+      '.........................nnN',
+    ],
+  },
+  // The squeaky mallet, carried on the arm; the fingers round its handle (rows 21 and 22) go with it.
+  clownMallet: {
+    rim: null,
+    palette: CLOWN_RAMPS,
+    rows: [
+      '........................yYrrrrrY',
+      '........................yYwrrrrY',
+      '........................YYwrrrrY',
+      '........................YYrrrrRY',
+      '........................YYrrrrRJ',
+      '........................YYrrrRRJ',
+      '........................JJRRRRRJ',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................nn',
+      '..........................nN',
+      '..........................Uu',
+      '..........................Uu',
+      '..........................Uu',
+    ],
+  },
 };
 
 /* ------------------------------------------------------------------ */
@@ -468,6 +663,128 @@ const CROSS: LookDef[] = [
   { palette: { y: '#fffbe8', o: '#ffe9a8' }, patch: [...HALO, [6, 9, 'W'], [4, 6, 'o'], [8, 6, 'o']], glow: '#ffe9a8' },
 ];
 
+/** A look's own drawing of a thing, written over the part from (x, y), one string a row. */
+const over = (x: number, y: number, rows: string[]) => rows.map((row, i): [number, number, string] => [x, y + i, row]);
+/** A key's colour changed for another by a table. */
+const dye = (map: Record<string, string>) => (k: string) => map[k] ?? k;
+
+/**
+ * The clown's suit, on the body, the sleeve and the hat. On the body his ruff is rows 13 to 17 (W, n, N; its first two
+ * are under his chin, and seen only as his head turns), the suit goes down to row 24, and the trousers, socks and shoes
+ * are under it. His face is a part of its own, which no look changes.
+ */
+const LEGS = 25;
+const ruff = (k: string, y: number, map: Record<string, string>) => (y >= 13 && y <= 17 ? (map[k] ?? k) : k);
+/** The hand-me-down: sackcloth, a limp ruff (1 to 3), a wooden button and a lost one, odd socks, and scuffed shoes (4 to 7). */
+const RAGS = { a: '#a39385', i: '#7d6d61', v: '#5d5049', x: '#4a3e3b', Q: '#372d2d', 1: '#d3c6a8', 2: '#ac9e82', 3: '#7c705c', 4: '#8e5040', 5: '#5e3129', 6: '#b9785c', 7: '#2c1a18' };
+const ragged = (k: string, x: number, y: number) => {
+  if (y >= LEGS) return 'Wn'.includes(k) ? (x < 15 ? 'G' : 'N') : dye({ j: 'q', b: 'q', B: 'd', E: 'k', r: '4', R: '5', w: '6', I: '7', Y: 'u' })(k);
+  return ruff(dye(y < 21 ? { Y: 'U', J: 'u' } : { Y: 'i', J: 'v' })(k), y, { W: '1', n: '2', N: '3' });
+};
+/** Mirror sequins, two pixels to a tile: every other tile a step lighter or darker than the cloth under it, as on a disco ball. */
+const MIRROR = { a: '#eef2ff', i: '#c3caee', v: '#8a92c8', x: '#565b94', Q: '#363867' };
+const mirror = (k: string, x: number, y: number) => {
+  const tile = (Math.floor(x / 2) + 2 * Math.floor(y / 2)) % 4;
+  if (tile === 0) return dye({ i: 'a', v: 'i', x: 'v', Q: 'x' })(k);
+  if (tile === 2) return dye({ a: 'i', i: 'v', v: 'x', x: 'Q' })(k);
+  return k;
+};
+/** The harlequin's violet (the suit's own keys) and lime (1 to 5), light to dark. */
+const MOTLEY = { a: '#9a78ee', i: '#6240c0', v: '#452b94', x: '#2e1c68', Q: '#1d1245', 1: '#e8ffa6', 2: '#a9e043', 3: '#639f30', 4: '#386526', 5: '#20401e' };
+const lime = dye({ a: '1', i: '2', v: '3', x: '4', Q: '5', j: '1', b: '2', B: '3' });
+const inDiamond = (x: number, y: number, cx: number, cy: number, r: number) => Math.abs(x - cx) + Math.abs(y - cy) <= r;
+/** Half violet and half lime, each half with a diamond of the other, and each sleeve and leg in the colour its side is not. */
+const motley = (k: string, x: number, y: number) => {
+  if (y >= LEGS) return x < 15 ? lime(k) : dye({ b: 'i', B: 'v', E: 'x' })(k);
+  if (y < 14) return k;
+  if (x <= 8 && x + y <= 25) return lime(k);
+  if (x < (y < 21 ? 16 : 15)) return inDiamond(x, y, 10, 20, 3) ? lime(k) : ruff(k, y, { N: 'o' });
+  return inDiamond(x, y, 20, 22, 2) ? dye({ v: 'i', x: 'i', Q: 'v' })(k) : ruff(lime(k), y, { N: 'o' });
+};
+const SUIT: LookDef[] = [
+  // patched at the belly, and a toe through the shoe
+  {
+    palette: RAGS,
+    recolor: ragged,
+    patch: [...over(8, 21, ['jjj', 'jjb', 'jbb']), ...over(19, 22, ['UUu', 'Uuu']), ...over(14, 22, ['u', ' u', 'u']), [10, 25, 'UU'], [26, 27, 'K'], ...over(25, 28, ['KffK', 'KffFK'])],
+  },
+  {},
+  // big dots all over, cooler in the shade, and on the trousers; striped socks and yellow toe caps
+  {
+    recolor: (k, _x, y) => (y >= LEGS ? dye({ W: 'z', n: 'R' })(k) : k),
+    patch: [
+      ...over(5, 15, ['cc', 'cc']),
+      ...over(8, 18, ['ccc', 'ccc']),
+      ...over(6, 21, ['cc', 'cc']),
+      ...over(10, 21, ['cc', 'ccc', 'cc']),
+      ...over(17, 21, ['Wn', 'WnN', 'nN']),
+      ...over(21, 22, ['nN', 'nN']),
+      [10, 25, 'c'], [13, 26, 'c'], [18, 25, 'n'], [21, 26, 'n'],
+      ...over(2, 28, [' YY', 'YYY', 'YYJ']),
+      ...over(25, 28, [' YJ', 'YYYJJ', 'YYJJJ']),
+    ],
+  },
+  // a gold edge to the ruff, gold socks and buckles, and a glint of every light in the room
+  {
+    palette: MIRROR,
+    recolor: (k, x, y) => (y >= LEGS ? dye({ W: 'o', n: 'U', N: 'U', j: 'p', b: 'P', B: 'A', E: 'k' })(k) : ruff(mirror(k, x, y), y, { N: 'o' })),
+    patch: [[8, 20, 'z'], [12, 21, 't'], [9, 23, 'y'], [18, 21, 'z'], [21, 22, 'y'], [17, 24, 't'], [9, 29, 'oo'], [17, 29, 'oo'], [5, 29, 'W'], [24, 29, 'W']],
+  },
+  // and bells on his toes
+  { palette: MOTLEY, recolor: motley, patch: [...over(2, 25, ['yo', 'oU', ' r']), ...over(28, 25, ['yo', 'oU']), [27, 27, 'rR']] },
+];
+const CLOWN_SLEEVE: LookDef[] = [
+  { palette: RAGS, recolor: dye({ Y: '1', J: '3' }), patch: over(20, 18, ['jj', 'jb']) },
+  {},
+  { patch: over(20, 17, ['cc', 'cc']) },
+  { palette: MIRROR, recolor: (k, x, y) => mirror(dye({ Y: 'o', J: 'U' })(k), x, y), patch: [[21, 18, 't']] },
+  { palette: MOTLEY, recolor: (k, x, y) => dye({ Y: 'o', J: 'U' })(inDiamond(x, y, 21, 18, 1) ? lime(k) : k) },
+];
+/** The hat goes with the suit; the hand-me-down has a hole his one curl grows through, and its daisy has wilted. */
+const HAT: LookDef[] = [
+  {
+    palette: { l: '#8a6a4a', m: '#6b4a2a', d: '#4a3220', k: '#2e1f14' },
+    recolor: dye({ a: 'd', i: 'd', v: 'k' }),
+    patch: [...over(20, 0, ['...', '...']), [15, 0, '..'], ...over(18, 2, [' LLL', 'L...y', '   yuy', '    y'])],
+  },
+  {},
+  { recolor: dye({ l: 'a', m: 'i', d: 'v', k: 'x', a: 'j', i: 'b', v: 'B' }), patch: [[14, 1, 'cc'], [16, 2, 'n'], [12, 4, 'cc'], [16, 4, 'n'], [21, 1, 'z']] },
+  { palette: { l: '#eef2ff', m: '#c3caee', d: '#8a92c8', k: '#565b94' }, recolor: dye({ a: 'y', i: 'o', v: 'U' }), patch: [[14, 3, 'z'], [21, 1, 'z']] },
+  { palette: { ...MOTLEY, l: '#9a78ee', m: '#6240c0', d: '#452b94', k: '#2e1c68' }, recolor: dye({ a: '1', i: '2', v: '3', W: 'e' }) },
+];
+/** The mallet's head is rows 0 to 6, a wide band (y, Y, J) and a thin one with its face (w, r, R) between them, and under it is the handle (U, u). */
+const mallet = (head: Record<string, string>, stick: Record<string, string>) => (k: string, _x: number, y: number) => dye(y < 7 ? head : stick)(k);
+/** The star-spangled one: its bands striped a row at a time, its handle a stick of rock. */
+const spangled = (k: string, x: number, y: number) =>
+  mallet(
+    { w: 'j', r: 'b', R: 'B', ...(y % 2 ? { y: 'W', Y: 'W', J: 'n' } : { y: 'r', Y: 'r', J: 'R' }) },
+    y % 4 < 2 ? { U: 'r', u: 'R' } : { U: 'W', u: 'n' },
+  )(k, x, y);
+/** Each paints its mark on the head's face, and no more than that (the Upgrades painter finds it so): a star, a ruby set in gold, and a thunderbolt. */
+const MALLET: LookDef[] = [
+  // a bare block of wood
+  { palette: { 1: '#e0b070', 2: '#c08a4c' }, patch: over(24, 0, ['........', '1111122.', '12222UUu', '2uu222Uu', '2222uuUu', 'UUUUUUuu', '.uuuuuu.']) },
+  {},
+  { recolor: spangled, patch: over(26, 1, ['  W', '  W', 'WWWWW', ' WWW', ' W W']) },
+  { recolor: mallet({ y: 'W', Y: 'y', J: 'U', w: 'W', r: 'o', R: 'U' }, { U: 'r', u: 'R' }), patch: over(26, 2, [' zzr', 'zzrR', 'zrRR', ' RR']) },
+  // with its sparks
+  {
+    recolor: mallet({ y: 'T', Y: 't', J: 's', w: 'p', r: 'P', R: 'A' }, { U: 't', u: 's' }),
+    patch: [...over(27, 0, ['  yy', ' yy', 'yy', 'yWyy', '  y', ' y', 'y']), [24, 8, 'y'], [31, 8, 'y'], [29, 9, 'y']],
+    glow: '#ffe9a8',
+  },
+];
+/** The horn above the glove is x 0 to 7 on rows 0 to 12, the bulb under it z, r and R from row 16: bent tin, brass with a loop, one bell on another, a gold gramophone's, and one so loud it shows. */
+const bulb = (z: string, r: string, R: string) => (k: string, _x: number, y: number) => (y < 16 ? k : dye({ z, r, R })(k));
+const HORN: LookDef[] = [
+  { recolor: bulb('m', 'd', 'k'), patch: over(0, 0, ['.....', '.nnnN', 'nkkkkN', 'nnnNNq', '.nNNq', '..Nq', '..Nq', '.nN.', '.Nq..', '..Nq.', '..Nq.', '...Nq', '...Nq']) },
+  {},
+  { recolor: bulb('j', 'b', 'B'), patch: over(0, 0, ['.YYYY.', 'YuuuuJ', 'yYYYJJ', '..YJ..', '.YYYYY.', 'YuuuuuJ', 'yYYYYJJ', '.yYYJJ', '..yYJ', '...YJ', '...YJ', '...YJ', '...YJ']) },
+  { recolor: bulb('j', 'p', 'P'), patch: over(0, 0, ['.yy.yY.', 'yyuuuYU', 'yuKKKuU', 'yuKKKuU', 'yyuuuYU', '.yYYoU', '..yoU', '...yU', '..zzr', '..zrR', '...yU', '...yU', '...yU']) },
+  { recolor: bulb('a', 'i', 'x'), patch: over(0, 0, ['T..W..T.', '.T.W.T..', '......', 'tttttts', 'tSSSSSs', '.tTtss', '.ttts', '..tts', '..ts.', '.tTts', '..ts.', '...ts', '...ts']), glow: '#3fe0c5' },
+];
+
+
 /** Every part that wears a look: which piece's look it shows, and how each of the five looks it. */
 const PART_LOOKS: Record<string, { piece: Piece; looks: LookDef[] }> = {
   knightBody: { piece: 'armor', looks: PLATE },
@@ -482,6 +799,11 @@ const PART_LOOKS: Record<string, { piece: Piece; looks: LookDef[] }> = {
   hunterArm: { piece: 'armor', looks: SLEEVE },
   hunterCross: { piece: 'offhand', looks: CROSS },
   hunterBow: { piece: 'weapon', looks: BOW },
+  clownBody: { piece: 'armor', looks: SUIT },
+  clownHat: { piece: 'armor', looks: HAT },
+  clownHorn: { piece: 'offhand', looks: HORN },
+  clownArm: { piece: 'armor', looks: CLOWN_SLEEVE },
+  clownMallet: { piece: 'weapon', looks: MALLET },
 };
 
 /** Each class's climber parts, back to front, as its rig draws them. */
@@ -489,6 +811,7 @@ const CLIMBERS: Record<ClassId, string[]> = {
   knight: ['knightBody', 'knightArm', 'knightShield', 'knightSword'],
   spellwright: ['spellwrightBody', 'spellwrightTome', 'spellwrightBook', 'spellwrightSpark'],
   hunter: ['hunterBody', 'hunterCross', 'hunterArm', 'hunterBow'],
+  clown: ['clownBody', 'clownHead', 'clownHat', 'clownHorn', 'clownArm', 'clownMallet'],
 };
 
 /** Read-only part ordering for native actor authoring; the game still uses the original climber grids. */
@@ -510,8 +833,15 @@ function lookGrid(name: string, look: number): Grid {
   const src = CLIMBER_PARTS[name];
   const def = PART_LOOKS[name].looks[look];
   const palette = { ...PALETTE, ...src.palette, ...def.palette };
-  const g = fromRows(CLIMBER_SIZE, lookRows(src.rows, def), palette);
-  return src.rim ? rimLight(g, src.rim, GLOW) : g;
+  return partLight(name, fromRows(CLIMBER_SIZE, lookRows(src.rows, def), palette));
+}
+
+/** A climber's part, drawn, with its rim light on: on its own edge, or, for a half (`Part.half`), on that of the two together. */
+export function partLight(name: string, grid: Grid): Grid {
+  const { rim, half } = CLIMBER_PARTS[name];
+  if (!rim) return grid;
+  const other = half ? fromRows(CLIMBER_SIZE, CLIMBER_PARTS[half].rows, { ...PALETTE, ...CLIMBER_PARTS[half].palette }) : null;
+  return rimLight(grid, rim, GLOW, other ? grid.map((row, y) => row.map((c, x) => c ?? other[y][x])) : grid);
 }
 
 /** The resolved authored keys of one climber part, before its rim light and Moon cast. */
@@ -519,21 +849,21 @@ export interface ClimberPartSource {
   size: number;
   rows: string[];
   palette: Record<string, string>;
-  rim: Rim | null;
-  piece: Piece;
+  /** The piece of gear it shows, which gives it its looks; null for a part that shows none (the clown's head). */
+  piece: Piece | null;
 }
 
 /** A fresh source view for actor materials; never mutates the canonical rows or palettes. */
 export function climberPartSource(name: string, look?: number): ClimberPartSource | undefined {
   const src = CLIMBER_PARTS[name];
   if (!src || (look !== undefined && (!Number.isInteger(look) || look < 0 || look >= LOOKS))) return undefined;
-  const def = look === undefined ? undefined : PART_LOOKS[name].looks[look];
+  const def = look === undefined ? undefined : PART_LOOKS[name]?.looks[look];
+  if (look !== undefined && !def) return undefined;
   return {
     size: CLIMBER_SIZE,
     rows: def ? lookRows(src.rows, def) : Array.from({ length: CLIMBER_SIZE }, (_, y) => (src.rows[y] ?? '').padEnd(CLIMBER_SIZE, '.')),
     palette: { ...PALETTE, ...src.palette, ...def?.palette },
-    rim: src.rim,
-    piece: PART_LOOKS[name].piece,
+    piece: PART_LOOKS[name]?.piece ?? null,
   };
 }
 
@@ -1488,8 +1818,7 @@ const CLIMBER_SIZE = 32;
 
 function climberGrid(name: string): Grid {
   const src = CLIMBER_PARTS[name];
-  const g = fromRows(CLIMBER_SIZE, src.rows, src.palette ? { ...PALETTE, ...src.palette } : PALETTE);
-  return src.rim ? rimLight(g, src.rim, GLOW) : g;
+  return partLight(name, fromRows(CLIMBER_SIZE, src.rows, src.palette ? { ...PALETTE, ...src.palette } : PALETTE));
 }
 
 /**

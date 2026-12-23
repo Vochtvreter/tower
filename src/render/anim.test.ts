@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { clip, ease, play, playAll, poseAt, progress } from './anim';
 import { FOE_RIGS } from './foes';
-import { attackLeftmost, attackShift } from './figure';
-import { ART, FOE_PARTS } from '../ui/sprites';
+import { attackLeftmost, attackShift, lying, newLook, SLIP_LANDS, wholePose } from './figure';
+import { foeFace, foeLook } from './looks';
+import { Scene } from './scene';
+import { ART, FOE_PARTS, spriteArt } from '../ui/sprites';
 import { BLOOD_FINAL_WEARS, ENEMIES, FINAL_WEARS } from '../game/data';
 
 describe('easing', () => {
@@ -127,5 +129,137 @@ describe('lunges', () => {
           }
       }
     expect(crossed.slice(0, 10)).toEqual([]);
+  });
+});
+
+describe('what the clown does to an enemy', () => {
+  /** Every square of a part's art: left, top, right and bottom, as shares of the figure's box. */
+  const squares = (art: string) => {
+    const { size, layers } = spriteArt(art);
+    return layers.flatMap(([, path]) => [...path.matchAll(/M(-?[\d.]+) (-?[\d.]+)h([\d.]+)v([\d.]+)/g)].map((m) => [+m[1] / size, +m[2] / size, (+m[1] + +m[3]) / size, (+m[2] + +m[4]) / size]));
+  };
+
+  it('finds every face for his custard, on the part that moves with it, with the figure under it', () => {
+    for (const [type, rig] of Object.entries(FOE_RIGS)) {
+      const { part, at } = foeFace(type);
+      const art = `${type}${part}`;
+      expect(rig.parts.map((p) => p.art), type).toContain(art);
+      const on = squares(art);
+      expect(at[0], type).toBeGreaterThan(Math.min(...on.map((q) => q[0])));
+      expect(at[0], type).toBeLessThan(Math.max(...on.map((q) => q[2])));
+      expect(at[1], type).toBeGreaterThan(Math.min(...on.map((q) => q[1])));
+      expect(at[1], type).toBeLessThan(Math.max(...on.map((q) => q[3])));
+      // (a face may have gaps: a slime's is two eyes and a mouth on its body, a crab's two eyes on stalks)
+      const near = 2 / spriteArt(art).size;
+      const whole = rig.parts.flatMap((p) => squares(p.art));
+      expect(whole.some(([l, t, r, b]) => at[0] >= l - near && at[0] <= r + near && at[1] >= t - near && at[1] <= b + near), type).toBe(true);
+    }
+  });
+
+  it('lays every enemy that slips flat on the floor, in its own space and with its face out', () => {
+    for (const [type, rig] of Object.entries(FOE_RIGS)) {
+      const look = foeLook(type);
+      for (const size of look.size ? [look.size] : [128, 160, 240]) {
+        const name = `${type} ${size}`;
+        const { rot, x, y, top, face } = lying(rig, type, size);
+        expect(rot, name).toBeGreaterThanOrEqual(90);
+        // every corner of its art, turned about the middle of its box and moved, as the canvas draws the pose
+        const [cos, sin] = [Math.cos((rot * Math.PI) / 180), Math.sin((rot * Math.PI) / 180)];
+        const corners = rig.parts
+          .flatMap((p) => squares(p.art))
+          .flatMap(([l, t, r, b]) => [[l, t], [r, t], [l, b], [r, b]])
+          .map(([u, v]) => [0.5 + x + (u - 0.5) * cos - (v - 0.5) * sin, 0.5 + y + (u - 0.5) * sin + (v - 0.5) * cos]);
+        const floor = 1 + (look.lift ?? 0) / size;
+        expect(Math.max(...corners.map((c) => c[1])), name).toBeCloseTo(floor, 5);
+        // it lies clear of the climber's front and of the room's wall, as its lunge is kept (above)
+        expect(Math.min(...corners.map((c) => c[0])) * size, name).toBeGreaterThan(340 - (511 - size / 2));
+        expect(Math.max(...corners.map((c) => c[0])) * size, name).toBeLessThan(840 - (511 - size / 2));
+        // no further into its name plate, which stays where it was, than it reaches standing
+        const plate = 1 - (look.plate?.[0] ?? 1) - (look.plate?.[1] ?? 10) / size;
+        const stands = Math.min(...rig.parts.flatMap((p) => squares(p.art)).map((q) => q[1]));
+        expect(top, name).toBeCloseTo(Math.min(...corners.map((c) => c[1])), 5);
+        expect(top, name).toBeGreaterThan(Math.min(plate, stands));
+        expect(face[0], name).toBeGreaterThan(0);
+        expect(face[0], name).toBeLessThan(1);
+        expect(face[1], name).toBeGreaterThan(top);
+        expect(face[1], name).toBeLessThan(floor);
+      }
+    }
+  });
+
+  it('lets one felled lying on its back end there, and never on its feet', () => {
+    for (const [type, rig] of Object.entries(FOE_RIGS)) {
+      const size = foeLook(type).size ?? 128;
+      const l = newLook(rig, size, 0, type);
+      // long in the room, on its feet: its own death
+      const at = 60_000;
+      expect(wholePose({ ...l, dyingAt: at }, at).flat, type).toBe(false);
+      // slipped, and lying there: it keeps lying, and goes out on the floor under it
+      const lies = { ...l, slipAt: at - 5000, dyingAt: at };
+      const { rot, x, y } = lying(rig, type, size);
+      const first = wholePose(lies, at);
+      expect(first.flat, type).toBe(true);
+      for (const [is, was] of [[first.slip!.rot, rot], [first.slip!.x, x], [first.slip!.y, y]]) expect(is, type).toBeCloseTo(was, 9);
+      expect(first.enterPivot, type).toEqual([0.5, 1 + (foeLook(type).lift ?? 0) / size]);
+      expect(first.enter!.o, type).toBe(1);
+      const last = wholePose(lies, at + 10_000);
+      expect(last.slip!.rot, type).toBe(rot);
+      expect(last.enter!.o, type).toBe(0);
+      // up again before it fell: its own death
+      expect(wholePose({ ...lies, upAt: at - 3000 }, at).flat, type).toBe(false);
+    }
+  });
+
+  it('takes one down that slips on its way in as it would one that stood, at any speed', () => {
+    for (const [type, rig] of Object.entries(FOE_RIGS)) {
+      const size = foeLook(type).size ?? 128;
+      const { rot, x, y } = lying(rig, type, size);
+      const enters = (rig.enter!.dur + rig.enter!.delay) * 1000;
+      for (const speed of [1, 2, 4]) {
+        const name = `${type} at ${speed}x`;
+        // the peel is thrown the moment it comes in
+        const l = { ...newLook(rig, size, 0, type), speed, slipAt: 0, stunned: true };
+        const lands = (SLIP_LANDS * 1000) / speed;
+        // it comes in as ever until its feet go from under it
+        const early = lands / 4;
+        expect(wholePose(l, early).enter, name).toEqual(wholePose({ ...l, slipAt: null }, early).enter);
+        // from its landing on, the way in has nothing left of it: it lies as one that slipped where it stood
+        for (const t of [lands + 0.01, Math.max(enters - 1, lands + 0.01), enters + 1]) expect(wholePose(l, t).enter, name).toBeNull();
+        const { slip } = wholePose(l, lands + 400 / speed);
+        for (const [is, was] of [[slip!.rot, rot], [slip!.x, x], [slip!.y, y]]) expect(is, name).toBeCloseTo(was, 9);
+        // nor does it come back when it gets up before it would have been in
+        expect(wholePose({ ...l, upAt: lands + 1 }, lands + 2).enter, name).toBeNull();
+        // and nothing jumps on the way down: no step of a hundredth of the fall turns or moves the whole of it far
+        let was: { rot: number; x: number; y: number } | null = null;
+        for (let i = 0; i <= 200; i++) {
+          const { enter, slip: s } = wholePose(l, early + ((lands * 1.6 - early) * i) / 200);
+          const is = { rot: (enter?.rot ?? 0) + s!.rot, x: (enter?.x ?? 0) + s!.x, y: (enter?.y ?? 0) + s!.y };
+          if (was) for (const k of ['rot', 'x', 'y'] as const) expect(Math.abs(is[k] - was[k]), `${name} ${k} ${i}`).toBeLessThan(k === 'rot' ? 12 : 0.12);
+          was = is;
+        }
+      }
+    }
+  });
+
+  it('hands how an enemy stood on to the figure that falls in its place, wherever in the pack it was', () => {
+    const scene = new Scene();
+    const stand = (type: string, depth: number) => ({ look: newLook(FOE_RIGS[type], 128, 0, type), x: 0, y: 0, depth });
+    const front = stand('bones', 1);
+    const behind = stand('bones', 0.9);
+    const off = scene.add(front);
+    const offBehind = scene.add(behind);
+    expect(scene.stoodAt('bones', 1)).toBe(front.look);
+    // the page may have taken it off before the falling one asks
+    off();
+    expect(scene.stoodAt('bones', 1)).toBe(front.look);
+    expect(scene.stoodAt('bones', 0.9)).toBe(behind.look);
+    expect(scene.stoodAt('slime', 1)).toBeNull();
+    // one falling already is nobody's stand
+    behind.look.dyingAt = 5;
+    expect(scene.stoodAt('bones', 0.9)).toBeNull();
+    // nor is one that left before the last frame was drawn: the next of its kind may be felled before a frame shows it
+    offBehind();
+    scene.paint(null as unknown as CanvasRenderingContext2D, 0, 1, false);
+    expect(scene.stoodAt('bones', 1)).toBeNull();
   });
 });

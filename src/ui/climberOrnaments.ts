@@ -91,6 +91,37 @@ export function climberOrnaments(part: string, look: number | undefined, finish:
     add(6, 6.5, .5, 6, tier ? '#fff1c8' : '#dfbf8a', .65);
     add(4.5, 9, 4, .5, tier ? brass : '#dfbf8a', .6);
     add(6.5, 10, .5, 2, dark, .45); rivet(5.5, 9, brass);
+  } else if (part === 'clownHead') {
+    // One tooth from the next, and a coil here and there in his curls.
+    for (const [x, y, h] of [[12.5, 12, 1.5], [14.5, 12, 2.5], [18.5, 12, 2]]) add(x, y, .5, h, '#a9b0cf', .5);
+    const curl = relic ? '#dc9a5c' : '#ffc684';
+    for (const [x, y] of [[7, 2.5], [6, 6.5], [5.5, 9.5], [6, 11.5], [25, 5.5], [27, 7.5], [24, 8.5], [28.5, 9.5], [26, 11.5], [28, 13.5]]) {
+      add(x, y, 1, .5, curl, .6); add(x + .5, y + .5, 1, .5, '#642a10', .5);
+    }
+  } else if (part === 'clownBody') {
+    // Side seams and a hem, fluff on the pompoms, and the welt and laces of his shoes.
+    add(10.5, 19, .5, 5, thread, .3, cloth); add(20.5, 18.5, .5, 5.5, dark, .45, cloth);
+    for (let x = 9; x < 22; x += 1.5) add(x, 26.5, .5, .5, thread, tier >= 1 ? .5 : .25, cloth);
+    for (const [x, y] of [[15.5, 18], [13.5, 22]]) { add(x, y, 1, .5, '#fff3c4', tier >= 1 ? .7 : .2, cloth); add(x + 1.5, y + 1.5, .5, .5, '#7a4c10', .45, cloth); }
+    for (const [x, w] of [[2.5, 11], [15.5, 14]]) add(x, 30, w, .5, dark, .35, leather);
+    for (const x of [8, 9.5, 18.5, 20]) add(x, 28.5, 1, .5, '#fff0d8', tier >= 1 ? .55 : .2, leather);
+  } else if (part === 'clownArm') {
+    add(19, 17.5, .5, 2, thread, .35, cloth); add(22, 20.5, .5, 1, dark, .4, cloth);
+  } else if (part === 'clownHat') {
+    add(13.5, .5, .5, 2, thread, .4, cloth); add(12, 3.5, 6, .5, dark, .3, cloth);
+  } else if (part === 'clownHorn') {
+    // A bright lip to the bell, a line of light down the pipe, and a glint and a crease on the bulb.
+    const brassy: ActorMaterial[] = ['gold', 'metal', 'glass'], rubber: ActorMaterial[] = ['slime'];
+    const light = tier === 0 ? steel : tier === 4 ? '#e2fff6' : '#fff0b8';
+    add(.5, tier === 4 ? 3 : 0, 4, .5, light, .75, brassy); add(2.5, 7, .5, 6, light, .5, brassy);
+    if (tier === 2) add(1, 4, 4, .5, light, .7, brassy);
+    add(2.5, 17, .5, .5, '#ffffff', .8, rubber); add(2, 18.5, 3, .5, dark, .4, rubber);
+  } else if (part === 'clownMallet') {
+    const head: ActorMaterial[] = ['wood', 'gold', 'slime', 'glass'];
+    // The head's near edge catches the light, its foot is in shade, and a peg goes through it into the handle.
+    add(24, tier === 0 ? 1 : 0, .5, 6, tier === 0 ? '#e2bf8d' : '#fff6de', .5, head); add(24.5, tier === 0 ? 5.5 : 6, 7, .5, dark, .4, head);
+    if (tier <= 1) { rivet(26.5, 5, tier ? brass : steel, head); for (const y of [9, 13, 17]) add(26, y, .5, 1.5, '#6b4020', .45, ['wood']); }
+    add(26, 21.5, 2, .5, dark, .3, cloth);
   }
   return marks;
 }

@@ -20,6 +20,14 @@ import { recordAway } from './actions';
 import { game, live, presence, ui } from './state';
 import type { AwayNotice } from './state';
 
+/** A player seen this recently is taken to be at the screen (the clear's card holds the countdown for them). */
+export const PRESENT_SECONDS = 20;
+/**
+ * A player seen this recently, whose tab has stayed shown and in front since, may be watching a boss fight without
+ * touching anything: the act's ending plays for them as the victory banner ends, with no click to wake it (playtest
+ * round 3, Nico: it waited for the OK on the clear's card). A fight on the Eclipse runs two to four minutes.
+ */
+const WATCHING_SECONDS = 300;
 /** With no input for this long on a visible tab, an absence may have begun: what the climber holds is noted then. */
 const SETTLE_MS = 2000;
 /** Real seconds the loop makes up for by playing them; a longer gap between its turns is paid for as time away. */
@@ -233,8 +241,14 @@ function noticeSeen(now: number) {
  * Whether the player may be watching though they have not touched anything for a while: the tab has stayed shown
  * and its window in front since they were last seen (the act's ending after a live clear, blood-moon.md B22).
  */
-export function watching(): boolean {
+function watching(): boolean {
   return !left && !document.hidden && document.hasFocus();
+}
+
+/** Whether the player is there to see what only shows once (the act's ending, a rare sight): the tab in front, and they seen a moment ago, or watching. */
+export function playerThere(): boolean {
+  const away = game.away ?? 0;
+  return !document.hidden && (away < PRESENT_SECONDS || (away < WATCHING_SECONDS && watching()));
 }
 
 /** Close the notice of what the time away brought. */

@@ -1,9 +1,8 @@
 /** Native climber materials from the existing gear keys and masks; Enhanced graphics selects the approved Forged finish. */
-import { CLIMBER_ART_PARTS, LOOKS, climberPartSource, lookPart } from './lantern';
+import { CLIMBER_ART_PARTS, LOOKS, climberPartSource, lookPart, partLight } from './lantern';
 import type { LanternArt } from './lantern';
-import { GLOW } from './lanternKit';
 import { castColour } from './moonCast';
-import { fromRows, plainLayers, rimLight } from './pixel';
+import { fromRows, plainLayers } from './pixel';
 import type { Grid } from './pixel';
 import { finishGrid, materialDetailLayers } from './actorMaterials';
 import { ornamentLayers } from './actorOrnaments';
@@ -73,6 +72,30 @@ export function climberMaterial(part: string, key: string, look?: number, x = 0,
     if (y === 13 && x <= 29) return (look ?? 1) >= 3 ? 'metal' : 'wood';
     return look === 0 ? 'wood' : 'metal';
   }
+  if (part === 'clownHead') {
+    // A rubber nose under greasepaint; his eyes, his grin and his curls stay as they are painted.
+    if (y >= 7 && y <= 11 && x >= 14 && x <= 18 && 'zrRW'.includes(key)) return 'slime';
+    return 'fFcD'.includes(key) ? 'skin' : 'plain';
+  }
+  if (part === 'clownBody') {
+    if (y < 16 && 'fF'.includes(key)) return 'skin';
+    return y >= 27 && !'WnNGoU'.includes(key) ? 'leather' : 'cloth';
+  }
+  if (part === 'clownArm') return 'cloth';
+  if (part === 'clownHat') return 'LN'.includes(key) ? 'metal' : 'WYez'.includes(key) && x >= 20 ? 'plain' : 'cloth';
+  if (part === 'clownHorn') {
+    if (y >= 13 && y <= 15 && 'WnN'.includes(key)) return 'cloth';
+    if (y >= 16) return 'slime';
+    return look === 0 ? 'metal' : look === 4 ? 'glass' : 'gold';
+  }
+  if (part === 'clownMallet') {
+    if ('nN'.includes(key) && y >= 21 && y <= 22) return 'cloth';
+    if (y > 6) return look === 4 ? 'metal' : 'wood';
+    if (look === 0) return 'wood';
+    if (look === 3) return 'zrR'.includes(key) ? 'glass' : 'gold';
+    if (look === 4) return key === 'y' ? 'emissive' : 'glass';
+    return 'yYJ'.includes(key) ? 'gold' : 'slime';
+  }
   return 'plain';
 }
 
@@ -125,8 +148,7 @@ function partFinish(name: string, finish: ActorFinish): { grid: Grid; roles: Act
   if (moon > 5) return undefined;
   const source = climberPartSource(part, look);
   if (!source) return undefined;
-  const raw = fromRows(source.size, source.rows, source.palette);
-  const base = source.rim ? rimLight(raw, source.rim, GLOW) : raw;
+  const base = partLight(part, fromRows(source.size, source.rows, source.palette));
   const roles = source.rows.map((row, y) => [...row].map((key, x) => climberMaterial(part, key, look, x, y)));
   const seed = hash(part) % 97;
   const result = finishGrid(base, roles, finish, { seed });
@@ -145,8 +167,8 @@ export function climberRefinement(name: string, finish: ActorFinish): LanternArt
     art = { size: p.grid.length, layers: p.moon ? layers.map(([c, path]) => [castColour(c, p.moon), path]) : layers };
   }
   else {
-    const match = /^(knight|spellwright|hunter)(?:@(\d)(\d)(\d))?$/.exec(name);
-    if (!match) return undefined;
+    const match = /^(\w+?)(?:@(\d)(\d)(\d))?$/.exec(name);
+    if (!match || !(match[1] in CLIMBER_ART_PARTS)) return undefined;
     const classId = match[1] as ClassId;
     const worn: Record<Piece, number> | null = match[2] ? { weapon: +match[2], offhand: +match[3], armor: +match[4] } : null;
     const parts = CLIMBER_ART_PARTS[classId].map(part => climberRefinement(lookPart(part, worn), finish)!);
@@ -158,6 +180,9 @@ export function climberRefinement(name: string, finish: ActorFinish): LanternArt
 
 /** All independent climber pieces for reproducible preview/atlas coverage; Ascended shares look 4 as in the game. */
 export const CLIMBER_STUDY_PARTS = Object.values(CLIMBER_ART_PARTS).flatMap(parts => parts.flatMap(part => [part,
-  ...Array.from({ length: LOOKS }, (_, look) => `${part}@${look}`),
-  ...Array.from({ length: 5 }, (_, moon) => `${part}@${LOOKS - 1}m${moon + 1}`),
+  // (one that shows no gear, the clown's head, has no looks)
+  ...climberPartSource(part)!.piece ? [
+    ...Array.from({ length: LOOKS }, (_, look) => `${part}@${look}`),
+    ...Array.from({ length: 5 }, (_, moon) => `${part}@${LOOKS - 1}m${moon + 1}`),
+  ] : [],
 ]));

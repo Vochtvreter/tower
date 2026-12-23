@@ -121,6 +121,41 @@ const SKILL_NUMBERS = {
   /** Blood Tithe: heal this share of the damage dealt, `titheHoly` against the unholy. */
   tithe: 0.025,
   titheHoly: 0.03,
+
+  /** Custard Pie: a pie for this much power. With custard in its eyes the enemy's next blow misses (never two in a row), and the cream sears as an Ember Glyph does. */
+  custard: 2.1,
+  custardRank: 0.2,
+  /** Encore: a second pie, `encoreDelay` seconds after the first, for this share of it. */
+  encore: 0.6,
+  encoreDelay: 0.5,
+  /** Banana Peel: the enemy slips for this much power and lies stunned for `peelStun` seconds, taking `peelDown` more from everything while it is down. */
+  peel: 1.2,
+  peelStun: 1.25,
+  peelStunRank: 0.2,
+  peelDown: 0.3,
+  /** Seltzer Spray: the soaked enemy is slowed (as Frost Script slows) for this many seconds from when it gets up. */
+  seltzerTime: 2.5,
+  /** Pratfall: this share of the blows that custard does not turn, evenly spread, sails over the climber as he falls over his own shoes, and the next gag that strikes is a sure crit. */
+  pratfall: 0.12,
+  pratfallRank: 0.02,
+  /** Rubber Bones: heavy blows land no harder than any other, and poison runs out this much faster. */
+  rubberVenom: 1,
+  /** Take a Bow: below `bowBelow` of health, heal this share of it, and the enemy's fury starts over while it claps. */
+  bow: 0.3,
+  bowRank: 0.04,
+  bowBelow: 0.45,
+  /** Applause: every enemy that falls heals the climber for this share of health, an elite or a boss for `applauseBig`. */
+  applause: 0.035,
+  applauseBig: 0.1,
+  /** Clown Car: once a floor, the blow that would fell the climber leaves him with this share of health and every enemy there stunned for `clowncarStun` seconds. */
+  clowncar: 0.3,
+  clowncarStun: 2,
+  /** Human Cannonball: one big hit. */
+  cannon: 5,
+  cannonRank: 0.65,
+  /** Whoopee Cushion: he lands on it, the next blow lands on it too, at this share, and startles the enemy for `cushionStun` seconds. */
+  cushion: 0.5,
+  cushionStun: 1,
   /**
    * Under the Blood Moon, where monsters come in packs (docs/specs/blood-moon.md, B9): the share of a move's hit that
    * also lands on the pack behind the one in front. Cleave sweeps them all, Ember Glyph's ring burns them all, Meteor
@@ -132,6 +167,8 @@ const SKILL_NUMBERS = {
   stormReach: 0.6,
   /** Hallowed Bolt pierces: this share of the blessed bolt also strikes every one of the pack behind (the design page had 60%: with every blood monster unholy, he cleared set two in two thirds of the others' time). */
   hallowedReach: 0.3,
+  /** Human Cannonball bowls over the pack behind: this share of the hit on every one of them. */
+  cannonReach: 0.5,
 };
 
 /**
@@ -159,6 +196,11 @@ const RANKED = {
   ground: 'ground',
   volley: 'volley',
   beads: 'beads',
+  custard: 'custard',
+  peelStun: 'peel',
+  pratfall: 'pratfall',
+  bow: 'bow',
+  cannon: 'cannon',
 } as const satisfies Partial<Record<keyof typeof SKILL_NUMBERS, SkillId>>;
 export type RankedNumber = keyof typeof RANKED;
 

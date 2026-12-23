@@ -39,6 +39,8 @@ export class Scene {
    * from then, so the climber does not walk through it (playtest round 3: a skeleton drawn inside the climber).
    */
   walkFrom: number | null = null;
+  /** The figures that left since the last frame was painted, the newest first (`stoodAt`); a few at most, as nothing is painted out of view. */
+  private left: SceneFigure[] = [];
   /** When the canvas last drew the room (performance.now() ms); -Infinity while a window, the map or another screen is up. */
   drawnAt = -Infinity;
   /** The climber came into this room out of sight and stands in its fight: said by its plate (HeroSpot), followed by its figure (FxLayer). */
@@ -54,8 +56,19 @@ export class Scene {
     this.dirty = true;
     return () => {
       this.figures.delete(f);
+      this.left = [f, ...this.left].slice(0, 4);
       this.dirty = true;
     };
+  }
+
+  /**
+   * What the enemy that has just fallen looked like where it stood: the page draws its death as a new figure, and may
+   * have taken the old one off already. So one that lay on its back goes out lying there, with the custard on its face.
+   * Null for one that no frame showed alive (felled as it arrived, with a warp running): it falls from its feet, and not
+   * as the last of its kind did.
+   */
+  stoodAt(type: string, depth: number): FoeLook | null {
+    return [...this.left, ...this.figures].find((f) => f.depth === depth && f.look.type === type && f.look.dyingAt === null)?.look ?? null;
   }
 
   /**
@@ -92,5 +105,6 @@ export class Scene {
       g.restore();
     }
     this.dirty = false;
+    this.left = [];
   }
 }

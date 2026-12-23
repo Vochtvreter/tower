@@ -24,6 +24,8 @@ export interface SkillDef {
   cost?: number;
   /** An alteration that changes how its skill's move looks: once learned, the move is reported under the alteration's id. */
   move?: true;
+  /** A passive that shows itself when it works, as a move under its own id beside its skill's (Pratfall's fall, the Clown Car pulling up). */
+  shows?: true;
 }
 
 /*
@@ -68,6 +70,19 @@ const SKILL_DEFS = {
   heartseeker: { id: 'heartseeker', classId: 'hunter', name: 'Heartseeker', kind: 'passive', alters: 'volley', cost: 3, move: true },
   beads: { id: 'beads', classId: 'hunter', name: 'Prayer Beads', kind: 'cooldown', cooldown: 24, cooldownRank: 2 },
   tithe: { id: 'tithe', classId: 'hunter', name: 'Blood Tithe', kind: 'passive', alters: 'beads', cost: 2 },
+
+  // The Clown (docs/specs/clown.md), the secret climber: five gags, and he lives by the blows that miss him.
+  custard: { id: 'custard', classId: 'clown', name: 'Custard Pie', kind: 'cooldown', cooldown: 9, cooldownRank: 0.4 },
+  encore: { id: 'encore', classId: 'clown', name: 'Encore', kind: 'passive', alters: 'custard', cost: 3 },
+  peel: { id: 'peel', classId: 'clown', name: 'Banana Peel', kind: 'cooldown', cooldown: 9.5, cooldownRank: 0.4 },
+  seltzer: { id: 'seltzer', classId: 'clown', name: 'Seltzer Spray', kind: 'passive', alters: 'peel', cost: 2, move: true },
+  pratfall: { id: 'pratfall', classId: 'clown', name: 'Pratfall', kind: 'passive', shows: true },
+  rubber: { id: 'rubber', classId: 'clown', name: 'Rubber Bones', kind: 'passive', alters: 'pratfall', cost: 2 },
+  bow: { id: 'bow', classId: 'clown', name: 'Take a Bow', kind: 'cooldown', cooldown: 22, cooldownRank: 1.5 },
+  applause: { id: 'applause', classId: 'clown', name: 'Applause', kind: 'passive', alters: 'bow', cost: 2 },
+  clowncar: { id: 'clowncar', classId: 'clown', name: 'Clown Car', kind: 'passive', alters: 'bow', cost: 3, shows: true },
+  cannon: { id: 'cannon', classId: 'clown', name: 'Human Cannonball', kind: 'cooldown', cooldown: 13, cooldownRank: 0.5 },
+  cushion: { id: 'cushion', classId: 'clown', name: 'Whoopee Cushion', kind: 'passive', alters: 'cannon', cost: 2, shows: true },
 } satisfies Record<string, SkillDef>;
 
 /** Every skill's id. Tables that need an entry for every skill are keyed by it, so a new skill missing from one does not compile. */
@@ -79,6 +94,8 @@ export type CooldownSkillId = SkillOfKind<'cooldown'>;
 export type NthSkillId = SkillOfKind<'nth'>;
 /** Alterations whose skill's move is shown under their own id once they are learned. */
 export type AlteredMoveId = { [Id in SkillId]: (typeof SKILL_DEFS)[Id] extends { move: true } ? Id : never }[SkillId];
+/** Passives that show themselves as a move of their own when they work. */
+export type ShownPassiveId = { [Id in SkillId]: (typeof SKILL_DEFS)[Id] extends { shows: true } ? Id : never }[SkillId];
 
 /** Skills by id. Looked up with any string (a save may hold anything), so it is typed loosely. */
 export const SKILLS: Record<string, SkillDef> = SKILL_DEFS;
@@ -88,6 +105,7 @@ export const CLASS_SKILLS: Record<ClassId, SkillId[]> = {
   knight: ['cleave', 'bash', 'ironwill', 'secondwind', 'bulwark'],
   spellwright: ['ember', 'ward', 'frost', 'storm', 'meteor'],
   hunter: ['hallowed', 'pin', 'ground', 'volley', 'beads'],
+  clown: ['custard', 'peel', 'pratfall', 'bow', 'cannon'],
 };
 
 /** The alterations of one of a class's five skills, in the order they are written above. */
@@ -103,14 +121,14 @@ export function classSkills(classId: ClassId): SkillDef[] {
 /**
  * The moves a class's climber can make, as `ActKind`s and rig clips: the
  * plain attack (and its second form, `attack-b`), every skill that fires,
- * the alterations that change a skill's move, and the block a raised Bulwark
- * makes. Each needs a pose; each but the second attack form and the raising
- * of the shield needs an effect.
+ * the alterations that change a skill's move, the passives that show
+ * themselves, and the block a raised Bulwark makes. Each needs a pose; each
+ * but the second attack form and the raising of the shield needs an effect.
  */
 export function classMoves(classId: ClassId): string[] {
   const moves = ['attack', 'attack-b'];
   for (const skill of classSkills(classId)) {
-    if (skill.kind === 'passive' && !skill.move) continue;
+    if (skill.kind === 'passive' && !skill.move && !skill.shows) continue;
     moves.push(skill.id);
     if (skill.id === 'bulwark') moves.push('block');
   }

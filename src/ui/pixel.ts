@@ -168,10 +168,11 @@ export interface Rim {
  * Rim light from the upper left. Only the outer silhouette catches it: the
  * first filled cell of each row takes the `side` colour, the first of each
  * column the dimmer `top` colour. Cells in a `keep` colour are left alone.
+ * The silhouette is `whole`'s, when the grid is only a part of something.
  */
-export function rimLight(grid: Grid, rim: Rim, keep: Set<string>): Grid {
-  const firstX = grid.map((row) => row.findIndex((c) => c !== null));
-  const firstY = grid[0].map((_, x) => grid.findIndex((row) => row[x] !== null));
+export function rimLight(grid: Grid, rim: Rim, keep: Set<string>, whole: Grid = grid): Grid {
+  const firstX = whole.map((row) => row.findIndex((c) => c !== null));
+  const firstY = whole[0].map((_, x) => whole.findIndex((row) => row[x] !== null));
   return grid.map((row, y) =>
     row.map((cell, x) => {
       if (cell === null || keep.has(cell)) return cell;

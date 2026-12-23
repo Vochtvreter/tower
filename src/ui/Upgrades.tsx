@@ -401,6 +401,12 @@ function PointButtons({ name, points, left, place }: { name: string; points: num
   );
 }
 
+/** The stats a point gives this class another share of, in words: " (Armor 7.5%)", or nothing. */
+function ownShares(c: Character): string {
+  const own = STAT_IDS.filter((s) => pointShareOf(c.classId, s) !== POINT_SHARE);
+  return own.length ? ` (${own.map((s) => `${STAT_INFO[s].name} ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}%`).join(', ')})` : '';
+}
+
 /** "+52 health, +7 armor, +6 power and +0.02 speed" */
 function growthWords(): string {
   // What the stats beside it will read a level on, less what they read now (`levelGains`).
@@ -526,7 +532,7 @@ function CharacterPage({ u }: { u: UpgradesView }) {
         <div class="row-between upg-rule">
           <h2 class="upg-h">Stat points</h2>
           <span class="fs18">
-            <span class="hi">{left}</span> <span class="dim">to place · each +{Math.round(POINT_SHARE * 100)}% to its stat{STAT_IDS.filter((s) => pointShareOf(c.classId, s) !== POINT_SHARE).map((s) => ` (${STAT_INFO[s].name} ${Math.round(pointShareOf(c.classId, s) * 1000) / 10}%)`).join('')}</span>
+            <span class="hi">{left}</span> <span class="dim">to place · each +{Math.round(POINT_SHARE * 100)}% to its stat{ownShares(c)}</span>
           </span>
         </div>
         {STAT_IDS.map((s) => {

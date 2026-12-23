@@ -6,6 +6,72 @@ forecast depth (the Crooked Spire has 23 rooms, the Twin Fangs 24); one
 climb's luck moves a result by about ±0.8 rooms.
 
 
+## The secret climber: his second act, and what was not tried (docs/specs/clown.md, 2026-12-22)
+
+The owner: his balance is for later. The bot's medians against the pacing function (`node scripts/pacing.cjs --class
+clown`; 24 seeds of set one, 4 hunts, 16 climbs of set two). None of it is in `scripts/pacing/known.json`, which is the
+owner's, so `npm run pacing` exits with 1 for him:
+
+- Set one is in every band: 1.9, 2.5, 5.2, 8.2 and 10.7 h, 28.5 in all (target 30.2). His hunt takes 30.8 h (band to
+  31.3) with one wait of 115 minutes for something new (line 60).
+- Set two takes him 60.2 h (band 71.5 to 96.8). Every climb finishes it, but unevenly: 5.7, 8.3, 17.9 and 27.6 h, then
+  1.3 h in the Blood Needle (band from 23.2). He is 4 to 5 levels short up to the Blood Beacon's clear and at the cap of
+  60 before the Blood Ziggurat's. That tower's boss asks for all of that growth, and in the Needle every gag of his
+  echoes, so about two thirds of it would do there. His blood bands (`band.clown.size.5` to `.9`) move both together:
+  parting them takes a rule that all climbers share.
+- The second final boss falls to him (`scripts/bloodfinal.cjs` from four of those clears, 30 h at most each) after 7.0,
+  15.8 and 23.4 h of the Blood Needle with his whole board, and once not at all; with an empty board never.
+- On the sheet he is not the light climber the spec's C5 asks for. At the same level, ranks and points as the others he
+  has the most health and does the most damage a second of the four from the Beacon's door on: at the Ziggurat's 494 and
+  306 (the Demon Hunter 383 and 230, the Spellwright 364 and 203, the Knight 337 and 172). From the Beacon's door to the
+  Needle's he stands 1.3 to 1.6 times the blows the Knight does, before any of them misses him. His class's own numbers
+  are near the Demon Hunter's; his tables in the fights (`REAL_HEALTH.clown`, `REAL_POWER.clown`: fitted to the pacing's
+  hours and to nothing else) and his first gear bands are not.
+- Not measured: his drops and gold tower by tower (`MAT_YIELD.clown` was fitted to his pace, not counted), the worth of
+  each gag and alteration by itself, and the calendar.
+
+Not tried, or seen and left:
+
+- Nobody has heard his sounds: the honk, the pies, the applause, the clown car and the cushion above all. They were
+  judged by their loudness and their spectrograms.
+- The peek was tried on Chromium's emulated phones and tablet, never on a real one.
+- What he costs a machine with a GPU is not measured. Without one, on a processor slowed four times (`scripts/bench.cjs
+  --only room`, the Blood Spire at 4x), the room draws about 30 frames a second with him as with the Knight (two runs of
+  each: 29 and 32 with him, 32 and 29 with the Knight), though he is 60 drawings a frame against 45. Seltzer Spray makes
+  the most drawings of any effect (27 in its busiest frame, 12 the most of the others') but takes no more time than
+  theirs. The peek keeps the frames in step (counted as `scripts/frame-steps.cjs` does).
+- His Upgrades and meditation pictures are painted once, so both graphics settings show the same ones
+  (`actorSheetAuthoring.ts` and the `build-actor-*` scripts do not know him).
+- With four cards on the class select a pedestal is 300 wide: the tip of the Knight's sword and of the mallet leave its
+  frame for 3 to 5 of the 49 frames of a lunge (a little with three cards too).
+- A save the game cannot read loses who was found, though its backup still says so.
+- He adds 31 kB to the script every player loads (gzipped; 26 of it before the first picture), and his nine loops on
+  the Gags page weigh 5.4 MB (the other climbers' 21 weigh 7.1), each loaded when its gag is looked at. A player who
+  has not met him loads none of his picture files (his menu icon and five small meditation pictures, 5 kB in all, ride
+  in that script).
+- The Demon Hunter's loops were recorded while real time leaked into the recorder's clock, and play up to three times
+  too fast (his shots come about every 5 frames, not 14). `scripts/upgrades-art/loops.cjs` is right now; the approved
+  loops were left as they are.
+
+## The Eclipse keeps a stun it withdrew with (the secret climber's review, 2026-12-22)
+
+When a stun is on the Crimson Eclipse as it withdraws behind its shards (`withdraw` in `combat.ts`), nothing of it wears
+off there: `stepPack` leaves a withdrawn enemy before `wearOff`. Shield Bash, Glacial Tomb (its ice too) and Flash of the
+Cross all do it when their own hit is the one that sends it back: 1.25, 2.75 and 1.6 seconds were all still there after
+30 seconds behind the shards, on `main` without the secret climber. So it stands there under its stars, or in ice, for
+the whole phase, and steps up again with the rest of the stun to serve. Clearing it in `withdraw` (as its slip and the
+custard are) is a line, but takes those moments from every climber's last fight, which was sized with them.
+
+## A tab that slept while another took the game over writes its old save back (2026-12-23)
+
+"Play here" in a second tab asks the first to save and let go, and takes the game by force when it hears nothing for
+`TAKE_WAIT_MS` (`src/tabLock.ts`), as from a tab that the browser or the phone has put to sleep. When that one wakes, it
+hears the old request first, and saves before it steps back (`channel.onmessage`): what was done in the second tab since
+is gone if that is closed by then, and else until its next save. Shown with a first tab held still for 15 seconds, not
+with one really asleep: a level bought in the second was gone. A page from before a deploy does the same, over a save of
+a newer version too, which it only looks at as it loads. Tried and no help: no save where the stamp beside it is not the
+page's own (a page that has just woken still reads its old copy of the storage).
+
 ## A long climb history makes every save large, and Chrome then writes it late (code audit, 2026-12-22)
 
 One climb in the history takes about 235 characters, and `CLIMBS_KEPT` (200) are kept for each class in each tower:
@@ -80,6 +146,27 @@ Left, as each is a choice, rare, or not certain:
   letters of the nearest one's name; at 1420x800 a star peeks out behind the "F12" of the map.
 - Back in the room in the middle of a walk or a climb up, that walk starts over; and one of a pack that steps up stands in
   its new place at once, its lunge cut off.
+- Back in the room while the victory banner is up, a boss that fell within half a second of the tab being left (two
+  seconds in a first clear's last stretch at 4x) has its last blow, that number and its gold played over it where it lies:
+  the climb's clock stands still from the win, and `JUMP_S` in `ui/FxLayer.tsx` reads that clock. Asking
+  `scene.wasAway(now)` there too, as the figures do, closes it (tried; no move of a climb in view was lost).
+- At 2x and 4x on a phone, a number that is still adding up keeps the height it started at while the enemy's plate grows
+  under it as its status line takes a second row, and lies over part of the name: at 390x844 in 23% of a Knight's fight
+  frames in the Blood Spire at 4x (a third of the letters as a rule) and in 9% at 2x. Lifting it to where a new number
+  would stand, before `merge` in `addFloats` (`ui/floats.ts`), brings that to 8% and 3% (tried, before the plates beside
+  a boss had places of their own).
+- The status words of a shard in front of the Eclipse run under its corona at 1420x800 where they are longer than the
+  plate: "Stunned · Wounded · Cowed" reads "Stunned · Wounded" (a phone wraps them). Letting the line wrap there needs its
+  second row counted in `plateHeight` (`ui/floats.ts`) too, or the numbers land on the name (tried together: all is read).
+- A Glass Shard whose Mirror fells the climber on the very blow that breaks it stays standing there with nothing left on
+  its plate, and falls in the same place as well: `enemyDies` (`game/combat.ts`) returns for a climber who is down before
+  it takes the fallen out of the room. Taking it out there does for a shard alone (tried); in a pack the next one has to
+  step up first, as after any other kill. Seen in the Blood Needle, on both sides of the secret climber's merge.
+- Meditation's answer for experience or gold loses the ends of its row of towers, the best one first: at 1420x800 and
+  smaller with ten towers open (1920x1080 has the room), on a phone held upright from six, and from eight the best is out
+  of view there (the words over the row name it). Letting the bars shrink (`flex: 0 1 150px; min-width: 0` on
+  `.med-towers > span`, the row stretched and centred) and showing five at most upright, the best being first, closes it
+  (tried on the page as it is served).
 - The page's very first frame shows the room without its wall for about a tenth of a second, while its pictures decode;
   meditation's first opening shows the climber on black for one frame; switching from Classic to Enhanced and opening the
   Towers screen at once can show the plain shapes for a moment.
@@ -221,6 +308,9 @@ than the swing rate takes from it, and the Power shown falls by up to 0.4
 (the Hunter's Trigger at the win: 581 to 580.7; 17 of the 57 idle-audit
 saves have one such line, in both sets, and one a level, by 0.04), and by more for a
 new climber: a level 2 Knight's first rank of Balance takes it from 24.5 to 23.4. Damage a second rises every time.
+A level can take more in a build whose gear is many bands ahead of it: a Knight of level 2 with power at rank 8 loses 5%
+of it, a level 1 secret climber with power at rank 5 and no speed 3.6%. In the bot's journeys through set one (three
+seeds a class, 92 to 97 levels each) no level lowered it for any of the four (measured 2026-12-22).
 It was there before the Blood Moon's slowing, which makes it smaller. The
 owner's rule is that numbers never go down: the fix is a table whose slope
 stays over the swing rate's (about 0.16 late), and a refit of both sets
@@ -1317,6 +1407,10 @@ playtest rounds 2-4 (Pia, ux T15) and checked in Playwright on an iPhone 13
 - The main screen scrolls as one page under the top bar (the room scrolls
   away with the panel); a player who scrolled down to the chart has to
   scroll back to see the room.
+- While meditation searches, what is being weighed (its name, the stat points,
+  the verdict) runs over the climber's head and chest: the scene is a strip at
+  the top there, with no sky left above the figure (all four climbers,
+  2026-12-22).
 
 ## A monster rearing up covers its own name for a moment (UI audit, A8; measured 2026-12-22)
 

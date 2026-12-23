@@ -152,7 +152,7 @@ function strike(g: Game, stats: HeroStats, e: Enemy, mult: number, sure = false,
   const n = skillNumbers();
   const crit = rand(g) * 100 < stats.crit || sure;
   const execute = uses(c, 'executioner') && e.hp < e.maxHp * n.executeBelow ? 1 + n.execute : 1;
-  const open = e.open > 0 ? 1 + n.rendOpen : 1;
+  const open = (e.open > 0 ? 1 + n.rendOpen : 1) * ((e.down ?? 0) > 0 ? 1 + n.peelDown : 1);
   // The Hunt's perks count against the tainted, and only them (`NO_EDGE` changes nothing).
   const edge = perkVs(c, e);
   // The final boss's Weighing finds the climber's blows wanting, more with each blow it strikes, by as much of it as still counts (`tip`; none with Unweighed).
@@ -214,13 +214,14 @@ export function stepPack(g: Game, run: Run, stats: HeroStats, dt: number): boole
 }
 
 /**
- * What holds an enemy wears off by `dt`: chill, weakness, frost, the stun guard and stone. Says whether it is
+ * What holds an enemy wears off by `dt`: chill, weakness, frost, a slip, the stun guard and stone. Says whether it is
  * stunned, and so does nothing else this tick; a stun that ends leaves its guard (`STUN_GUARD`).
  */
 export function wearOff(e: Enemy, dt: number): boolean {
   if (e.slow > 0) e.slow -= dt;
   if (e.weak > 0) e.weak -= dt;
   if (e.frozen > 0) e.frozen -= dt;
+  if ((e.down ?? 0) > 0) e.down! -= dt;
   if ((e.steady ?? 0) > 0) e.steady! -= dt;
   if ((e.stone ?? 0) > 0) e.stone! -= dt;
   if (e.stun <= 0) return false;
@@ -345,15 +346,40 @@ export function chill(c: Character, e: Enemy, share: number) {
 }
 
 /**
- * Last Stand: once per climb, a blow that would fell the climber leaves them
- * standing instead. Returns true if it did.
+ * Last Stand: once per floor, a blow that would fell the climber leaves them
+ * standing instead; and so does the Clown Car, in its own way. Returns true
+ * if one did.
  */
 export function lastStand(g: Game, run: Run, stats: HeroStats): boolean {
-  if (run.lastStand || !uses(hero(g), 'laststand')) return false;
+  if (run.lastStand) return false;
+  if (uses(hero(g), 'clowncar')) return clownCar(g, run, stats);
+  if (!uses(hero(g), 'laststand')) return false;
   run.lastStand = true;
   run.hp = Math.round(stats.maxHp * skillNumbers().laststand);
   pushFx(run, 'hero', 'heal', 'Last Stand');
   pushLog(run, `${hero(g).name} refuses to fall. Last Stand!`, 'good');
+  return true;
+}
+
+/**
+ * Clown Car: the blow that would fell the clown is its cue. The tiny car pulls up, he piles back out of it with his
+ * poison shaken off (not the final boss's, which only Clean Blood answers), and the enemy can only stare: whoever
+ * struck, a pack to the last of it, and whatever held it a moment ago (once a floor, it holds nobody still for good,
+ * so it asks no `STUN_GUARD`).
+ */
+function clownCar(g: Game, run: Run, stats: HeroStats): boolean {
+  const n = skillNumbers();
+  run.lastStand = true;
+  run.hp = Math.round(stats.maxHp * n.clowncar);
+  if (run.poison && !run.poison.final) run.poison = null;
+  for (const e of [run.enemy, ...(run.pack ?? [])]) {
+    if (!e) continue;
+    e.stun = Math.max(e.stun, n.clowncarStun);
+    if (e.charging) e.charging = false;
+  }
+  pushAct(run, 'clowncar');
+  pushFx(run, 'hero', 'heal', 'Honk honk!');
+  pushLog(run, `${hero(g).name} piles back out of the clown car!`, 'good');
   return true;
 }
 
@@ -439,6 +465,11 @@ function enemyDies(g: Game, run: Run, e: Enemy | null = run.enemy, plain = false
   // Hunger heals on a kill; Requiem quickens.
   if (run.hp > 0 && pact.hunger > 0) healHero(g, run, statsAt(g), Math.round(statsAt(g).maxHp * pact.hunger));
   if (pact.requiem[0] > 0) run.requiem = pact.requiem[1];
+  // Applause: the crowd loves a winner. One of a pack counts for its part of a monster, and a monster's own summons for nothing.
+  if (run.hp > 0 && uses(hero(g), 'applause') && !e.summoned) {
+    const n = skillNumbers();
+    healHero(g, run, statsAt(g), Math.round(statsAt(g).maxHp * (e.elite || e.boss ? n.applauseBig : n.applause) * Math.min(1, e.part ?? 1)));
+  }
   // Mending: a kill mends seconds' worth of regen at once.
   if (MEND_KILL > 0 && statsAt(g).regen > 0 && run.hp > 0) healHero(g, run, statsAt(g), statsAt(g).regen * MEND_KILL);
   const stones = stonePowers(hero(g));
@@ -562,6 +593,7 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
     e.swings = (e.swings ?? 0) + 1;
     run.packSeq = (run.packSeq ?? 0) + 1;
   }
+  if (e.swung) e.swung = undefined;
   // A moon-touched monster's move (blood-moon.md, B8): it takes this blow's place, or goes with it.
   const moon = moonBlow(g, run, e);
   if (moon === 'instead' || run.phase !== 'fight') return;
@@ -617,11 +649,35 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
     pushFx(run, 'hero', 'block', 'Dodged');
     return;
   }
+  // Custard Pie: with custard in its eyes it swings at where the clown was, and wipes them clear. Never twice running,
+  // so however fast the pies come round, half its blows still have to be met: right after a miss it finds him through
+  // the custard, which keeps for the blow after. (An unstoppable blow lands and wipes it off all the same.)
+  const misled = !!e.blind && !e.wary && !unstoppable;
+  if (misled || (e.blind && unstoppable)) e.blind = false;
+  if (misled || e.wary) e.wary = misled;
+  if (misled) {
+    e.swung = 'wide';
+    pushFx(run, 'hero', 'block', 'Missed');
+    return;
+  }
+  // Pratfall: every so many blows sails over the clown as he falls over his own shoes, and the crowd is with his next
+  // gag. Counted, not rolled: by luck, a streak of falls carried one climb in a few far past where he stood.
+  if (uses(c, 'pratfall') && !unstoppable) {
+    run.trip = (run.trip ?? 0) + ranked(stats.ranks, 'pratfall');
+    if (run.trip >= 1) {
+      run.trip -= 1;
+      run.tada = true;
+      pushAct(run, 'pratfall');
+      pushFx(run, 'hero', 'block', 'Whoops!');
+      return;
+    }
+  }
   // Riposte: some blows are parried, softening them and opening the attacker to a counter.
   const parried = uses(c, 'riposte') && big === 1 && rand(g) < n.riposteChance;
   let armor = weightOf(stats);
   if (uses(c, 'ironwill') && run.hp < stats.maxHp * n.ironwillBelow) armor *= 1 + ranked(stats.ranks, 'ironwill');
-  const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE;
+  // Rubber Bones: a heavy blow bounces off as an ordinary one.
+  const heavy = rand(g) * 100 < ENEMY_HEAVY_CHANCE && !uses(c, 'rubber');
   // Fury: the longer the fight has lasted, the harder the enemy hits.
   const stones = stonePowers(c);
   // The Hourstone slows the fury's count.
@@ -640,6 +696,15 @@ export function enemyHits(g: Game, run: Run, stats: HeroStats, e: Enemy | null =
     run.glassGuard = false;
     taken = Math.max(1, Math.round(taken / 2));
     pushFx(run, 'hero', 'block', 'Glass');
+  }
+  // Whoopee Cushion: the blow lands on it, softened, and the noise startles the enemy.
+  if (run.cushion) {
+    run.cushion = false;
+    taken = Math.max(1, Math.round(taken * n.cushion));
+    stunFor(e, n.cushionStun);
+    e.swung = 'cushion';
+    pushAct(run, 'cushion');
+    pushFx(run, 'hero', 'block', 'Pfffft!');
   }
   const blocked = Math.max(0, raw - taken);
   let broke = false;
@@ -777,6 +842,8 @@ export function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
   const phaseHarm = p.final === true;
   const will = uses(c, 'ironwill') && !phaseHarm ? 1 - n.ironwillVenom : 1;
   const warded = uses(c, 'ward') && !phaseHarm ? 1 - n.wardVenom : 1;
+  // Rubber Bones: poison wears off faster.
+  const wear = uses(c, 'rubber') && !phaseHarm ? 1 + n.rubberVenom : 1;
   let hurt = p.dps * will * warded * dt;
   // Ward Page: what poison is left is soaked up by a ward while one holds.
   if (run.ward > 0 && uses(c, 'ward') && !phaseHarm) {
@@ -789,10 +856,10 @@ export function tickPoison(g: Game, run: Run, stats: HeroStats, dt: number) {
     }
   }
   run.hp -= hurt;
-  p.time -= dt;
+  p.time -= dt * wear;
   if (p.stacks) {
     // Each stacked poison runs its own course.
-    for (const x of p.stacks) x.time -= dt;
+    for (const x of p.stacks) x.time -= dt * wear;
     p.stacks = p.stacks.filter((x) => x.time > 0);
     p.dps = p.stacks.reduce((t, x) => t + x.dps, 0);
     p.time = p.stacks.length ? Math.max(...p.stacks.map((x) => x.time)) : 0;
@@ -868,6 +935,9 @@ function withdraw(g: Game, run: Run, e: Enemy, move: MoonMove) {
   }
   if (!shards.length || run.enemy !== e) return;
   e.charging = false;
+  // It gets up off a peel and wipes its face first: what holds it there is its shards.
+  if (e.down) e.down = 0;
+  if (e.blind) e.blind = false;
   e.uid ??= run.seq++;
   // It stands right behind the shard in front, where the room has space for its size; the shards behind it step up first.
   run.pack = [e, ...(run.pack ?? []).filter((x) => !shards.includes(x)), ...shards.slice(1)];

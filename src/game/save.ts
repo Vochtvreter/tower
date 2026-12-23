@@ -38,8 +38,9 @@ import { repairAlchemy } from './alchemy';
  * 21: climbs loop by themselves, and the save's `autoClimb` switch is gone.
  * 22: chests hold more than gold, and a piece's tier takes what only its tower's chests hold (`CHEST_SINCE`).
  * 23: experience is counted smaller (`SMALL_XP_SINCE`). 24: so is gold (`SMALL_GOLD_SINCE`).
+ * 25: it may hold a climber who had to be found (`found`), whom a page from before him would drop: such a page leaves it alone now. Nothing to migrate.
  */
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 /**
  * The version from which a piece's tier takes a few of what only its tower's chests hold (docs/specs/chests.md,
  * C6). An older save's climber is given what the tiers of every tower it has cleared still take, so no piece that
@@ -105,6 +106,8 @@ export function longBandRank(old: number): number {
  * The oldest save this code reads. Version 12 (one piece of each kind, raised
  * with materials, skills trained with skill points, levels bought) changed the
  * game so much that older progress starts over; those saves are kept as a backup.
+ * Raise it past 25 only with `found` carried over from the retired save: who the
+ * player has found is theirs for good (docs/specs/clown.md, C3).
  */
 export const OLDEST_SAVE = 12;
 
@@ -410,6 +413,21 @@ function repairCleared(raw: unknown, chars: Record<ClassId, Character>): Save['c
   return out;
 }
 
+/** Whether the player has found a secret class (`findClass`). */
+export function isFound(save: Pick<Save, 'found'>, classId: ClassId): boolean {
+  return Array.isArray(save.found) && save.found.includes(classId);
+}
+
+/**
+ * The secret classes found, as saved, put right: with any whose climber has been played, so that a damaged save never
+ * locks the player out of a climber of theirs. Undefined for none.
+ */
+function repairFound(save: Pick<Save, 'classId' | 'chars' | 'climbs' | 'found'>): ClassId[] | undefined {
+  const played = (id: ClassId) => save.classId === id || save.chars[id].level > 1 || save.chars[id].xp > 0 || save.climbs.some((r) => r.classId === id);
+  const found = CLASS_IDS.filter((id) => CLASSES[id].joins === 'found' && (isFound(save, id) || played(id)));
+  return found.length ? found : undefined;
+}
+
 /**
  * Read a save of this version, putting right what a broken one could hold.
  * Returns null if it cannot be used, and for a save from before
@@ -495,6 +513,9 @@ export function migrateSave(raw: unknown): Save | null {
   }
   save.cleared = repairCleared(save.cleared, save.chars);
   if (save.classId !== null && !CLASSES[save.classId]) save.classId = null;
+  const found = repairFound(save);
+  if (found) save.found = found;
+  else delete save.found;
   // Speed is earned since the rift: 2x and 4x only while the climber's warp runs.
   const c = save.classId ? save.chars[save.classId] : null;
   if (![1, 2, 4].includes(save.speed) || beforeRift || !c || c.rift.running === null) save.speed = 1;

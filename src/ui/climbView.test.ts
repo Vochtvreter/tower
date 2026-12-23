@@ -1,9 +1,9 @@
-/** What the room shows of a climb, worked out from the run: when the room is a new scene, and who in it makes an entrance. */
+/** What the room shows of a climb, worked out from the run: when the room is a new scene, who in it makes an entrance, and when an enemy lies on its back. */
 import { describe, expect, it } from 'vitest';
 import { attemptFinal, beginClimb, chooseClass, enterTower, hero, newGame, step } from '../game/sim';
 import { SUMMITS, TOWER_ORDER } from '../game/data';
 import { Scene } from '../render/scene';
-import { fightBegun, sceneKeyOf } from './climbView';
+import { faceOf, fightBegun, foeStatusWords, isDown, sceneKeyOf } from './climbView';
 
 const atGate = (towerId: string) => {
   const g = newGame(7);
@@ -41,6 +41,39 @@ describe('sceneKeyOf', () => {
 
   it('is a new scene at every tower’s gate, so moving on to the next tower slides it in', () => {
     expect(new Set(TOWER_ORDER.map((id) => key(atGate(id)))).size).toBe(TOWER_ORDER.length);
+  });
+});
+
+describe('isDown', () => {
+  it('has an enemy on its back from the slip until it is up, and on its feet from then on', () => {
+    const g = newGame(7);
+    chooseClass(g, 'clown');
+    enterTower(g, 'crooked');
+    beginClimb(g);
+    const until = (done: () => boolean) => {
+      for (let t = 0; t < 60 && !done(); t += 1 / 60) step(g, 1 / 60);
+      expect(done()).toBe(true);
+    };
+    until(() => !!g.run!.enemy);
+    const run = g.run!;
+    const e = run.enemy!;
+    // a fight that lasts, in which nobody strikes and only the peel is ready
+    e.hp = e.maxHp = 1e9;
+    e.timer = 1e9;
+    run.swing = -1e9;
+    for (const id of hero(g).skills) run.cds[id] = id === 'peel' ? 0 : 1e9;
+    const standing = faceOf(e);
+    expect(isDown(e)).toBe(false);
+    until(() => e.stun > 0);
+    expect(isDown(e)).toBe(true);
+    expect(faceOf(e)).not.toEqual(standing);
+    expect(foeStatusWords(run, e)).toContain('Down');
+    until(() => e.stun <= 0);
+    // what is left on the clock is not nothing: a little under it
+    expect(e.down).toBeLessThan(0);
+    expect(isDown(e)).toBe(false);
+    expect(faceOf(e)).toEqual(standing);
+    expect(foeStatusWords(run, e)).not.toContain('Down');
   });
 });
 

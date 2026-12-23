@@ -343,6 +343,14 @@ export const ui = {
    * blood-moon.md B22), or when it is played again from the Towers screen (`again`): as `bloodMoon`. The game waits under it.
    */
   ending: null as { done: boolean; at: number; again?: boolean } | null,
+  /**
+   * The secret climber peeking up over the foot of the main screen (store/peek.ts, src/ui/ClownPeek.tsx), or null: since
+   * when, in `performance.now()` time (once caught, since then), how far along the room he has there (0 to 1), whether
+   * the player has caught him, which finds him, and how much of his act he has begun since (`PEEK_ACTS`).
+   */
+  peek: null as { at: number; x: number; caught: boolean; acts: number } | null,
+  /** A class the player has found, which the class select shows for the first time: its card tumbles in (`meetClasses` in store/actions.ts). */
+  welcome: null as ClassId | null,
   /** Meditation asked for mid-climb (from the Upgrades window, or the gate's button as the gate ended): it opens at the next gate (R2 ux T5). */
   meditateNext: false,
   /**

@@ -30,9 +30,9 @@ describe('approved Forged actor materials', () => {
     expect(Object.keys(MONSTER_MATERIALS).sort()).toEqual(Object.keys(MONSTER_PARTS).sort());
     expect(Object.keys(MONSTER_PARTS)).toHaveLength(23);
     expect(monsterNames).toHaveLength(208);
-    expect(CLIMBER_STUDY_PARTS).toHaveLength(132);
-    expect(climberNames).toHaveLength(33);
-    expect(new Set(names).size).toBe(373);
+    expect(CLIMBER_STUDY_PARTS).toHaveLength(188);
+    expect(climberNames).toHaveLength(44);
+    expect(new Set(names).size).toBe(440);
   });
 
   it('preserves every native mask, grid size and padded reach/crop box', () => {

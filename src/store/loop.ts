@@ -26,7 +26,8 @@ import { game, live, setTab, settings, ui } from './state';
 import { checkTip, toast, watchTouches } from './tips';
 import { stepMarks, stepVision, watchFinds, watchStones } from './upgrades';
 import { startUsageWatch, watchUsage } from './usage';
-import { MAX_AWAY, startAwayWatch, watchAway, watching } from './away';
+import { MAX_AWAY, PRESENT_SECONDS, playerThere, startAwayWatch, watchAway } from './away';
+import { stepPeek } from './peek';
 
 /** A plan step's thing in words. */
 const planWhat = (what: string) => (what === PLAN_GOLD ? 'gold' : what === PLAN_XP ? 'experience' : MAT_NAME[what] ?? what);
@@ -57,15 +58,6 @@ const BASE_TITLE = typeof document !== 'undefined' ? document.title : '';
 function titleFor(run: Run | null): string {
   return run && firstBossFight(run) ? `⚔ ${run.enemy!.name} · ${BASE_TITLE}` : BASE_TITLE;
 }
-
-/** A player seen this recently is taken to be at the screen (the clear's card holds the countdown for them). */
-const PRESENT_SECONDS = 20;
-/**
- * A player seen this recently, whose tab has stayed shown and in front since, may be watching a boss fight without
- * touching anything: the act's ending plays for them as the victory banner ends, with no click to wake it (playtest
- * round 3, Nico: it waited for the OK on the clear's card). A fight on the Eclipse runs two to four minutes.
- */
-const WATCHING_SECONDS = 300;
 
 const DT = 1 / 60;
 /** Further behind than this (in game seconds), the climb catches up in the bigger steps forecasts use. */
@@ -131,10 +123,11 @@ function advance() {
   watchStones(paid || !live());
   watchFinds(paid || !live());
   // The act's ending plays once the player is there to see the last blood tower's first clear (blood-moon.md, B22).
-  const away = game.away ?? 0;
-  if (live() && !document.hidden && (away < PRESENT_SECONDS || (away < WATCHING_SECONDS && watching())) && endingDue()) playEnding();
+  if (live() && playerThere() && endingDue()) playEnding();
   // So does the Blood Moon's rising after a win in a tab in the background (`backAtGate`).
   if (ui.moonDue && live() && !document.hidden && !ui.settingsOpen && !ui.meditation && !ui.faceoff && !ui.ending && !ui.counting) playBloodMoon();
+  // The peek is stepped after what may cover the main screen and before the ways out below, so one that is up goes at once.
+  stepPeek(elapsed);
   // While the climbs of time away are counted the game stands as it is, and the seconds that takes are climbed after
   // (at the gate the rest's line runs on meanwhile, `GateRest`).
   if (ui.counting) {

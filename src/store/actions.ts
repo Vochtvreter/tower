@@ -18,7 +18,7 @@ import type { Settings } from '../settings';
 import { play, setSoundEnabled } from '../sound';
 import { jumpCamera } from './camera';
 import { notify } from './redraw';
-import { act, look, saveNow, waitsForCount } from './saving';
+import { act, keepFound, look, saveNow, waitsForCount } from './saving';
 import { SETTINGS_KEY, freshSave, game, live, settings, ui, underwayAtLoad } from './state';
 import { toast } from './tips';
 import { climbSetOff, followUsageSetting, usageAllowed, noteClimb, noteFinal, noteRift } from './usage';
@@ -58,11 +58,24 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
   notify();
 }
 
+/**
+ * The class select opens: a class the player has found and not seen there yet is welcomed (`ui.welcome`, with the honk
+ * he was found by), and a class that joined since the last time is no longer news (the Settings button's mark). With
+ * the Blood Moon's rising due, that scene comes in the class select's place, so what there is to say keeps until it shows.
+ */
+function meetClasses() {
+  ui.welcome = null;
+  if (ui.moonDue) return;
+  const seen = Array.isArray(game.save.classesSeen) ? game.save.classesSeen : [];
+  ui.welcome = game.save.found?.find((id) => !seen.includes(id)) ?? null;
+  if (ui.welcome) play('honk');
+  seeClasses(game.save);
+}
+
 export function go(screen: Screen) {
   look(() => {
     ui.screen = screen;
-    // The class select seen: a class that joined since is no longer news (the Settings button's mark).
-    if (screen === 'class') seeClasses(game.save);
+    if (screen === 'class') meetClasses();
     ui.confirmTravel = null;
     ui.confirmFrom = null;
     ui.confirmClass = null;
@@ -547,8 +560,13 @@ export function markClimbStart() {
 
 export function resetProgress() {
   if (waitsForCount()) return;
+  const before = game.save;
   game.save = freshSave();
   game.run = null;
+  // Whom the player has found stays found, and is no news on the class select, which opens now.
+  keepFound(before, game.save);
+  seeClasses(game.save);
+  ui.welcome = null;
   forgetClimber(true);
   ui.screen = 'class';
   jumpCamera('tower');

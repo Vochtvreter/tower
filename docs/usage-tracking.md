@@ -87,6 +87,13 @@ project discards client IP addresses.
 A control can be given a stable name for the reports with a `data-track`
 attribute, where its words change or say little (an icon button).
 
+The secret climber peeking up on the main screen (`docs/specs/clown.md`, C2) is
+no place of his own: a click that catches him is a `click` on `button:peek` in
+`main/tower` or `main/room`, and the counts of it say how many players find
+him. Only that is recorded. A peek nobody clicked is not, since "Copy log"
+would then tell a player of him who has not found him; for the same reason
+nothing else may name him in the log before then.
+
 ## Where it goes
 
 1. **This browser**, always (while switched on): the last events, at most

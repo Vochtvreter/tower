@@ -49,6 +49,13 @@ function notes(v: Voice, pitches: number[], step: number, spec: Omit<ToneSpec, '
   pitches.forEach((f, i) => v.tone({ ...spec, f, at: from + i * step }));
 }
 
+/** One squeeze of a bicycle horn: two reeds not quite in tune, sagging as the bulb empties, and the wheeze as it fills again. */
+function squeeze(v: Voice, at: number, dur: number) {
+  v.tone({ wave: 'square', f: 415, to: 370, dur, vol: 0.11, at, attack: 0.008 });
+  v.tone({ wave: 'sawtooth', f: 523, to: 466, dur, vol: 0.07, at, attack: 0.008 });
+  v.noise({ type: 'bandpass', f: 1100, to: 700, q: 2, dur: 0.05, vol: 0.05, at: at + dur });
+}
+
 export const RECIPES: Record<Sfx, (v: Voice) => void> = {
   /* ---- the climber's moves ---- */
   swing: (v) => {
@@ -175,6 +182,94 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
     for (const at of [0, 0.05, 0.09, 0.14, 0.2]) v.noise({ type: 'highpass', f: 5000, dur: 0.025, vol: 0.14, at });
     v.tone({ wave: 'triangle', f: 160, to: 70, dur: 0.22, vol: 0.16, at: 0.22 });
     notes(v, [1568, 2093], 0.08, { wave: 'sine', dur: 0.5, vol: 0.05 }, 0.24);
+  },
+  bonk: (v) => {
+    // A rubber mallet: a hollow knock, and the squeak of it going flat and coming back.
+    v.tone({ wave: 'triangle', f: 230, to: 95, dur: 0.09, vol: 0.18, at: 0.06 });
+    v.tone({ wave: 'square', f: 1050, to: 1900, dur: 0.05, vol: 0.05, at: 0.07 });
+    v.tone({ wave: 'square', f: 1750, to: 1150, dur: 0.07, vol: 0.04, at: 0.14 });
+  },
+  custard: (v) => {
+    // The throw, a wet splat at 0.36s, and the tin coming off and wobbling on the floor.
+    v.noise({ type: 'bandpass', f: 500, to: 1900, q: 1.2, dur: 0.17, vol: 0.12, at: 0.18, attack: 0.05 });
+    v.noise({ type: 'lowpass', f: 1500, to: 180, dur: 0.24, vol: 0.4, at: 0.35 });
+    v.tone({ wave: 'sine', f: 300, to: 60, dur: 0.18, vol: 0.22, at: 0.35 });
+    v.tone({ wave: 'sine', f: 150, to: 420, dur: 0.07, vol: 0.09, at: 0.5 });
+    [0.98, 1.09, 1.17, 1.23, 1.27].forEach((at, i) => v.tone({ wave: 'triangle', f: 1480 + (i % 2) * 180, dur: 0.07, vol: 0.05 - i * 0.008, at }));
+  },
+  peel: (v) => {
+    // Along the floor with a squeak, a slide whistle up and all the way down, and the bump.
+    v.noise({ type: 'bandpass', f: 900, to: 2200, q: 2, dur: 0.12, vol: 0.09, at: 0.15 });
+    v.tone({ wave: 'sine', f: 760, to: 1720, dur: 0.1, vol: 0.09, at: 0.23, attack: 0.02 });
+    v.tone({ wave: 'sine', f: 1720, to: 250, dur: 0.21, vol: 0.12, at: 0.31, attack: 0.01 });
+    v.tone({ wave: 'sine', f: 130, to: 42, dur: 0.24, vol: 0.32, at: 0.48 });
+    v.noise({ type: 'lowpass', f: 700, to: 150, dur: 0.14, vol: 0.24, at: 0.48 });
+    // and the birds it sees
+    [0.68, 0.78, 0.94, 1.04].forEach((at, i) => v.tone({ wave: 'sine', f: i % 2 ? 2350 : 2790, to: i % 2 ? 2790 : 3140, dur: 0.06, vol: 0.035, at }));
+  },
+  seltzer: (v) => {
+    // The squeeze, a long fizzing squirt that sputters out, and the splash as it sits down in it.
+    v.tone({ wave: 'square', f: 640, to: 980, dur: 0.05, vol: 0.05 });
+    v.noise({ type: 'highpass', f: 2600, to: 4800, dur: 0.44, vol: 0.2, at: 0.08, attack: 0.03 });
+    v.noise({ type: 'bandpass', f: 1300, to: 800, q: 3, dur: 0.36, vol: 0.12, at: 0.14, attack: 0.03 });
+    for (const at of [0.54, 0.61, 0.7]) v.noise({ type: 'highpass', f: 3000, dur: 0.04, vol: 0.12, at });
+    v.tone({ wave: 'sine', f: 130, to: 42, dur: 0.22, vol: 0.28, at: 0.48 });
+    v.noise({ type: 'lowpass', f: 1800, to: 350, dur: 0.3, vol: 0.2, at: 0.48 });
+  },
+  pratfall: (v) => {
+    // Feet up with a whoop, then the drummer has his say: down, bounce, and the cymbal as he springs up.
+    v.tone({ wave: 'sine', f: 480, to: 1500, dur: 0.14, vol: 0.09, attack: 0.02 });
+    v.tone({ wave: 'sine', f: 170, to: 62, dur: 0.16, vol: 0.32, at: 0.17 });
+    v.noise({ type: 'lowpass', f: 1000, to: 220, dur: 0.1, vol: 0.2, at: 0.17 });
+    v.tone({ wave: 'sine', f: 235, to: 95, dur: 0.12, vol: 0.24, at: 0.29 });
+    v.noise({ type: 'bandpass', f: 1500, q: 1, dur: 0.05, vol: 0.12, at: 0.29 });
+    v.noise({ type: 'highpass', f: 6500, dur: 0.6, vol: 0.17, at: 0.43 });
+    v.tone({ wave: 'sine', f: 120, to: 55, dur: 0.12, vol: 0.2, at: 0.43 });
+  },
+  bow: (v) => {
+    // Ta-daa, and the whole house claps: the hands near by one at a time, no two of them together, over all the rest.
+    for (const f of [523, 659]) v.tone({ wave: 'square', f, dur: 0.09, vol: 0.05 });
+    for (const f of [698, 880, 1047]) v.tone({ wave: 'square', f, dur: 0.42, vol: 0.04, at: 0.15 });
+    v.noise({ type: 'bandpass', f: 1500, to: 1900, q: 0.8, dur: 1.15, vol: 0.09, at: 0.25, attack: 0.3 });
+    for (let i = 0; i < 18; i++) v.noise({ type: 'bandpass', f: 1150 + ((i * 5) % 7) * 220, q: 2, dur: 0.04, vol: 0.3 - Math.max(0, i - 10) * 0.025, at: 0.26 + i * 0.058 + ((i * 7) % 5) * 0.009 });
+  },
+  cannon: (v) => {
+    // The fuse, the boom, a whistle across the room, and the crash; he comes home on a spring.
+    v.noise({ type: 'highpass', f: 5000, dur: 0.1, vol: 0.08 });
+    v.tone({ wave: 'sine', f: 105, to: 32, dur: 0.42, vol: 0.34, at: 0.12 });
+    v.noise({ type: 'lowpass', f: 1800, to: 110, dur: 0.36, vol: 0.36, at: 0.12 });
+    v.tone({ wave: 'sine', f: 700, to: 2000, dur: 0.12, vol: 0.09, at: 0.14 });
+    v.noise({ type: 'bandpass', f: 1900, to: 500, q: 1, dur: 0.14, vol: 0.3, at: 0.25 });
+    v.tone({ wave: 'square', f: 420, to: 110, dur: 0.1, vol: 0.08, at: 0.25 });
+    for (let i = 0; i < 5; i++) v.tone({ wave: 'triangle', f: i % 2 ? 300 - i * 12 : 200, to: i % 2 ? 200 : 300 - i * 12, dur: 0.05, vol: 0.1 - i * 0.014, at: 0.42 + i * 0.05 });
+  },
+  cushion: (v) => {
+    // The longest one he knows, from the monster's landing at 0.16s: a low buzz that starts well, thinks about it, sinks, and signs off with a squeak.
+    for (const [f, to, at, dur, vol] of [[104, 82, 0.15, 0.24, 0.17], [88, 112, 0.35, 0.18, 0.15], [106, 62, 0.51, 0.34, 0.17], [66, 38, 0.81, 0.38, 0.17]]) v.tone({ wave: 'sawtooth', f, to, at, dur, vol, attack: 0.02 });
+    // the flapping, slower and slower
+    let at = 0.15;
+    for (let i = 0; i < 22; i++) {
+      v.noise({ type: 'bandpass', f: 640 - i * 14, q: 1.4, dur: 0.026, vol: 0.3 - i * 0.008, at });
+      at += 0.024 + i * 0.0019;
+    }
+    v.tone({ wave: 'square', f: 310, to: 680, dur: 0.07, vol: 0.05, at: 1.25 });
+  },
+  clowncar: (v) => {
+    // Sputtering in, a skid, honk honk, up he pops, and off it goes with a bang.
+    for (let i = 0; i < 5; i++) {
+      v.noise({ type: 'lowpass', f: 380, dur: 0.03, vol: 0.24, at: i * 0.036 });
+      v.tone({ wave: 'sawtooth', f: 92, to: 60, dur: 0.03, vol: 0.1, at: i * 0.036 });
+    }
+    v.tone({ wave: 'sawtooth', f: 1500, to: 1150, dur: 0.07, vol: 0.03, at: 0.15 });
+    squeeze(v, 0.22, 0.09);
+    squeeze(v, 0.34, 0.15);
+    v.tone({ wave: 'sine', f: 260, to: 1100, dur: 0.12, vol: 0.13, at: 0.4 });
+    for (let i = 0; i < 8; i++) {
+      v.noise({ type: 'lowpass', f: 420, dur: 0.03, vol: 0.24 - i * 0.02, at: 0.58 + i * 0.05 });
+      v.tone({ wave: 'sawtooth', f: 78 + i * 3, to: 58, dur: 0.03, vol: 0.09 - i * 0.008, at: 0.58 + i * 0.05 });
+    }
+    v.noise({ type: 'lowpass', f: 1500, to: 200, dur: 0.12, vol: 0.26, at: 1.02 });
+    v.tone({ wave: 'sine', f: 150, to: 50, dur: 0.12, vol: 0.2, at: 1.02 });
   },
   laststand: (v) => {
     v.tone({ wave: 'square', f: 98, to: 196, dur: 0.3, vol: 0.12 });
@@ -394,6 +489,12 @@ export const RECIPES: Record<Sfx, (v: Voice) => void> = {
     v.tone({ wave: 'triangle', f: 523, dur: 0.8, vol: 0.07, at: 0.68 });
   },
   best: (v) => notes(v, [880, 1109, 1319, 1760], 0.08, { wave: 'sine', dur: 0.2, vol: 0.07 }),
+  honk: (v) => {
+    // Honk, honk, and the circus is in town.
+    squeeze(v, 0, 0.14);
+    squeeze(v, 0.22, 0.2);
+    notes(v, [523, 659, 784, 1047], 0.07, { wave: 'triangle', dur: 0.16, vol: 0.07 }, 0.52);
+  },
 
   /* ---- the interface ---- */
   click: (v) => v.tone({ wave: 'square', f: 700, dur: 0.025, vol: 0.04 }),

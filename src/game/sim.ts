@@ -37,7 +37,7 @@ export * from './save';
 export { currentRoom, climbing, atGate, currentTower, ruleHere, statsAt, hitHere, towerOpen, floorsBeaten, totalRooms, runDepth, enterTower, beginClimb, touchGate, idleAtGate, seeClear, retreat, endClimb, underwayOf, resumeClimb, noteReached, towerPay, payAt, floorReward, ruleOf, attemptFinal, finalOpen, summitNow, bloodMoon, isAttempt, firstBossFight, huntProblem, hunting, setHunt, setOnward, onwardTower, wardTop } from './run';
 export { seaMends } from './combat';
 export { addStep, addStepProblem, countPlan, heldOf, moveStep, planOf, planSlots, planStep, planTargets, planTower, removeStep, setPlanOn, setStepCount, slotPrice, unlockProblem, unlockStep } from './plan';
-export { levelUp, chooseClass, classProblem, newClassWaiting, seeClasses, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
+export { levelUp, chooseClass, classProblem, classesShown, findClass, newClassWaiting, seeClasses, allocate, train, rankUp, learn, buildProblem, applyBuild } from './actions';
 export * from './upgrades';
 
 /** One tick of a fight: skills fire and echo, the enemy burns or mends, the climber swings, then the enemy does. */
@@ -63,7 +63,7 @@ function stepFight(g: Game, run: Run, stats: HeroStats, dt: number) {
   if (held) run.stunned = Math.max(0, run.stunned! - dt);
 
   if (!held) fireSkills(g, run, stats, dt);
-  landEchoes(g, run, stats);
+  landEchoes(g, run, stats, held);
   if (run.phase !== 'fight' || !run.enemy) return;
   tickPact(g, run, stats, dt);
   if (run.phase !== 'fight' || !run.enemy) return;

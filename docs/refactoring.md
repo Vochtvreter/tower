@@ -175,6 +175,3 @@ and rebase onto `main`. So far: the per-frame UI work (`src/ui/room/`, `useFrame
 `store/redraw.ts`, `TowerView`, `Panel`, `Upgrades`, `scripts/bench.cjs`)
 is done and on `main`; the drop economy owned the gear and drop tables (now
 `data/gear.ts`), the drop code in `gear.ts` and its tests, and is done.
-The unmerged clown climber (`claude/epic-johnson-cytrsp`) adds a class in
-`data.ts` from before the gear rework; its hunks now go to `data/classes.ts`
-and `data/skills.ts`.

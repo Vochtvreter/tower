@@ -3,12 +3,14 @@
  * enemies had), playing a rig's clips and drawing it.
  */
 
-import { playAll, REST } from './anim';
+import { clip, playAll, REST } from './anim';
 import type { Clip, Pivot, Pose } from './anim';
 import { artBox, bakedRegion, cellFor, chilled, edgeBitmap, glowBitmap, gridOf, PAD, trimmed } from './bitmaps';
 import type { ArtBox, BakedRegion, Tone } from './bitmaps';
 import type { FoeStatus } from './effects';
+import { foeFace, foeLook, SLIP } from './looks';
 import { moonArt } from '../ui/lantern';
+import { spriteArt } from '../ui/sprites';
 
 /**
  * A figure drawn on a canvas from loose parts, each moving about its own
@@ -110,6 +112,9 @@ export interface FoeLook {
   hurtAt: number | null;
   dyingAt: number | null;
   stunned: boolean;
+  /** When a peel was thrown under its feet, and when it got up again: it lies where it fell in between (`slipPose`). Missing until it slips. */
+  slipAt?: number | null;
+  upAt?: number | null;
   /** Elites have a red outline (`.foe.elite`). */
   elite: boolean;
   /** The tainted are drawn dark and violet, with a violet outline. Missing on any other. */
@@ -378,11 +383,10 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
   const attackOf = (x: { attack?: Clip; attackB?: Clip }) => (l.actB && x.attackB ? x.attackB : x.attack);
   g.save();
 
-  // enter: the death wins over the entrance; a stunned enemy leans over once neither plays
-  const enterPivot = rig.enterPivot ?? rig.pivot;
-  const enter = mode === 'parts' ? null : dying ? run(rig.die, since(l.dyingAt, now), speed) : run(rig.enter, since(l.enterAt, now), speed);
+  // enter: the death wins over the entrance; a stunned enemy leans over once neither plays (one that slipped does more, below)
+  const { enter, enterPivot, slip, flat } = mode === 'parts' ? AT_REST : wholePose(l, now);
   if (enter) apply(g, enter, enterPivot, size, tint);
-  else if (l.stunned && mode !== 'parts') apply(g, { ...REST, rot: STUN_TILT }, enterPivot, size, tint);
+  else if (l.stunned && !slip && mode !== 'parts') apply(g, { ...REST, rot: STUN_TILT }, enterPivot, size, tint);
 
   // all: the wind-up wins over the last attack
   let all = mode === 'parts' ? null : windup ? run(windupOf(rig), since(l.windupAt, now), speed) : run(attackOf(rig), since(l.actAt, now), speed);
@@ -391,6 +395,8 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     if (x !== (all?.x ?? 0)) all = { ...(all ?? REST), x };
   }
   apply(g, all, rig.pivot, size, tint);
+  // slipped on a peel, it goes right over, wherever its lunge (or its way in) has it
+  apply(g, slip, rig.pivot, size, tint);
   // its moon move's pose, over whatever else it is doing
   if (mode !== 'parts' && !dying && l.moonClip && l.moonAt != null) apply(g, run(l.moonClip, since(l.moonAt, now), speed), rig.pivot, size, tint);
 
@@ -406,15 +412,18 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     return plain;
   }
 
+  // the part custard sits on, if it has any in its eyes
+  const face = l.status.creamed && !edge ? `${l.type}${foeFace(l.type).part}` : null;
   const last = rig.parts[rig.parts.length - 1];
   for (const part of rig.parts) {
     const t = { ...tint };
     // a part's death replaces its idle loop; every part with an idle loop stops when the figure dies
-    const partPose = dying ? run(part.die, since(l.dyingAt, now), speed) : !still ? run(part.idle, idleAt, 1) : null;
+    const partPose = dying ? (flat ? null : run(part.die, since(l.dyingAt, now), speed)) : !still ? run(part.idle, idleAt, 1) : null;
     const hurt = run(part.hurt, since(l.hurtAt, now), speed);
     const act = windup ? run(windupOf(part), since(l.windupAt, now), speed) : run(attackOf(part), since(l.actAt, now), speed);
     // nothing to put back after a part that nothing moves, nor after the last: the figure's own restore is next
-    const moved = part !== last && (partPose || hurt || act);
+    // (custard is drawn from its part's own place)
+    const moved = part !== last && (partPose || hurt || act || part.art === face);
     if (moved) g.save();
     apply(g, partPose, part.pivot, size, t);
     apply(g, hurt, part.pivot, size, t);
@@ -427,10 +436,144 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     // of the body, which it would else shine through.
     if (edge) drawEdge(g, art, size, px, dying ? t.o * t.o : t.o, edge, ELITE_ALPHA, dying ? edgeBase(g) : base, edge === MOON_EDGE ? MOON_RIM : undefined);
     else drawPart(g, art, size, px, t, tone, part.glow ? (l.chilled ? chilled(part.glow.color) : part.glow.color) : null);
+    if (part.art === face) drawCream(g, l, px, t);
     if (moved) g.restore();
   }
   g.restore();
   return true;
+}
+
+/** What the whole figure is doing, its own moves aside: coming in or falling (`enter`, about `enterPivot`), and how far down a peel has it (`slip`). */
+interface WholePose {
+  enter: Pose | null;
+  enterPivot: Pivot;
+  slip: Pose | null;
+  /** It was felled while it lay on its back, so it ends there, not on its feet: its parts do not play their own deaths. */
+  flat: boolean;
+}
+const AT_REST: WholePose = { enter: null, enterPivot: [0.5, 0.5], slip: null, flat: false };
+export function wholePose(l: FoeLook, now: number): WholePose {
+  const { rig, speed } = l;
+  const dying = l.dyingAt !== null;
+  const slip = slipPose(l, now);
+  const flat = dying && slip !== null && l.upAt == null;
+  return {
+    enter: dying ? run(flat ? slipClips(l).end : rig.die, since(l.dyingAt, now), speed) : comingIn(l, now),
+    enterPivot: flat ? floorOf(l) : (rig.enterPivot ?? rig.pivot),
+    slip,
+    flat,
+  };
+}
+
+/**
+ * The way in, which lets go of a figure that slips as it comes, as its feet go from under it, and for good: a mummy still
+ * turning up on to its feet would be turned over by the slip as well, on to its head.
+ */
+function comingIn(l: FoeLook, now: number): Pose | null {
+  const pose = run(l.rig.enter, since(l.enterAt, now), l.speed);
+  if (!pose || l.slipAt == null) return pose;
+  const off = (since(l.slipAt, now)! * l.speed - SLIP_WAIT) / (SLIP_LANDS - SLIP_WAIT);
+  if (off <= 0) return pose;
+  if (off >= 1) return null;
+  const to = (from: number, rest: number) => from + (rest - from) * off;
+  return { ...pose, x: to(pose.x, 0), y: to(pose.y, 0), rot: to(pose.rot, 0), skew: to(pose.skew, 0), sx: to(pose.sx, 1), sy: to(pose.sy, 1), o: to(pose.o, 1), b: to(pose.b, 1), glow: to(pose.glow, 0), gray: to(pose.gray, 0) };
+}
+
+/** Custard on its face, in the monster's own pixels, going where the part it landed on goes. */
+function drawCream(g: CanvasRenderingContext2D, l: FoeLook, px: number, tint: Tint) {
+  const { part, at } = foeFace(l.type);
+  const s = (l.size * gridOf('cream')) / gridOf(`${l.type}${part}`);
+  g.translate(at[0] * l.size - s / 2, at[1] * l.size - s / 2);
+  drawPart(g, 'cream', s, px, { ...tint, glow: 0 }, 'plain', null);
+}
+
+/* ------------------------------------------------------------------ */
+/* Slipped on a peel                                                    */
+/* ------------------------------------------------------------------ */
+/** Seconds (at speed 1) from the peel being thrown, when the enemy counts as down, to its feet going from under it, and to its landing. */
+const SLIP_WAIT = 0.24;
+export const SLIP_LANDS = SLIP_WAIT + 0.24;
+
+/** How a figure lies once it has slipped, as a pose about the middle of its box, with where its top and its face are then (shares of the box). */
+export interface Lying {
+  rot: number;
+  x: number;
+  y: number;
+  top: number;
+  face: [number, number];
+}
+
+const RECT = /M(-?[\d.]+) (-?[\d.]+)h([\d.]+)v([\d.]+)/g;
+const lyings = new Map<string, Lying>();
+
+/**
+ * How a type of enemy lies at a size: turned over by its look's `slip`, let down on to the floor (from the air, for one
+ * that flies) and kept in the middle of its own space, whatever its shape. Measured once from its art.
+ */
+export function lying(rig: FoeRig, type: string, size: number): Lying {
+  const key = `${type}|${size}`;
+  let at = lyings.get(key);
+  if (!at) {
+    const look = foeLook(type);
+    const rot = look.slip ?? SLIP;
+    const [cos, sin] = [Math.cos((rot * Math.PI) / 180), Math.sin((rot * Math.PI) / 180)];
+    // a point of the box, turned about its middle
+    const turn = (x: number, y: number): [number, number] => [(x - 0.5) * cos - (y - 0.5) * sin, (x - 0.5) * sin + (y - 0.5) * cos];
+    let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const part of rig.parts) {
+      const art = spriteArt(part.art);
+      for (const [, path] of art.layers)
+        for (const m of path.matchAll(RECT)) {
+          const [ax, ay, w, h] = [+m[1] / art.size, +m[2] / art.size, +m[3] / art.size, +m[4] / art.size];
+          for (const [cx, cy] of [[ax, ay], [ax + w, ay], [ax, ay + h], [ax + w, ay + h]]) {
+            const [tx, ty] = turn(cx, cy);
+            [x0, x1, y0, y1] = [Math.min(x0, tx), Math.max(x1, tx), Math.min(y0, ty), Math.max(y1, ty)];
+          }
+        }
+    }
+    const x = -(x0 + x1) / 2;
+    const y = 0.5 + (look.lift ?? 0) / size - y1;
+    const [fx, fy] = turn(...foeFace(type).at);
+    at = { rot, x, y, top: 0.5 + y + y0, face: [0.5 + x + fx, 0.5 + y + fy] };
+    lyings.set(key, at);
+  }
+  return at;
+}
+
+/** The floor under a figure, as a pivot of its box: lower than the box for one that flies. */
+function floorOf(l: FoeLook): Pivot {
+  return [0.5, 1 + (foeLook(l.type).lift ?? 0) / l.size];
+}
+
+/** The moves of a figure that slips: going down, getting up, and its end when it is felled lying there. */
+interface Slip {
+  fall: Clip;
+  rise: Clip;
+  end: Clip;
+}
+const slips = new Map<string, Slip>();
+/** Where a slip has the figure now, or null once it is up again (or never slipped). It stands its ground until the peel gets there. */
+function slipPose(l: FoeLook, now: number): Pose | null {
+  if (l.slipAt == null) return null;
+  const { fall, rise } = slipClips(l);
+  return l.upAt != null ? run(rise, since(l.upAt, now), l.speed) : (run(fall, since(l.slipAt, now), l.speed) ?? REST);
+}
+
+/** Its feet shoot out from under it, it lands and bounces once, and lies there; and scrambles up again, or goes out flat on its back, as long as its own death takes. */
+function slipClips(l: FoeLook): Slip {
+  const key = `${l.type}|${l.size}`;
+  let c = slips.get(key);
+  if (!c) {
+    const { x, y, rot } = lying(l.rig, l.type, l.size);
+    const pivot: Pivot = [0.5, 0.5];
+    c = {
+      fall: clip(0.4, 'ease-out', [[0, { rot: 0, ease: 'linear' }], [0.35, { x: x * 0.5 - 0.06, y: y * 0.4 - 0.16, rot: rot * 0.6, ease: 'ease-in' }], [0.6, { x, y, rot: rot * 1.05 }], [0.78, { x, y: y - 0.07, rot: rot * 0.97, ease: 'ease-in' }], [1, { x, y, rot }]], { hold: true, delay: SLIP_WAIT, pivot }),
+      rise: clip(0.26, 'ease-out', [[0, { x, y, rot, ease: 'ease-in' }], [0.55, { x: x * 0.3, y: Math.min(y * 0.3, 0) - 0.1, rot: rot * 0.25 }], [0.8, { rot: -5, sy: 0.96 }], [1, { rot: 0 }]], { pivot }),
+      end: clip(l.rig.die?.dur ?? 0.6, 'ease-in', [[0, { b: 3, s: 1, o: 1 }], [0.2, { b: 1.2 }], [0.6, { o: 1, sx: 1, sy: 1 }], [1, { b: 0.8, sx: 1.12, sy: 0.22, o: 0 }]], { hold: true }),
+    };
+    slips.set(key, c);
+  }
+  return c;
 }
 
 /* ------------------------------------------------------------------ */

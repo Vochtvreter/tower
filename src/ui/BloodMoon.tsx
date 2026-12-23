@@ -39,6 +39,7 @@ export function BloodMoon() {
   }, [at, done, climber]);
 
   if (!m) return null;
+  const joined = newClassWaiting(game.save);
   const { width, height, portrait, side } = ui.layout;
   // Held upright the whole summit is framed across the screen, as the face-off's walk-in is: covering it showed only the empty middle.
   const box = sceneBox(width, height, false, !!portrait && !side);
@@ -58,7 +59,8 @@ export function BloodMoon() {
             <li>From floor {PACK_FROM} they come in packs of two or three</li>
             <li>You keep the Pentagram, and monsters there drop stones of power to set in it</li>
           </ul>
-          {newClassWaiting(game.save) && <p>A new climber has come: the {CLASSES[newClassWaiting(game.save)!].name} (Settings › Change class).</p>}
+          {/* Only one the moon has brought: a class that joined some other way has no part in this scene. */}
+          {joined && CLASSES[joined].joins === 'moon' && <p>A new climber has come: the {CLASSES[joined].name} (Settings › Change class).</p>}
           <button type="button" class="btn primary" data-track="bloodmoon-continue" onClick={passBloodMoon} ref={focusOnce}>
             Continue
           </button>

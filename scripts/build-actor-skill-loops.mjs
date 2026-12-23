@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { runnerImport } from 'vite';
 import { ROOT, OUT, TINT, canvas, createCanvas, setOption, sha } from './actor-art-tools.mjs';
@@ -18,8 +18,9 @@ const METHOD = 'Controlled native lesson: real fixed-step simulation events, ori
 globalThis.document = { createElement(kind) { assert.equal(kind, 'canvas'); return createCanvas(1, 1); } };
 const game = (await runnerImport(path.join(ROOT, 'scripts/actor-art-runtime.ts'))).module;
 const loopDir = path.join(ROOT, 'src/ui/upgrades/loops');
-const ids = (await readdir(loopDir)).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)).sort();
-assert.equal(ids.length, 21, 'Every existing Skills lesson must be included');
+// The lessons with an approved Enhanced version: a loop made since (the secret climber's) has none to hold it to.
+const ids = approval.assets.filter(a => a.kind === 'skill').map(a => a.id).sort();
+assert.equal(ids.length, 21, 'Every approved Skills lesson must be included');
 
 const INSPECT = `
 import sys, json
