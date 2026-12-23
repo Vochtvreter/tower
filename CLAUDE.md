@@ -817,7 +817,11 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   `src/render/towers/<tower>.ts`, written with `rigKit.ts`) and is placed in the
   room by `FoeFigure`, which notes when each move starts, joins the room's scene
   (`SceneLayer`) and leaves an empty box for the plate and shadow. The canvas
-  moves the enemies with the room's slide-in. Ice, flames,
+  moves the enemies with the room's slide-in. What happened while the room was
+  out of sight (a window, the map, the Towers tab, another browser tab) is
+  history: whoever is already fighting makes no entrance, flinch or swing as it
+  comes back (`Scene.wasAway`, `fightBegun`), so a new motion that starts from
+  a counter asks that too. Ice, flames,
   stars and the elite embers are `foeStatusFx` / `eliteEmbers` in
   `effects.ts` (a frozen enemy is held still in the frost tone with a rim of
   frost, `drawFoe`, and pixel crystals at its feet: no boxes); an attack's

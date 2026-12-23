@@ -11,6 +11,7 @@ import type { FoeLook } from '../render/figure';
 import { FOE_RIGS } from '../render/foes';
 import { moonPose } from '../render/moonPose';
 import { ENEMY_MID, HERO_FRONT } from './climbView';
+import { STOOD_MS } from '../render/scene';
 import type { SceneFigure } from '../render/scene';
 import { SceneContext } from './SceneLayer';
 import { css } from './css';
@@ -35,6 +36,10 @@ interface FoeFigureProps {
   moonId?: number;
   /** That move was a charged blow landing. */
   moonLanded?: boolean;
+  /** It came in while the room was out of sight, and has fought since: it stands there, with no entrance and no old blow. */
+  stands?: boolean;
+  /** Dying: how long ago it fell, in seconds as they pass for the player. A death that began out of sight goes on from there. */
+  fell?: number;
 }
 
 /**
@@ -48,25 +53,29 @@ interface FoeFigureProps {
  * A move starts when its counter changes, so the same move can play twice in
  * a row.
  */
-export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, count = 1, moonId = 0, moonLanded = false }: FoeFigureProps) {
+export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, count = 1, moonId = 0, moonLanded = false, stands = false, fell = 0 }: FoeFigureProps) {
   const rig = FOE_RIGS[type];
   const scene = useContext(SceneContext);
   const box = useRef<HTMLDivElement>(null);
   // (creamAt: since when it has had custard in its eyes; slipped: whether it was down when last seen; startledAt: when a blow of its own stunned it)
   const seen = useRef<{ fig: SceneFigure; actId: number; hurtId: number; moonId: number; creamAt: number | null; slipped: boolean; startledAt: number | null } | null>(null);
   const now = performance.now();
+  // what it did while the room was out of sight is history: noted, not played
+  const back = !!scene?.wasAway(now);
+  // and what befell it then was over long ago: it lies there already (or is up again), with the custard on its face
+  const then = back ? now - STOOD_MS : now;
   const words = state.split(' ');
-
   const dying = words.includes('dying');
   const depth = 1 - slot / 10;
 
   if (!seen.current) {
     // On arrival, a move already under way plays from the start.
-    const look = newLook(rig, size, now, type);
-    if (act) look.actAt = now;
-    if (hurtId > 0) look.hurtAt = now;
-    // One that falls goes on from how it stood: lying where it slipped, and with the custard on its face.
-    const was = dying ? scene?.stoodAt(type, depth) : null;
+    const look = newLook(rig, size, stands ? now - STOOD_MS : now, type);
+    if (act && !stands) look.actAt = now;
+    if (hurtId > 0 && !stands) look.hurtAt = now;
+    // One that falls goes on from how it stood: lying where it slipped, and with the custard on its face. (How one that
+    // fell out of sight stood, nobody saw: what left the room last may be another, from before.)
+    const was = dying && !back ? scene?.stoodAt(type, depth) : null;
     look.slipAt = was?.slipAt ?? null;
     look.upAt = was?.upAt ?? null;
     seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId, moonId, creamAt: was?.status.creamed ? 0 : null, slipped: false, startledAt: null };
@@ -82,8 +91,8 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   const since = (at: number, seconds: number) => now - at >= (seconds * 1000) / look.speed;
   if (actId !== s.actId) {
     s.actId = actId;
-    look.actAt = act ? now : null;
-    s.startledAt = act && words.includes('startled') ? now : null;
+    look.actAt = act && !back ? now : null;
+    s.startledAt = look.actAt !== null && words.includes('startled') ? now : null;
     // It wiped its face with a blow that went wide: what is there now is a new pie's.
     if (words.includes('wide')) s.creamAt = null;
   }
@@ -91,18 +100,18 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   if (moonId !== s.moonId) {
     s.moonId = moonId;
     look.moonClip = moonPose(type, moonLanded);
-    look.moonAt = moonId > 0 ? now : null;
+    look.moonAt = moonId > 0 && !back ? now : null;
   }
   look.actB = act === 'attack-b';
   look.alt = words.includes('alt');
   if (hurtId !== s.hurtId) {
     s.hurtId = hurtId;
-    look.hurtAt = hurtId > 0 ? now : null;
+    look.hurtAt = hurtId > 0 && !back ? now : null;
   }
   const windup = words.includes('windup');
   if (windup && look.windupAt === null) look.windupAt = now;
   if (!windup) look.windupAt = null;
-  if (dying && look.dyingAt === null) look.dyingAt = now;
+  if (dying && look.dyingAt === null) look.dyingAt = back ? now - fell * 1000 : now;
   s.fig.depth = dying ? 0 : depth;
   // stunned by its own blow (it came down on a whoopee cushion), it is back from it before it sees its stars
   const lunge = (act === 'attack-b' && rig.attackB ? rig.attackB : rig.attack)?.dur ?? 0;
@@ -116,14 +125,14 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   // slipped: down it goes once the peel is under its feet, and up again as the stun lets go
   const slipped = words.includes('slipped') && !dying;
   if (slipped && !s.slipped) {
-    look.slipAt = now;
+    look.slipAt = then;
     look.upAt = null;
   }
-  if (!slipped && s.slipped) look.upAt = now;
+  if (!slipped && s.slipped) look.upAt = then;
   s.slipped = slipped;
   // it sees its stars, and wears the custard, only once it has landed, and the pie has
   const landed = slipped && since(look.slipAt!, SLIP_LANDS);
-  if (words.includes('creamed')) s.creamAt ??= now;
+  if (words.includes('creamed')) s.creamAt ??= then;
   else if (!dying) s.creamAt = null;
   const creamed = s.creamAt !== null && since(s.creamAt, PIE_LANDS);
   look.elite = words.includes('elite');

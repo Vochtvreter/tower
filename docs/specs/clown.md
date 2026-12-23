@@ -165,3 +165,8 @@ game's modules have no such names, so there the roll stays the only way, C2.)
   view: forecasts, journeys and stepped climbs of the other three unchanged, and their
   room drawn the same pixel for pixel (C10).
 - 2026-12-23: the owner keeps the peek as rare as it is (C2).
+- 2026-12-23: `main` merged again (a room coming back into view plays nothing old). His
+  gags keep to that rule: an enemy that slipped out of view lies there already, or is
+  up again, with the custard on its face, and the cushion lies on the floor; none of it
+  is played a second time. The other three are drawn the same pixel for pixel, in
+  climbs that stay in the room and in climbs that leave it and come back (C10).

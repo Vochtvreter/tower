@@ -1,8 +1,9 @@
-/** What the room shows of a climb, worked out from the run: when the room is a new scene and when it is the one on show, and when an enemy lies on its back. */
+/** What the room shows of a climb, worked out from the run: when the room is a new scene, who in it makes an entrance, and when an enemy lies on its back. */
 import { describe, expect, it } from 'vitest';
 import { attemptFinal, beginClimb, chooseClass, enterTower, hero, newGame, step } from '../game/sim';
 import { SUMMITS, TOWER_ORDER } from '../game/data';
-import { faceOf, foeStatusWords, isDown, sceneKeyOf } from './climbView';
+import { Scene } from '../render/scene';
+import { faceOf, fightBegun, foeStatusWords, isDown, sceneKeyOf } from './climbView';
 
 const atGate = (towerId: string) => {
   const g = newGame(7);
@@ -73,5 +74,32 @@ describe('isDown', () => {
     expect(isDown(e)).toBe(false);
     expect(faceOf(e)).toEqual(standing);
     expect(foeStatusWords(run, e)).not.toContain('Down');
+  });
+});
+
+describe('coming back into view', () => {
+  it('is no fight yet as a room is entered, and one from its first blow, so whoever came in unseen stands there', () => {
+    const g = atGate('crooked');
+    beginClimb(g);
+    while (g.run!.phase !== 'fight') step(g, 0.05);
+    const run = g.run!;
+    expect(fightBegun(run)).toBe(false);
+    while (!run.enemyHurtSeq && !run.enemyAttackSeq) step(g, 0.05);
+    expect(fightBegun(run)).toBe(true);
+    // the next of the room steps up unhurt: the climber has been here all along
+    run.enemyHurtSeq = run.enemyAttackSeq = 0;
+    expect(fightBegun(run)).toBe(false);
+    run.roomTotal++;
+    expect(fightBegun(run)).toBe(true);
+  });
+
+  it('is told by when the canvas last drew the room: not yet (another screen or a window over it), a frame ago, or before the tab was left', () => {
+    const scene = new Scene();
+    expect(scene.wasAway(1000)).toBe(true);
+    scene.drawnAt = 1000;
+    expect(scene.wasAway(1034)).toBe(false);
+    // one slow frame is no absence
+    expect(scene.wasAway(1400)).toBe(false);
+    expect(scene.wasAway(3000)).toBe(true);
   });
 });

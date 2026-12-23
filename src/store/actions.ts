@@ -106,6 +106,7 @@ function forgetClimber(startedOver: boolean) {
   ui.confirmFrom = null;
   ui.confirmClass = null;
   ui.meditateNext = false;
+  ui.moonDue = false;
   ui.cameFrom = null;
   ui.codex = null;
   ui.upgrades = null;
@@ -241,9 +242,10 @@ export function passBloodMoon() {
   } else if (ui.bloodMoon) look(() => (ui.bloodMoon!.done = true));
 }
 
-/** Play the Blood Moon's rising again, from the Towers screen (the owner's design page has a replay). */
+/** Play the Blood Moon's rising: as a first win is made or found (`moonDue`), and again from the Towers screen (the owner's design page has a replay). */
 export function playBloodMoon() {
   look(() => {
+    ui.moonDue = false;
     ui.screen = 'main';
     ui.tip = null;
     ui.bloodMoon = { done: false, at: performance.now() };
@@ -402,11 +404,15 @@ export function backAtGate() {
   // An attempt on the final boss is not a climb: the summit keeps its own record, and the progress chart leaves it out.
   if (result.final) {
     noteFinal(result, c);
-    // A first win plays the Blood Moon's rising (final-boss.md, F22), unless the face-off is switched off.
+    // A first win plays the Blood Moon's rising (final-boss.md, F22), unless the face-off is switched off. One made in a
+    // tab in the background waits for the player: there it ran out unseen, with every climb standing still under it.
     if (ui.milestones.some((m) => m.id === 'final') && settings.faceoff !== 'never') {
-      ui.bloodMoon = { done: false, at: performance.now() };
-      // It is drawn over the main screen: a win while the player looks at the towers brings that up.
-      ui.screen = 'main';
+      if (document.hidden) ui.moonDue = true;
+      else {
+        ui.bloodMoon = { done: false, at: performance.now() };
+        // It is drawn over the main screen: a win while the player looks at the towers brings that up.
+        ui.screen = 'main';
+      }
     }
     topUpCravings(c);
     // Meditation asked for during the attempt opens now, as its words say. After the win that ends the act its scene

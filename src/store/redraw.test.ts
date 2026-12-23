@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { alchemyOf, beginClimb, chooseClass, enterTower, hero, newSave, noteReached, step } from '../game/sim';
 import { game } from './state';
-import { notify, redrawFrame, saveShown, useFrame, useGame } from './redraw';
+import { OUT_OF_SIGHT, notify, redrawFrame, saveShown, useFrame, useGame } from './redraw';
 
 /** The hooks as a component drawn once would leave them: its effect run, and each redraw it asks for counted. */
 const drawn = vi.hoisted(() => ({ by: () => {} }));
@@ -47,6 +47,12 @@ describe('the visible save', () => {
       vi.unstubAllGlobals();
       Object.assign(game, before);
     }
+  });
+});
+
+describe('what hides a part of the page', () => {
+  it('names each cover with its element, so nothing that shares a class with one is taken for hidden (a pack stands `.behind` its first)', () => {
+    for (const cover of OUT_OF_SIGHT.split(', ')) expect(cover.match(/\.[\w-]+/g)!.length, cover).toBeGreaterThan(1);
   });
 });
 

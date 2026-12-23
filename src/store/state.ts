@@ -336,6 +336,8 @@ export const ui = {
    * rests on its last frame, and when it opened in `performance.now()` time. The game waits under it.
    */
   bloodMoon: null as { done: boolean; at: number } | null,
+  /** That scene is owed: the boss fell in a tab in the background. The climbs go on, and the loop plays it once the player is back. */
+  moonDue: false,
   /**
    * The act's ending, after a climber's first clear of the Blood Needle, while it shows (src/ui/MoonWane.tsx,
    * blood-moon.md B22), or when it is played again from the Towers screen (`again`): as `bloodMoon`. The game waits under it.

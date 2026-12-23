@@ -1754,6 +1754,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .enemy-wrap.dying > .plate, .enemy-wrap.dying > .shadow { display: none; }
 /* and only once its figure has landed (FoeSpot's `entering`): the fade-in starts then */
 .enemy-wrap.entering > .plate { animation: none; opacity: 0; }
+/* one that was fighting before the room came into view has them from the start */
+.enemy-wrap.stands > .plate, .enemy-wrap.stands > .shadow { animation: none; }
 @keyframes foePlateIn { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
 
 /* the climber's plate and shadow follow it in, at the game speed as the fight starts: the knight strides in,
@@ -1775,9 +1777,10 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 @keyframes wShadow { 0%, 100% { transform: translateX(-50%) scaleX(.9); opacity: 1; } 50% { transform: translateX(-50%) scaleX(.7); opacity: .65; } }
 
 /* the room's own bell answers the Bell Warden's toll (the room itself stands still: its shake and the
-   warden's quake were dropped, as each one gave the whole room a layer and had it rasterised again) */
+   warden's quake were dropped, as each one gave the whole room a layer and had it rasterised again). The answer
+   is last in the list, over the sway that goes on under it: first, the running sway covered it whole */
 .tolls { position: absolute; inset: 0; }
-.tolls[data-toll] .hung-bell { animation: bellAnswer calc(.9s / var(--gs)) ease-out, sway 3s ease-in-out calc(.9s / var(--gs)) infinite; }
+.tolls[data-toll] .hung-bell { animation: sway 3s ease-in-out infinite, bellAnswer calc(.9s / var(--gs)) ease-out; }
 @keyframes bellAnswer { 0% { transform: rotate(-3deg); } 15% { transform: rotate(16deg); } 35% { transform: rotate(-13deg); } 55% { transform: rotate(9deg); } 75% { transform: rotate(-6deg); } 100% { transform: rotate(-3deg); } }
 
 @media (prefers-reduced-motion: reduce) {

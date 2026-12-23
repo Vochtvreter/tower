@@ -148,6 +148,7 @@ export function showRift() {
   look(() => {
     if (!ui.upgrades || !game.save.classId) return;
     ui.upgrades.page = 'rift';
+    ui.upgrades.lastBuy = null;
     topUpCravings(hero(game));
     ui.upgrades.riftSlots = hero(game).rift.cravings.map((k) => k.id);
     ui.upgrades.riftFed = [];
@@ -329,7 +330,12 @@ export function buyPerkRank(id: PerkId) {
 /** Change what the Upgrades window shows (no game state changes). */
 export function viewUpgrades(change: (u: UpgradesView) => void) {
   look(() => {
-    if (ui.upgrades) change(ui.upgrades);
+    const u = ui.upgrades;
+    if (!u) return;
+    const { page, gear } = u;
+    change(u);
+    // What was bought last flashed on the page it was bought on, and does not again as the player comes back to it.
+    if (u.page !== page || u.gear !== gear) u.lastBuy = null;
   });
 }
 
@@ -440,6 +446,7 @@ export function showPentagram() {
     const u = ui.upgrades;
     if (!u) return;
     u.page = 'pentagram';
+    u.lastBuy = null;
     const p = game.save.classId ? hero(game).penta : undefined;
     if (u.pentaTab === 'pacts' && p) seePacts(p);
   });

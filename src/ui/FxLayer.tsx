@@ -7,7 +7,7 @@ import { useContext, useEffect, useRef } from 'preact/hooks';
 import { currentRoom, hero, moonTiers, uses, wornOf } from '../game/sim';
 import type { Enemy, Run } from '../game/types';
 import { MOON_MOVES, TOWERS } from '../game/data';
-import { OUT_OF_SIGHT, game, heroStatsNow, settings, ui } from '../store';
+import { OUT_OF_SIGHT, catchingUp, game, heroStatsNow, settings, ui } from '../store';
 import { MOTION_FPS } from '../frameRate';
 import { bulwarkAura, chestFx, chestGold, chestLoot, cushionProp, fallFx, foeFx, motes, moveFx, PIE_LANDS, wardAura, wideFx, wipeFx } from '../render/effects';
 import { heroMoonFx, moonMoveFx } from '../render/moonFx';
@@ -26,6 +26,7 @@ import { MOVE_LOOKS } from '../render/looks';
 import { newPace, paceShare } from '../render/pace';
 import { clip, play } from '../render/anim';
 import { SceneContext } from './SceneLayer';
+import { STOOD_MS } from '../render/scene';
 import type { Scene } from '../render/scene';
 import { aimAt, AUTHORED, enemySizeOf, faceOf, foePlace, foeStatusWords, foesOf, heroMoonWords, heroView, isDown, sceneKeyOf } from './climbView';
 import { ROOM_H, ROOM_W } from './stage';
@@ -84,8 +85,8 @@ interface FxState {
   gap?: [number, number];
   wardAt: number | null;
   bulwarkAt: number | null;
-  /** Since when the enemy in front has had custard in its eyes, and since when a whoopee cushion has lain in front of the climber. */
-  blindAt: number | null;
+  /** The enemy in front with custard in its eyes, and since when; and since when a whoopee cushion has lain in front of the climber. */
+  blind: { e: Enemy; at: number } | null;
   cushionAt: number | null;
   /** The moon moves already seen (`Run.moonSeq`), and what the moon's monsters have left on the climber, since when. */
   moonSeq: number;
@@ -150,11 +151,12 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (moveKey !== s.moveKey) {
     s.moveKey = moveKey;
     l.move = v.move;
-    l.moveAt = now;
+    // an arrival that went by out of sight is over: the climber stands in the fight, as its plate does (HeroSpot)
+    l.moveAt = v.move.startsWith('arrive') && scene?.heroStood ? now - STOOD_MS : now;
     // the climber leaves the room (or falls): what floated over the fight goes with it
     if (v.move === 'walk-out' || v.move === 'climb-up' || v.move === 'fallen') fadeFloats(s.floats, now);
-    // what a class's own fall takes with it (the peel under the clown): a fall runs in real time
-    const fall = spawn && v.move === 'fallen' ? fallFx(c.classId) : null;
+    // what a class's own fall takes with it (the peel under the clown), whenever the fall is seen: it runs in real time
+    const fall = v.move === 'fallen' ? fallFx(c.classId) : null;
     if (fall) s.moves.push(startFx(fall, now, 1));
     // and an enemy still falling fades rather than be walked through
     if (scene) scene.walkFrom = v.move === 'walk-out' ? now : null;
@@ -163,12 +165,12 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (v.actId !== l.actId || (v.pose === null) !== (l.act === null)) {
     l.actId = v.actId;
     l.act = v.pose;
-    l.actAt = v.pose ? now : null;
+    l.actAt = v.pose && spawn ? now : null;
   }
   const struck = run.heroHurtSeq !== l.hurtSeq;
   if (struck) {
     l.hurtSeq = run.heroHurtSeq;
-    l.hurtAt = run.heroHurtSeq > 0 ? now : null;
+    l.hurtAt = run.heroHurtSeq > 0 && spawn ? now : null;
   }
   const stance: Stance = v.cheer ? 'cheer' : v.moving ? 'moving' : 'idle';
   if (stance !== l.stance || `${v.bulwark}` !== s.stanceKey) {
@@ -188,8 +190,8 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   if (run.ward <= 0) s.wardAt = null;
   if (run.bulwark && s.bulwarkAt === null) s.bulwarkAt = now;
   if (!run.bulwark) s.bulwarkAt = null;
-  // the cushion is down once he is: he lands a moment after the shot (long ago, if the room was out of view)
-  if (run.cushion && s.cushionAt === null) s.cushionAt = now + (still || !spawn ? 0 : (CUSHION_LANDS * 1000) / speed);
+  // the cushion is down once he is: he lands a moment after the shot (long ago, if the room was out of view: it lies there)
+  if (run.cushion && s.cushionAt === null) s.cushionAt = spawn ? now + (still ? 0 : (CUSHION_LANDS * 1000) / speed) : now - STOOD_MS;
   const marks = heroMoonOf(run);
   const marksKey = `${marks.hex}${marks.web}${marks.coil}${marks.beam}`;
   if (marksKey !== s.marks.key) s.marks = { key: marksKey, at: now };
@@ -244,9 +246,10 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
   // A blow swung blind through custard goes wide, and wipes its eyes: what is in them after it is a new pie's (thrown
   // in the same frame, at speed).
   const wide = newFoe && e?.swung === 'wide';
-  const creamedFor = s.blindAt !== null && e === s.front && (wide || !e?.blind) ? now - s.blindAt : 0;
-  if (!e?.blind) s.blindAt = null;
-  else if (s.blindAt === null || wide || e !== s.front) s.blindAt = now;
+  const creamedFor = s.blind && s.blind.e === e && (wide || !e.blind) ? now - s.blind.at : 0;
+  if (!e?.blind) s.blind = null;
+  // (thrown out of view, it has long been there: its figure wears it from the first frame, too)
+  else if (s.blind?.e !== e || wide) s.blind = { e, at: spawn ? now : now - STOOD_MS };
   if (!spawn) {
     // back in view: what the pack and the moon did meanwhile is history too
     for (const m of run.pack ?? []) if (m.uid !== undefined) s.packSwings.set(m.uid, m.swings ?? 0);
@@ -346,7 +349,7 @@ export function FxLayer() {
     moonSeq: 0,
     marks: { key: '', at: 0 },
     bulwarkAt: null,
-    blindAt: null,
+    blind: null,
     cushionAt: null,
     moves: [],
     foes: [],
@@ -371,6 +374,7 @@ export function FxLayer() {
       // the climber is meditating): no painting and no bookkeeping. On waking, the first frame
       // catches up with the run without starting effects for moves already made.
       if (el.closest(OUT_OF_SIGHT)) {
+        if (scene) scene.drawnAt = -Infinity;
         if (started.current) {
           started.current = false;
           s.moves = [];
@@ -383,6 +387,9 @@ export function FxLayer() {
       const still = reducedMotion();
       follow(s, run, now, still, started.current, scene);
       started.current = true;
+      // (the time now, not the frame's: after a frame that took long, the next is not one after an absence; and a climb
+      // still catching up is as unseen in every frame that takes as in the first)
+      if (scene && !catchingUp()) scene.drawnAt = performance.now();
       // Canvas pixels per design pixel: the game's scale, the room's zoom and the screen, within the budget.
       const px = Math.min((ui.layout.scale || 1) * ui.layout.roomZoom * (window.devicePixelRatio || 1), maxScale()) * paceShare(pace, now, run.towerId, 1000 / MOTION_FPS[settings.motion]);
       const w = Math.round(ROOM_W * px);

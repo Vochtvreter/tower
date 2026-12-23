@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SET_ONE_ORDER, SET_TWO_ORDER, SUMMIT } from '../game/data';
 import { classesShown, endClimb, findClass, hero, newClassWaiting, newSave, setOnward } from '../game/sim';
 import { play } from '../sound';
-import { backAtGate, beginAttempt, go, pickClass, resetProgress, startClimb, travel, whenBackAtGate } from './actions';
+import { backAtGate, beginAttempt, go, pickClass, playBloodMoon, resetProgress, startClimb, travel, whenBackAtGate } from './actions';
 import { closeCodex, codexTower, dockTo, openCodex } from './dock';
 import { game, ui } from './state';
-import { closeUpgrades, openUpgrades, pressTwice, viewUpgrades } from './upgrades';
+import { closeUpgrades, openUpgrades, pressTwice, showPentagram, showRift, viewUpgrades } from './upgrades';
 
 vi.mock('../sound', async (original) => ({ ...(await original<typeof import('../sound')>()), play: vi.fn() }));
 
@@ -29,6 +29,7 @@ function farKnight() {
   ui.progressTower = SET_TWO_ORDER[0];
   ui.speeds = { knight: 4 };
   ui.meditateNext = true;
+  ui.moonDue = true;
   openCodex();
   expect(ui.codex?.tower).toBe(SET_TWO_ORDER[2]);
   closeCodex();
@@ -41,8 +42,9 @@ function startsClean() {
   expect(ui.towersSet).toBeNull();
   expect(ui.progressTower).toBeNull();
   expect(ui.milestones).toEqual([]);
-  // Meditating was asked for the climber before.
+  // Meditating was asked for the climber before, and so was the Blood Moon's rising owed.
   expect(ui.meditateNext).toBe(false);
+  expect(ui.moonDue).toBe(false);
   openCodex();
   expect(ui.codex?.tower).toBe(SET_ONE_ORDER[0]);
   closeCodex();
@@ -203,6 +205,53 @@ describe('the end of an attempt on the final boss', () => {
     expect(endClimb(game)).toBe(true);
     backAtGate();
     expect(opened).toBe(1);
+  });
+
+  it('keeps the Blood Moon\'s rising for a player who was not there to see it', () => {
+    farKnight();
+    ui.meditateNext = false;
+    ui.moonDue = false;
+    ui.away = null;
+    const c = hero(game);
+    c.firsts = [];
+    beginAttempt(SUMMIT.id);
+    endClimb(game);
+    game.run!.result!.outcome = 'cleared';
+    backAtGate();
+    // Nothing stands still under it: the climbs go on until the tab is in front again.
+    expect(ui.milestones.some((m) => m.id === 'final')).toBe(true);
+    expect(ui.bloodMoon).toBeNull();
+    expect(ui.moonDue).toBe(true);
+    playBloodMoon();
+    expect(ui.bloodMoon).not.toBeNull();
+    expect(ui.moonDue).toBe(false);
+    ui.bloodMoon = null;
+  });
+});
+
+describe('the Gear page', () => {
+  const save = game.save;
+  afterEach(() => {
+    game.save = save;
+    ui.screen = 'class';
+    ui.upgrades = null;
+  });
+
+  it('is done with an upgrade\'s flash once the player looks elsewhere', () => {
+    game.save = newSave(3);
+    pickClass('knight');
+    openUpgrades('gear');
+    const bought = () => viewUpgrades((u) => (u.lastBuy = { piece: 'weapon', n: 1, text: 'Edge rank 1', look: '' }));
+    bought();
+    expect(ui.upgrades!.lastBuy).not.toBeNull();
+    viewUpgrades((u) => (u.gear = 'armor'));
+    expect(ui.upgrades!.lastBuy).toBeNull();
+    for (const leave of [() => viewUpgrades((u) => (u.page = 'char')), showRift, showPentagram]) {
+      viewUpgrades((u) => (u.page = 'gear'));
+      bought();
+      leave();
+      expect(ui.upgrades!.lastBuy).toBeNull();
+    }
   });
 });
 

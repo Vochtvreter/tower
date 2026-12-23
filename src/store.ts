@@ -16,7 +16,7 @@ export { merchantTrade, merchantNewOffers, planAdd, planCount, planFollow, planM
 export { closeSettings, attemptBoss, beginAttempt, leaveFaceoff, skipFaceoff, passBloodMoon, playBloodMoon, playEnding, passEnding, anotherClimber, doRetreat, go, openSettings, pickClass, resetProgress, setSetting, setSpeed, startClimb, chooseOnward, startWarp, toggleHunt, huntIn, huntArrive, toggleLegend, travel, cancelTravel, dismissClear, whenBackAtGate, whenClimberChanges } from './store/actions';
 export { CODEX_NAME, CODEX_TABS, DOCK_NAME, DOCK_PAGES, DOCK_TABS, closeCodex, codexMonster, codexTower, dockTab, dockTo, follow, goBack, openCodex, openLore, pageName, pageOpen, tabOfPage, toClimber, toMonster, viewCodex } from './store/dock';
 export type { DockTab } from './store/dock';
-export { startLoop } from './store/loop';
+export { catchingUp, startLoop } from './store/loop';
 export { BOW_SECONDS, PEEK_ACTS, PEEK_SECONDS, catchPeek } from './store/peek';
 export { closeAway } from './store/away';
 export { provideForecast, usageLogText } from './store/usage';

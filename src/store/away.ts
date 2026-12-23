@@ -245,10 +245,10 @@ function watching(): boolean {
   return !left && !document.hidden && document.hasFocus();
 }
 
-/** Whether the player is there to see what only shows once (the act's ending, a rare sight): seen a moment ago, or watching. */
+/** Whether the player is there to see what only shows once (the act's ending, a rare sight): the tab in front, and they seen a moment ago, or watching. */
 export function playerThere(): boolean {
   const away = game.away ?? 0;
-  return away < PRESENT_SECONDS || (away < WATCHING_SECONDS && watching());
+  return !document.hidden && (away < PRESENT_SECONDS || (away < WATCHING_SECONDS && watching()));
 }
 
 /** Close the notice of what the time away brought. */
