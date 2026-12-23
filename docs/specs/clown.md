@@ -44,7 +44,8 @@ If you play the game and would rather find him yourself, stop reading.
   and a save loaded in this one's place, and a damaged save never locks the
   player out of a clown who has climbed. The save's version went up with him
   (25): a page from before him, still open or kept by the browser, leaves such a
-  save alone instead of dropping him from it. So he is never taken away by
+  save alone instead of dropping him from it (but for one that slept while another
+  took the game over: `ISSUES.md`). So he is never taken away by
   putting an older build back (every player would stand before a save it does not
   read), but by a `PEEK_CHANCE` of 0.
 - **C4 (Must)** Found, he is a class like any other: his card is on the class

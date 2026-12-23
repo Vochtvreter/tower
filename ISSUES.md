@@ -62,6 +62,16 @@ Cross all do it when their own hit is the one that sends it back: 1.25, 2.75 and
 the whole phase, and steps up again with the rest of the stun to serve. Clearing it in `withdraw` (as its slip and the
 custard are) is a line, but takes those moments from every climber's last fight, which was sized with them.
 
+## A tab that slept while another took the game over writes its old save back (2026-12-23)
+
+"Play here" in a second tab asks the first to save and let go, and takes the game by force when it hears nothing for
+`TAKE_WAIT_MS` (`src/tabLock.ts`), as from a tab that the browser or the phone has put to sleep. When that one wakes, it
+hears the old request first, and saves before it steps back (`channel.onmessage`): what was done in the second tab since
+is gone if that is closed by then, and else until its next save. Shown with a first tab held still for 15 seconds, not
+with one really asleep: a level bought in the second was gone. A page from before a deploy does the same, over a save of
+a newer version too, which it only looks at as it loads. Tried and no help: no save where the stamp beside it is not the
+page's own (a page that has just woken still reads its old copy of the storage).
+
 ## A long climb history makes every save large, and Chrome then writes it late (code audit, 2026-12-22)
 
 One climb in the history takes about 235 characters, and `CLIMBS_KEPT` (200) are kept for each class in each tower:
