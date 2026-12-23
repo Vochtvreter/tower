@@ -728,7 +728,7 @@ export function meditateFromUpgrades(): void {
 // Meditation asked for mid-climb opens when the climb is back at the gate, over the Upgrades window too, and at the end
 // of an attempt on the final boss as well; never over that boss's scenes (it then waits for the next climb's gate).
 whenBackAtGate(() => {
-  if (!ui.meditateNext || ui.faceoff || ui.bloodMoon || ui.ending || !game.run || game.run.phase !== 'gate') return;
+  if (!ui.meditateNext || ui.faceoff || ui.bloodMoon || ui.moonDue || ui.ending || !game.run || game.run.phase !== 'gate') return;
   ui.meditateNext = false;
   atFrameEnd(() => {
     closeUpgrades();
