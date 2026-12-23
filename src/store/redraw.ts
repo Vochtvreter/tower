@@ -21,9 +21,12 @@ const frameListeners = new Set<() => void>();
 /**
  * What hides a part of the page, for anything that would otherwise draw it
  * every frame: its camera layer asleep, the meditation screen over the game,
- * the Upgrades window over the top bar and the stage (MainScreen.tsx).
+ * the Upgrades window over the top bar and the stage (MainScreen.tsx). Each is
+ * named with the element it is put on: under a bare `.behind` the monsters of a
+ * pack, who stand `.behind` the one in front, were never in sight, and were
+ * drawn only with the whole page, their plates and blows half a second late.
  */
-export const OUT_OF_SIGHT = '.asleep, .behind, .covered > .hud, .covered > .main-body';
+export const OUT_OF_SIGHT = '.layer.asleep, .main-wrap.behind, .covered > .hud, .covered > .main-body';
 
 /**
  * Counts redraws for any reason but the climb moving on by a frame: player
