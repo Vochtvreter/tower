@@ -432,7 +432,9 @@ function drawBody(g: CanvasRenderingContext2D, l: FoeLook, now: number, px: numb
     if (!act && part.glow?.radius) t.glow = Math.max(t.glow, part.glow.radius);
     // a moon-touched monster's parts carry its crest of spines
     const art = l.moon ? moonArt(part.art) : part.art;
-    if (edge) drawEdge(g, art, size, px, t.o, edge, ELITE_ALPHA, base, edge === MOON_EDGE ? MOON_RIM : undefined);
+    // The outline of a falling one shrinks with it, so its fall is drawn from the images of the fight, and fades ahead
+    // of the body, which it would else shine through.
+    if (edge) drawEdge(g, art, size, px, dying ? t.o * t.o : t.o, edge, ELITE_ALPHA, dying ? edgeBase(g) : base, edge === MOON_EDGE ? MOON_RIM : undefined);
     else drawPart(g, art, size, px, t, tone, part.glow ? (l.chilled ? chilled(part.glow.color) : part.glow.color) : null);
     if (part.art === face) drawCream(g, l, px, t);
     if (moved) g.restore();

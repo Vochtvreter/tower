@@ -17,11 +17,11 @@ vi.mock('preact/hooks', async (original) => ({
 /** A slime in a room, drawn with these state words at these times (ms), the room last seen a frame before unless it was `unseen`. */
 function slime(scene: Scene) {
   const refs: { current: unknown }[] = [];
-  return (now: number, state: string, more: { unseen?: boolean; actId?: number; hurtId?: number; stands?: boolean; fell?: number } = {}): FoeLook => {
+  return (now: number, state: string, more: { unseen?: boolean; actId?: number; hurtId?: number; stands?: boolean; fellAt?: number } = {}): FoeLook => {
     scene.drawnAt = more.unseen ? -Infinity : now - 16;
     Object.assign(hooks, { refs, next: 0, scene });
     vi.spyOn(performance, 'now').mockReturnValue(now);
-    FoeFigure({ type: 'slime', size: 128, state, act: more.actId ? 'attack' : null, actId: more.actId ?? 0, hurtId: more.hurtId, stands: more.stands, fell: more.fell });
+    FoeFigure({ type: 'slime', size: 128, state, act: more.actId ? 'attack' : null, actId: more.actId ?? 0, hurtId: more.hurtId, stands: more.stands, fellAt: more.fellAt });
     return [...scene.figures].at(-1)!.look;
   };
 }
@@ -89,11 +89,10 @@ describe('an enemy laid on its back with custard on its face', () => {
       live(9_000, '');
       const lay = live(10_000, 'stunned slipped creamed');
       live(11_000, 'stunned slipped creamed');
-      const look = slime(scene)(12_000, 'dying', { unseen, fell: 0.2 });
+      const look = slime(scene)(12_000, 'dying', { unseen });
       expect(look).not.toBe(lay);
       expect(look.status.creamed).toBe(!unseen);
       expect(wholePose(look, 12_000).flat).toBe(!unseen);
-      expect(look.dyingAt).toBe(unseen ? 11_800 : 12_000);
     }
   });
 });

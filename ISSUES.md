@@ -111,6 +111,11 @@ Left, as each is a choice, rare, or not certain:
 - The merchant says "He takes it at a fair price" beside "10% under usual"; and his whole stall falls by 40% in front of
   the player as the climber first sets foot in the next tower (`WORTH_BEHIND`).
 - The plan's − and + do not come back to the same count (60, 54, 59), and it offers what brings 0 an hour.
+- The last monster of a room fades within 0.2 s as the climber walks on, so that nobody walks through it
+  (`DYING_FADE_MS` in `render/scene.ts`). In a room with a ladder, where the elites stand, it falls to the end and the
+  climber walks through it on the way up. Fading it there too is one word in `follow` (`ui/FxLayer.tsx`), but takes
+  every elite's collapse out of sight; a climber who sets off half a second later would show both, and cost each floor
+  that half second.
 - Smaller words and figures: regen reads "0.0" early on; the Pentagram's page can say "7 better stones" and then "Set 8
   better stones" (one of them only once the others are in); Research's Repeat does not start again after a short batch
   (its tip says so); meditation's first guess of its length was 5 to 7 minutes where it took 45 seconds; the Handbook

@@ -38,8 +38,8 @@ interface FoeFigureProps {
   moonLanded?: boolean;
   /** It came in while the room was out of sight, and has fought since: it stands there, with no entrance and no old blow. */
   stands?: boolean;
-  /** Dying: how long ago it fell, in seconds as they pass for the player. A death that began out of sight goes on from there. */
-  fell?: number;
+  /** Dying: when it fell, performance.now() ms (`Falls`). */
+  fellAt?: number;
 }
 
 /**
@@ -53,7 +53,7 @@ interface FoeFigureProps {
  * A move starts when its counter changes, so the same move can play twice in
  * a row.
  */
-export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, count = 1, moonId = 0, moonLanded = false, stands = false, fell = 0 }: FoeFigureProps) {
+export function FoeFigure({ type, size, label, state = '', act = null, actId = 0, hurtId = 0, slot = 0, count = 1, moonId = 0, moonLanded = false, stands = false, fellAt }: FoeFigureProps) {
   const rig = FOE_RIGS[type];
   const scene = useContext(SceneContext);
   const box = useRef<HTMLDivElement>(null);
@@ -66,7 +66,6 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   const then = back ? now - STOOD_MS : now;
   const words = state.split(' ');
   const dying = words.includes('dying');
-  const depth = 1 - slot / 10;
 
   if (!seen.current) {
     // On arrival, a move already under way plays from the start.
@@ -75,7 +74,7 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
     if (hurtId > 0 && !stands) look.hurtAt = now;
     // One that falls goes on from how it stood: lying where it slipped, and with the custard on its face. (How one that
     // fell out of sight stood, nobody saw: what left the room last may be another, from before.)
-    const was = dying && !back ? scene?.stoodAt(type, depth) : null;
+    const was = dying && !back ? scene?.stoodAt(type, 1 - slot / 10) : null;
     look.slipAt = was?.slipAt ?? null;
     look.upAt = was?.upAt ?? null;
     seen.current = { fig: { look, x: 0, y: 0, depth: 1 }, actId, hurtId, moonId, creamAt: was?.status.creamed ? 0 : null, slipped: false, startledAt: null };
@@ -84,7 +83,8 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   const look: FoeLook = s.fig.look;
   look.rig = rig;
   look.size = size;
-  look.speed = game.save.speed;
+  // a fall goes on at the speed it began at (`Falls`)
+  if (look.dyingAt === null) look.speed = game.save.speed;
   // a lunge stops where the art (a swinging claw or leg included) meets the climber's front
   look.reach = (HERO_FRONT - (ENEMY_MID - size / 2)) / size;
   // whether something at the figure's own speed has been over for these seconds
@@ -111,9 +111,9 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   const windup = words.includes('windup');
   if (windup && look.windupAt === null) look.windupAt = now;
   if (!windup) look.windupAt = null;
-  // a frame that came late looks like a return: no more of the fall is over than the time nobody saw
-  if (dying && look.dyingAt === null) look.dyingAt = back ? now - Math.min(fell * 1000, now - scene!.drawnAt) : now;
-  s.fig.depth = dying ? 0 : depth;
+  if (dying && look.dyingAt === null) look.dyingAt = fellAt ?? now;
+  // the fallen lie behind those who stand, and of a pack each behind the one before it
+  s.fig.depth = (dying ? 0 : 1) - slot / 10;
   // stunned by its own blow (it came down on a whoopee cushion), it is back from it before it sees its stars
   const lunge = (act === 'attack-b' && rig.attackB ? rig.attackB : rig.attack)?.dur ?? 0;
   const stunned = words.includes('stunned') && (s.startledAt === null || since(s.startledAt, lunge));

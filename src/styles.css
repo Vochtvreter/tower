@@ -961,7 +961,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .hero-wrap.clown > .plate { bottom: calc(100% + 30px); }
 /* Every enemy is centred at 511 (enemyLeftOf in climbView.ts): 128px, an elite 160, a boss 240. */
 .enemy-wrap { position: absolute; left: 447px; bottom: 60px; z-index: 2; }
-.enemy-wrap.dying { z-index: 1; }
+/* a fallen one's box is empty: whoever stands under it is hovered and pressed as ever */
+.enemy-wrap.dying { z-index: 1; pointer-events: none; }
 /* A pack (Blood Moon): the members behind stand under the one in front (z-index takes whole numbers only), and every
    other one holds its plate a row higher, so a neighbour's name never shares a row with the front one's status line,
    which may run wider than its plate. In a pack each plate's name gives way before its number, and a member's status

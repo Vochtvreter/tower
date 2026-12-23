@@ -1,7 +1,7 @@
 /**
  * The enemy in the room as the fight goes: its place, name plate, health and what is
  * being done to it, and its figure's moves (FoeFigure). Redrawn every frame the climb
- * moves; the enemy that just fell, and the `?crowd=N` stand-ins, beside it.
+ * moves; the ones that just fell, and the `?crowd=N` stand-ins, beside it.
  */
 
 import { useContext, useRef } from 'preact/hooks';
@@ -9,7 +9,6 @@ import type { Enemy, Run } from '../../game/types';
 import { CROWD } from '../../render/flags';
 import { FOE_RIGS } from '../../render/foes';
 import { foeLook } from '../../render/looks';
-import { STOOD_MS } from '../../render/scene';
 import { game, tipProps, toMonster, ui, useFrame } from '../../store';
 import { moonTip } from '../moonWords';
 import { WINDUP, enemyLeftOf, enemySizeOf, fightBegun, foeStatusWords, foesOf, isDown } from '../climbView';
@@ -20,6 +19,7 @@ import { css } from '../css';
 import { FoeFigure } from '../FoeFigure';
 import { SceneContext } from '../SceneLayer';
 import { FOE_PARTS } from '../sprites';
+import { Falls } from './falls';
 
 /** An enemy's health bar colour, as its plate shows it: the Upgrades window's live strip uses the same (ux T14g). */
 export function foeBarColor(e: { tainted?: boolean; boss?: boolean; elite?: boolean }): string {
@@ -136,15 +136,19 @@ function foeTip(e: Enemy) {
   return tipProps(moon ? `${e.name} · ${moon.title}` : e.name, `${kind}${e.tainted ? ', tainted' : ''}. ${blows}${moon ? `\n${moon.body}` : ''}\nPress for its page in the Bestiary.`);
 }
 
-/** The enemy that just fell, playing its death. Nothing about it changes once it starts. */
-export function DyingFoe({ foe }: { foe: NonNullable<Run['dying']> }) {
-  const run = game.run!;
-  // How long ago, in seconds. The climb's clock stands still once the climber has won or fallen: its fall is over then.
-  const fell = run.phase === 'victory' || run.phase === 'dead' ? STOOD_MS / 1000 : (run.time - foe.at) / game.save.speed;
+/** The room's fallen, each playing its death to the end where it stood, in the look it fought in (`Falls`). */
+export function Fallen() {
+  const scene = useContext(SceneContext)!;
+  const falls = useRef<Falls | null>(null);
+  falls.current ??= new Falls();
   return (
-    <div class={`enemy-wrap dying ${foe.type} ${foe.elite ? 'elite' : ''} ${foe.boss ? 'boss' : ''}`} style={liftStyle(foe.type, foe, foe.slot, foesOf(run).length + 1)}>
-      <FoeFigure type={foe.type} size={enemySizeOf(foe)} state={`dying ${foe.elite ? 'elite' : ''}`} slot={foe.slot} fell={fell} />
-    </div>
+    <>
+      {falls.current.look(game.run!, scene, performance.now(), game.save.speed).map((f) => (
+        <div key={f.id} class={`enemy-wrap dying ${f.type} ${f.elite ? 'elite' : ''} ${f.boss ? 'boss' : ''}`} style={liftStyle(f.type, f, f.slot, f.count)}>
+          <FoeFigure type={f.type} size={enemySizeOf(f)} state={['dying', f.elite ? 'elite' : '', f.tainted ? 'tainted' : '', f.moon ? 'moon-touched' : ''].join(' ')} slot={f.slot} fellAt={f.at} />
+        </div>
+      ))}
+    </>
   );
 }
 

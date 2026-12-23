@@ -18,7 +18,7 @@ import { FxLayer } from './FxLayer';
 import { RoomScenery } from './room/Scenery';
 import { MOON_SETS } from './scenery/sets';
 import { BossPlate, RoomPlate } from './room/RoomPlate';
-import { Crowd, DyingFoe, FoeSpot } from './room/Foe';
+import { Crowd, Fallen, FoeSpot } from './room/Foe';
 import { HeroSpot } from './room/HeroSpot';
 import { RoomBell } from './room/Bell';
 import { ActionBar, Feed, Minimap } from './room/RoomHud';
@@ -86,7 +86,7 @@ export function RoomView() {
                   {/* A pack's members are keyed by their own number, so one keeps its figure as it steps up to the front. */}
                   {foesOf(run).map((x) => (x.uid === undefined ? <FoeSpot key={`${sceneKey}-${run.roomIndex}`} /> : <FoeSpot key={`${sceneKey}-u${x.uid}`} uid={x.uid} />))}
                   {CROWD > 0 && <Crowd />}
-                  {run.dying && <DyingFoe key={`d${run.dying.id}`} foe={run.dying} />}
+                  <Fallen />
                 </div>
               </div>
               <RoomBell tolls={tolls} />

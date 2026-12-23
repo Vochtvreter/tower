@@ -26,7 +26,7 @@ export interface SceneFigure {
   /** Top-left of the figure's box in the scene, design pixels. */
   x: number;
   y: number;
-  /** Drawn back to front by depth: a dying enemy (0) behind the live one (1). */
+  /** Drawn back to front by depth: a dying enemy (0) behind the live one (1), and a pack's members each behind the one before it. */
   depth: number;
 }
 
