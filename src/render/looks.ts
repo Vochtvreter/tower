@@ -26,6 +26,11 @@ export interface FoeLook {
   fire?: number;
   /** Its box in design pixels, when it is not the usual for its kind (`enemySizeOf`): a whole multiple of its art's grid. */
   size?: number;
+  /**
+   * A boss's: how far its art reaches to either side of its middle where name plates stand, design pixels. It is drawn over the
+   * plates, so in a pack those next to it make way (`packPlate` in floats.ts); `left` for one that stands behind another.
+   */
+  shoulders?: { right: number; left?: number };
   /** Another enemy whose attack effect it borrows: bites look like claw marks, stone fists like a club. */
   attackLike?: EnemyType;
 }
@@ -35,10 +40,12 @@ export const FOE_LOOKS: Partial<Record<EnemyType, FoeLook>> = {
   bat: { lift: 54, plate: [0.96, 6], stars: 0.2, feet: 0.7 },
   spider: { attackLike: 'bat' },
   serpent: { attackLike: 'bat' },
-  matriarch: { attackLike: 'bat', fire: 0.62 },
+  matriarch: { attackLike: 'bat', fire: 0.62, shoulders: { right: 126 } },
   gargoyle: { attackLike: 'bones' },
+  warden: { shoulders: { right: 86 } },
+  king: { shoulders: { right: 86 } },
   // its corona reaches past its box, further as it rears up to call the moon: the plate stands over all of it
-  eclipse: { plate: [1, 46], fire: 0.83 },
+  eclipse: { plate: [1, 46], fire: 0.83, shoulders: { right: 102, left: 100 } },
 };
 
 /**

@@ -294,7 +294,8 @@ export const ROOM_SETS: Record<TowerDef['theme'], TowerSet> = {
       lights: [{ x: 150, y: 96 }, { x: 660, y: 96 }],
     },
     corridor: {
-      props: [p('porthole', 240, 190, 66, 66), p('barrel', 560, 332, 36, 48), p('coil', 598, 362, 42, 18)],
+      // clear of the name plates, where its moonlit twin has its own
+      props: [p('porthole', 134, 190, 66, 66), p('barrel', 560, 332, 36, 48), p('coil', 598, 362, 42, 18)],
       lights: [{ x: 405, y: 170, from: 132 }],
     },
   },

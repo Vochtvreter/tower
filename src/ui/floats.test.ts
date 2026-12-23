@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Fx } from '../game/types';
 import { FLOAT_PEAK, floatReach, floatRise, floatSize, floatWidth } from '../render/effects';
-import { addFloats, fadeFloats, newFloats, PORTRAIT_FOE_PLATE, PORTRAIT_HERO_PLATE, plateBand, settleFloats, shownText, statusRowsOnPhone } from './floats';
+import { addFloats, fadeFloats, FOE_PLATE_W, newFloats, packPlate, PORTRAIT_FOE_PLATE, PORTRAIT_HERO_PLATE, plateBand, settleFloats, shownText, statusRowsOnPhone } from './floats';
+import { foeLook } from '../render/looks';
 import { ROOM_W } from './stage';
-import { ENEMY_MID, HERO_X, PACK_GAP, enemyLeftOf } from './climbView';
+import { ENEMY_MID, HERO_X, PACK_GAP, enemyLeftOf, enemySizeOf, packGap } from './climbView';
+import { FOE_PARTS, spriteArt } from './sprites';
 import css from '../styles.css?raw';
 import type { Float, Floats } from './floats';
 
@@ -324,5 +326,72 @@ describe('a pack in the room', () => {
     }
     // a pair or a trio stands as it did
     expect(enemyLeftOf({}, 2, 3) - enemyLeftOf({}, 0, 3)).toBe(2 * PACK_GAP);
+  });
+
+  /** The left and right edge of a member's plate in the room. */
+  const edges = (types: string[], slot: number, portrait = false) => {
+    const { aside, width } = packPlate(types.map((type) => ({ type })), slot, portrait);
+    const [mid, half] = [ENEMY_MID + slot * packGap(types.length) + aside, (width * (portrait && !slot ? PORTRAIT_FOE_PLATE : 1)) / 2];
+    return [mid - half, mid + half];
+  };
+
+  it('holds each plate over its monster, at its whole width, where nothing is in its way', () => {
+    for (const portrait of [false, true])
+      for (let count = 1; count <= 4; count++)
+        for (let slot = 0; slot < count; slot++) expect(packPlate(Array.from({ length: count }, () => ({ type: 'slime' })), slot, portrait), `${slot} of ${count}`).toEqual({ aside: 0, width: FOE_PLATE_W });
+    // three slimes that all split: those of one row (every other one stands a row higher) do not run into each other
+    const six = Array.from({ length: 6 }, () => 'slime');
+    for (let slot = 0; slot < 4; slot++) expect(edges(six, slot)[1]).toBeLessThan(edges(six, slot + 2)[0]);
+  });
+
+  it('leaves the storm’s bolt whole where the front one’s plate stands aside of it, or it hung broken in mid-air', () => {
+    const front = { type: 'glass', boss: false, elite: false } as never;
+    for (const portrait of [false, true])
+      for (const pack of [['glass'], ['glass', 'glass', 'glass'], ['glass', 'eclipse'], ['glass', 'eclipse', 'glass'], ['glass', 'eclipse', 'glass', 'glass']]) {
+        const [left, right] = edges(pack, 0, portrait);
+        const [top, bottom] = plateBand(front, { pack: true, portrait, count: pack.length, plate: packPlate(pack.map((type) => ({ type })), 0, portrait) });
+        expect(bottom > top, `${pack.length} standing${portrait ? ', on a phone' : ''}`).toBe(left < ENEMY_MID && right > ENEMY_MID);
+      }
+    expect(edges(['glass', 'eclipse', 'glass', 'glass'], 0)[1]).toBeLessThan(ENEMY_MID);
+  });
+
+  it('keeps the plates beside a boss clear of its art, which is drawn over them, and of each other', () => {
+    /** How far a boss's art reaches left and right of its middle, at rest, between two heights of the room. */
+    const reach = (boss: string, from: number, to: number) => {
+      const cell = enemySizeOf({ boss: true, type: boss }) / 48;
+      const top = 380 - 48 * cell;
+      const out = [0, 0];
+      for (const part of FOE_PARTS[boss])
+        for (const [, path] of spriteArt(boss + part).layers)
+          for (const [, x, y, w, h] of path.matchAll(/M(\d+) (\d+)h(\d+)v(\d+)/g))
+            if (top + (+y + +h) * cell > from && top + +y * cell < to) {
+              out[0] = Math.max(out[0], (24 - +x) * cell);
+              out[1] = Math.max(out[1], (+x + +w - 24) * cell);
+            }
+      return out;
+    };
+    // the tips of the Eclipse's corona, which breathes, may touch the end of a bar
+    const tips = 15;
+    const packs = [['warden', 'bat'], ['matriarch', 'spider'], ['matriarch', 'spider', 'spider'], ['king', 'mummy'], ['king', 'mummy', 'priest'], ['glass', 'eclipse'], ['glass', 'eclipse', 'glass'], ['glass', 'eclipse', 'glass', 'glass']];
+    for (const portrait of [false, true])
+      for (const pack of packs) {
+        const at = pack.findIndex((type) => foeLook(type).shoulders);
+        const boss = ENEMY_MID + at * packGap(pack.length);
+        for (let slot = 0; slot < pack.length; slot++) {
+          if (slot === at) continue;
+          const name = `${pack.join(', ')}: ${slot}${portrait ? ' on a phone' : ''}`;
+          const { lift = 0, plate = [1, 10] } = foeLook(pack[slot]);
+          const foot = 380 - lift - plate[0] * 128 - plate[1] - (slot % 2 ? 34 : 0);
+          const [left, right] = reach(pack[at], foot - 23, foot);
+          const [from, to] = edges(pack, slot, portrait);
+          if (slot < at) expect(to, name).toBeLessThan(boss - left + tips + 0.1);
+          else expect(from, name).toBeGreaterThanOrEqual(boss + right - (pack[at] === 'eclipse' ? tips : 0));
+          // between the climber's plate and the room's edge, clear of the next one's, and wide enough for a bar and its figure
+          expect(from, name).toBeGreaterThan(HERO_X + 48 + 62 * (portrait ? PORTRAIT_HERO_PLATE : 1));
+          expect(to, name).toBeLessThan(ROOM_W);
+          if (slot > at + 1) expect(from, name).toBeGreaterThan(edges(pack, slot - 1, portrait)[1]);
+          expect(to - from, name).toBeGreaterThan(60);
+        }
+      }
   });
 });
