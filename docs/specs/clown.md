@@ -173,3 +173,8 @@ were answered by the owner on 2026-12-23: see C2 and the log.)
   up again, with the custard on its face, and the cushion lies on the floor; none of it
   is played a second time. The other three are drawn the same pixel for pixel, in
   climbs that stay in the room and in climbs that leave it and come back (C10).
+- 2026-12-23: four reviewers over that merge, each checked by another. What they found
+  of his is mended: his welcome waits for the class select when the Blood Moon's rising
+  comes in its place. Four rules of the page that no test noticed have one now, and
+  what is `main`'s own is in `ISSUES.md`. `main` merged a last time (the plates beside
+  a boss), and he went to `main` on the owner's word.

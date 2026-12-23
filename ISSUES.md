@@ -131,6 +131,15 @@ Left, as each is a choice, rare, or not certain:
   letters of the nearest one's name; at 1420x800 a star peeks out behind the "F12" of the map.
 - Back in the room in the middle of a walk or a climb up, that walk starts over; and one of a pack that steps up stands in
   its new place at once, its lunge cut off.
+- Back in the room while the victory banner is up, a boss that fell within half a second of the tab being left (two
+  seconds in a first clear's last stretch at 4x) has its last blow, that number and its gold played over it where it lies:
+  the climb's clock stands still from the win, and `JUMP_S` in `ui/FxLayer.tsx` reads that clock. Asking
+  `scene.wasAway(now)` there too, as the figures do, closes it (tried; no move of a climb in view was lost).
+- At 2x and 4x on a phone, a number that is still adding up keeps the height it started at while the enemy's plate grows
+  under it as its status line takes a second row, and lies over part of the name: at 390x844 in 23% of a Knight's fight
+  frames in the Blood Spire at 4x (a third of the letters as a rule) and in 9% at 2x. Lifting it to where a new number
+  would stand, before `merge` in `addFloats` (`ui/floats.ts`), brings that to 8% and 3% (tried, before the plates beside
+  a boss had places of their own).
 - The page's very first frame shows the room without its wall for about a tenth of a second, while its pictures decode;
   meditation's first opening shows the climber on black for one frame; switching from Classic to Enhanced and opening the
   Towers screen at once can show the plain shapes for a moment.
