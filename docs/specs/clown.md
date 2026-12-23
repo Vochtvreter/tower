@@ -33,10 +33,12 @@ If you play the game and would rather find him yourself, stop reading.
   very very very rare occasions. when clicked, it becomes permanently unlocked
   [...] that's the only way to unlock it"). While the player is there and the
   main screen is in view with nothing over it, a roll a minute brings one about
-  once in eight hours. He looks round for seven seconds and ducks down again.
-  Clicked, he leaps out whole in a shower of confetti, says who he is, takes a
-  bow and falls over his own shoes (with less motion asked for he stands there
-  and goes). The luck is the page's own (`Math.random`), never the simulation's.
+  once in eight hours (`PEEK_CHANCE`): weeks for someone who looks in a few
+  minutes a day, and the owner keeps it that rare (2026-12-23). He looks round
+  for seven seconds and ducks down again. Clicked, he leaps out whole in a shower
+  of confetti, says who he is, takes a bow and falls over his own shoes (with
+  less motion asked for he stands there and goes). The luck is the page's own
+  (`Math.random`), never the simulation's.
 - **C3 (Must)** Found is for good: `save.found` outlives "Reset all progress"
   and a save loaded in this one's place, and a damaged save never locks the
   player out of a clown who has climbed.
@@ -133,9 +135,6 @@ game's modules have no such names, so there the roll stays the only way, C2.)
 
 ## Open questions
 
-- **Q1. How rare.** About once in eight hours *with the player there* is weeks
-  for someone who looks in a few minutes a day. *Recommendation:* keep it; the
-  odds are one number (`PEEK_CHANCE`).
 - **Q2. His Enhanced art.** *Recommendation:* the owner looks at it beside the
   other three before he goes to `main`.
 
@@ -165,3 +164,4 @@ game's modules have no such names, so there the roll stays the only way, C2.)
   merged four times more, up to its room that plays nothing old when it comes back in
   view: forecasts, journeys and stepped climbs of the other three unchanged, and their
   room drawn the same pixel for pixel (C10).
+- 2026-12-23: the owner keeps the peek as rare as it is (C2).
