@@ -401,6 +401,36 @@ the Fangs is script (about 8 ms: Preact's renders and
 cost at 2.5% of self time; cache its list between redraws if it grows),
 `Layerize` (about 2.4 ms) and `Commit` (about 6 ms).
 
+### 9. What the audits of 22 December 2026 took off
+
+Not one big thing but many small ones: the page is drawn again only when the
+climb changes it, countdowns draw on the page's beat, icons, stones and wide
+glows are painted into images once, the canvas loop asks the canvas for less,
+a potion's clock no longer starts the forecast over, and a fight's step reads
+the climber's stats once. The build before and the build after, both as really
+built, one after the other on the same machine (no GPU):
+
+| `scripts/bench.cjs`, 4x speed, 4x CPU throttle | Before | After |
+| --- | --- | --- |
+| Room, Spellwright in the Blood Needle, 1920x1080 | 43.8 fps, script 8.9 ms a frame | 53.1 fps, 5.9 ms |
+| Tower map, the same save | 55.1 fps, script 205 ms/s | 55.6 fps, 119 |
+| Upgrades window, the same save | 60 fps, script 149 ms/s | 60 fps, 88 |
+| Room, new Knight, 1420x800 | 57.7 fps, script 220 ms/s | 58.0 fps, 205 |
+| Tower map, new Knight | script 130 ms/s, main thread 414 | 89 and 292 |
+| Upgrades window, new Knight | script 95 ms/s, main thread 156 | 47 and 94 |
+| The Unsealed, Knight, 1920x1080 (`--boss`) | 58.3 fps, script 219 ms/s | 58.5 fps, 189 |
+
+| `scripts/neighbours.cjs`, GPU path in software | Gate | Room, 1x | Room, 4x | Map, 4x | Window |
+| --- | --- | --- | --- | --- | --- |
+| Compositor ms/s, before and after | 33, 23 | 87, 75 | 79, 68 | 39, 30 | 21, 18 |
+| Game main thread ms/s | 33, 25 | 138, 108 | 146, 131 | 92, 55 | 49, 32 |
+| Neighbour stutters in 10 s | 0, 0 | 5, 3 | 13, 10 | 3, 5 | 0, 0 |
+
+`scripts/frame-steps.cjs` finds the frames as well in step as before (1 to 4%
+of gaps are one tick, in four runs of each). Since then the climb also goes on
+behind the Towers tab, where it used to stand still: that screen's script went
+from 19 to 129 ms/s for it (late game, 4x speed, 4x throttle).
+
 ### 5. Smaller things
 
 - **Meditation** plays its climbs on up to six workers (`poolSize` in

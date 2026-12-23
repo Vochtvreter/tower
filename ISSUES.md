@@ -69,9 +69,6 @@ Left, as each is a choice, rare, or not certain:
 - The strip "Progress is not saving" covers the words of meditation's buttons for as long as the browser refuses to save.
 - Near-square windows under 500 high take the phone-on-its-side layout with a panel too narrow for it (575x499: 141
   pixels); from 700 wide it is fine. On a phone on its side the longest names in meditation's "Weighed" list end in dots.
-- Coming back to the room (from a window, the map, another tab) can start a monster's last lunge once more, with no
-  effect and no number to it: `FoeFigure` takes a changed count of blows for news (4 of 24 returns with the Hunter at
-  1x, none of 24 with the Knight at 4x). The canvas's own rule for this is `JUMP_S` in `FxLayer.tsx`.
 - With four of a pack standing the Eclipse's corona lies over the first letters of the last one's name; a pack's status
   words end in "2 m..." on phones; a claw or the hammer crosses the last digit of the climber's health for one to three
   frames; at 1420x800 a star peeks out behind the "F12" of the map.
@@ -143,6 +140,11 @@ known; the Knight's Blood Beacon and Blood Ziggurat jumps and the Spellwright's 
 With the merchant branch (2026-12-20) 6: those last five, plus the Spellwright's Beacon jump at 2.34x (band to
 2.12x; main 2.22x, unsure), from her Fangs 3% quicker and her Beacon 2% slower. Logs: project files,
 `merchant-tab/pacing-fn-*.log`.
+
+After the audits of 2026-12-22 the run gives those six again and no other (the Spellwright's Beacon jump at 2.34x, her
+and the Hunter's Blood Fangs levels at 42, the Knight's Blood Beacon and Blood Ziggurat jumps at 2.29x and 1.11x and his
+set two at 102 hours), 10 known misses hold and 8 are unsure. The Knight's Blood Spire is in its band again (8.5 hours):
+`known.json` can drop it when the owner next changes that file.
 
 ## The UI sweep: what was seen and left (2026-12-17)
 
@@ -1571,13 +1573,11 @@ design, 2026-12-16; CLAUDE.md has its rules). Not built, or not checked:
 - The design's tier plates move at tiers IV and V (wisps, a glint); the
   page has no tier plates now: a tier is a numeral on a stone's cell and in
   its name.
-- Cost: with the page open (the climb waits at the gate) the board repaints
-  20 times a second. On a cloud machine with no GPU, under a 4x CPU
-  throttle at 1420x800, the page held 60 frames a second with about 420 ms
-  of main-thread work a second, against 130 for the old page. The settled
-  lines are kept per step of their wave and the corona is one small image;
-  what is left is the ten stones (a few hundred single pixels and some
-  ninety small glows a frame). Not measured on a real GPU or a real phone,
+- Cost: with the page open the board repaints 20 times a second. On a cloud
+  machine with no GPU, under a 4x CPU throttle at 1420x800, the page holds 60
+  frames a second with about 300 ms of main-thread work a second (365 and 375
+  for two late climbers before the stones and the disc were kept as images,
+  2026-12-22; 314 and 294 since). Not measured on a real GPU or a real phone,
   and `scripts/frame-steps.cjs` and `neighbours.cjs` were not run on it.
 - A tablet on its side shows the board square with empty space above and
   below it; a phone on its side scrolls the whole page.
