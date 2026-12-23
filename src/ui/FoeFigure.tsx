@@ -96,7 +96,8 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   if (windup && look.windupAt === null) look.windupAt = now;
   if (!windup) look.windupAt = null;
   const dying = words.includes('dying');
-  if (dying && look.dyingAt === null) look.dyingAt = back ? now - fell * 1000 : now;
+  // a frame that came late looks like a return: no more of the fall is over than the time nobody saw
+  if (dying && look.dyingAt === null) look.dyingAt = back ? now - Math.min(fell * 1000, now - scene!.drawnAt) : now;
   s.fig.depth = dying ? 0 : 1 - slot / 10;
   const stunned = words.includes('stunned');
   if (stunned && !look.stunned) look.pausedSince = now;

@@ -344,6 +344,17 @@ describe('a pack in the room', () => {
     for (let slot = 0; slot < 4; slot++) expect(edges(six, slot)[1]).toBeLessThan(edges(six, slot + 2)[0]);
   });
 
+  it('leaves the storm’s bolt whole where the front one’s plate stands aside of it, or it hung broken in mid-air', () => {
+    const front = { type: 'glass', boss: false, elite: false } as never;
+    for (const portrait of [false, true])
+      for (const pack of [['glass'], ['glass', 'glass', 'glass'], ['glass', 'eclipse'], ['glass', 'eclipse', 'glass'], ['glass', 'eclipse', 'glass', 'glass']]) {
+        const [left, right] = edges(pack, 0, portrait);
+        const [top, bottom] = plateBand(front, { pack: true, portrait, count: pack.length, plate: packPlate(pack.map((type) => ({ type })), 0, portrait) });
+        expect(bottom > top, `${pack.length} standing${portrait ? ', on a phone' : ''}`).toBe(left < ENEMY_MID && right > ENEMY_MID);
+      }
+    expect(edges(['glass', 'eclipse', 'glass', 'glass'], 0)[1]).toBeLessThan(ENEMY_MID);
+  });
+
   it('keeps the plates beside a boss clear of its art, which is drawn over them, and of each other', () => {
     /** How far a boss's art reaches left and right of its middle, at rest, between two heights of the room. */
     const reach = (boss: string, from: number, to: number) => {

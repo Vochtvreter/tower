@@ -224,7 +224,8 @@ function familyOf(kind: string): string {
  * The span of the room, top to bottom, that an enemy's name plate and the
  * column of its numbers over it take up (FOE_FLOATS of the usual size): what
  * a bolt striking it passes behind (`gap` in MoveFxParams). Only the plate
- * when its numbers stand beside it.
+ * when its numbers stand beside it, and nothing where the plate stands aside
+ * of its middle, beside a boss.
  */
 export function plateBand(e: Enemy | Dying, place: FloatPlace = {}): [number, number] {
   const size = enemySizeOf(e);
@@ -232,6 +233,8 @@ export function plateBand(e: Enemy | Dying, place: FloatPlace = {}): [number, nu
   const feet = ROOM_H - 60 - (look.lift ?? 0);
   const [share, gap] = look.plate ?? [1, 10];
   const bottom = feet - size * share - gap;
+  const { aside, width } = place.plate ?? { aside: 0, width: FOE_PLATE_W };
+  if (Math.abs(aside) > (width * (place.portrait ? PORTRAIT_FOE_PLATE : 1)) / 2) return [bottom, bottom];
   const plateH = plateHeight(place);
   const top = bottom - plateH - PLATE_CLEAR - floatReach('crit');
   if (!columnOver(top, place)) return [bottom - plateH - 4, bottom + 4];

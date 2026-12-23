@@ -971,6 +971,8 @@ button.room { border: 0; padding: 0; cursor: pointer; }
 .plate-hp { position: relative; }
 .plate-hp > .plate-text { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 9px; line-height: 1; color: #fff; text-shadow: 1px 1px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
 .enemy-wrap.behind > .plate > .status-tag { max-width: 100%; white-space: normal; text-align: center; line-height: 1.15; }
+/* With two more behind a boss that stands behind it, the front one's plate is hard by the climber's (`packPlate`): a line longer than the plate runs over on the far side alone. */
+.enemy-wrap.in-pack:not(.behind):has(~ .boss ~ .behind ~ .behind) > .plate > .status-tag { align-self: safe center; }
 .enemy-wrap.elite { left: 431px; }
 .enemy-wrap.boss { left: 391px; }
 /* the Unsealed Reborn is 320 wide (`size` on its look, render/looks.ts) */
@@ -2614,8 +2616,8 @@ button.pl-free:hover { border-color: var(--amber); }
 .portrait .pg-artbox { width: 46px; height: 46px; }
 .portrait .pg-verdict { font-size: 19px; padding: 0; }
 .portrait:not(.side) .pg-verdict:not(.dim) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* what a stone in its place does is a sentence, not a change: it has the whole row */
-.portrait .pg-verdict > span:not(.good):not(.bad) { grid-column: 1 / -1; }
+/* what a stone in its place does is a sentence, not a change: it takes the row it needs, its lines lit beside it where they fit */
+.portrait:not(.side) .pg-verdict:has(> .pg-burn) { display: flex; flex-flow: row wrap; gap: 4px 14px; }
 .portrait:not(.side) .pg-cardwrap.open:not(.pact) .pg-card > .pg-acts { position: sticky; bottom: -8px; margin: auto -10px 0; padding: 8px 10px; background: #12080d; }
 .portrait:not(.side) .pg-cardwrap.open:not(.pact) .pg-card > .pg-acts:last-child { margin-bottom: -8px; }
 .portrait .pg .upg-btn.pg-go { min-height: 54px; padding: 0 22px; }

@@ -71,7 +71,8 @@ Left, as each is a choice, rare, or not certain:
   pixels); from 700 wide it is fine. On a phone on its side the longest names in meditation's "Weighed" list end in dots.
 - A pack's status words end in "2 m..." on phones; a claw or the hammer crosses the last digit of the climber's health for
   one to three frames, and so do the Unsealed's flames; a flying jelly's or a Bone Guard's head covers a letter or two of
-  the status words under its plate; at 1420x800 a star peeks out behind the "F12" of the map.
+  the status words under its plate; with three shards standing the tips of the Eclipse's corona still touch the first
+  letters of the nearest one's name; at 1420x800 a star peeks out behind the "F12" of the map.
 - Back in the room in the middle of a walk or a climb up, that walk starts over; and one of a pack that steps up stands in
   its new place at once, its lunge cut off.
 - The page's very first frame shows the room without its wall for about a tenth of a second, while its pictures decode;
