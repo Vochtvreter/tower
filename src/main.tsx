@@ -9,7 +9,7 @@ import './graphics-refinement.css';
 import { applyGraphicsMode, graphicsModeOf, loadBloodTowers, loadTowerSelectionGraphics, onGraphicsChange } from './graphics';
 import { App } from './ui/App';
 import { bloodMoon } from './game/sim';
-import { keepWorker } from './startWorker';
+import { broughtBack, keepFirst, keepWorker } from './startWorker';
 import { game, notify, settings, startLoop } from './store';
 import { hideParts } from './render/flags';
 import { forgetText } from './render/fx';
@@ -22,6 +22,7 @@ applyGraphicsMode(asked === 'classic' || asked === 'original' ? 'original' : ask
 onGraphicsChange(notify);
 document.fonts?.addEventListener('loadingdone', forgetText);
 hideParts();
+if (broughtBack()) void keepFirst().then(notify);
 render(<App />, document.getElementById('app')!);
 startLoop();
 // The Towers screen's painted towers come once the game stands: asked for only as the screen opened, they came after its

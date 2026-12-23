@@ -9,7 +9,7 @@ import { FORECAST_BATCH, FORECAST_CLIMBS, buildKey, coverKey, merge, summarize }
 import type { Forecast, Tally } from './game/forecast';
 import { hero, towerPay } from './game/sim';
 import type { Build, Save } from './game/types';
-import { startWorker } from './startWorker';
+import { scriptComing, startWorker } from './startWorker';
 import { game, notify, notifySoon, provideForecast, saveShown, ui } from './store';
 
 /**
@@ -78,7 +78,7 @@ function keyFor(build: Build | null, place: string | null = null): string {
 }
 
 function getWorker(): Worker | null {
-  if (worker || unavailable) return worker;
+  if (worker || unavailable || scriptComing()) return worker;
   try {
     worker = startWorker();
     worker.onmessage = (e: MessageEvent<ForecastReply>) => {

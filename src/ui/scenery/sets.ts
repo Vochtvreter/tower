@@ -579,7 +579,7 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
           p('crack-a', 96, 21, 120, 138),
           p('crack-up', 600, 302, 90, 78),
           p('crack-up', 150, 302, 90, 78, { flip: true }),
-          p('hole', 480, 189, 60, 30),
+          p('hole', 48, 192, 60, 30),
           p('window-broken', 384, 84, 72, 138),
           p('banner-torn', 236, 64, 57, 120),
           p('rod', 232, 58, 66, 9),
@@ -610,7 +610,7 @@ export const MOON_SETS: Partial<Record<TowerDef['theme'], TowerSet>> = {
       moon: { window: win(210), ground: [RUNE(390)], cages: [], drips: [96, 300, 540, 744] },
     },
     corridor: {
-      props: [p('crack-b', 150, 132, 102, 120), p('hole', 540, 219, 60, 30), p('bones', 620, 368, 42, 12)],
+      props: [p('crack-b', 150, 132, 102, 120), p('hole', 696, 159, 60, 30), p('bones', 620, 368, 42, 12)],
       lights: [{ x: 410, y: 190 }],
       moon: { window: { x0: 0, x1: 0, y: 0 }, ground: [], cages: [], drips: [300, 520], top: 132 },
     },

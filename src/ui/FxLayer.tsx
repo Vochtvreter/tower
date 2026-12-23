@@ -308,7 +308,7 @@ function follow(s: FxState, run: Run, now: number, still: boolean, spawn: boolea
 
 /** What the floats need to know of the room around the enemy (a pack behind it, and the phone's larger plates) and which of its numbers the player wants. */
 function floatPlace(run: Run): FloatPlace {
-  return { pack: (run.pack?.length ?? 0) > 0, portrait: ui.layout.portrait, numbers: settings.numbers, count: foesOf(run).length + (run.dying ? 1 : 0), status: run.enemy ? foeStatusWords(run, run.enemy).length : 0, heroRows: heroRowsH(run.ward > 0, (run.poison ? 1 : 0) + (heroMoonWords(run).length ? 1 : 0)) };
+  return { pack: (run.pack?.length ?? 0) > 0, portrait: ui.layout.portrait, numbers: settings.numbers, count: foesOf(run).length + (run.dying ? 1 : 0), status: run.enemy ? foeStatusWords(run, run.enemy) : [], heroRows: heroRowsH(run.ward > 0, (run.poison ? 1 : 0) + (heroMoonWords(run).length ? 1 : 0)) };
 }
 
 /** The chest's mouth in the room, design pixels from its left and top. */

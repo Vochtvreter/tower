@@ -343,7 +343,7 @@ function BuildBarBody({ value, before, updating, pending }: { value?: Forecast; 
             </span>
           </>
         ) : (
-          <span class="muted">{pending ? 'Working out your next climb…' : 'This browser cannot run forecasts.'}</span>
+          <span class="muted">{pending ? 'Working out your next climb…' : 'Forecasts stopped. Reload the page and try again.'}</span>
         )}
       </div>
     </div>

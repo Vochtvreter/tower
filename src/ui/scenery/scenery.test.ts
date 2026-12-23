@@ -159,6 +159,20 @@ describe('scenery', () => {
     expect(hung).toBeGreaterThan(40);
   });
 
+  it('knocks no brick out of the wall behind a name plate, where it read as a black smear on the name', () => {
+    const plates = [[236, 234, 360, 263], [421, 164, 601, 242]]; // the climber's, and an enemy's on a phone with two rows of words
+    let holes = 0;
+    for (const set of Object.values(MOON_SETS))
+      for (const dress of [set.hall, ...set.more, set.corridor])
+        for (const p of dress.props.filter((p) => p.pic === 'hole'))
+          for (const x of [p.x, 840 - p.x - p.w])
+            for (const [x0, y0, x1, y1] of plates) {
+              holes++;
+              expect(x + p.w <= x0 || x >= x1 || p.y + p.h <= y0 || p.y >= y1, `a hole at ${x}, ${p.y}`).toBe(true);
+            }
+    expect(holes).toBeGreaterThan(20);
+  });
+
   it('paints only whole pictures in real colours', () => {
     for (const [theme, t] of Object.entries(SCENERY))
       for (const [name, p] of Object.entries(sceneryPics(t))) {
