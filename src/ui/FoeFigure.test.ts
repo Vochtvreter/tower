@@ -17,11 +17,11 @@ vi.mock('preact/hooks', async (original) => ({
 /** A slime in a room, drawn with these state words at these times (ms), the room last seen a frame before unless it was `unseen`. */
 function slime(scene: Scene) {
   const refs: { current: unknown }[] = [];
-  return (now: number, state: string, more: { unseen?: boolean; actId?: number; fell?: number } = {}): FoeLook => {
+  return (now: number, state: string, more: { unseen?: boolean; actId?: number; hurtId?: number; stands?: boolean; fell?: number } = {}): FoeLook => {
     scene.drawnAt = more.unseen ? -Infinity : now - 16;
     Object.assign(hooks, { refs, next: 0, scene });
     vi.spyOn(performance, 'now').mockReturnValue(now);
-    FoeFigure({ type: 'slime', size: 128, state, act: more.actId ? 'attack' : null, actId: more.actId ?? 0, fell: more.fell });
+    FoeFigure({ type: 'slime', size: 128, state, act: more.actId ? 'attack' : null, actId: more.actId ?? 0, hurtId: more.hurtId, stands: more.stands, fell: more.fell });
     return [...scene.figures].at(-1)!.look;
   };
 }
@@ -66,6 +66,20 @@ describe('an enemy laid on its back with custard on its face', () => {
       expect(draw(10_000, 'stunned startled', { actId: 1, unseen }).status.stunned).toBe(unseen);
       expect(draw(12_000, 'stunned startled', { actId: 1 }).status.stunned).toBe(true);
     }
+  });
+
+  it('stands there if it came in and fought out of view: no entrance, no old blow and no old flinch', () => {
+    for (const stands of [false, true]) {
+      const look = slime(new Scene())(10_000, '', { stands, actId: 3, hurtId: 5, unseen: stands });
+      expect([look.enterAt === 10_000, look.actAt, look.hurtAt]).toEqual(stands ? [false, null, null] : [true, 10_000, 10_000]);
+    }
+    // (and one already there: what it did while the room was covered is not played as it comes back)
+    const draw = slime(new Scene());
+    draw(9_000, '');
+    const look = draw(40_000, '', { actId: 4, hurtId: 6, unseen: true });
+    expect([look.actAt, look.hurtAt]).toEqual([null, null]);
+    draw(41_000, '', { actId: 5, hurtId: 7 });
+    expect([look.actAt, look.hurtAt]).toEqual([41_000, 41_000]);
   });
 
   it('goes out as it stood when last seen, and on its feet when it fell out of view: the one last seen may be another', () => {

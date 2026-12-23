@@ -102,6 +102,8 @@ describe('the secret climber', () => {
     game.run = run;
     ui.screen = 'class';
     ui.welcome = null;
+    ui.moonDue = false;
+    ui.bloodMoon = null;
   });
 
   it('cannot be picked, and is not there to pick, before he is found', () => {
@@ -133,6 +135,20 @@ describe('the secret climber', () => {
     go('class');
     expect(ui.welcome).toBeNull();
     expect(vi.mocked(play).mock.calls).toEqual([['honk']]);
+  });
+
+  it('keeps his welcome, and what the Blood Moon has to say of the Demon Hunter, when the moon rises in place of the class select', () => {
+    findClass(game.save, 'clown');
+    game.save.cleared[SUMMIT.id] = ['knight'];
+    ui.moonDue = true;
+    go('class');
+    playBloodMoon();
+    expect(ui.welcome).toBeNull();
+    expect(newClassWaiting(game.save)).toBe('hunter');
+    ui.bloodMoon = null;
+    go('class');
+    expect(ui.welcome).toBe('clown');
+    expect(newClassWaiting(game.save)).toBeNull();
   });
 
   it('stays found when progress starts over, and is no news again', () => {

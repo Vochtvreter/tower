@@ -60,9 +60,12 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 
 /**
  * The class select opens: a class the player has found and not seen there yet is welcomed (`ui.welcome`, with the honk
- * he was found by), and a class that joined since the last time is no longer news (the Settings button's mark).
+ * he was found by), and a class that joined since the last time is no longer news (the Settings button's mark). With
+ * the Blood Moon's rising due, that scene comes in the class select's place, so what there is to say keeps until it shows.
  */
 function meetClasses() {
+  ui.welcome = null;
+  if (ui.moonDue) return;
   const seen = Array.isArray(game.save.classesSeen) ? game.save.classesSeen : [];
   ui.welcome = game.save.found?.find((id) => !seen.includes(id)) ?? null;
   if (ui.welcome) play('honk');

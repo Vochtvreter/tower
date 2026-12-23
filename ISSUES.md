@@ -41,8 +41,7 @@ Not tried, or seen and left:
   the most drawings of any effect (27 in its busiest frame, 12 the most of the others') but takes no more time than
   theirs. The peek keeps the frames in step (counted as `scripts/frame-steps.cjs` does).
 - His Upgrades and meditation pictures are painted once, so both graphics settings show the same ones
-  (`actorSheetAuthoring.ts` and the `build-actor-*` scripts do not know him). The owner looks at them first (the spec's
-  Q2).
+  (`actorSheetAuthoring.ts` and the `build-actor-*` scripts do not know him).
 - With four cards on the class select a pedestal is 300 wide: the tip of the Knight's sword and of the mallet leave its
   frame for 3 to 5 of the 49 frames of a lunge (a little with three cards too).
 - A save the game cannot read loses who was found, though its backup still says so.

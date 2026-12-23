@@ -1,7 +1,8 @@
 # The Clown
 
-Status: Building (built and tested on the branch `claude/epic-johnson-cytrsp`,
-not on `main` yet; his balance and his Enhanced art wait for the owner).
+Status: Done (2026-12-23). The lasting rules are in `CLAUDE.md` ("The secret
+climber"); the `README.md` only says that the game keeps a secret. His balance
+is for later (the owner's call, C9): what is off is in `ISSUES.md`.
 
 Pippo the Clown: the fourth climber, and the game's one secret. The owner asked
 for him on 2026-12-06 ("an easter egg [...] that allows you to unlock a "clown"
@@ -129,14 +130,16 @@ game's modules have no such names, so there the roll stays the only way, C2.)
 - His figure is one of three that were drawn for him: the one with the largest
   face, which carries best at the room's size.
 - His Upgrades art is on sheets of his own, so none of the owner-approved
-  sheets changes; his Enhanced look follows the approved Forged II finish and
-  waits for the owner's eye.
+  sheets changes; his Enhanced look follows the approved Forged II finish. The
+  owner was sent pictures of him before he went to `main` and asked for no
+  change, but the approval those sheets have does not cover him
+  (`scripts/actor-art-runtime.ts`).
 - The README says that the game keeps a secret, and nothing more.
 
 ## Open questions
 
-- **Q2. His Enhanced art.** *Recommendation:* the owner looks at it beside the
-  other three before he goes to `main`.
+None. (Q1, how rare the peek is, and Q2, whether he goes to `main` as he looks,
+were answered by the owner on 2026-12-23: see C2 and the log.)
 
 ## Progress log
 

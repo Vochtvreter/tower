@@ -7,6 +7,7 @@ import { classesShown, hero, newSave } from '../game/sim';
 import { SAVE_KEY, parseSave } from '../persist';
 import { play } from '../sound';
 import { openSettings, pickClass } from './actions';
+import { playerThere } from './away';
 import { BOW_SECONDS, PEEK_ACTS, PEEK_CHANCE, PEEK_ROLL_SECONDS, PEEK_SECONDS, canPeek, catchPeek, stepPeek } from './peek';
 import { game, setTab, ui } from './state';
 
@@ -67,6 +68,12 @@ describe('the peek', () => {
     ui.screen = 'class';
     ui.peek = null;
     ui.settingsOpen = false;
+  });
+
+  it('(and the act\'s ending) asks for a player who has the tab in front', () => {
+    expect(playerThere()).toBe(true);
+    page.hidden = true;
+    expect(playerThere()).toBe(false);
   });
 
   it('rolls once for every minute the player has the main screen in view', () => {
