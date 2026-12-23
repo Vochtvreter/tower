@@ -10,7 +10,10 @@ import { STOOD_MS } from '../../render/scene';
 import type { Scene } from '../../render/scene';
 import { foesOf } from '../climbView';
 
-/** One falling: what it was, where it stood as it went down (its place in the pack, of how many) and when that was, performance.now() ms. */
+/**
+ * One falling: what it was, where it stood as it went down (its place in the pack, of how many), when that was and when
+ * its fall is over, performance.now() ms: at the speed it fell at, whatever the game's is by then.
+ */
 export interface Fall {
   id: number;
   type: string;
@@ -21,6 +24,7 @@ export interface Fall {
   slot: number;
   count: number;
   at: number;
+  over: number;
 }
 
 /** What a room's page remembers between two looks at its fight. */
@@ -47,25 +51,24 @@ export class Falls {
     if (run.kills !== this.kills) {
       const away = scene.wasAway(now);
       const down = away ? [] : this.stood.filter((e) => !standing.includes(e));
-      for (const e of down) this.add(e, this.stood.indexOf(e), this.stood.length, now);
+      for (const e of down) this.add(e, this.stood.indexOf(e), this.stood.length, now, speed);
       const d = run.dying;
       // one nobody saw standing: it fell out of sight, or came and went within a frame
       if (d && !down.some((e) => e.type === d.type && e.elite === d.elite && e.boss === d.boss)) {
         // the climb's clock stands still once the climber has won or fallen: that fall is over
         const ago = run.phase === 'victory' || run.phase === 'dead' ? STOOD_MS : ((run.time - d.at) * 1000) / speed;
-        this.add({ ...d, moon: !!TOWERS[run.towerId]?.moon }, d.slot ?? 0, standing.length + 1, away ? now - Math.min(ago, now - scene.drawnAt) : now);
+        this.add({ ...d, moon: !!TOWERS[run.towerId]?.moon }, d.slot ?? 0, standing.length + 1, away ? now - Math.min(ago, now - scene.drawnAt) : now, speed);
       }
     }
     this.kills = run.kills;
     this.stood = standing;
-    this.falling = this.falling.filter((f) => {
-      const die = FOE_RIGS[f.type]?.die;
-      return !!die && (now - f.at) * speed < (die.dur + die.delay) * 1000;
-    });
+    this.falling = this.falling.filter((f) => now < f.over);
     return this.falling;
   }
 
-  private add(e: Pick<Enemy, 'type' | 'elite' | 'boss' | 'moon' | 'tainted' | 'final'>, slot: number, count: number, at: number) {
-    this.falling.push({ id: this.last++, type: e.type, elite: e.elite, boss: e.boss, moon: !!e.moon, tainted: !!e.tainted && !e.final, slot, count, at });
+  private add(e: Pick<Enemy, 'type' | 'elite' | 'boss' | 'moon' | 'tainted' | 'final'>, slot: number, count: number, at: number, speed: number) {
+    const die = FOE_RIGS[e.type]?.die;
+    const over = at + (((die?.dur ?? 0) + (die?.delay ?? 0)) * 1000) / speed;
+    this.falling.push({ id: this.last++, type: e.type, elite: e.elite, boss: e.boss, moon: !!e.moon, tainted: !!e.tainted && !e.final, slot, count, at, over });
   }
 }

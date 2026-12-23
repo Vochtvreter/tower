@@ -56,6 +56,15 @@ describe('who falls in the room', () => {
     }
   });
 
+  it('keeps the speed it began at, so one that is over does not stand up again as the game slows down', () => {
+    const falls = new Falls();
+    const run = fight([foe('mummy'), foe('bat')]);
+    falls.look(run, drawn(0), 0, 4);
+    fell(run, run.enemy!);
+    expect(falls.look(run, drawn(0), 0, 4).map((f) => f.over)).toEqual([lasts('mummy') / 4]);
+    expect(falls.look(run, drawn(300), 300, 1)).toEqual([]);
+  });
+
   it('is seen whole by a figure that ends faded out, so nothing is left to blink away', () => {
     for (const [type, rig] of Object.entries(FOE_RIGS)) {
       expect(rig.die, type).toBeTruthy();

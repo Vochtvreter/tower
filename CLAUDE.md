@@ -809,8 +809,8 @@ copy shows a blank page with a 404 for `/src/main.tsx`. Source must be
   shows while `enemy.timer` is nearly out, and whoever stood in the room and is
   gone after a kill plays its death to the end, however many fall together
   (`Falls` in `src/ui/room/falls.ts`; `run.dying` is only the last of them, for
-  0.7 s). Every
-  enemy is a rig in `FOE_RIGS` (`src/render/foes.ts`, which also takes the
+  0.7 s), or fades as the climber walks on (`DYING_FADE_MS`). Every enemy is a
+  rig in `FOE_RIGS` (`src/render/foes.ts`, which also takes the
   later towers' rigs from `src/render/towers/index.ts`, which gathers each
   `src/render/towers/<tower>.ts`, written with `rigKit.ts`) and is placed in the
   room by `FoeFigure`, which notes when each move starts, joins the room's scene

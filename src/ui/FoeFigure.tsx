@@ -71,7 +71,8 @@ export function FoeFigure({ type, size, label, state = '', act = null, actId = 0
   const look: FoeLook = s.fig.look;
   look.rig = rig;
   look.size = size;
-  look.speed = game.save.speed;
+  // a fall goes on at the speed it began at (`Falls`)
+  if (look.dyingAt === null) look.speed = game.save.speed;
   // a lunge stops where the art (a swinging claw or leg included) meets the climber's front
   look.reach = (HERO_FRONT - (ENEMY_MID - size / 2)) / size;
   // what it did while the room was out of sight is history: noted, not played
