@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Fx } from '../game/types';
 import { FLOAT_PEAK, floatReach, floatRise, floatSize, floatWidth } from '../render/effects';
-import { addFloats, fadeFloats, newFloats, PORTRAIT_FOE_PLATE, PORTRAIT_HERO_PLATE, plateBand, settleFloats, shownText } from './floats';
+import { addFloats, fadeFloats, newFloats, PORTRAIT_FOE_PLATE, PORTRAIT_HERO_PLATE, plateBand, settleFloats, shownText, statusRowsOnPhone } from './floats';
 import { ROOM_W } from './stage';
 import { ENEMY_MID, HERO_X, PACK_GAP, enemyLeftOf } from './climbView';
 import css from '../styles.css?raw';
@@ -295,14 +295,23 @@ describe('floating numbers', () => {
   });
 
   it('start the numbers higher on a phone when the status line wraps (playtest round 3, Pia)', () => {
-    const at = (status: number) => {
+    const at = (...status: string[]) => {
       const s = newFloats();
-      addFloats(s, [fx('enemy', 'crit', '25610!')], { type: 'skeleton', boss: false, elite: false } as never, 1000, 1, false, { portrait: true, status });
+      addFloats(s, [fx('enemy', 'crit', '25610!')], { type: 'bones', boss: false, elite: false } as never, 1000, 1, false, { portrait: true, status });
       return s.list[0];
     };
-    // higher over the plate, or (with too little room there) beside the enemy
-    const [one, three] = [at(1), at(3)];
-    expect(three.top < one.top || three.left > ENEMY_MID + 64).toBe(true);
+    // higher over the plate as it takes a second row, on the same side; with too little room there, beside the enemy
+    const [one, two, three] = [at('Stunned'), at('Stunned', 'Wounded'), at('Stunned', 'Wounded', 'Burning')];
+    expect(two.top).toBeLessThan(one.top - 12);
+    expect(two.left).toBe(one.left);
+    expect(three.left).toBeGreaterThan(ENEMY_MID + 64);
+  });
+
+  it('count the rows of a phone’s status line as the browser wraps it (measured there, audit 2026-12-23)', () => {
+    const rows = (line: string) => 1 + statusRowsOnPhone(line ? line.split(' · ') : []);
+    for (const line of ['', 'Stunned', 'Wounded · Cowed', 'Frozen · Slowed', 'Cowed · Burning', 'Stunned · Cowed', 'Stone · Slowed']) expect(rows(line), line).toBe(1);
+    for (const line of ['Stunned · Wounded', 'Frozen · Burning', 'Stunned · Slowed', 'Slowed · Burning', 'Stunned · Wounded · Cowed', 'Charging · Wounded']) expect(rows(line), line).toBe(2);
+    for (const line of ['Stunned · Wounded · Burning', 'Stunned · Slowed · Wounded · Cowed']) expect(rows(line), line).toBe(3);
   });
 });
 

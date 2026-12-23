@@ -45,8 +45,8 @@ export interface FloatPlace {
   steppedUp?: boolean;
   /** How many stand in the room, the one in front and its pack (where a pack's members stand, `enemyLeftOf`). */
   count?: number;
-  /** How many words the status line of the one in front says (`foeStatusWords`): on a phone it wraps, and the plate grows. */
-  status?: number;
+  /** What the status line of the one in front says (`foeStatusWords`): on a phone it wraps, and the plate grows. */
+  status?: readonly string[];
   /** Height of what stands under the climber's health on its plate (`heroRowsH`), which grows up by it. */
   heroRows?: number;
 }
@@ -126,6 +126,8 @@ const PLATE_H = 32;
 const TITLE_BOTTOM = 68;
 /** Room pixels a float needs over its start to rise and stack in: less over the plate, and the numbers go beside the enemy. */
 const BAND_ROOM = 76;
+/** On a phone a second row of status words may take a little of it, or the numbers would change sides as those words come and go. */
+const BAND_ROOM_PHONE = 72;
 /** The climber's middle in the room (its box sits in the authored space, scaled by 2/3), and its plate's left edge, which its words end short of. */
 const HERO_MID = HERO_X + 48;
 /** Half the climber's plate as the room draws it (124 wide, 1.5x in the authored space), and room left beside it for the pop's growth. */
@@ -248,19 +250,30 @@ const PLATE_CLEAR = 4;
 function plateHeight(place: FloatPlace): number {
   // on a phone the status line wraps, and the plate grows up by a row each time (playtest round 3, Pia: crits over
   // the Bone Guard's name with "Stunned · Wounded · Cowed" on two rows)
-  return place.portrait ? (PLATE_H + STATUS_ROW * statusRowsOnPhone(place.status ?? 0)) * PORTRAIT_FOE_PLATE : PLATE_H;
+  return place.portrait ? (PLATE_H + STATUS_ROW * statusRowsOnPhone(place.status ?? [])) * PORTRAIT_FOE_PLATE : PLATE_H;
 }
 
 /** A status row's height on an enemy's plate, room pixels before the phone's scale. */
 const STATUS_ROW = 12;
-/** The rows beyond the first that an enemy's status line takes on a phone, where it wraps: two words a row. */
-export function statusRowsOnPhone(words: number): number {
-  return Math.max(0, Math.ceil(words / 2) - 1);
+/** The letters and dots of a status line that one row of the plate holds. */
+const STATUS_LETTERS = 15;
+/**
+ * The rows beyond the first that an enemy's status line takes on a phone, where it wraps as a browser does: "Wounded ·
+ * Cowed" has a row to itself, "Stunned · Wounded" takes two (counted as two words a row, every number stood on the
+ * monster's name while it was so).
+ */
+export function statusRowsOnPhone(words: readonly string[]): number {
+  let [rows, filled] = [0, 0];
+  for (const part of words.join(' · ').split(' ')) {
+    if (filled && filled + 1 + part.length > STATUS_LETTERS) [rows, filled] = [rows + 1, part.length];
+    else filled += (filled ? 1 : 0) + part.length;
+  }
+  return rows;
 }
 
 /** Whether the enemy's numbers rise over its plate (`top`: where a crit would start there), or stand beside it. */
 function columnOver(top: number, place: FloatPlace): boolean {
-  return top - TITLE_BOTTOM >= BAND_ROOM || (!!place.pack && top >= PACK_LOWEST);
+  return top - TITLE_BOTTOM >= (place.portrait ? BAND_ROOM_PHONE : BAND_ROOM) || (!!place.pack && top >= PACK_LOWEST);
 }
 
 /** How far a word about the enemy may rise from its start before it fades, at least: about half its rise. */
