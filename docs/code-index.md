@@ -982,6 +982,7 @@ Specs for features being built: requirements, open questions for the owner and a
 - **merchant.md**: The merchant
 - **pacing-function.md**: The pacing function: what the pace should be, not what it was
 - **pacing.md**: Pacing: how long the game lasts, and what a day of it feels like
+- **perks-rethought.md**: Perks that count from the second tower on
 - **perks.md**: Perks: the Hunt
 - **plan.md**: The farming plan
 - **relevance.md**: Every system keeps a use

@@ -376,7 +376,7 @@ Filled in before a set is built. An old system with nothing in its row for two s
 | Levels | The set's own stretch |
 | Skills | Two more ranks |
 | Gear | Five bands, five tiers, and fifteen last ranks that ask for the set's own fifteen things (idea 4) |
-| The Hunt | A few new perks, paid with the trophies that lie spare; its page folds away again when they are learned |
+| The Hunt | A few new perks, paid with the trophies that lie spare; its page folds away again when they are learned. Or what [perks-rethought.md](perks-rethought.md) brings, once the owner has picked there |
 | The last boss | The one before rises again through the whole set (idea 7) |
 | Tower rules | One new rule, also laid on a few old towers (idea 9) |
 | The alchemist | Recipes that take one new thing and one old |
@@ -397,7 +397,9 @@ when its tree is whole, in place of more ranks under the moon.
 - **What time away pays** is the owner's call (2026-12-16) and stays.
 - **The Pentagram** was whole 92 to 127 hours after the moon rose for five of the six climbers, and then its dust and
   chisels are worth nothing. That end is right: its next step belongs to the next set.
-- **The Hunt's page** stays folded away once its tree is whole.
+- **The Hunt's page** stays folded away once its tree is whole, unless the perks are built anew: the owner asked for that
+  the same day, and [perks-rethought.md](perks-rethought.md) has five designs for it. The one recommended there keeps the
+  page for good, and then M4's word on the perks and the trophies of idea 2 follow that spec.
 - **No new levels.** Eight more past 60 are worth one or two rooms in tower X, two more ranks in every skill two to six.
 - **The price of a training** in towers VI and VII. It looks steep (36,000 to 39,000 gold from the 25th on) and the bot
   buys none, but that is the bot never saving up: the best training did as much there as the gear the same gold buys.
@@ -489,3 +491,5 @@ The merchant could come with tower II's clear instead, for new climbers only. Wo
   faults found on the way are in `ISSUES.md`. Nothing is built.
 - 2026-12-22, later: the Auto-drink change (M1) played through the Hunt and the blood towers, replayed and in fresh
   games: about 2% shorter there, two known misses a little worse (idea 1).
+- 2026-12-22, evening: the owner asked for the perks to be rethought. That has a spec of its own,
+  [perks-rethought.md](perks-rethought.md); the Hunt's lines here point to it.

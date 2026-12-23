@@ -89,3 +89,7 @@ and name the code (`file.ts`, `function`) wherever a requirement touches it.
   after it is unlocked: where each goes quiet and why, nine ideas with what
   was measured, and what a new set must bring to the old systems. A draft for
   the owner to pick from; its page of pictures is linked there.
+- [perks-rethought.md](perks-rethought.md): perks that count from the second
+  tower on and grow under the Blood Moon and after: five designs, one
+  recommended (each boss leaves its power, two work at a time), with what
+  was measured. A draft for the owner to pick from.
